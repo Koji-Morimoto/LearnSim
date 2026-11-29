@@ -253,8 +253,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <li><a href="#sec-p06">06. Variant 再構築内訳・凹メッシュ</a></li>
         <li><a href="#sec-p07">07. 順運動学 CPU vs GPU・メモリ</a></li>
         <li><a href="#sec-p08">08. GUI 定常 FPS・app.update 内訳</a></li>
-        <li><a href="#sec-p09">09. GPU バッチ台数別 GUI 内訳</a></li>
-        <li><a href="#sec-p10">10. 干渉ペア数 K 別コスト</a></li>
+        <li><a href="#sec-p09">09. safe vs gpu_batch 台数別 GUI 内訳</a></li>
+        <li><a href="#sec-p10">10. 干渉ペア数 K 別コスト（3 形状）</a></li>
+        <li><a href="#sec-p11">11. Newton vs PhysX 干渉バックエンド比較</a></li>
+        <li><a href="#sec-p12">12. gpu_batch 構成要素アブレーション</a></li>
         <li><a href="#sec-scripts">WinMerge 比較スクリプト一覧</a></li>
         <li><a href="#sec-sources">実測ログ・再現コマンド</a></li>
       </ul>
@@ -308,6 +310,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <div class="chart-header">
       <span class="chart-title">_usd_sync_pending の追加により、frame +1 に残っていた 1.32 m のちらつきを全フレーム 0.000 m へ解消</span>
       <span class="chart-meta">折れ線グラフ（フレーム推移） / UR10e Case A: flush_to_usd() 直後に Fabric 移動</span>
+    </div>
+    <div class="cond-box">
+      <strong>実験条件（固定 vs 変化）：</strong>
+      対象＝UR10e（6 軸・7 リンク・1 台）。<strong>固定条件</strong>＝<span class="code-chip">headless=True</span>、<span class="code-chip">write_target="fabric"</span>、同一の開始姿勢と目標姿勢（手先移動量 Case A/B: 1.323 m・Case C: 1.478 m）。<strong>変化条件</strong>＝USD 書込直後の Fabric 再送ガード <span class="code-chip">ENABLE_REPUSH_GUARD</span>（<span class="code-chip">False</span> vs <span class="code-chip">True</span>）および 3 種の USD 書込契機（Case A: <span class="code-chip">flush_to_usd()</span>、Case B: <span class="code-chip">set_variant()</span>、Case C: <span class="code-chip">layer.apply()</span>）。<strong>測定単位</strong>＝<span class="code-chip">app.update()</span> 経過フレーム <span class="code-chip">frame +0〜+4</span> における手先位置の Fabric 上の誤差 [m]。
     </div>
     <div class="svg-wrap">
       <svg class="chart-svg" viewBox="0 0 820 275" role="img" aria-label="フレームごとの Fabric 姿勢誤差推移グラフ">
@@ -382,6 +388,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
       <span class="chart-title">Broad Phase 登録により Narrow Phase の無駄な接触計算（1.174 ms / 42 接触）を 100% 削減</span>
       <span class="chart-meta">積み上げ横棒グラフ（時間配分）＋接触数バー / UR10e + Robotiq_2F_85（200 反復平均・Tracy 採取済み）</span>
     </div>
+    <div class="cond-box">
+      <strong>実験条件（固定 vs 変化）：</strong>
+      対象＝UR10e + Robotiq_2F_85（1 台・除外設定ペア 17 組）。<strong>固定条件</strong>＝<span class="code-chip">headless=True</span>、<span class="code-chip">write_target="fabric"</span>、<span class="code-chip">collision_backend="newton"</span>、<span class="code-chip">check_collisions("within")</span>、ウォームアップ 20 回後の 200 反復計測（RTX 3060）。<strong>変化条件</strong>＝<span class="code-chip">BAKE_FILTER_IN_BROADPHASE</span>（<span class="code-chip">False</span>：後処理廃棄のみ vs <span class="code-chip">True</span>：Newton Broad Phase へ事前登録）。<strong>測定単位</strong>＝<span class="code-chip">set_dof_positions()</span>＋<span class="code-chip">check_collisions("within")</span> 1 反復あたりの平均時間 [ms]（Min・Max・p95 併記）および Narrow Phase 生接触数。
+    </div>
     <div class="svg-wrap">
       <svg class="chart-svg" viewBox="0 0 820 265" role="img" aria-label="Broad Phase フィルタ登録有無の時間配分と接触数の比較グラフ">
         <!-- 上段: 時間内訳 (0..4.0 ms -> x=210..690, 120px/ms) -->
@@ -437,6 +447,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
       <span class="chart-title">collision_mode="none" で PhysX のロボットコライダーを 7 → 0 個へ削減しつつ、Newton 検知は完全維持</span>
       <span class="chart-meta">ペア横棒グラフ / UR10e（instanceable collisions を含む）＋環境障害物 /World/Obs</span>
     </div>
+    <div class="cond-box">
+      <strong>実験条件（固定 vs 変化）：</strong>
+      対象＝UR10e（1 台・7 リンク・instanceable なコライダーを含む）＋環境障害物 <span class="code-chip">/World/Obs</span>（1 個）。<strong>固定条件</strong>＝<span class="code-chip">headless=True</span>、同一 USD ステージ・同一干渉姿勢、<span class="code-chip">collision_backend="newton"</span>。<strong>変化条件</strong>＝<span class="code-chip">GeometricLayerOptions.collision_mode</span>（<span class="code-chip">"static"</span> vs <span class="code-chip">"none"</span>）。<strong>測定単位</strong>＝PhysX ステージ上で有効なロボットコライダー数、Newton が読み取ったコライダー数、および環境干渉検知件数 [個・件]。
+    </div>
     <div class="svg-wrap">
       <svg class="chart-svg" viewBox="0 0 820 200" role="img" aria-label="collision_mode static と none のコライダー数と検知数比較">
         <!-- スケール: 0..10 個 -> x=250..650 (40px/個) -->
@@ -476,6 +490,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <div class="chart-header">
       <span class="chart-title">write_target="fabric" は set_dof_positions() を 2.82 倍高速化し、app.update() 内の Hydra 同期も短縮</span>
       <span class="chart-meta">積み上げ横棒グラフ（1 フレーム時間配分） / UR10e + Robotiq_2F_85（3.0 秒・384〜487f ウォームアップ後 120f 平均・Tracy 採取済み）</span>
+    </div>
+    <div class="cond-box">
+      <strong>実験条件（固定 vs 変化）：</strong>
+      対象＝UR10e + Robotiq_2F_85（1 台）。<strong>固定条件</strong>＝<span class="code-chip">headless=True</span>、<span class="code-chip">fk_backend="numpy"</span>、3.0 秒以上かつ 120 フレーム以上（実測 384〜487 フレーム）のウォームアップ後に 120 フレーム計測（RTX 3060・Tracy 接続）。<strong>変化条件</strong>＝毎フレームの姿勢書込先 <span class="code-chip">WRITE_TARGET</span>（<span class="code-chip">"usd"</span> vs <span class="code-chip">"fabric"</span>）。<strong>測定単位</strong>＝1 フレームあたりの <span class="code-chip">set_dof_positions()</span> と <span class="code-chip">app.update()</span> の平均時間 [ms]（Min・Max・p95・FPS 併記）および USD 書込回数 [回/120f]。
     </div>
     <div class="svg-wrap">
       <svg class="chart-svg" viewBox="0 0 820 155" role="img" aria-label="write_target usd と fabric の 1 フレーム時間配分比較">
@@ -520,6 +538,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <div class="chart-header">
       <span class="chart-title">with robot.batch_update(): なら部位別でも一括配列と +0.089 ms 差、付け忘れは 5.19 倍悪化</span>
       <span class="chart-meta">ソート済み横棒グラフ（0 基準＋ベースライン破線） / multi_arm 54 DOF・59 リンク（300 反復平均・Tracy 採取済み）</span>
+    </div>
+    <div class="cond-box">
+      <strong>実験条件（固定 vs 変化）：</strong>
+      対象＝4 アーム＋台車ロボット <span class="code-chip">multi_arm</span>（1 台・54 DOF・59 リンク・5 部位：<span class="code-chip">cart / arm0〜arm3</span>）。<strong>固定条件</strong>＝<span class="code-chip">headless=True</span>、<span class="code-chip">write_target="fabric"</span>、<span class="code-chip">fk_backend="numpy"</span>、ウォームアップ 20 回後に各方式 300 反復計測（Tracy 接続）。<strong>変化条件</strong>＝関節角度の渡し方 4 方式および <span class="code-chip">USE_BATCH_UPDATE</span>（<span class="code-chip">False</span> vs <span class="code-chip">True</span>）。<strong>測定単位</strong>＝1 回更新あたりの平均時間 [ms]（Min・Max・p95 併記）および内部 <span class="code-chip">_push()</span> 実行回数 [回/frame]。
     </div>
     <div class="svg-wrap">
       <svg class="chart-svg" viewBox="0 0 820 235" role="img" aria-label="54 DOF 4 アームロボットでの書き込み方式別処理時間比較">
@@ -574,6 +596,11 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <div class="chart-header">
       <span class="chart-title">54 DOF ロボットの VariantSet 再構築（中央値 21.59 ms）は USD 読取（61%）と初期姿勢書込（31%）が大半</span>
       <span class="chart-meta">積み上げ横棒グラフ（100 回中央値・Tracy 採取済み）＋ 凹メッシュ精度比較（100 回・CUDA イベント GPU 時間込み）</span>
+    </div>
+    <div class="cond-box">
+      <strong>実験条件（固定 vs 変化）：</strong>
+      <strong>上段 A</strong>：対象＝<span class="code-chip">multi_arm</span>（1 台・54 DOF・59 リンク・ルートに 2 値 VariantSet <span class="code-chip">ToolMode</span> を付与）。<span class="code-chip">headless=True</span>・ウォームアップ 10 回後に A⇔B 切替を 100 回計測し、<span class="code-chip">last_rebuild_timings</span> の中央値 [ms]（Min・Max・p95 併記）を集計。
+      <strong>下段 B</strong>：対象＝U 字型凹メッシュ（溝底 z=0.20 m・上端 z=0.60 m・閉じた三角形メッシュ）に対し半径 0.10 m の球を中心 z=0.25 m（真の貫通量 −0.0500 m）に配置。<span class="code-chip">convex_meshes</span>（<span class="code-chip">True</span> vs <span class="code-chip">False</span>）のみを変化させ、各 100 回の符号付き距離 [m] と <span class="code-chip">wp.Event</span> GPU 時間 [ms] を計測。
     </div>
     <div class="svg-wrap">
       <svg class="chart-svg" viewBox="0 0 820 230" role="img" aria-label="VariantSet 再構築時間内訳と凹メッシュ誤差比較">
@@ -754,89 +781,108 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
 </section>
 
 <section id="sec-p09">
-  <h2>09. execution_mode="gpu_batch" における台数 N=1〜256 の GUI 定常内訳</h2>
+  <h2>09. execution_mode="safe" vs "gpu_batch" 台数別 GUI 定常内訳（N=1〜256）</h2>
   <div class="chart-card" id="chart-p09">
     <div class="chart-header">
-      <span class="chart-title">256 台（1,792 リンク）同時制御＋干渉判定でも拡張本体は 5.09 ms に収まり、51.1 FPS を維持</span>
-      <span class="chart-meta">積み上げ横棒グラフ（直列実行・重複なし） / UR10e × N 台（独立プロセス＋Tracy 採取済み・安定後 120f 中央値）</span>
+      <span class="chart-title">6 軸 UR10e では N=256 台でも safe（16.98 ms / 58.9 FPS）が gpu_batch（19.56 ms / 51.1 FPS）より高速</span>
+      <span class="chart-meta">ペア積み上げ横棒グラフ（直列実行） / UR10e × N 台（独立プロセス＋Tracy 採取済み・安定後 120f 中央値）</span>
     </div>
     <div class="cond-box">
       <strong>実験条件と実行構造：</strong>
-      対象＝UR10e を <span class="code-chip">GeometricRobotView</span> で同時制御する台数 <span class="code-chip">N = 1・16・64・256 台</span>（各台数を独立プロセスで起動し Tracy 採取）。設定＝<span class="code-chip">execution_mode="gpu_batch"</span>（<span class="code-chip">fk_backend="newton"</span>, <span class="code-chip">use_gpu_fabric_writer=True</span>, <span class="code-chip">use_cuda_graph=True</span>）、<span class="code-chip">write_target="fabric"</span>、<span class="code-chip">check_collisions_batch("within")</span>、<span class="code-chip">headless=False</span>、<span class="code-chip">Play=OFF</span>。各条件 3.0 秒以上かつ 120 フレーム以上安定後に 120 フレームの中央値・Min・Max・p95 を計測しました。
+      対象＝UR10e（6 軸・7 リンク／台）を <span class="code-chip">GeometricRobotView</span> で同時制御する台数 <span class="code-chip">N = 1・16・64・256 台</span>（各台数・各モードを独立プロセスで起動し Tracy 採取）。<strong>固定条件</strong>＝<span class="code-chip">write_target="fabric"</span>、<span class="code-chip">collision_backend="newton"</span>、<span class="code-chip">check_collisions_batch("within")</span>、<span class="code-chip">headless=False</span>、<span class="code-chip">Play=OFF</span>、3.0 秒以上かつ 120 フレーム以上安定後に 120 フレーム計測。<strong>変化条件</strong>＝台数 <span class="code-chip">N</span> および <span class="code-chip">execution_mode</span>（<span class="code-chip">"safe"</span> vs <span class="code-chip">"gpu_batch"</span>）。
     </div>
     <div class="svg-wrap">
-      <svg class="chart-svg" viewBox="0 0 820 205" role="img" aria-label="gpu_batch モードでの台数 N ごとの GUI 1 フレーム内訳グラフ">
+      <svg class="chart-svg" viewBox="0 0 820 300" role="img" aria-label="safe と gpu_batch の台数 N=1〜256 ごとの GUI 1 フレーム内訳比較グラフ">
         <!-- 凡例 -->
-        <rect x="20" y="6" width="12" height="12" rx="2" fill="#2563eb"/><text x="36" y="16" font-size="10" fill="#334155">set_dof_positions (GPU FK + GPU Fabric)</text>
-        <rect x="260" y="6" width="12" height="12" rx="2" fill="#059669"/><text x="276" y="16" font-size="10" fill="#334155">check_collisions_batch</text>
-        <rect x="415" y="6" width="12" height="12" rx="2" fill="#f59e0b"/><text x="431" y="16" font-size="10" fill="#334155">app.update (pre/USD/post)</text>
-        <rect x="580" y="6" width="12" height="12" rx="2" fill="#94a3b8"/><text x="596" y="16" font-size="10" fill="#334155">app.update (UI/Hydra/RTX)</text>
+        <rect x="20" y="6" width="12" height="12" rx="2" fill="#2563eb"/><text x="36" y="16" font-size="10" fill="#334155">set_dof_positions</text>
+        <rect x="148" y="6" width="12" height="12" rx="2" fill="#059669"/><text x="164" y="16" font-size="10" fill="#334155">check_collisions_batch</text>
+        <rect x="305" y="6" width="12" height="12" rx="2" fill="#94a3b8"/><text x="321" y="16" font-size="10" fill="#334155">app.update()</text>
 
-        <!-- スケール: 0..22 ms -> x=165..671 (23px/ms) -->
-        <line x1="165" y1="28" x2="165" y2="174" stroke="#94a3b8" stroke-width="1.2"/>
-        <line x1="280" y1="28" x2="280" y2="174" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <line x1="395" y1="28" x2="395" y2="174" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <line x1="510" y1="28" x2="510" y2="174" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <line x1="625" y1="28" x2="625" y2="174" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <text x="165" y="191" font-size="10" text-anchor="middle" fill="#64748b">0 ms</text>
-        <text x="280" y="191" font-size="10" text-anchor="middle" fill="#64748b">5 ms</text>
-        <text x="395" y="191" font-size="10" text-anchor="middle" fill="#64748b">10 ms</text>
-        <text x="510" y="191" font-size="10" text-anchor="middle" fill="#64748b">15 ms</text>
-        <text x="625" y="191" font-size="10" text-anchor="middle" fill="#64748b">20 ms</text>
+        <!-- スケール: 0..22 ms -> x=170..676 (23px/ms) -->
+        <line x1="170" y1="28" x2="170" y2="270" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="285" y1="28" x2="285" y2="270" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="400" y1="28" x2="400" y2="270" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="515" y1="28" x2="515" y2="270" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="630" y1="28" x2="630" y2="270" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <text x="170" y="286" font-size="10" text-anchor="middle" fill="#64748b">0 ms</text>
+        <text x="285" y="286" font-size="10" text-anchor="middle" fill="#64748b">5 ms</text>
+        <text x="400" y="286" font-size="10" text-anchor="middle" fill="#64748b">10 ms</text>
+        <text x="515" y="286" font-size="10" text-anchor="middle" fill="#64748b">15 ms</text>
+        <text x="630" y="286" font-size="10" text-anchor="middle" fill="#64748b">20 ms</text>
 
-        <!-- N=1 (10.76 ms) -->
-        <text x="157" y="51" font-size="10.8" text-anchor="end" fill="#334155">N = 1 台 (7 prim)</text>
-        <rect x="165" y="36" width="74.1" height="22" rx="2" fill="#2563eb"/>
-        <rect x="239.1" y="36" width="24.6" height="22" rx="2" fill="#059669"/>
-        <rect x="263.7" y="36" width="29.0" height="22" rx="2" fill="#f59e0b"/>
-        <rect x="292.7" y="36" width="116.2" height="22" rx="2" fill="#94a3b8"/>
-        <text x="417" y="51" font-size="10.2" font-weight="700" fill="#334155">10.76 ms（93.0 FPS / 本体 4.29 / min 10.0〜11.8）</text>
+        <!-- N=1 -->
+        <text x="162" y="47" font-size="10.2" font-weight="700" text-anchor="end" fill="#065f46">N=1  safe</text>
+        <rect x="170" y="34" width="8.1" height="17" rx="2" fill="#2563eb"/>
+        <rect x="178.1" y="34" width="30.4" height="17" rx="2" fill="#059669"/>
+        <rect x="208.5" y="34" width="152.0" height="17" rx="2" fill="#94a3b8"/>
+        <text x="368" y="47" font-size="9.8" font-weight="700" fill="#065f46">8.24 ms（121.3 FPS / set 0.35 + col 1.32）</text>
 
-        <!-- N=16 (11.69 ms) -->
-        <text x="157" y="85" font-size="10.8" text-anchor="end" fill="#334155">N = 16 台 (112 prim)</text>
-        <rect x="165" y="70" width="89.7" height="22" rx="2" fill="#2563eb"/>
-        <rect x="254.7" y="70" width="11.3" height="22" rx="2" fill="#059669"/>
-        <rect x="266.0" y="70" width="29.2" height="22" rx="2" fill="#f59e0b"/>
-        <rect x="295.2" y="70" width="134.3" height="22" rx="2" fill="#94a3b8"/>
-        <text x="437" y="85" font-size="10.2" font-weight="700" fill="#334155">11.69 ms（85.6 FPS / 本体 4.39 / min 11.0〜13.1）</text>
+        <text x="162" y="69" font-size="10.2" text-anchor="end" fill="#475569">N=1  gpu_batch</text>
+        <rect x="170" y="56" width="74.1" height="17" rx="2" fill="#2563eb"/>
+        <rect x="244.1" y="56" width="24.6" height="17" rx="2" fill="#059669"/>
+        <rect x="268.7" y="56" width="147.0" height="17" rx="2" fill="#94a3b8"/>
+        <text x="423" y="69" font-size="9.8" fill="#475569">10.76 ms（93.0 FPS / set 3.22 + col 1.07）</text>
 
-        <!-- N=64 (13.80 ms) -->
-        <text x="157" y="119" font-size="10.8" text-anchor="end" fill="#334155">N = 64 台 (448 prim)</text>
-        <rect x="165" y="104" width="90.2" height="22" rx="2" fill="#2563eb"/>
-        <rect x="255.2" y="104" width="20.5" height="22" rx="2" fill="#059669"/>
-        <rect x="275.7" y="104" width="29.2" height="22" rx="2" fill="#f59e0b"/>
-        <rect x="304.9" y="104" width="174.1" height="22" rx="2" fill="#94a3b8"/>
-        <text x="487" y="119" font-size="10.2" font-weight="700" fill="#334155">13.80 ms（72.5 FPS / 本体 4.81 / min 12.6〜14.8）</text>
+        <!-- N=16 -->
+        <text x="162" y="107" font-size="10.2" font-weight="700" text-anchor="end" fill="#065f46">N=16 safe</text>
+        <rect x="170" y="94" width="20.0" height="17" rx="2" fill="#2563eb"/>
+        <rect x="190.0" y="94" width="20.2" height="17" rx="2" fill="#059669"/>
+        <rect x="210.2" y="94" width="163.1" height="17" rx="2" fill="#94a3b8"/>
+        <text x="381" y="107" font-size="9.8" font-weight="700" fill="#065f46">8.86 ms（112.9 FPS / set 0.87 + col 0.88）</text>
 
-        <!-- N=256 (19.56 ms) -->
-        <text x="157" y="153" font-size="10.8" font-weight="700" text-anchor="end" fill="#065f46">N = 256 台 (1,792 prim)</text>
-        <rect x="165" y="138" width="91.3" height="22" rx="2" fill="#2563eb"/>
-        <rect x="256.3" y="138" width="25.8" height="22" rx="2" fill="#059669"/>
-        <rect x="282.1" y="138" width="31.5" height="22" rx="2" fill="#f59e0b"/>
-        <rect x="313.6" y="138" width="296.9" height="22" rx="2" fill="#94a3b8"/>
-        <text x="618" y="153" font-size="10.2" font-weight="700" fill="#065f46">19.56 ms（51.1 FPS / 本体 5.09）</text>
+        <text x="162" y="129" font-size="10.2" text-anchor="end" fill="#475569">N=16 gpu_batch</text>
+        <rect x="170" y="116" width="89.7" height="17" rx="2" fill="#2563eb"/>
+        <rect x="259.7" y="116" width="11.3" height="17" rx="2" fill="#059669"/>
+        <rect x="271.0" y="116" width="166.8" height="17" rx="2" fill="#94a3b8"/>
+        <text x="445" y="129" font-size="9.8" fill="#475569">11.69 ms（85.6 FPS / set 3.90 + col 0.49）</text>
+
+        <!-- N=64 -->
+        <text x="162" y="167" font-size="10.2" font-weight="700" text-anchor="end" fill="#065f46">N=64 safe</text>
+        <rect x="170" y="154" width="26.7" height="17" rx="2" fill="#2563eb"/>
+        <rect x="196.7" y="154" width="33.4" height="17" rx="2" fill="#059669"/>
+        <rect x="230.1" y="154" width="197.8" height="17" rx="2" fill="#94a3b8"/>
+        <text x="435" y="167" font-size="9.8" font-weight="700" fill="#065f46">11.19 ms（89.4 FPS / set 1.16 + col 1.45）</text>
+
+        <text x="162" y="189" font-size="10.2" text-anchor="end" fill="#475569">N=64 gpu_batch</text>
+        <rect x="170" y="176" width="90.2" height="17" rx="2" fill="#2563eb"/>
+        <rect x="260.2" y="176" width="20.5" height="17" rx="2" fill="#059669"/>
+        <rect x="280.7" y="176" width="206.5" height="17" rx="2" fill="#94a3b8"/>
+        <text x="495" y="189" font-size="9.8" fill="#475569">13.80 ms（72.5 FPS / set 3.92 + col 0.89）</text>
+
+        <!-- N=256 -->
+        <text x="162" y="227" font-size="10.2" font-weight="700" text-anchor="end" fill="#065f46">N=256 safe</text>
+        <rect x="170" y="214" width="51.5" height="17" rx="2" fill="#2563eb"/>
+        <rect x="221.5" y="214" width="33.8" height="17" rx="2" fill="#059669"/>
+        <rect x="255.3" y="214" width="303.6" height="17" rx="2" fill="#94a3b8"/>
+        <text x="566" y="227" font-size="9.8" font-weight="700" fill="#065f46">16.98 ms（58.9 FPS / set 2.24）</text>
+
+        <text x="162" y="249" font-size="10.2" text-anchor="end" fill="#475569">N=256 gpu_batch</text>
+        <rect x="170" y="236" width="91.3" height="17" rx="2" fill="#2563eb"/>
+        <rect x="261.3" y="236" width="25.8" height="17" rx="2" fill="#059669"/>
+        <rect x="287.1" y="236" width="330.5" height="17" rx="2" fill="#94a3b8"/>
+        <text x="625" y="249" font-size="9.8" fill="#475569">19.56 ms（51.1 FPS / set 3.97）</text>
       </svg>
     </div>
-    <div class="callout">
-      <strong>Tracy C++ ゾーン差分（N=1 vs N=256）：</strong>
-      台数を 1 → 256 台へ増やしても拡張本体は <span class="code-chip">4.29 → 5.09 ms</span>（+0.80 ms）しか増えず、<span class="code-chip">app.update()</span> 側の増加分（<span class="code-chip">6.39 → 14.37 ms</span>）の大半は <span class="code-chip">RtxHydraEngine::update</span>（1.049 → 9.710 ms, +8.660 ms）と <span class="code-chip">FSD - UsdNoticeHandler::applyPendingUsdUpdates</span>（0.255 → 5.567 ms, +5.312 ms）であることを Tracy ゾーン計測で特定しました。
+    <div class="callout warn">
+      <strong>並列比較で判明した重要な選定基準（Tracy 差分込み）：</strong>
+      6 軸の UR10e では <span class="code-chip">N=256</span> 台でも <span class="code-chip">safe</span> の <span class="code-chip">set_dof_positions()</span> が <span class="code-chip">2.24 ms</span> に収まるため、GPU Fabric 書込の固定費（約 3.9 ms）を持つ <span class="code-chip">gpu_batch</span> より約 2.6 ms 高速です。<span class="code-chip">gpu_batch</span> が有利になるのは 55 軸クラスの多自由度ロボットまたは 500〜2,000 台規模（実験 07）です。なお <span class="code-chip">app.update()</span> 側の増加分（<span class="code-chip">6.39 → 14.37 ms</span>）の大半は <span class="code-chip">RtxHydraEngine::update</span>（1.049 → 9.710 ms）と <span class="code-chip">FSD - UsdNoticeHandler::applyPendingUsdUpdates</span>（0.255 → 5.567 ms）であることを Tracy で特定しています。
     </div>
   </div>
 </section>
 
 <section id="sec-p10">
-  <h2>10. 同時干渉ペア数 K が干渉計算時間へ与える影響（形状種別比較）</h2>
+  <h2>10. 同時干渉ペア数 K が干渉計算時間へ与える影響（3 形状比較）</h2>
   <div class="chart-card" id="chart-p10">
     <div class="chart-header">
-      <span class="chart-title">同時干渉数 K=0→64 でプリミティブは +2.89 ms（1.39 倍）、元の三角形メッシュは +41.98 ms（6.04 倍）</span>
+      <span class="chart-title">同時干渉数 K=0→64 で元の三角形メッシュは 6.04 倍（50.30 ms）、凸包近似は 1.24 倍（9.45 ms）に抑止</span>
       <span class="chart-meta">折れ線グラフ（0 基準・線形軸） / 総コライダー数 80 個固定・100 回中央値・CUDA イベント GPU 実時間込み</span>
     </div>
     <div class="cond-box">
       <strong>実験条件（固定 vs 変化）：</strong>
-      16 リンク格子ロボット 1 台＋静的障害物 64 個（ステージ上の総コライダー数を <strong>80 個に完全固定</strong>）。<span class="code-chip">execution_mode="safe"</span>、<span class="code-chip">check_collisions("environment")</span>（Newton バックエンド）の 100 回中央値 [ms]（<span class="code-chip">wp.Event</span> GPU 実時間と Min〜Max を併記）。<strong>変化させた条件</strong>＝障害物の位置だけを変えて同時に重なるペア数 <span class="code-chip">K</span>（0・1・4・16・32・64 組）と、コライダー形状（プリミティブ［カプセル vs 箱］ vs 元の三角形メッシュ［<span class="code-chip">convex_meshes=False</span>、1 形状あたり 242 頂点・480 三角形］）。
+      16 リンク格子ロボット 1 台＋静的障害物 64 個（ステージ上の総コライダー数を <strong>80 個に完全固定</strong>）。<span class="code-chip">execution_mode="safe"</span>、<span class="code-chip">check_collisions("environment")</span>（Newton バックエンド）の 100 回中央値 [ms]（<span class="code-chip">wp.Event</span> GPU 実時間と Min〜Max を併記）。<strong>変化させた条件</strong>＝障害物の位置だけを変えて同時に重なるペア数 <span class="code-chip">K</span>（0・1・4・16・32・64 組）と、コライダー形状 3 通り（プリミティブ［カプセル vs 箱］、凸包近似［同じ 480 三角形球メッシュを <span class="code-chip">convex_meshes=True</span>］、元の三角形メッシュ［<span class="code-chip">convex_meshes=False</span>］）。
     </div>
     <div class="svg-wrap">
-      <svg class="chart-svg" viewBox="0 0 820 250" role="img" aria-label="同時干渉ペア数 K ごとのプリミティブと元の三角形メッシュの干渉計算時間グラフ">
+      <svg class="chart-svg" viewBox="0 0 820 250" role="img" aria-label="同時干渉ペア数 K ごとの 3 形状（元の三角形メッシュ・プリミティブ・凸包近似）の干渉計算時間グラフ">
         <!-- グリッド・軸 (Y: 0..55 ms -> y=205..35, 3.0909px/ms; X: K=0..64 -> x=80..620) -->
         <line x1="80" y1="30" x2="80" y2="205" stroke="#94a3b8" stroke-width="1.2"/>
         <line x1="80" y1="205" x2="630" y2="205" stroke="#94a3b8" stroke-width="1.2"/>
@@ -860,21 +906,153 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <!-- 元の三角形メッシュ (赤): 8.326, 10.463, 13.294, 20.101, 30.979, 50.302 -->
         <polyline points="80.0,179.3 88.4,172.7 113.8,163.9 215.0,142.9 350.0,109.2 620.0,49.5" fill="none" stroke="#dc2626" stroke-width="3"/>
         <circle cx="80.0" cy="179.3" r="4" fill="#dc2626"/><circle cx="113.8" cy="163.9" r="4" fill="#dc2626"/><circle cx="215.0" cy="142.9" r="4" fill="#dc2626"/><circle cx="350.0" cy="109.2" r="4" fill="#dc2626"/><circle cx="620.0" cy="49.5" r="5" fill="#dc2626"/>
-        <text x="630" y="45" font-size="10.6" font-weight="700" fill="#dc2626">元の三角形メッシュ</text>
-        <text x="630" y="60" font-size="9.6" fill="#991b1b">8.33 → 50.30 ms（6.04 倍）</text>
-        <text x="630" y="73" font-size="9.4" fill="#991b1b">GPU 8.30 → 50.27 ms</text>
+        <text x="630" y="45" font-size="10.4" font-weight="700" fill="#dc2626">元の三角形メッシュ (convex=False)</text>
+        <text x="630" y="59" font-size="9.5" fill="#991b1b">8.33 → 50.30 ms（6.04 倍 / GPU 50.27）</text>
 
         <!-- プリミティブ (緑): 7.324, 8.693, 8.865, 9.126, 9.442, 10.216 -->
-        <polyline points="80.0,182.4 88.4,178.1 113.8,177.6 215.0,176.8 350.0,175.8 620.0,173.4" fill="none" stroke="#059669" stroke-width="3"/>
-        <circle cx="80.0" cy="182.4" r="4" fill="#059669"/><circle cx="113.8" cy="177.6" r="4" fill="#059669"/><circle cx="215.0" cy="176.8" r="4" fill="#059669"/><circle cx="350.0" cy="175.8" r="4" fill="#059669"/><circle cx="620.0" cy="173.4" r="5" fill="#059669"/>
-        <text x="630" y="168" font-size="10.6" font-weight="700" fill="#059669">プリミティブ（カプセル vs 箱）</text>
-        <text x="630" y="183" font-size="9.6" fill="#065f46">7.32 → 10.22 ms（1.39 倍）</text>
-        <text x="630" y="196" font-size="9.4" fill="#065f46">GPU 7.30 → 10.18 ms</text>
+        <polyline points="80.0,182.4 88.4,178.1 113.8,177.6 215.0,176.8 350.0,175.8 620.0,173.4" fill="none" stroke="#059669" stroke-width="2.8"/>
+        <circle cx="80.0" cy="182.4" r="3.8" fill="#059669"/><circle cx="215.0" cy="176.8" r="3.8" fill="#059669"/><circle cx="350.0" cy="175.8" r="3.8" fill="#059669"/><circle cx="620.0" cy="173.4" r="4.5" fill="#059669"/>
+        <text x="630" y="156" font-size="10.4" font-weight="700" fill="#059669">プリミティブ（カプセル vs 箱）</text>
+        <text x="630" y="170" font-size="9.5" fill="#065f46">7.32 → 10.22 ms（1.39 倍 / GPU 10.18）</text>
+
+        <!-- 凸包近似 (青): 7.605, 9.044, 8.875, 8.737, 9.077, 9.448 -->
+        <polyline points="80.0,181.5 88.4,177.0 113.8,177.6 215.0,178.0 350.0,176.9 620.0,175.8" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="6 3"/>
+        <rect x="76.5" y="178.0" width="7" height="7" fill="#2563eb"/><rect x="211.5" y="174.5" width="7" height="7" fill="#2563eb"/><rect x="346.5" y="173.4" width="7" height="7" fill="#2563eb"/><rect x="616.5" y="172.3" width="7" height="7" fill="#2563eb"/>
+        <text x="630" y="187" font-size="10.4" font-weight="700" fill="#2563eb">凸包近似 (convex=True)</text>
+        <text x="630" y="201" font-size="9.5" fill="#1e40af">7.61 → 9.45 ms（1.24 倍 / GPU 9.43）</text>
       </svg>
     </div>
     <div class="callout good">
-      <strong>実務への指針（CUDA イベント裏付け）：</strong>
-      全 <span class="code-chip">K</span> で CUDA イベント GPU 実時間が経過時間の 99% 以上を占めており、増加分の実体は GPU 上の Narrow Phase 計算です。非干渉時（<span class="code-chip">K=0</span>）の差は 1.00 ms ですが、多数の箇所が同時に重なる場面では元の三角形メッシュ（<span class="code-chip">convex_meshes=False</span>）の負荷が急速に増えます。常時接触する不要ペアは <span class="code-chip">robot.collision_filter</span> で Broad Phase 除外し、可能な部位はプリミティブまたは <span class="code-chip">convex_meshes=True</span> を優先してください。
+      <strong>実務への指針（3 形状比較＋CUDA イベント裏付け）：</strong>
+      同じ 480 三角形メッシュでも <span class="code-chip">convex_meshes=True</span>（凸包近似）にするだけで <span class="code-chip">K=64</span> の計算時間が <span class="code-chip">50.30 → 9.45 ms</span>（5.32 倍高速）へ縮み、プリミティブと同等に収まります。全 <span class="code-chip">K</span> で CUDA イベント GPU 実時間が経過時間の 99% 以上を占めており、凹形状の厳密判定が必要な部位だけ <span class="code-chip">convex_meshes=False</span> に限定する設計が有効です。
+    </div>
+  </div>
+</section>
+
+<section id="sec-p11">
+  <h2>11. 干渉判定バックエンド直接比較：collision_backend="newton" vs "physx"</h2>
+  <div class="chart-card" id="chart-p11">
+    <div class="chart-header">
+      <span class="chart-title">7 リンク単腕は同等、59 リンク多腕では Newton が 1.47 倍高速（92.8 vs 63.3 FPS）かつ符号付き距離付き</span>
+      <span class="chart-meta">積み上げ横棒グラフ / UR10e (6 軸) &amp; multi_arm (54 軸) ＋環境障害物 4 個（GUI 定常 120f 中央値・Tracy 採取済み）</span>
+    </div>
+    <div class="cond-box">
+      <strong>実験条件（固定 vs 変化）：</strong>
+      対象＝UR10e（6 軸・7 リンク）および <span class="code-chip">multi_arm</span>（54 軸・59 リンク）に箱型環境障害物 4 個を配置した 2 ステージ。<strong>固定条件</strong>＝<span class="code-chip">headless=False</span>、<span class="code-chip">execution_mode="safe"</span>、<span class="code-chip">check_collisions("all")</span>、3.0 秒以上かつ 120 フレーム以上安定後に 120 フレーム計測（独立プロセス＋Tracy 採取）。<strong>変化条件</strong>＝<span class="code-chip">collision_backend="newton"</span>（<span class="code-chip">write_target="fabric"</span>, <span class="code-chip">collision_mode="none"</span>） vs <span class="code-chip">collision_backend="physx"</span>（<span class="code-chip">write_target="usd"</span>, <span class="code-chip">collision_mode="static"</span>）。
+    </div>
+    <div class="svg-wrap">
+      <svg class="chart-svg" viewBox="0 0 820 210" role="img" aria-label="collision_backend newton と physx の UR10e および multi_arm での 1 フレーム内訳比較グラフ">
+        <!-- 凡例 -->
+        <rect x="20" y="6" width="12" height="12" rx="2" fill="#2563eb"/><text x="36" y="16" font-size="10" fill="#334155">set_dof_positions</text>
+        <rect x="150" y="6" width="12" height="12" rx="2" fill="#059669"/><text x="166" y="16" font-size="10" fill="#334155">check_collisions("all")</text>
+        <rect x="305" y="6" width="12" height="12" rx="2" fill="#94a3b8"/><text x="321" y="16" font-size="10" fill="#334155">app.update()</text>
+
+        <!-- スケール: 0..18 ms -> x=215..665 (25px/ms) -->
+        <line x1="215" y1="28" x2="215" y2="178" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="340" y1="28" x2="340" y2="178" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="465" y1="28" x2="465" y2="178" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="590" y1="28" x2="590" y2="178" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <text x="215" y="195" font-size="10" text-anchor="middle" fill="#64748b">0 ms</text>
+        <text x="340" y="195" font-size="10" text-anchor="middle" fill="#64748b">5 ms</text>
+        <text x="465" y="195" font-size="10" text-anchor="middle" fill="#64748b">10 ms</text>
+        <text x="590" y="195" font-size="10" text-anchor="middle" fill="#64748b">15 ms</text>
+
+        <!-- UR10e physx: 9.86 ms -->
+        <text x="207" y="51" font-size="10.4" text-anchor="end" fill="#475569">UR10e (7L)  physx (USD)</text>
+        <rect x="215" y="36" width="23.5" height="22" rx="2" fill="#2563eb"/>
+        <rect x="238.5" y="36" width="56.8" height="22" rx="2" fill="#059669"/>
+        <rect x="295.3" y="36" width="165.5" height="22" rx="2" fill="#94a3b8"/>
+        <text x="468" y="51" font-size="10.1" fill="#475569">9.86 ms（101.4 FPS / set 0.94 + col 2.27 / 距離なし）</text>
+
+        <!-- UR10e newton: 10.63 ms -->
+        <text x="207" y="83" font-size="10.4" font-weight="700" text-anchor="end" fill="#065f46">UR10e (7L)  newton (Fabric)</text>
+        <rect x="215" y="68" width="8.8" height="22" rx="2" fill="#2563eb"/>
+        <rect x="223.8" y="68" width="93.5" height="22" rx="2" fill="#059669"/>
+        <rect x="317.3" y="68" width="163.3" height="22" rx="2" fill="#94a3b8"/>
+        <text x="488" y="83" font-size="10.1" font-weight="700" fill="#065f46">10.63 ms（94.1 FPS / set 0.35 + col 3.74 / 距離あり）</text>
+
+        <!-- multi_arm physx: 15.81 ms -->
+        <text x="207" y="125" font-size="10.4" font-weight="700" text-anchor="end" fill="#991b1b">multi_arm (59L) physx (USD)</text>
+        <rect x="215" y="110" width="48.3" height="22" rx="2" fill="#2563eb"/>
+        <rect x="263.3" y="110" width="171.5" height="22" rx="2" fill="#059669"/>
+        <rect x="434.8" y="110" width="175.3" height="22" rx="2" fill="#94a3b8"/>
+        <text x="617" y="125" font-size="10.1" font-weight="700" fill="#991b1b">15.81 ms（63.3 FPS / col 6.86）</text>
+
+        <!-- multi_arm newton: 10.78 ms -->
+        <text x="207" y="157" font-size="10.4" font-weight="700" text-anchor="end" fill="#065f46">multi_arm (59L) newton (Fabric)</text>
+        <rect x="215" y="142" width="22.3" height="22" rx="2" fill="#2563eb"/>
+        <rect x="237.3" y="142" width="80.8" height="22" rx="2" fill="#059669"/>
+        <rect x="318.1" y="142" width="166.3" height="22" rx="2" fill="#94a3b8"/>
+        <text x="492" y="157" font-size="10.1" font-weight="700" fill="#065f46">10.78 ms（92.8 FPS / set 0.89 + col 3.23 / 1.47x 高速）</text>
+      </svg>
+    </div>
+    <div class="callout good">
+      <strong>バックエンド選定の根拠：</strong>
+      7 リンク単腕では PhysX の CPU 側 <span class="code-chip">overlap_shape</span> も高速ですが、59 リンク多腕になると PhysX は毎フレームの USD 書込（1.93 ms）とリンクごとのクエリ（6.86 ms）が膨らみます。Newton は GPU 並列判定により 7 リンク（3.74 ms）と 59 リンク（3.23 ms）でほぼ横ばいのまま符号付き距離 <span class="code-chip">separation</span>・接触点・法線まで返します。
+    </div>
+  </div>
+</section>
+
+<section id="sec-p12">
+  <h2>12. execution_mode="gpu_batch" 構成要素アブレーション（UR10e N=64）</h2>
+  <div class="chart-card" id="chart-p12">
+    <div class="chart-header">
+      <span class="chart-title">CUDA Graph は干渉判定を −0.53 ms 短縮・最大スパイクを 22.38 → 15.06 ms へ抑止、一方 GPU Fabric 書込は +1.62 ms の固定費</span>
+      <span class="chart-meta">積み上げ横棒グラフ / UR10e 64 台 (448 prim) ・GUI 定常 120f 中央値・Tracy 採取済み</span>
+    </div>
+    <div class="cond-box">
+      <strong>実験条件（固定 vs 変化）：</strong>
+      対象＝UR10e 64 台（448 prim）。<strong>固定条件</strong>＝<span class="code-chip">headless=False</span>、<span class="code-chip">write_target="fabric"</span>、<span class="code-chip">collision_backend="newton"</span>、<span class="code-chip">check_collisions_batch("within")</span>、<span class="code-chip">Play=OFF</span>、各構成 3.0 秒以上かつ 120 フレーム以上安定後に 120 フレーム計測。<strong>変化条件</strong>＝①<span class="code-chip">safe</span>（CPU FK + CPU Fabric）、②<span class="code-chip">gpu_fk_only</span>（GPU FK + CPU Fabric）、③<span class="code-chip">gpu_no_graph</span>（GPU FK + GPU Fabric, <span class="code-chip">use_cuda_graph=False</span>）、④<span class="code-chip">gpu_batch</span> 完全版（<span class="code-chip">use_cuda_graph=True</span>）。
+    </div>
+    <div class="svg-wrap">
+      <svg class="chart-svg" viewBox="0 0 820 205" role="img" aria-label="gpu_batch 構成要素 4 段階のアブレーション比較グラフ">
+        <!-- 凡例 -->
+        <rect x="20" y="6" width="12" height="12" rx="2" fill="#2563eb"/><text x="36" y="16" font-size="10" fill="#334155">set_dof_positions</text>
+        <rect x="150" y="6" width="12" height="12" rx="2" fill="#059669"/><text x="166" y="16" font-size="10" fill="#334155">check_collisions_batch</text>
+        <rect x="305" y="6" width="12" height="12" rx="2" fill="#94a3b8"/><text x="321" y="16" font-size="10" fill="#334155">app.update()</text>
+
+        <!-- スケール: 0..16 ms -> x=230..710 (30px/ms) -->
+        <line x1="230" y1="28" x2="230" y2="174" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="380" y1="28" x2="380" y2="174" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="530" y1="28" x2="530" y2="174" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="680" y1="28" x2="680" y2="174" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <text x="230" y="191" font-size="10" text-anchor="middle" fill="#64748b">0 ms</text>
+        <text x="380" y="191" font-size="10" text-anchor="middle" fill="#64748b">5 ms</text>
+        <text x="530" y="191" font-size="10" text-anchor="middle" fill="#64748b">10 ms</text>
+        <text x="680" y="191" font-size="10" text-anchor="middle" fill="#64748b">15 ms</text>
+
+        <!-- 1. safe: 11.14 ms -->
+        <text x="222" y="51" font-size="10.2" font-weight="700" text-anchor="end" fill="#065f46">1. safe (CPU FK + CPU Fabric)</text>
+        <rect x="230" y="36" width="34.8" height="22" rx="2" fill="#2563eb"/>
+        <rect x="264.8" y="36" width="42.6" height="22" rx="2" fill="#059669"/>
+        <rect x="307.4" y="36" width="258.6" height="22" rx="2" fill="#94a3b8"/>
+        <text x="573" y="51" font-size="9.8" font-weight="700" fill="#065f46">11.14 ms (89.7 FPS / max 13.25)</text>
+
+        <!-- 2. gpu_fk_only: 12.74 ms -->
+        <text x="222" y="85" font-size="10.2" text-anchor="end" fill="#334155">2. GPU FK + CPU Fabric</text>
+        <rect x="230" y="70" width="70.5" height="22" rx="2" fill="#2563eb"/>
+        <rect x="300.5" y="70" width="46.5" height="22" rx="2" fill="#059669"/>
+        <rect x="347.0" y="70" width="262.2" height="22" rx="2" fill="#94a3b8"/>
+        <text x="616" y="85" font-size="9.8" fill="#334155">12.74 ms (78.5 FPS / set 2.35)</text>
+
+        <!-- 3. gpu_no_graph: 14.17 ms -->
+        <text x="222" y="119" font-size="10.2" text-anchor="end" fill="#991b1b">3. GPU FK + GPU Fabric (Graph OFF)</text>
+        <rect x="230" y="104" width="119.1" height="22" rx="2" fill="#2563eb"/>
+        <rect x="349.1" y="104" width="43.8" height="22" rx="2" fill="#059669"/>
+        <rect x="392.9" y="104" width="260.4" height="22" rx="2" fill="#94a3b8"/>
+        <text x="660" y="119" font-size="9.8" font-weight="700" fill="#991b1b">14.17 ms (max 22.38)</text>
+
+        <!-- 4. gpu_batch_full: 13.42 ms -->
+        <text x="222" y="153" font-size="10.2" font-weight="700" text-anchor="end" fill="#1e40af">4. gpu_batch 完全版 (Graph ON)</text>
+        <rect x="230" y="138" width="118.8" height="22" rx="2" fill="#2563eb"/>
+        <rect x="348.8" y="138" width="27.9" height="22" rx="2" fill="#059669"/>
+        <rect x="376.7" y="138" width="258.0" height="22" rx="2" fill="#94a3b8"/>
+        <text x="642" y="153" font-size="9.8" font-weight="700" fill="#1e40af">13.42 ms (col 0.93 / max 15.06)</text>
+      </svg>
+    </div>
+    <div class="callout">
+      <strong>アブレーションから分かる最適化の効き方：</strong>
+      <span class="code-chip">use_cuda_graph=True</span> は干渉判定を <span class="code-chip">1.46 → 0.93 ms</span> へ短縮し、フレーム最大スパイクも <span class="code-chip">22.38 → 15.06 ms</span> へ抑え込みます。一方、<span class="code-chip">use_gpu_fabric_writer=True</span> には約 1.62 ms の固定費があるため、リンク総数が少ない規模（例: UR10e × 64 台＝448 prim）では <span class="code-chip">safe</span> が最速となり、多自由度・超多数台で <span class="code-chip">gpu_batch</span> が逆転します。
     </div>
   </div>
 </section>

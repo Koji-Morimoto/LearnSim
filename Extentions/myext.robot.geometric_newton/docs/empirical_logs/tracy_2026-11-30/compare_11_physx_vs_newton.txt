@@ -1,0 +1,67 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\11_backend_physx.csv (1079 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\11_backend_newton.csv (1042 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+internalDispatch2                                              0.615        0.616    +0.3%      14941      13295
+Notify observers - enable carb.eventdispatcher.observer        0.872        0.892    +2.3%      10495       9158
+App Main loop                                                  8.456        8.743    +3.4%        811        698
+App Update                                                     8.455        8.742    +3.4%        811        698
+UniversalManagerImpl::processAndApplyAllChanges                7.897        9.016   +14.2%        814        701
+Second part of App init                                     6398.999     6308.109    -1.4%          1          1
+UniversalManagerImpl::_processCommandBatch                     3.899        4.461   +14.4%       1630       1404
+Solve extension dependencies                                3177.154     3131.458    -1.4%          2          2
+Enable all startup extensions                               6351.645     6260.465    -1.4%          1          1
+Process dependency solution                                 3175.220     3129.612    -1.4%          2          2
+executeWithCompilation                                         6.855        6.852    -0.0%        713        713
+PythonExtension::startup                                      17.362       17.360    -0.0%        281        281
+PyEval_EvalCode                                                6.822        6.821    -0.0%        713        713
+UsdContext::Impl::render                                       4.137        4.431    +7.1%        811        698
+Poll HydraEngines sync                                         4.128        4.423    +7.1%        811        698
+hydraRenderingThread                                           4.127        4.421    +7.1%        811        698
+hydraRenderViews                                               4.458        4.827    +8.3%        749        638
+MultiTickRateSensorRenderManager::render                       4.444        4.813    +8.3%        749        638
+performMultiTickRender::renderSensorPartition                  3.282        3.429    +4.5%        755        644
+RtxHydraEngine::renderSceneRenderer                            1.426        1.422    -0.3%       1511       1289
+Renderer::renderViews                                          2.818        2.811    -0.3%        755        644
+SceneRenderer-rtx: render                                      2.702        2.688    -0.5%        755        644
+renderInternal                                                 2.387        2.376    -0.5%        755        644
+compileShaderGroupForDevice                                    7.289        7.146    -2.0%        190        190
+void __cdecl usdrt::Stage::synchronizeToFabric_abi(enum        0.030        0.346 +1056.1%      43501         75
+
+=== Top 4 zones ONLY in new run (by total_ns) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+CullRemovedPrims                                               0.118          0.1          1
+Remove instancer.                                              0.009          0.1          7
+_applyDeletions                                                0.042          0.0          1
+ToRemove                                                       0.001          0.0          7
+
+=== Top 25 zones ONLY in reference (disappeared) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+PhysicsUsdNoticleListener                                      0.159        115.1        725
+Physics Load Stage                                            31.685         63.4          2
+UjitsoCookingComputeService::requestConvexMeshCookedDat        0.009         57.5       6711
+UjitsoCookingComputeService::requestCookedData                 0.008         56.0       6725
+UsdPhysics:reportObjectDesc:scene                             26.023         52.0          2
+ICookingComputeService::computeMeshKeyIfNeeded                 0.007         44.2       6725
+ICookingComputeService::getStageAndPrim                        0.002         14.3       6739
+Fabric updates                                                 4.801          9.6          2
+UsdPhysics:loadFromRange                                       2.233          4.5          2
+MeshCookingContext::initiateBuild                              0.174          2.4         14
+UjitsoCookingComputeService::requestConvexMeshDecomposi        0.150          2.1         14
+UjitsoProcessContext::waitRequest                              0.122          1.7         14
+UsdPhysics:reportObjectDesc:shape                              0.014          1.1         74
+ICookingComputeService::fillUSDMeshView                        0.033          0.9         28
+UjitsoProcessContext::requestCallback                          0.064          0.9         14
+MeshCookingContext::postbuild                                  0.063          0.9         14
+UjitsoProcessContext::postbuild                                0.061          0.9         14
+LocalDataStore : loadBlock                                     0.055          0.8         14
+UsdPhysics:reportObjectDesc:joint                              0.009          0.6         66
+MeshCookingContext::onComplete                                 0.039          0.6         14
+MeshCookingContext::MeshCookingContext                         0.037          0.5         14
+OmniPhysX:createBodies                                         0.190          0.4          2
+UjitsoProcessContext::requestBuild                             0.010          0.1         14
+MeshCache::createRuntimeConvexMesh                             0.015          0.1          7
+MeshCache::createRuntimeConvexDecomposition                    0.009          0.1          7
