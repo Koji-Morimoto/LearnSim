@@ -60,16 +60,21 @@ def main() -> None:
 
         robot._usd_writer.write = _counted_usd_write  # type: ignore[method-assign]
 
-        # ウォームアップ
+        # ウォームアップ（定常状態へ収束させるため 3.0 秒以上かつ 120 フレーム以上）
         q = np.zeros(robot.num_dofs)
-        for _ in range(10):
+        tw0 = time.perf_counter()
+        wf = 0
+        while wf < 120 or (time.perf_counter() - tw0) < 3.0:
+            q[0] = float(wf % 90)
             robot.set_dof_positions(q, unit="deg")
             app.update()
+            wf += 1
         usd_writes = 0
 
         frames = 120
-        t_set = 0.0
-        t_upd = 0.0
+        set_samples: list[float] = []
+        upd_samples: list[float] = []
+        tot_samples: list[float] = []
         for f in range(frames):
             q[0] = float(f % 90)
             q[1] = -30.0 + 0.2 * f
@@ -78,15 +83,30 @@ def main() -> None:
             t1 = time.perf_counter()
             app.update()
             t2 = time.perf_counter()
-            t_set += (t1 - t0) * 1000.0
-            t_upd += (t2 - t1) * 1000.0
+            set_samples.append((t1 - t0) * 1000.0)
+            upd_samples.append((t2 - t1) * 1000.0)
+            tot_samples.append((t2 - t0) * 1000.0)
+
+        a_set = np.asarray(set_samples, dtype=np.float64)
+        a_upd = np.asarray(upd_samples, dtype=np.float64)
+        a_tot = np.asarray(tot_samples, dtype=np.float64)
 
         print("\n=== SUMMARY ===")
         print(f"WRITE_TARGET             = {WRITE_TARGET!r}")
+        print(f"Warmup frames            = {wf}")
         print(f"USD write calls / {frames}f   = {usd_writes}")
-        print(f"Avg set_dof_positions    = {t_set / frames:.3f} ms/frame")
-        print(f"Avg app.update()         = {t_upd / frames:.3f} ms/frame")
-        print(f"Total (set + update)     = {(t_set + t_upd) / frames:.3f} ms/frame")
+        print(
+            f"Avg set_dof_positions    = {a_set.mean():.3f} ms/frame "
+            f"(median={np.median(a_set):.3f}, min={a_set.min():.3f}, max={a_set.max():.3f}, p95={np.percentile(a_set, 95):.3f})"
+        )
+        print(
+            f"Avg app.update()         = {a_upd.mean():.3f} ms/frame "
+            f"(median={np.median(a_upd):.3f}, min={a_upd.min():.3f}, max={a_upd.max():.3f}, p95={np.percentile(a_upd, 95):.3f})"
+        )
+        print(
+            f"Total (set + update)     = {a_tot.mean():.3f} ms/frame "
+            f"(median={np.median(a_tot):.3f}, min={a_tot.min():.3f}, max={a_tot.max():.3f}, p95={np.percentile(a_tot, 95):.3f}, FPS={1000.0/a_tot.mean():.1f})"
+        )
 
         robot.close()
     finally:

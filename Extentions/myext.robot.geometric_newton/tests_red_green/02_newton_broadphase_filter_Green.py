@@ -64,12 +64,21 @@ def main() -> None:
 
         iters = 200
         q = np.zeros(robot.num_dofs)
-        t0 = time.perf_counter()
-        for k in range(iters):
+        # ウォームアップ
+        for k in range(20):
             q[0] = float(k % 30)
             robot.set_dof_positions(q, unit="deg")
+            robot.check_collisions("within")
+
+        samples_ms: list[float] = []
+        for k in range(iters):
+            q[0] = float(k % 30)
+            t0 = time.perf_counter()
+            robot.set_dof_positions(q, unit="deg")
             hits = robot.check_collisions("within")
-        ms_per_iter = (time.perf_counter() - t0) * 1000.0 / iters
+            samples_ms.append((time.perf_counter() - t0) * 1000.0)
+        arr = np.asarray(samples_ms, dtype=np.float64)
+        ms_per_iter = float(arr.mean())
 
         print("\n=== SUMMARY ===")
         print(f"BAKE_FILTER_IN_BROADPHASE = {BAKE_FILTER_IN_BROADPHASE}")
@@ -78,7 +87,11 @@ def main() -> None:
         print(f"Broad Phase candidate pairs    = {broad_phase_candidates}")
         print(f"Narrow Phase raw contact count = {raw_narrow_contacts}  ({'RED: WASTED NARROW PHASE' if raw_narrow_contacts > 0 else 'GREEN: ZERO WASTED CONTACTS'})")
         print(f"Reported user hits             = {len(hits)}")
-        print(f"Avg set_dof + check_collisions = {ms_per_iter:.3f} ms/iter ({iters} iters)")
+        print(
+            f"Avg set_dof + check_collisions = {ms_per_iter:.3f} ms/iter "
+            f"(median={float(np.median(arr)):.3f}, min={float(arr.min()):.3f}, "
+            f"max={float(arr.max()):.3f}, p95={float(np.percentile(arr, 95)):.3f}, {iters} iters)"
+        )
 
         robot.close()
         scene.close()

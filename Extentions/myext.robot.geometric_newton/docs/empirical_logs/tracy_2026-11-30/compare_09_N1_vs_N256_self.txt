@@ -1,0 +1,35 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\09_gpubatch_N1_self.csv (1040 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\09_gpubatch_N256_self.csv (1039 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+PyEval_EvalCode                                                6.122        6.197    +1.2%        713        713
+CreatePipeline                                                 3.159        3.086    -2.3%        412        412
+Multi-gpu NVSDK_NGX_VULKAN_Init                              960.320      985.133    +2.6%          1          1
+_gc_profile_callback                                           1.612        1.189   -26.3%        555        742
+Notify observers - enable carb.eventdispatcher.observer        0.129        0.057   -55.5%       6031      19644
+execute                                                        0.013        0.015   +18.2%      30156      19656
+ExtensionLocal::create                                         0.521        0.471    -9.7%        713        713
+decompressVector                                               1.089        1.078    -1.0%        311        311
+UJITSO : readCachedBuild                                       1.288        1.246    -3.2%        256        256
+_updateWindow                                                  0.152        0.249   +63.9%       1824       1268
+rtx::shaderdb::Context::cacheExistsAndMatches                  0.297        0.297    -0.3%        929        929
+FsWatcher::create                                              0.977        1.011    +3.5%        227        227
+startup                                                        0.997        1.022    +2.5%        221        221
+submitToCommandQueueTimeline                                   0.024        0.026    +9.9%       8964       5881
+createSwapchain                                              104.747      111.895    +6.8%          2          2
+Parse extension config                                         0.292        0.300    +2.8%        711        711
+scan_for_nodes                                                 9.692       10.440    +7.7%         20         20
+vkCreateDevice                                               155.756      161.216    +3.5%          1          1
+Acquire MdlTranslator                                        138.556      133.807    -3.4%          1          1
+waitUntilDone                                                  0.083        0.167  +102.1%       1594       1030
+LibraryLoader                                                  0.882        0.861    -2.4%        147        147
+loadFile                                                       0.199        0.203    +1.8%        622        622
+rtx::shaderdb::Context::buildShader                            0.394        0.398    +1.0%        311        311
+compileShaderGroupForDevice                                    0.631        0.642    +1.8%        190        190
+registerAvailableGamepads                                    113.988       47.821   -58.0%          1          1
+
+=== Top 1 zones ONLY in reference (disappeared) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+RangeAllocator : failed alloc                                  0.001          0.0          1

@@ -94,53 +94,68 @@ def main() -> None:
 
         iters = 300
 
+        def _stats_str(arr: np.ndarray) -> str:
+            return f"median={np.median(arr):.4f}, min={arr.min():.4f}, max={arr.max():.4f}, p95={np.percentile(arr, 95):.4f}"
+
         # 1) 全体 1 本のフラット配列を一括渡し (最速ベースライン)
         push_calls = 0
-        t0 = time.perf_counter()
+        s_flat = []
         for k in range(iters):
             q_all[0] = 0.0001 * k
+            t0 = time.perf_counter()
             robot.set_dof_positions(q_all)
-        ms_flat = (time.perf_counter() - t0) * 1000.0 / iters
+            s_flat.append((time.perf_counter() - t0) * 1000.0)
+        a_flat = np.asarray(s_flat, dtype=np.float64)
+        ms_flat = float(a_flat.mean())
         pushes_flat = push_calls // iters
 
         # 2) Component ごとにバラバラにセット (Red: batch_update なし / Green: with robot.batch_update():)
         push_calls = 0
-        t0 = time.perf_counter()
+        s_comp = []
         for k in range(iters):
             q_comps[0][0] = 0.0001 * k
+            t0 = time.perf_counter()
             ctx_mgr = robot.batch_update() if USE_BATCH_UPDATE else nullcontext()
             with ctx_mgr:
                 for c, qc in zip(comps, q_comps):
                     c.set_dof_positions(qc)
-        ms_comp = (time.perf_counter() - t0) * 1000.0 / iters
+            s_comp.append((time.perf_counter() - t0) * 1000.0)
+        a_comp = np.asarray(s_comp, dtype=np.float64)
+        ms_comp = float(a_comp.mean())
         pushes_comp = push_calls // iters
 
         # 3) Variant 異軸数対応 GeometricDofBinder x 5 部位 (batch_update 有無は同じフラグ)
         push_calls = 0
-        t0 = time.perf_counter()
+        s_binder = []
         for k in range(iters):
             q_comps[0][0] = 0.0001 * k
+            t0 = time.perf_counter()
             ctx_mgr = robot.batch_update() if USE_BATCH_UPDATE else nullcontext()
             with ctx_mgr:
                 for b, qc in zip(binders, q_comps):
                     b.set_positions(qc)
-        ms_binder = (time.perf_counter() - t0) * 1000.0 / iters
+            s_binder.append((time.perf_counter() - t0) * 1000.0)
+        a_binder = np.asarray(s_binder, dtype=np.float64)
+        ms_binder = float(a_binder.mean())
         pushes_binder = push_calls // iters
 
         # 4) 参考: 全 54 軸を毎回辞書で渡す
         push_calls = 0
-        t0 = time.perf_counter()
+        s_dict = []
         for k in range(iters):
             q_dict[robot.dof_names[0]] = 0.0001 * k
+            t0 = time.perf_counter()
             robot.set_dof_positions(q_dict)
-        ms_dict = (time.perf_counter() - t0) * 1000.0 / iters
+            s_dict.append((time.perf_counter() - t0) * 1000.0)
+        a_dict = np.asarray(s_dict, dtype=np.float64)
+        ms_dict = float(a_dict.mean())
 
         print("\n=== SUMMARY ===")
         print(f"USE_BATCH_UPDATE = {USE_BATCH_UPDATE}")
-        print(f"1) Flat array (54 DOF 1回)       : {ms_flat:.4f} ms/frame (pushes/frame={pushes_flat})")
-        print(f"2) 5 Components set_dof_positions: {ms_comp:.4f} ms/frame (pushes/frame={pushes_comp}, diff={ms_comp - ms_flat:+.4f} ms, {ms_comp / ms_flat:.2f}x)")
-        print(f"3) 5 GeometricDofBinders         : {ms_binder:.4f} ms/frame (pushes/frame={pushes_binder}, diff={ms_binder - ms_flat:+.4f} ms, {ms_binder / ms_flat:.2f}x)")
-        print(f"4) Reference: 54-key dict        : {ms_dict:.4f} ms/frame (diff={ms_dict - ms_flat:+.4f} ms, {ms_dict / ms_flat:.2f}x)")
+        print(f"1) Flat array (54 DOF 1回)       : {ms_flat:.4f} ms/frame (pushes/frame={pushes_flat}, {_stats_str(a_flat)})")
+        print(f"2) 5 Components set_dof_positions: {ms_comp:.4f} ms/frame (pushes/frame={pushes_comp}, diff={ms_comp - ms_flat:+.4f} ms, {ms_comp / ms_flat:.2f}x, {_stats_str(a_comp)})")
+        print(f"3) 5 GeometricDofBinders         : {ms_binder:.4f} ms/frame (pushes/frame={pushes_binder}, diff={ms_binder - ms_flat:+.4f} ms, {ms_binder / ms_flat:.2f}x, {_stats_str(a_binder)})")
+        print(f"4) Reference: 54-key dict        : {ms_dict:.4f} ms/frame (diff={ms_dict - ms_flat:+.4f} ms, {ms_dict / ms_flat:.2f}x, {_stats_str(a_dict)})")
 
         robot.close()
     finally:

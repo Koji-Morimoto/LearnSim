@@ -1,0 +1,30 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\05_batchupdate_Red_self.csv (965 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\05_batchupdate_Green_self.csv (965 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+PyEval_EvalCode                                                6.308        6.160    -2.3%        713        713
+CreatePipeline                                                 3.165        3.394    +7.2%        399        399
+Multi-gpu NVSDK_NGX_VULKAN_Init                             1039.012      998.009    -3.9%          1          1
+__init__                                                       2.232        2.153    -3.5%        182        182
+ExtensionLocal::create                                         0.546        0.462   -15.3%        713        713
+Notify observers - enable carb.eventdispatcher.observer        0.231        0.225    -2.5%       1635       1622
+UJITSO : readCachedBuild                                       1.480        1.320   -10.8%        240        240
+decompressVector                                               1.084        1.093    +0.8%        311        311
+rtx::shaderdb::Context::cacheExistsAndMatches                  0.309        0.308    -0.4%        929        929
+_gc_profile_callback                                           5.867        5.824    -0.7%         47         45
+FsWatcher::create                                              1.017        0.980    -3.6%        227        227
+Parse extension config                                         0.311        0.288    -7.4%        711        711
+startup                                                        0.999        0.906    -9.3%        221        221
+vkCreateDevice                                               157.569      158.345    +0.5%          1          1
+LibraryLoader                                                  1.019        0.837   -17.8%        147        147
+Acquire MdlTranslator                                        131.995      133.698    +1.3%          1          1
+buildMdlCodeToByteCodeRequest                                  0.997        0.918    -7.9%        126        126
+rtx::shaderdb::Context::buildShader                            0.394        0.401    +1.6%        311        311
+loadFile                                                       0.189        0.188    -0.3%        622        622
+registerAvailableGamepads                                    113.832       47.039   -58.7%          1          1
+compileShaderGroupForDevice                                    0.598        0.595    -0.4%        178        178
+updateExtension                                                1.625        1.307   -19.6%         64         64
+rtx::shaderdb::Context::createShaderData                       0.121        0.112    -7.4%        853        853
+loadMdlModuleInternal                                          2.979        3.020    +1.4%         34         34
+Startup IExt plugins                                           0.944        0.925    -2.1%        102        102

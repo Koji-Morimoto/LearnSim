@@ -1,0 +1,20 @@
+
+=== 6-DOF (7 links) (static cache = 3.7 KB, >=100 iters per N) ===
+N=   1: M1 mean=  0.036 (med=  0.036, min= 0.036, max=  0.044) ms [ 0.007 MB] | M3 mean=  0.107 (med=  0.104, min= 0.098, max=  0.232) ms [ 0.008 MB]
+N=  16: M1 mean=  0.069 (med=  0.069, min= 0.068, max=  0.074) ms [ 0.054 MB] | M3 mean=  0.137 (med=  0.135, min= 0.133, max=  0.182) ms [ 0.024 MB]
+N=  64: M1 mean=  0.158 (med=  0.155, min= 0.151, max=  0.256) ms [ 0.210 MB] | M3 mean=  0.224 (med=  0.220, min= 0.213, max=  0.362) ms [ 0.085 MB]
+N= 256: M1 mean=  0.747 (med=  0.740, min= 0.692, max=  0.934) ms [ 0.775 MB] | M3 mean=  0.559 (med=  0.540, min= 0.530, max=  0.780) ms [ 0.330 MB]
+N= 512: M1 mean=  1.481 (med=  1.468, min= 1.381, max=  1.800) ms [ 1.549 MB] | M3 mean=  0.975 (med=  0.958, min= 0.941, max=  1.150) ms [ 0.656 MB]
+N=1000: M1 mean=  2.946 (med=  2.924, min= 2.783, max=  3.286) ms [ 3.023 MB] | M3 mean=  2.096 (med=  2.073, min= 2.022, max=  2.419) ms [ 1.265 MB]
+N=2000: M1 mean=  5.461 (med=  5.443, min= 4.927, max=  6.051) ms [ 6.045 MB] | M3 mean=  3.811 (med=  3.804, min= 3.586, max=  4.286) ms [ 2.443 MB]
+
+=== 55-DOF (59 links) (static cache = 59.4 KB, >=100 iters per N) ===
+N=   1: M1 mean=  0.084 (med=  0.082, min= 0.080, max=  0.154) ms [ 0.036 MB] | M3 mean=  0.946 (med=  0.921, min= 0.900, max=  1.354) ms [ 0.021 MB]
+N=  16: M1 mean=  0.348 (med=  0.343, min= 0.335, max=  0.500) ms [ 0.485 MB] | M3 mean=  1.301 (med=  1.263, min= 1.237, max=  1.832) ms [ 0.131 MB]
+N=  64: M1 mean=  1.724 (med=  1.702, min= 1.264, max=  2.301) ms [ 1.804 MB] | M3 mean=  2.081 (med=  2.029, min= 1.996, max=  2.844) ms [ 0.497 MB]
+N= 256: M1 mean=  6.515 (med=  6.515, min= 6.030, max=  7.330) ms [ 7.192 MB] | M3 mean=  5.826 (med=  5.787, min= 5.490, max=  6.887) ms [ 1.960 MB]
+N= 512: M1 mean= 14.031 (med= 14.016, min=13.270, max= 15.494) ms [14.375 MB] | M3 mean= 10.919 (med= 10.739, min= 9.966, max= 18.164) ms [ 3.912 MB]
+N=1000: M1 mean= 28.225 (med= 28.077, min=26.770, max= 31.485) ms [28.069 MB] | M3 mean= 19.838 (med= 19.668, min=18.837, max= 22.457) ms [ 7.619 MB]
+N=2000: M1 mean= 59.297 (med= 59.274, min=57.463, max= 63.892) ms [56.130 MB] | M3 mean= 40.161 (med= 39.447, min=37.685, max= 56.113) ms [15.145 MB]
+
+Saved: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\07_fk_cpu.json

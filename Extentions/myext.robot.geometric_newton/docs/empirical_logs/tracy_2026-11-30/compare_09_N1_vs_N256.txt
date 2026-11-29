@@ -1,0 +1,35 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\09_gpubatch_N1.csv (1040 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\09_gpubatch_N256.csv (1039 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+Second part of App init                                     6106.605     6150.171    +0.7%          1          1
+UniversalManagerImpl::processAndApplyAllChanges               13.291       19.173   +44.2%        459        320
+UniversalManagerImpl::_processCommandBatch                     6.590        9.514   +44.4%        920        642
+Solve extension dependencies                                3031.275     3053.980    +0.7%          2          2
+Enable all startup extensions                               6059.990     6105.462    +0.8%          1          1
+Process dependency solution                                 3029.512     3052.204    +0.7%          2          2
+internalDispatch2                                              0.632        0.376   -40.5%       9261      26789
+Notify observers - enable carb.eventdispatcher.observer        0.967        0.510   -47.3%       6031      19644
+executeWithCompilation                                         6.554        6.642    +1.3%        713        713
+PythonExtension::startup                                      16.605       16.825    +1.3%        281        281
+PyEval_EvalCode                                                6.524        6.610    +1.3%        713        713
+App Main loop                                                  9.158       26.049  +184.4%        456        317
+App Update                                                     9.157       26.048  +184.5%        456        317
+UsdContext::Impl::render                                       4.036       11.836  +193.3%        456        317
+Poll HydraEngines sync                                         4.028       11.827  +193.6%        456        317
+hydraRenderingThread                                           4.026       11.825  +193.7%        456        317
+hydraRenderViews                                               4.603       14.515  +215.3%        398        258
+MultiTickRateSensorRenderManager::render                       4.588       14.495  +215.9%        398        258
+compileShaderGroupForDevice                                    7.447        7.264    -2.5%        190        190
+performMultiTickRender::renderSensorPartition                  3.420        4.363   +27.6%        404        264
+CreatePipeline                                                 3.159        3.086    -2.3%        412        412
+createContext                                                  9.403        9.738    +3.6%        124        122
+RtxHydraEngine::renderSceneRenderer                            1.386        1.645   +18.7%        809        529
+Renderer::renderViews                                          2.740        3.252   +18.7%        404        264
+SceneRenderer-rtx: render                                      2.595        3.053   +17.6%        404        264
+
+=== Top 1 zones ONLY in reference (disappeared) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+RangeAllocator : failed alloc                                  0.001          0.0          1

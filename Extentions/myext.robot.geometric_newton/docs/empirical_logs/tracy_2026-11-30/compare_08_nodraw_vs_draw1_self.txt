@@ -1,0 +1,30 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\08_gui_cond3_nodraw_self.csv (988 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\08_gui_cond5_draw1_self.csv (988 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+PyEval_EvalCode                                                6.079        6.098    +0.3%        713        713
+CreatePipeline                                                 3.207        3.087    -3.8%        399        399
+Notify observers - enable carb.eventdispatcher.observer        0.106        0.111    +5.1%      10890       9185
+Multi-gpu NVSDK_NGX_VULKAN_Init                              978.809     1011.446    +3.3%          1          1
+_gc_profile_callback                                           1.614        0.377   -76.6%        560       2500
+execute                                                        0.013        0.013    +1.5%      60389      48815
+submitToCommandQueueTimeline                                   0.022        0.022    -0.9%      18288      14870
+_updateWindow                                                  0.103        0.112    +8.4%       3608       2992
+decompressVector                                               1.102        1.092    -0.9%        311        311
+UJITSO : readCachedBuild                                       1.408        1.530    +8.6%        240        240
+ExtensionLocal::create                                         0.416        0.485   +16.5%        713        713
+rtx::shaderdb::Context::cacheExistsAndMatches                  0.316        0.314    -0.9%        929        929
+waitUntilDone                                                  0.075        0.068    -9.9%       3362       2732
+FsWatcher::create                                              0.995        0.979    -1.6%        227        227
+createSwapchain                                              105.138      106.335    +1.1%          2          2
+startup                                                        0.932        1.015    +8.9%        221        221
+Parse extension config                                         0.286        0.250   -12.8%        711        711
+omni::usd::hydra::Mesh::Sync                                   0.009        0.006   -30.2%      22101      14142
+scan_for_nodes                                                 9.726        9.610    -1.2%         20         20
+PathTracing graph build                                        0.197        0.197    -0.2%        849        693
+waitForLastSubmission                                          0.039        0.044   +11.9%       4291       3507
+vkCreateDevice                                               159.866      158.098    -1.1%          1          1
+addRender                                                      0.164        0.165    +0.7%        843        687
+Acquire MdlTranslator                                        137.213      133.688    -2.6%          1          1
+RtxHydraEngine::updateRenderProductPrims                       0.158        0.158    -0.0%        850        694

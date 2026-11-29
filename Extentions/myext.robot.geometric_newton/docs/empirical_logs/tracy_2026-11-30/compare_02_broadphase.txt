@@ -1,0 +1,36 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\02_broadphase_Red.csv (1009 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\02_broadphase_Green.csv (1011 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+Second part of App init                                     5870.556     5888.412    +0.3%          1          1
+UniversalManagerImpl::processAndApplyAllChanges               72.041       73.263    +1.7%         81         80
+UniversalManagerImpl::_processCommandBatch                    35.530       36.096    +1.6%        164        162
+Solve extension dependencies                                2913.403     2923.736    +0.4%          2          2
+Enable all startup extensions                               5824.600     5845.162    +0.4%          1          1
+Process dependency solution                                 2911.154     2921.277    +0.3%          2          2
+executeWithCompilation                                         6.385        6.440    +0.9%        713        713
+PythonExtension::startup                                      16.172       16.296    +0.8%        281        281
+PyEval_EvalCode                                                6.354        6.404    +0.8%        713        713
+internalDispatch2                                              0.564        0.527    -6.6%       3964       3954
+Notify observers - enable carb.eventdispatcher.observer        1.184        1.110    -6.3%       1881       1871
+App Main loop                                                 18.514       16.399   -11.4%         78         77
+App Update                                                    18.513       16.398   -11.4%         78         77
+compileShaderGroupForDevice                                    7.294        7.283    -0.1%        191        190
+CreatePipeline                                                 3.128        3.101    -0.9%        412        412
+createContext                                                  9.613        9.865    +2.6%        127        123
+Create ngx::Ngx context                                      984.140      971.936    -1.2%          1          1
+NGX                                                          984.095      971.879    -1.2%          1          1
+Multi-gpu NVSDK_NGX_VULKAN_Init                              983.961      971.743    -1.2%          1          1
+rtx::shaderdb::Context::buildShader                            3.150        3.090    -1.9%        311        311
+_gc_profile_callback                                           1.637        1.531    -6.5%        552        577
+onExtensionStateChange::eAfterExtensionEnable                  2.429        2.437    +0.3%        311        311
+on_after_ext_enabled                                           4.828        4.848    +0.4%        154        154
+rtx::shaderdb::Context::cacheExistsAndMatches                  0.783        0.820    +4.8%        929        929
+__init__                                                       3.992        4.008    +0.4%        182        182
+
+=== Top 2 zones ONLY in new run (by total_ns) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+buildPipeline                                                  2.757          2.8          1
+compileCollectionsForAllDevices                                0.002          0.0          1

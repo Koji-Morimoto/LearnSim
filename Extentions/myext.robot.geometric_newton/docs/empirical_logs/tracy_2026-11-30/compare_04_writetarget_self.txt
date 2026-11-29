@@ -1,0 +1,30 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\04_writetarget_Red_self.csv (1019 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\04_writetarget_Green_self.csv (1019 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+PyEval_EvalCode                                                6.232        6.158    -1.2%        713        713
+CreatePipeline                                                 3.129        3.197    +2.2%        412        412
+Multi-gpu NVSDK_NGX_VULKAN_Init                              972.616     1003.190    +3.1%          1          1
+Notify observers - enable carb.eventdispatcher.observer        0.124        0.103   -16.5%       7729       8882
+execute                                                        0.012        0.011   -10.5%      39034      46759
+ExtensionLocal::create                                         0.589        0.521   -11.5%        713        713
+__init__                                                       2.227        2.177    -2.3%        182        182
+UJITSO : readCachedBuild                                       1.396        1.242   -11.0%        256        256
+decompressVector                                               1.077        1.077    -0.0%        311        311
+rtx::shaderdb::Context::cacheExistsAndMatches                  0.308        0.313    +1.5%        929        929
+_gc_profile_callback                                           6.814        8.431   +23.7%         40         40
+FsWatcher::create                                              1.018        1.013    -0.5%        227        227
+startup                                                        1.032        0.961    -6.9%        221        221
+submitToCommandQueueTimeline                                   0.020        0.018    -7.2%      11520      13799
+Parse extension config                                         0.301        0.313    +4.0%        711        711
+Wait for budget                                                0.376        0.028   -92.4%        527        630
+void __cdecl usdrt::population::`anonymous-namespace'::        0.449        0.549   +22.5%        384        384
+LibraryLoader                                                  1.137        0.996   -12.4%        147        147
+Mesh::postSync                                                 0.019        0.010   -47.9%       8604      10355
+vkCreateDevice                                               151.462      160.113    +5.7%          1          1
+loadFile                                                       0.242        0.198   -17.9%        622        622
+Acquire MdlTranslator                                        132.415      130.645    -1.3%          1          1
+rtx::shaderdb::Context::buildShader                            0.385        0.400    +3.8%        311        311
+compileShaderGroupForDevice                                    0.622        0.596    -4.2%        190        190
+waitForLastSubmission                                          0.044        0.044    -1.3%       2659       3187

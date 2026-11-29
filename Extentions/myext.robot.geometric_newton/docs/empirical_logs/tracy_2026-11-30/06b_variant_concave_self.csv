@@ -1,0 +1,1054 @@
+name	src_file	src_line	total_ns	total_perc	counts	mean_ns	min_ns	max_ns	std_ns
+IRenderSettingsContext initUsdSchemaSettings with stage	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	3404	8939074	0.060117	1	8939074	8939074	8939074	0.000000
+Graph build: Gbuffer RayTracing	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxPathtracer.cpp	688	256394	0.001724	13	19722	12894	34423	17267.599411
+Utils::populateFromUsd_abi-WriteMaterialsToFabric	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	8589	47198	0.000317	15	3146	2153	7917	1764.931929
+addUpdateGpuSceneDb	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDb.cpp	1533	707117	0.004755	13	54393	39032	135694	1408263.203794
+Solve extension dependencies	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	825	62092	0.000418	2	31046	25023	37069	5795018530.265904
+Utils::_populateGeomSubsets	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4726	10538	0.000071	15	702	472	1655	283.294395
+MdlMaterials create 'UsdPreviewSurfaceMonolithic' materials	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\material\MdlMaterials.cpp	90	1817132	0.012221	4	454283	17699	704575	312611.418639
+materialdb::createMaterialInstance	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDb.cpp	310	179375	0.001206	69	2599	654	28085	4872.832281
+FSD - SceneDelegate::ApplyPendingUpdates	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	11449	389324	0.002618	14	27808	20389	36691	2785533.793618
+Remove descendants from changedPaths	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1350	27342	0.000184	10	2734	514	17943	5378.978982
+RtxHydraEngine::updateHydraCollections	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	843	175568	0.001181	14	12540	4054	53158	13657.290305
+Coroutine yield (Python)	C:\g\454568508\source\bindings\python\carb.profiler\ProfilerBindingsPython.cpp	467	154597	0.001040	1191	129	46	1515	137.746095
+processShaderHandleSubscription	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	2214	183640	0.001235	13	14126	1675	65219	21259.138692
+ComputeGraph::update	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\execution\OmniGraphDef.cpp	28	1940204	0.013048	74	26218	9662	330988	45892.488934
+Present Frame	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	1299	73758	0.000496	75	983	117	48441	5563.346758
+Initialize MDL displacement	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1169	440271	0.002961	1	440271	440271	440271	0.000000
+UJITSO : gatherDependencies	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Scheduler.cpp	666	28962523	0.194778	628	46118	1617	7321364	1075724.836535
+Clear dirty pages	C:\g\470059010\rendering\include\rtx\utils\database\table.inl	540	21731	0.000146	91	238	60	1027	178.274726
+omni.graph.core:attach	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\PluginInterface.cpp	593	113216	0.000761	4	28304	13658	64996	714746.172164
+ViewportRenderer::draw	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1868	554739	0.003731	7	79248	43176	101612	666603.025540
+FindPlugins	C:\g\454568508\source\plugins\omni.ext\NativeExtension.cpp	314	13472225	0.090603	102	132080	6322	629104	105080.970311
+MultiTickRateSensorRenderManager::render	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\MultiTickRateSensorRenderManager.cpp	516	146236	0.000983	7	20890	7001	92276	93593134.718281
+Initialize transmissionParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4059	4089	0.000027	1	4089	4089	4089	0.000000
+materialdb::createMdlMaterialForRendering	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDb.cpp	124	24540	0.000165	22	1115	337	5433	41510.833320
+OmniGraphDef::preExecute	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\execution\OmniGraphDef.h	173	813908	0.005474	74	10998	3039	499954	115134.105251
+uploadAsset	C:\g\454568508\source\plugins\carb.assets\Context.cpp	1061	4942766	0.033241	32	154461	55665	361503	87218.405019
+getCompileRequestPayloadFromPreloadedData	C:\g\470059010\rendering\source\include\rtx\materialdb\ByteCodeProcessorUtils.inl	175	82997615	0.558173	330	251507	1089	1466987	276475.961778
+allocateDescriptorSets(samplerDescSet)	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	4552	6768224	0.045517	2	3384112	6949	6761275	4776029.716945
+Create optixdenoising::OptixDenoising75 context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4394	64866394	0.436237	1	64866394	64866394	64866394	0.000000
+Utils::_populateStageMetadata	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7633	292103	0.001964	15	19473	7430	71978	17492.717236
+initialize	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5077	181685	0.001222	123	1477	239	42431	86805280.701132
+loop over all instance mask	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	1830	13689	0.000092	4	3422	1888	4179	1038.119935
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1335	45183	0.000304	28	1613	1129	3334	1271.003730
+SceneDb: LightContext::startPrepareFrame	C:\g\470059010\rendering\source\plugins\rtx.scenedb\LightContext.cpp	4089	216598	0.001457	13	16661	13941	19482	1966.528307
+UsdContext::initStageInternal	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	3613	17402	0.000117	4	4350	2267	9299	3321.177502
+rtx.resourcemanager::scheduleUploadTexture allLoaded	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	7092	379311	0.002551	48	7902	605	123406	17535.746145
+SceneRenderer-rtx: execute Depth Sensor SPG pass	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	13274	33560	0.000226	13	2581	1172	17731	4553.666407
+ViewportRenderer::updateGrid	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	806	270788	0.001821	7	38684	7284	70116	28153.342791
+NativeExtension::create	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	893	1863342	0.012531	127	14671	1957	243354	8961268.188206
+deepCopyCompatabilityExtensions	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	946	6087	0.000041	2	3043	1485	4602	2204.051950
+Find OGN Prims	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\PluginInterface.cpp	660	116930	0.000786	4	29232	26767	32962	209238.862986
+omni::physx::buildTriangulationViewFromData	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoMeshUtils.inl	50	495	0.000003	1	495	495	495	0.000000
+GeometryStreaming : finalize visibility	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3543	1174	0.000008	14	83	64	178	36.731877
+Context::renderTile	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	11005	605166	0.004070	13	46551	30592	111172	426023.174244
+SceneRenderer::Context::initialize	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5077	159426	0.001072	1	159426	159426	159426	0.000000
+ModelWidgetEventPump update	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\sharedlibs\omni.kit.ui\ModelWidget.cpp	41	25826	0.000174	75	344	235	548	69.023302
+compute	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\execution\OmniGraphDef.cpp	39	634200	0.004265	74	8570	4899	24176	2402.040166
+TextureLibrary::triggerPostProcessingShaderCompilation	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureAsset.cpp	1030	23082	0.000155	2	11541	1128	21954	2725483.892058
+Utils::_createFabricMeshes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4377	50933	0.000343	15	3395	1187	7940	20859.859883
+NGX	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	2826	91934	0.000618	1	91934	91934	91934	0.000000
+void __cdecl usdrt::population::UsdNoticeHandler::_updateXformsWithHierarchy(class usdrt::population::Utils *,class omni::fabric::StageReaderWriter &,class omni::fabric::StageReaderWriterUsd &,double,class usdrt::population::ConcurrentXformCache &,const class absl::flat_hash_set<class pxrInternal_v0_25_11__pxrReserved__::SdfPath,struct pxrInternal_v0_25_11__pxrReserved__::SdfPath::Hash,struct std::equal_to<class pxrInternal_v0_25_11__pxrReserved__::SdfPath>,class std::allocator<class pxrInternal_v0_25_11__pxrReserved__::SdfPath> > &,bool)	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	3745	29157	0.000196	1	29157	29157	29157	0.000000
+applyPendingUsdUpdates	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	3276	113995	0.000767	166	686	74	9173	2370.757139
+Create raytracing::IndirectDiffuse context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4866	3285374	0.022095	1	3285374	3285374	3285374	0.000000
+beginSubmission	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.h	203	170481	0.001147	341	499	78	4009	391.038339
+MdlMaterials wait for loading of materials	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\material\MdlMaterials.cpp	170	71392649	0.480127	4	17848162	13318172	20025520	3077414.638426
+getCommandQueue	C:\g\472327033\rendering\include\carb\graphics\GraphicsUtils.h	707	468	0.000003	1	468	468	468	0.000000
+IGpuFoundationFactoryImpl::startupGpuFoundation	C:\g\472327033\kit\source\extensions\omni.gpu_foundation\plugins\omni.gpu_foundation_factory\IGpuFoundationFactoryImpl.cpp	282	1136054	0.007640	1	1136054	1136054	1136054	0.000000
+Update GLFW gamepad mappings	C:\g\454568508\source\plugins\carb.windowing-glfw\Windowing.cpp	1881	2594238	0.017447	1	2594238	2594238	2594238	0.000000
+UjitsoCookingComputeService::requestTriangleMeshCookedData	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoCookingComputeService.cpp	102	6273	0.000042	4	1568	404	4541	49553.364908
+PhysicsTriangulationInputContainer::copyOrComputeHash	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoTriangulationContainer.cpp	133	78	0.000001	1	78	78	78	0.000000
+rtx::scenedb::Context::Context	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	174	66129	0.000445	1	66129	66129	66129	0.000000
+Create accelStructBufferSubAllocator	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	1196	4942	0.000033	1	4942	4942	4942	0.000000
+getFontTexDataAsRgba32	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	209	1363	0.000009	1	1363	1363	1363	0.000000
+Create postprocessing::Postprocessing context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4368	644802	0.004336	1	644802	644802	644802	0.000000
+void __cdecl omni::usd::hydra::RenderDelegate::ApplyLightLinks(void)	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RenderDelegate.cpp	3176	1044	0.000007	3	348	329	372	21.931712
+UjitsoProcessContext::postbuild	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessContext.cpp	160	4862	0.000033	2	2431	1507	3355	22264.182020
+LayersImpl::LayersDidChange	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersImpl.cpp	344	5766753	0.038782	3665	1573	1191	15043	3291.272126
+LocalDataStore : loadBlock	C:\g\470059010\rendering\source\plugins\carb.datastore\LocalDataStore.cpp	2124	21321	0.000143	1	21321	21321	21321	0.000000
+ShaderDB RTX context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3215	238070	0.001601	1	238070	238070	238070	0.000000
+Menu::_update	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\sharedlibs\omni.kit.ui\Menu.cpp	618	14323	0.000096	75	190	65	353	61.687201
+Material : generateDynamicData	C:\g\470059010\rendering\source\plugins\rtx.mdltranslator\Material.cpp	2078	153824	0.001034	44	3496	482	22695	220278.618511
+runGroupTeardownOrWait	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	1423	50251	0.000338	216	232	61	1221	238.555478
+Process extension changes	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	154	168255	0.001132	75	2243	1290	5587	709232.500502
+Create Orchestration Graphs	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\PluginInterface.cpp	684	244018	0.001641	4	61004	38184	115320	36365.508319
+BlockMemoryManager::free	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\BlockMemoryManager.cpp	324	158455	0.001066	510	310	48	6835	53782.603577
+UjitsoProcessContext::requestBuild	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessContext.cpp	45	17716	0.000119	2	8858	6309	11407	10078.660725
+UsdContext::Impl::UsdFileOp::UsdFileOp	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	520	10485	0.000071	1	10485	10485	10485	0.000000
+NeurayMdlModuleLoader::createMdlModule().	C:\g\470059010\rendering\source\plugins\rtx.neuraylib\NeurayMdlModuleLoader.cpp	298	271561	0.001826	10	27156	13971	72598	10671547.830276
+carb.windowing.plugins: ExtensionImpl::onStartup	C:\g\472327033\kit\source\extensions\carb.windowing.plugins\plugins\carb.windowing.ext\IExtensionImpl.cpp	50	15067	0.000101	1	15067	15067	15067	0.000000
+PhysxMeshCookingProcessor::gatherDependenciesImpl	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoMeshCookingProcessor.cpp	95	5351	0.000036	1	5351	5351	5351	0.000000
+gatherDependencies	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Scheduler.cpp	666	261272	0.001757	74	3530	721	11829	6232.564054
+scan_for_nodes	c:/isaacsim-6.2.0/extscache/omni.graph.tools-1.81.0+187cf21b/omni/graph/tools/_impl/internal/extension_contents_1_18.py	204	188278998	1.266208	20	9413949	2488238	27331119	5950587.104129
+Mesh::postSync	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\Mesh.cpp	2884	6495491	0.043683	64	101492	2346	948137	175217.870467
+Create raytracing::PathTracing context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4450	2664242	0.017917	1	2664242	2664242	2664242	0.000000
+Garbage collect instance tables	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbTables.h	479	23907	0.000161	13	1839	1365	2983	1250.126260
+Second part of App init	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	429	51327657	0.345187	1	51327657	51327657	51327657	0.000000
+Create vertexBufferSubAllocator	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	846	2937	0.000020	1	2937	2937	2937	0.000000
+omni::fabric::query_visit_from	C:\g\470059010\rendering\source\plugins\omni.fabric\Connectivity.cpp	4068	39292	0.000264	21	1871	928	3888	14806.707082
+advanceCurrentFrame	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	1088	36483	0.000245	75	486	207	922	128.028132
+IHydraTextureFactoryImpl::startip	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureFactoryImpl.cpp	72	24756	0.000166	1	24756	24756	24756	0.000000
+onUpdateFiles	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1895	212874	0.001432	1	212874	212874	212874	0.000000
+Utils::_populateNonMeshes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	5432	2714926	0.018258	15	180995	13045	891871	245645.694930
+IImGuiRendererImpl init	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	2841	887654	0.005970	1	887654	887654	887654	0.000000
+UsdNoticeHandler::resetChanges	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	4445	49209	0.000331	166	296	37	1965	363.636407
+Rate limit sleep	C:\g\475186056\source\extensions\omni.kit.loop-isaac\plugins\omni.kit.loop\RunLoopRunner.cpp	433	27674	0.000186	75	368	126	894	180.543474
+Acquire raytracing::Selection	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5019	2509	0.000017	1	2509	2509	2509	0.000000
+Initialize Normal Generation	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1210	109993	0.000740	1	109993	109993	109993	0.000000
+IAppWindowFactoryImpl::createWindowPtr	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\IAppWindowFactoryImpl.cpp	490	3254	0.000022	1	3254	3254	3254	0.000000
+createResourceBindingSignature	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	1035	591852	0.003980	1	591852	591852	591852	0.000000
+FabricHierarchy updateWorldVisibility	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1936	1569916	0.010558	170	9234	115	277282	48073.857658
+UniversalManagerImpl::processAndApplyAllChanges	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	1228	1173925	0.007895	78	15050	10288	79542	660430598.556681
+preCreateHydraEngines	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdManager.cpp	1141	11556	0.000078	1	11556	11556	11556	0.000000
+PythonExtension::startup	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	904	2737537	0.018410	281	9742	3571	243915	84811295.450792
+Imgui setup fonts	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	536	4504	0.000030	1	4504	4504	4504	0.000000
+Create compute pass for GpuMemset	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1411	14107	0.000095	1	14107	14107	14107	0.000000
+VideoTextureProvider::selectFramesForUpdate	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\VideoTexture\VideoTextureProvider.cpp	1848	1121	0.000008	13	86	56	243	49.780351
+void __cdecl usdrt::Stage::synchronizeToFabric_abi(enum usdrt::TimeChange,const class usdrt::UsdTimeCode &) noexcept	C:\g\470059010\runtime\source\plugins\usdrt.scenegraph\Stage.cpp	890	495037	0.003329	92	5380	2370	24461	1390319.546764
+StageUpdate::handleRemovedPrim	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.stageupdate\StageUpdate.cpp	647	1064315	0.007158	349	3049	80	396578	24957.904887
+AppExtensions::update	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	150	48087	0.000323	75	641	330	2227	709803.147331
+_populateNonMeshes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	6510	346525	0.002330	20	17326	2882	35231	16579.712500
+Unload resources	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	4060	35311	0.000237	14	2522	1436	4179	803.243473
+ViewportRenderer::updateRectLights	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1132	1173	0.000008	7	167	110	276	58.985874
+Create reshade context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4424	60949	0.000410	1	60949	60949	60949	0.000000
+materialdb::destroyMaterialInstance	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDb.cpp	316	25008	0.000168	63	396	95	3751	717.835816
+UjitsoProcessContext::waitRequest	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessContext.cpp	109	1032	0.000007	1	1032	1032	1032	0.000000
+CompileDescToByteCodeProcessor::gatherDependenciesImpl	C:\g\470059010\rendering\source\plugins\rtx.materialdb\CompileDescToByteCodeProcessor.cpp	94	52924930	0.355929	373	141889	1395	7250009	619101.400553
+Picking instances at least partially inside a given portion of the view frustum	C:\g\470059010\rendering\include\rtx\utils\ComputePSOHelper.h	82	8583	0.000058	2	4291	3154	5429	14164.849770
+ResourceStreamer : update	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	1315	124456	0.000837	54	2304	809	11037	13239.593749
+applySettings	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	813	2980127	0.020042	311	9582	1927	348058	26842.878214
+OmniUsdTimelineControl::UsdNoticeListener::handleNotice(UsdNotice::ObjectsChanged)	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\OmniUsdTimelineControl.cpp	64	410712	0.002762	4325	94	41	1097	85.658239
+UsdContext::syncEngineSelectionState.locked	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8947	66455	0.000447	75	886	134	17132	3758.437596
+run	C:\isaacsim-6.2.0\kit\python\Lib\concurrent\futures\thread.py	59	94930978	0.638427	209	454215	4603	7007702	1072970.935983
+Imgui init	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	2868	1156	0.000008	1	1156	1156	1156	0.000000
+Block for material load.	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3053	789	0.000005	1	789	789	789	0.000000
+Create dummy param context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3934	2040877	0.013725	1	2040877	2040877	2040877	0.000000
+Acquire raytracing::GBuffer	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4252	40162	0.000270	1	40162	40162	40162	0.000000
+copy initial	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	429	71892	0.000483	54	1331	65	7492	1253.413332
+ResourceStreamer : updateError	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	300	8371	0.000056	54	155	33	782	118.911653
+PsoRaytracing::processAsyncData	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1635	83760	0.000563	14	5982	64	82021	23476.735976
+allocate upload buffer	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	1521	4913	0.000033	4	1228	1061	1519	201.192280
+pushResults	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	7390	118372	0.000796	7	16910	11696	23121	5192.004301
+Collect physical devices	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\Foundation.cpp	1855	89571116	0.602381	1	89571116	89571116	89571116	0.000000
+createGlobalLutTexture	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	1078	29134	0.000196	3	9711	3150	20986	13466.433102
+initialize	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	458	850568	0.005720	3	283522	1321	821889	15964926.915479
+LayersState::refreshLayersCache	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1343	915837	0.006159	154	5946	1237	93082	24350.268351
+GeometryStreaming : preSync	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	4569	4347	0.000029	14	310	154	612	111.390857
+compileShaderUjitso	C:\g\470059010\rendering\source\plugins\rtx.materialdb\ShaderVariations.cpp	1079	5547298	0.037307	144	38522	2977	739429	317195.878276
+IGlyphManagerImpl::rebuildFonts	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.ui.glyphmanager\GlyphManager.cpp	509	919483	0.006184	1	919483	919483	919483	0.000000
+SceneRenderer::createContext	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\SceneRenderer.cpp	119	541220	0.003640	1	541220	541220	541220	0.000000
+hydraRenderingThread	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	7505	566706	0.003811	75	7556	183	393326	26778942.249986
+fully unloaded	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	658	2910	0.000020	54	53	34	98	12.533728
+uploadAsset	C:\g\454568508\source\plugins\carb.assets\Context.cpp	1061	56592	0.000381	64	884	309	3552	3570340.577273
+PsoRaytracing::updatePipeline	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1882	82738	0.000556	13	6364	1500	59066	4236926.785164
+_processPrototypes	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	1484	41512	0.000279	15	2767	1515	4465	2312.484965
+_createFabricMeshes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4427	7470	0.000050	11	679	179	4681	1329.138255
+onExtensionStateChange::eBeforeExtensionEnable	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	870	433313	0.002914	311	1393	62	20877	3768.077263
+update tables	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	5511	309322	0.002080	13	23794	7322	118333	1363882.230805
+SceneDbContext : material block garbage collect	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1877	35128	0.000236	83	423	301	1025	1702.556894
+Create Gizmo raytracing::Picking context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4821	27511	0.000185	1	27511	27511	27511	0.000000
+runGroupSetup	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	1353	170540	0.001147	216	789	319	7051	5573.900887
+IRenderSettingsContext CarbGlobalRenderSettings startup	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	3373	34542	0.000232	1	34542	34542	34542	0.000000
+SceneRenderer-rtx: step Spg	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	9715	2218524	0.014920	13	170655	6331	2135985	590508.173329
+Create Distilled Material LTC Lighitng Callable Shader	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3849	4935	0.000033	1	4935	4935	4935	0.000000
+carb.graphics.vulkan getPhysicalDevicesInternal	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	1563	7452362	0.050118	1	7452362	7452362	7452362	0.000000
+PsoRaytracing::buildPipeline	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1334	96796	0.000651	1	96796	96796	96796	0.000000
+getRegisteredSettings	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	2161	1976660	0.013293	14	141190	71798	206770	32694.863382
+GeoTree::buildFrom	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	2047	2240902	0.015070	15	149393	19059	550660	131899.630066
+Create skinningNullSlotBuffer	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	912	8718	0.000059	1	8718	8718	8718	0.000000
+omni::fabric::CacheVisitQuery::flush_attributes	C:\g\470059010\rendering\source\plugins\omni.fabric\Connectivity.cpp	1679	46669	0.000314	21	2222	1444	4850	740.863719
+RtxHydraEngine::attachStage	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	821	96464053	0.648737	11	8769459	196871	73620462	27861005.646023
+__init__	c:/isaacsim-6.2.0/extscache/omni.kit.manipulator.camera-110.1.1+187cf21b/omni/kit/manipulator/camera/manipulator.py	74	9092	0.000061	2	4546	3182	5910	1928.987299
+waitUntilDone	C:\g\470059010\rendering\source\plugins\rtx.rendergraph\RenderGraph.cpp	488	64163379	0.431509	20	3208168	323	19848470	7200303.267391
+IRenderer::clearDeadWindows	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	2749	28036	0.000189	75	373	156	4504	488.879649
+NGX	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\NgxVulkan.cpp	259	130517	0.000878	1	130517	130517	130517	0.000000
+LayersState::startStatSubscriptions	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1817	52971	0.000356	8	6621	102	51936	18309.943532
+omni.gpu_foundation: ExtensionImpl::onStartup	C:\g\472327033\kit\source\extensions\omni.gpu_foundation\plugins\omni.gpu_foundation.ext\IGpuFoundationExtImpl.cpp	54	132739	0.000893	1	132739	132739	132739	0.000000
+Acquire raytracing::DebugView	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4482	3413	0.000023	1	3413	3413	3413	0.000000
+Create raytracing::SyntheticImageData context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4964	762086	0.005125	1	762086	762086	762086	0.000000
+ICookingComputeService::getStageAndPrim	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\service\CookingComputeService.cpp	1482	10811	0.000073	5	2162	427	5813	2372.764053
+execute	C:\g\470059010\rendering\source\plugins\rtx.rendergraph\RenderGraph.cpp	2064	95373160	0.641400	891	107040	175	30315502	1395186.494634
+Initialize spatialHashLightCacheParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4122	7076	0.000048	1	7076	7076	7076	0.000000
+Acquire raytracing::PathTracing	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4438	3224	0.000022	1	3224	3224	3224	0.000000
+operator ()	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	2874	127199178	0.855436	96	1324991	6902	7734553	1093145.613471
+UJITSOAgent : file stat	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Service.cpp	466	2001601	0.013461	32	62550	27861	99876	19576.041772
+acquireResourceManager	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\FoundationImpl.cpp	675	189048	0.001271	1	189048	189048	189048	0.000000
+wait_for_force_sync	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1948	14495385	0.097484	1	14495385	14495385	14495385	0.000000
+Initialize backLightingParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4068	11652	0.000078	1	11652	11652	11652	0.000000
+Init tasking	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	814	341	0.000002	1	341	341	341	0.000000
+Acquire reshade context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4419	155892	0.001048	1	155892	155892	155892	0.000000
+flushNewMaterialInstanceParams	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	1644	19206	0.000129	13	1477	396	5562	17116.219593
+extract ranges	C:\g\470059010\rendering\include\rtx\utils\database\tablecopy.h	53	21427	0.000144	53	404	111	2472	380.973071
+UsdContext checkHydraRenderFinished renderingEventQueue pumpQueue	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	5095	104852	0.000705	75	1398	526	5435	8399.193120
+Set default ParticleField Gaussian material	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3116	74	0.000000	1	74	74	74	0.000000
+LoadingManagerPimpl::~LoadingManagerPimpl	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	1623	14459415	0.097242	8	1807426	1431660	2269235	318149.020037
+update upload data	C:\g\470059010\rendering\include\rtx\utils\database\tablegpu.inl	912	18851	0.000127	19	992	518	1890	400.698765
+updateLocalMatrixFromOtherAttributes	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	725	380031	0.002556	170	2235	420	59340	5721.142490
+SceneDb: flushModifiedGeometry	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	3291	11461	0.000077	13	881	641	1430	214.138195
+RtxHydraEngine::updatePreUsd	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	2399	68262	0.000459	27	2528	479	6403	12859425.128845
+GpuProfilerInjector::receiveSubmission	C:\g\470059010\rendering\source\plugins\carb.profiler-gpu\IGpuProfiler.cpp	393	145119	0.000976	141	1029	33	16410	3260.119172
+ViewportRenderer::updateListeners	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1476	1704	0.000011	7	243	226	264	14.860462
+ResMan Ctx init	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	420	8320003	0.055953	1	8320003	8320003	8320003	0.000000
+Create multiple devices	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\Foundation.cpp	2599	2008506	0.013508	1	2008506	2008506	2008506	0.000000
+CSPBacktrackingSolver::solve	C:\g\454568508\source\plugins\omni.ext\CSPBacktrackingSolver.cpp	44	71857884	0.483256	184	390531	26500	3083323	316900.761213
+wrapper	c:/isaacsim-6.2.0/extscache/omni.kit.pipapi-0.0.0+187cf21b/omni/kit/pipapi/pipapi.py	61	60052	0.000404	2	30026	29684	30368	483.661038
+addViewport	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	1748	408221	0.002745	7	58317	8906	147024	5878346.808244
+_updateWindow	C:\g\472327033\kit\source\extensions\omni.ui\source\Window.cpp	1541	185418	0.001247	74	2505	783	31059	5377.805072
+visibility visits	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	2162	10297	0.000069	10	1029	596	2913	33188.703893
+submitToCommandQueue	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	1291	204024	0.001372	75	2720	1622	13533	713772.487713
+MdlMaterials create 'UsdPreviewSurfaceMonolithicLite' materials	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\material\MdlMaterials.cpp	120	889128	0.005980	4	222282	34755	363819	143981.928710
+Create pipeline raster	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	733	19683	0.000132	1	19683	19683	19683	0.000000
+DeleteResources	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	1976	153455	0.001032	125	1227	604	2648	271202.716264
+IHydraTextureImpl::startup	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	2615	3450972	0.023208	1	3450972	3450972	3450972	0.000000
+Gather observers	C:\g\454568508\source\plugins\carb.eventdispatcher\EventDispatcher.cpp	972	2735695	0.018398	4625	591	71	44614	1128.650134
+_acquireViewportDrawable	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	1978	101155	0.000680	73	1385	918	2316	755.776348
+omni::fabric::CacheQuery::findOrCreate	C:\g\470059010\rendering\source\plugins\omni.fabric\Connectivity.cpp	1273	110339	0.000742	21	5254	1588	22138	4735.083553
+MdlMaterials	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\material\MdlMaterials.cpp	120	252196	0.001696	4	63049	1541	245636	1698840.478371
+IRenderSettingsContext getSettingKeyFromCarbName	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	4071	705675	0.004746	875	806	268	15370	1220.413559
+update	C:\g\472327033\kit\source\extensions\omni.timeline\plugins\omni.timeline\Timeline.cpp	1519	127585	0.000858	75	1701	1192	6981	10963466.541791
+Poll HydraEngines sync	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8861	94703	0.000637	75	1262	704	7701	26780288.621756
+rtx/database/DirtyPageCopy.compute.hlsl	C:\g\470059010\rendering\include\rtx\utils\ComputePSOHelper.h	82	73642	0.000495	17	4331	1541	9454	13983.779872
+updateResourceError - task	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	2298	100408	0.000675	18	5578	2098	9795	1744.545078
+ComputeCollectionsContainingPath	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\CollectionCache.cpp	379	56931	0.000383	64	889	101	4453	974.444889
+alloc update buffer	C:\g\470059010\rendering\include\rtx\utils\database\tablegpu.inl	577	532260	0.003580	106	5021	1195	36525	15890.467033
+FSD - UsdNoticeHandler::applyPendingUsdUpdates	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	2816	7533113	0.050661	166	45380	7581	1843764	1172128.903461
+validate render product	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	1759	127537	0.000858	6	21256	7444	42820	16599.191649
+Register descriptor sets	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4156	6027	0.000041	1	6027	6027	6027	0.000000
+Alloc descriptor sets	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	981	18429	0.000124	1	18429	18429	18429	0.000000
+Acquire raytracing::SyntheticAttributeData	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4975	18390	0.000124	1	18390	18390	18390	0.000000
+Load placeholder textures	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	1050	2322015	0.015616	1	2322015	2322015	2322015	0.000000
+UjitsoProcessManager::schedule	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessManager.cpp	68	5997	0.000040	1	5997	5997	5997	0.000000
+loadResources	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3719	203787	0.001371	18	11321	5148	20973	7183.705446
+startup	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	862	15981394	0.107478	311	51387	13123	573911	82920396.375359
+deletePooledResources	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	5663	1293669	0.008700	125	10349	686	325133	171304.941658
+Utils::_populateCoordSysAPIs	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7497	5999	0.000040	15	399	330	804	130.670250
+SceneDb: LightContext::endPrepareFrame	C:\g\470059010\rendering\source\plugins\rtx.scenedb\LightContext.cpp	4294	1247	0.000008	13	95	61	235	45.586913
+loadMdlModuleInternal	C:\g\470059010\rendering\source\plugins\rtx.neuraylib\NeurayMdlModuleLoader.cpp	487	111496532	0.749833	34	3279309	25618	48500541	8866801.811266
+RemoveWIPAttributes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4749	27784	0.000187	15	1852	711	4729	9381.516238
+_applyPendingStageMetadataChanges	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	631	37864	0.000255	166	228	35	25270	1956.152160
+GizmoController update billboards	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	917	907	0.000006	4	226	172	364	91.733309
+UJITSOAgent : compute file content hash	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Service.cpp	710	87699	0.000590	32	2740	689	9068	2408.327240
+updateDescriptorSetRanges	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	908	1018	0.000007	1	1018	1018	1018	0.000000
+PhysicsTriangulationInputContainer::PhysicsTriangulationInputContainer	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoTriangulationContainer.cpp	20	1655	0.000011	1	1655	1655	1655	0.000000
+IRendererImpl async startup	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	3113	1030477	0.006930	1	1030477	1030477	1030477	0.000000
+LayerUtils::computeAbsolutePath	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayerUtils.cpp	322	468	0.000003	3	156	151	162	5.567764
+Create DescriptorPool	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	3257	1132	0.000008	1	1132	1132	1132	0.000000
+RtxHydraEngine::updateRenderProductPrims	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	3125	3181605	0.021397	14	227257	16040	899542	619870.401175
+PyEval_EvalCode	C:\g\454568508\source\plugins\carb.scripting-python\ScriptingPython.cpp	287	4311023434	28.992352	713	6046316	3672	1247161008	52799643.168207
+rtx::shaderdb::Context::buildShader	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	708	123840986	0.832851	311	398202	9625	9913443	7142621.443519
+GeometryStreaming : sort resources	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3912	5602	0.000038	18	311	139	502	102.327042
+PhysxMeshTriangulationProcessor::gatherDependenciesImpl	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoMeshTriangulationProcessor.cpp	163	11041	0.000074	2	5520	2161	8880	4751.050515
+Subscribe to update	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\IAppWindowImplVirtual.cpp	82	995	0.000007	1	995	995	995	0.000000
+Utils::_registerNodesWithNoticeHandler	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4301	71408	0.000480	15	4760	954	25981	6484.418478
+createDeviceVulkan	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	1019	299805	0.002016	1	299805	299805	299805	0.000000
+update requests	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	1891	6336	0.000043	14	452	317	713	115.514901
+omni::usd::hydra::Mesh::Sync	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\Mesh.cpp	1815	6739544	0.045325	64	105305	13108	300387	106938.040378
+buildFrom	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	2024	63837761	0.429320	15	4255850	18035	63525441	16305477.808253
+addQueueIndices	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	2136	979	0.000007	6	163	74	326	91.177848
+beginGraphicsCommandList	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	651	2897746	0.019488	320	9055	1224	201700	13456.257658
+XRContext::getExtensions	C:\g\472327033\kit\source\include\omni\kit\xr\XRBootstrap.h	35	4777	0.000032	2	2388	827	3950	2208.294591
+PostProcess	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	6512	117762	0.000792	20	5888	1174	45241	9528.840196
+Copy glyph into font atlas	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.ui.glyphmanager\GlyphManager.cpp	739	1885904	0.012683	1	1885904	1885904	1885904	0.000000
+rtx::scenedb::Context::Context	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	192	9299005	0.062537	1	9299005	9299005	9299005	0.000000
+_buildConnectivity	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7670	107264	0.000721	15	7150	2691	15749	17819.526453
+processDeferredSensorModelDeletions	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6095	860	0.000006	7	122	54	223	55.749439
+Pump extension manager stream	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	158	40596	0.000273	75	541	214	7427	693061.821131
+Renderer::getFrameData	C:\g\470059010\rendering\source\plugins\gpu.rendergraph\RenderGraphImpl.cpp	278	9529	0.000064	13	733	395	1438	270.132992
+Init pools	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	1111	69177	0.000465	1	69177	69177	69177	0.000000
+Input startup	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\AppWindow.cpp	86	47745	0.000321	1	47745	47745	47745	0.000000
+RenderDelegate::takeInstanceUpdateBuffers	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RenderDelegate.cpp	3355	44764	0.000301	14	3197	1630	4911	1183.798710
+SceneDb: addWriteCompactSizes	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	6460	32912	0.000221	4	8228	5452	14085	3953.286818
+acquireDirectDisplay	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\FoundationImpl.cpp	875	3343	0.000022	1	3343	3343	3343	0.000000
+SpecsLinking::update	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\SpecsLinking.cpp	622	27645	0.000186	74	373	164	637	96.844954
+Commit table gpu memory	C:\g\470059010\rendering\include\rtx\utils\database\tablegpu.inl	226	3171317	0.021328	559	5673	39	2127368	105093.846333
+IHydraTextureImpl::_createViewport	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	1548	2398723	0.016132	69	34764	12809	841198	351621.499764
+rtx::shaderdb::ContextManager::addToShaderMap	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContextManager.cpp	986	65004	0.000437	407	159	41	1229	129.140308
+updateHydraCollections	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	2622	9118	0.000061	14	651	357	1134	18996.577680
+GizmoController clearInvalidGizmos	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	1082	1724	0.000012	7	246	141	454	101.296594
+Destroy QueryPool-Readback compaction	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1804	275	0.000002	1	275	275	275	0.000000
+SceneDb: uploadMeshBufferData	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	3133	49783	0.000335	13	3829	1435	5297	1225.608080
+UsdContext::getRenderResults	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8476	46657	0.000314	148	315	45	1521	300.194959
+rtx::shaderdb::Context::getSourceHash	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	684	134958	0.000908	311	433	60	50909	2976.863055
+IAppWindowImplVirtual::startup	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\IAppWindowImplVirtual.cpp	36	30677	0.000206	1	30677	30677	30677	0.000000
+DepsSolverImpl::solve	C:\g\454568508\source\plugins\omni.ext\DepsSolverImpl.cpp	111	27781277	0.186834	184	150985	81653	622632	537749.097207
+BLAS rebuild	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	2211	135920	0.000914	9	15102	1596	44442	671314.549967
+flush	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	319	253434	0.001704	239	1060	701	4464	21211.651004
+_scanAllExtensions	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	1636	2098102	0.014110	103	20369	867	496848	961089.511938
+registerAvailableGamepads	C:\g\454568508\source\plugins\carb.windowing-glfw\Windowing.cpp	310	109007361	0.733093	1	109007361	109007361	109007361	0.000000
+GetScenePrimPaths	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\Geometry.h	2466	84266	0.000567	63	1337	457	4675	1048.621115
+Execute startup commands	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	811	768841	0.005171	1	768841	768841	768841	0.000000
+Gather observers	C:\g\454568508\source\plugins\carb.eventdispatcher\EventDispatcher.cpp	924	33647	0.000226	96	350	79	10986	1123.559349
+void __cdecl omni::usd::hydra::RenderDelegate::RemoveGeometryInstanceIdFromMap(const class pxrInternal_v0_25_11__pxrReserved__::SdfPath &,const class std::vector<class pxrInternal_v0_25_11__pxrReserved__::SdfPath,class std::allocator<class pxrInternal_v0_25_11__pxrReserved__::SdfPath> > &,struct carb::scenerenderer::GeometryInstance *const *,unsigned __int64)	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RenderDelegate.cpp	2388	6667	0.000045	63	105	36	462	72.516516
+rtUpdatePipeline	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6221	11265	0.000076	13	866	648	1876	4239073.002865
+DynamicIOPool task	C:\g\470059010\rendering\source\plugins\carb.datasource-omniclient\DataSourceOmniClient.cpp	155	51628	0.000347	17	3036	1879	5790	225321.320374
+Acquire raytracing::CopyDepth	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4790	4253	0.000029	1	4253	4253	4253	0.000000
+UniversalManagerImpl::_scanAllExtensions	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	1636	3751830	0.025232	2	1875915	12034	3739796	2465673.441045
+Enable deprecated extensions	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	801	4087	0.000027	1	4087	4087	4087	0.000000
+preRender	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	7361	18535	0.000125	13	1425	936	2032	16358.883555
+postSync	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	2689	763924	0.005138	14	54566	20042	267552	16968998.543136
+ShaderCompiler-slang::ShaderCompiler_getCompilerInfo	C:\g\470059010\rendering\source\plugins\carb.shadercompiler-slang\ShaderCompiler.cpp	2437	310299	0.002087	1445	214	34	5342	240.537730
+Create raytracing::Selection context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5030	24837	0.000167	1	24837	24837	24837	0.000000
+SceneRenderer-rtx: prepare views	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	8385	3381499	0.022741	13	260115	55783	823566	647571.585854
+addRender	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8754	21715424	0.146040	7	3102203	165617	11290540	3816735.241374
+Render Frame	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	1226	760188	0.005112	75	10135	5440	47270	148480.359490
+Clear buckets	C:\g\470059010\rendering\source\plugins\omni.fabric\PathToAttributesMap.h	6864	2460	0.000017	4	615	509	794	129.205263
+Py_CompileString	C:\g\454568508\source\plugins\carb.scripting-python\ScriptingPython.cpp	280	22756493	0.153041	713	31916	14062	178318	19773.052844
+UsdContext::UsdNoticeListener::handleNotice	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	1364	2156094	0.014500	4325	498	49	42335	8250.875518
+Initialize globalVolumetricsParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4023	7090	0.000048	1	7090	7090	7090	0.000000
+MdlMaterials create 'MdlStates' materials	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\material\MdlMaterials.cpp	44	491160	0.003303	4	122790	44159	152859	81447.947955
+deleteDelayedResourcesReadyToDelete	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	5963	2617949	0.017606	125	20943	745	698286	203222.063200
+register_python_ogn	c:/isaacsim-6.2.0/extscache/omni.graph-1.142.6+187cf21b.wx64.r.cp312/omni/graph/core/_impl/_registration/register_python_ogn.py	87	2486767	0.016724	20	124338	98440	185146	15842437.677535
+runGroupTeardown	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	1380	7067	0.000048	90	78	58	840	84.872211
+acquirePsoDb	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\FoundationImpl.cpp	529	10940	0.000074	1	10940	10940	10940	0.000000
+MemoryManager::allocateDirect	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\MemoryManager.cpp	850	96254	0.000647	61	1577	193	38325	86671.947573
+Material : processParams	C:\g\470059010\rendering\source\plugins\rtx.mdltranslator\ShaderCode.cpp	1072	5517771	0.037108	44	125403	35	513346	180159.120965
+ViewportRenderer::draw	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1033	1246	0.000008	7	178	135	253	43.131582
+MemoryManager::free	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\MemoryManager.cpp	1032	246248	0.001656	487	505	267	3744	68816.046556
+Create raytracing::CopyDepth context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4800	235294	0.001582	1	235294	235294	235294	0.000000
+IHydraTextureImpl::cancelAllPicking	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	949	11882	0.000080	4	2970	2548	4141	10809.276402
+Initialize directLightingParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4095	5169	0.000035	1	5169	5169	5169	0.000000
+GeometryStreaming : postSyncDone	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	4701	5011	0.000034	14	357	123	1600	363.931629
+IRenderSettingsContext Usd validation	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	1970	86329	0.000581	13	6640	5439	8038	1297.142340
+Create raytracing::GBuffer context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4263	253868	0.001707	1	253868	253868	253868	0.000000
+Add Graph Instances	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\PluginInterface.cpp	793	23795	0.000160	4	5948	4200	10226	71453.909671
+StageUpdate::startup	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.stageupdate\StageUpdate.cpp	368	7414	0.000050	1	7414	7414	7414	0.000000
+createDeviceInternal	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	2383	39052140	0.262632	1	39052140	39052140	39052140	0.000000
+ResourceStreamer : updateStructure	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	292	22771	0.000153	54	421	70	1110	298.831340
+AppWindowContext::_createImguiContext	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	1364	111762	0.000752	1	111762	111762	111762	0.000000
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3822	34812	0.000234	1	34812	34812	34812	0.000000
+void __cdecl usdrt::population::MaterialPoolImpl::writeMaterialsToFabric(bool,class absl::flat_hash_set<class pxrInternal_v0_25_11__pxrReserved__::SdfPath,struct pxrInternal_v0_25_11__pxrReserved__::SdfPath::Hash,struct std::equal_to<class pxrInternal_v0_25_11__pxrReserved__::SdfPath>,class std::allocator<class pxrInternal_v0_25_11__pxrReserved__::SdfPath> > *,class pxrInternal_v0_25_11__pxrReserved__::ArResolverScopedCache *)	C:\g\470059010\runtime\source\plugins\usdrt.population\MaterialPool.cpp	1712	7978	0.000054	15	531	365	1444	270.422817
+rtx::shaderdb::getShaderFolderHash	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContextManager.cpp	1357	46813	0.000315	373	125	33	1777	152.950832
+UsdManager::createHydraEngine	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdManager.cpp	1558	158055	0.001063	1	158055	158055	158055	0.000000
+scan_for_nodes	c:/isaacsim-6.2.0/extscache/omni.graph.tools-1.81.0+187cf21b/omni/graph/tools/_impl/internal/extension_contents_1_18.py	211	59519121	0.400276	20	2975956	61348	15487625	3652718.477970
+LayersState::createLayerState	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1122	383593	0.002580	12	31966	9583	50922	16383.993982
+addUpdateTopLevelAccelerationStructure	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDb.cpp	1590	123596	0.000831	13	9507	3419	34099	58069.655929
+GeometryStreaming : updateResourceError frame	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	4410	130078	0.000875	18	7226	4194	11221	66853.769888
+Context::startFrame	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6147	135686	0.000913	13	10437	4474	59722	4283059.799284
+void __cdecl usdrt::population::UsdNoticeHandler::_updateAnimatedXforms(struct usdrt::population::UsdNoticeHandler::ApplyChangeContext &)	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	4099	33592	0.000226	166	202	35	2344	331.222346
+Create proceduralBufferSubAllocator	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	900	763	0.000005	1	763	763	763	0.000000
+copyOrMergeBucketToStage	C:\g\470059010\rendering\source\plugins\omni.fabric\PathToAttributesMap.h	6984	31831	0.000214	60	530	61	7345	1015.064639
+GeometryStreaming : delete entries	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	4643	1574	0.000011	14	112	75	202	34.054255
+PreRenderGraphDef::update_abi	C:\g\472327033\kit\source\extensions\omni.graph.image.core\plugins\execution\PreRenderGraphDef.cpp	95	1541	0.000010	13	118	62	233	51.044915
+reset	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	177	1681293	0.011307	128	13135	283	81004	18896.015457
+setup_implicit_cameras	c:/isaacsim-6.2.0/extscache/omni.kit.widget.viewport-110.0.1+187cf21b/omni/kit/widget/viewport/impl/texture.py	295	200458	0.001348	4	50114	37370	67862	9435253.566020
+onExtensionStateChange::eAfterExtensionEnable	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	937	11434191	0.076897	311	36765	598	3415211	12833074.633250
+Acquire raytracing::IndirectDiffuse	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4854	7846	0.000053	1	7846	7846	7846	0.000000
+IRenderedCaptureImpl::startup	C:\g\472327033\kit\source\extensions\omni.kit.renderer.capture\source\plugins\omni.kit.renderer_capture\RendererCapture.cpp	1270	11120	0.000075	1	11120	11120	11120	0.000000
+DescriptorAllocFlush	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	1960	81702	0.000549	96	851	218	5232	614.230798
+applyTimeChangeEvents	C:\g\472327033\kit\source\extensions\omni.timeline\plugins\omni.timeline\Timeline.cpp	1700	40970	0.000276	36	1138	126	3756	28003.288837
+Set and backup default settings	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContextManager.cpp	167	119529	0.000804	1	119529	119529	119529	0.000000
+IRenderSettingsContext Usd Lock Wait 1	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	1979	8426	0.000057	13	648	241	1295	337.166378
+Initialize Flow context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4762	3455	0.000023	1	3455	3455	3455	0.000000
+OG post-process	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	6927	127895	0.000860	7	18270	7425	32687	10035.960451
+Create ProceduralAabb PSO	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1106	6264	0.000042	1	6264	6264	6264	0.000000
+Create raytracing::Compositing context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4779	42439	0.000285	1	42439	42439	42439	0.000000
+RenderDelegate::takeInstanceUpdateBuffers serial insert	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RenderDelegate.cpp	3433	1718	0.000012	14	122	97	141	12.588151
+SceneDb: startPrepareFrame	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	3095	336297	0.002262	13	25869	13349	65770	282702.681678
+AppScripting::AppScripting()	C:\g\454568508\source\plugins\omni.kit.app\AppScripting.cpp	89	106914	0.000719	1	106914	106914	106914	0.000000
+Create default run loop	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	433	12801	0.000086	1	12801	12801	12801	0.000000
+Acquire raytracing::AovConverter	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4640	2639	0.000018	1	2639	2639	2639	0.000000
+GeometryStreaming : postSync	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	4581	672093	0.004520	14	48006	27067	86209	16846283.257255
+switchToMode	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\Transition.cpp	46	1346184	0.009053	604	2228	93	37585	16933.240427
+MdlToHlslProcessor::gatherDependenciesImpl	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MdlToHlslProcessor.cpp	88	142999	0.000962	22	6499	3101	14229	3001.395128
+scene_changed	c:/isaacsim-6.2.0/extscache/omni.kit.widget.viewport-110.0.1+187cf21b/omni/kit/widget/viewport/widget.py	298	21644	0.000146	1	21644	21644	21644	0.000000
+createPipelineRaytracing	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1546	7480	0.000050	1	7480	7480	7480	0.000000
+semi loaded	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	643	2854	0.000019	54	52	33	96	13.455728
+_populateNonMeshes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	5489	1453	0.000010	11	132	107	185	21.892921
+usdrt.population UsdNoticeHandler::handleNotice(UsdNotice::ObjectsChanged)	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	908	2993209	0.020130	4309	694	41	73733	1953.754388
+processAndApplyAllChanges	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	1275	473645	0.003185	1079	438	94	3442	340.007728
+UjitsoCookingComputeService::requestCookedData	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoCookingComputeService.cpp	909	29845	0.000201	4	7461	1972	13356	41948.821843
+SceneDb: flushGpuVertexBufferUpdates	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	3143	3343	0.000022	13	257	136	1105	261.318452
+onUpdateFiles	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1930	490	0.000003	1	490	490	490	0.000000
+ResMan beginSyncScope	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	2708	9995121	0.067219	75	133268	28541	5534547	647684.561699
+Utils::_populateUnhandledPrimTags	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7613	465491	0.003131	15	31032	679	206452	53916.183222
+Acquire rasterizing::Primitive	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3549	217902	0.001465	1	217902	217902	217902	0.000000
+acquireRealm	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\FoundationImpl.cpp	774	95257	0.000641	1	95257	95257	95257	0.000000
+Acquire cameraisp::CameraIsp	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5040	301936	0.002031	1	301936	301936	301936	0.000000
+readDataSync	C:\g\470059010\rendering\source\plugins\carb.datasource-omniclient\DataSourceOmniClient.cpp	762	572602	0.003851	51	11227	476	75928	116776.736676
+SceneDb: freeReleasedRecordsAndBlocks	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	6448	7989	0.000054	13	614	273	1693	460.281345
+RemWIPFromBucket	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4762	97645	0.000657	10	9764	7236	11405	1287.581411
+_init_viewport_cameras	c:/isaacsim-6.2.0/extscache/omni.kit.widget.viewport-110.0.1+187cf21b/omni/kit/widget/viewport/impl/utility.py	382	6697764	0.045044	4	1674441	1571248	1869688	328927.065725
+UJITSOAgent : compute local file content hash	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Service.cpp	714	133972	0.000901	32	4186	881	36254	7134.410101
+Build list of autoloaded extensions to enable	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	453	474005	0.003188	1	474005	474005	474005	0.000000
+_setupViewport	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	1696	13058495	0.087821	74	176466	1275	364955	1760495.406514
+WorkflowLiveSyncing::handleNotice(UsdNotice::ObjectsChanged)	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LiveSyncing.cpp	1524	252835	0.001700	603	419	33	3300	400.783253
+__build_ui	c:/isaacsim-6.2.0/extscache/omni.kit.widget.viewport-110.0.1+187cf21b/omni/kit/widget/viewport/widget.py	467	2149569	0.014456	1	2149569	2149569	2149569	0.000000
+UpdateVisibilityInBucket - camera	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	1939	26328	0.000177	8	3291	243	8716	3406.961696
+Acquire multigpumanager::MultiGpuManager	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3436	86248	0.000580	1	86248	86248	86248	0.000000
+prestartup	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	836	223087	0.001500	311	717	134	4584	66589.799040
+LayersImpl::ObjectsChanged	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersImpl.cpp	370	1418178	0.009537	603	2351	1291	120921	13133.377469
+count buckets	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	493	75787	0.000510	54	1403	46	4147	1114.243385
+LayersState::detachAllChangesFromRecorders	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	993	78673	0.000529	74	1063	162	10826	1815.739326
+CookingDataAsync::noticeHandler	C:\g\472032583\omni\ovruntime\source\omni.physx\plugins\CookingDataAsync.cpp	2499	1932757	0.012998	4189	461	48	124313	3503.906344
+DirectorySubscriptionManager::update	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\DirectorySubscriptionManager.cpp	96	104442	0.000702	74	1411	549	42594	29799.187165
+_populateNonMeshes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	5458	18093	0.000122	11	1644	1284	1834	241.595116
+Set window close functions	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	1479	7845	0.000053	1	7845	7845	7845	0.000000
+Create raytracing::Subsurface context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4701	181560	0.001221	1	181560	181560	181560	0.000000
+Search for extension config in folder	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	610	91062256	0.612409	689	132165	23591	8058650	310091.947682
+SceneDb: Update GPU SceneDb Instances	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	2925	29881	0.000201	8	3735	1464	7889	2188.631242
+ResourceStreamer : updateLoadingState	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	422	172379	0.001159	54	3192	1555	9518	9222.322660
+Create command list	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	29	506279	0.003405	38	13323	2996	109140	17891.274157
+UsdContext::UsdContext	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	10908	265772	0.001787	1	265772	265772	265772	0.000000
+rtx::shaderdb::Context::getDescKeyHash	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	644	95780763	0.644142	1265	75716	263	859104	181393.795915
+ViewportRenderer::updateSounds	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1333	3717	0.000025	7	531	263	1065	271.256336
+Create Default Miss Shader	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3835	11771	0.000079	1	11771	11771	11771	0.000000
+Set the default RTPSO config	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3895	1262	0.000008	1	1262	1262	1262	0.000000
+Subscribe to update	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	3411	7512	0.000051	1	7512	7512	7512	0.000000
+gatherDependenciesImpl	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureStreaming\OvTextureProcessor.cpp	79	65360	0.000440	54	1210	324	4488	7070.000947
+waitRequest	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessContext.cpp	109	1164	0.000008	1	1164	1164	1164	0.000000
+_on_stage_opened	c:/isaacsim-6.2.0/extscache/omni.kit.widget.viewport-110.0.1+187cf21b/omni/kit/widget/viewport/impl/texture.py	342	40084	0.000270	4	10021	8197	11079	1312.326941
+vkGetPhysicalDeviceFeatures2	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	2672	10879	0.000073	1	10879	10879	10879	0.000000
+Create buffer	C:\g\470059010\rendering\include\rtx\utils\database\tablegpu.inl	46	1603607	0.010785	16	100225	2196	268531	69121.676448
+~GeoTree	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	2387	144283	0.000970	15	9618	6737	17456	2508.669354
+GizmoController update	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	851	32660	0.000220	7	4665	3567	6682	12232.620515
+Load ProceduralAabb shader file	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1094	3523	0.000024	1	3523	3523	3523	0.000000
+Copy Stage	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1158	957060	0.006436	4	239265	172253	392912	684793.466728
+Find and populate primitives using batch	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	8515	340830	0.002292	15	22722	14390	51933	45032.577587
+Coalesce allocator	C:\g\470059010\rendering\include\rtx\utils\database\tableallocator.h	381	193762	0.001303	166	1167	282	9843	1814.518702
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1289	334	0.000002	4	83	79	90	4.690416
+LayersState::update	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	918	283084	0.001904	74	3825	1352	20802	7538.494639
+iterateSublayerTreeDFS	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayerUtils.cpp	373	228824	0.001539	20	11441	3091	28028	33429.309778
+GpuProfilerInjector::addPendingSubmit	C:\g\470059010\rendering\source\plugins\carb.profiler-gpu\IGpuProfiler.cpp	374	17307	0.000116	193	89	33	380	47.274905
+void __cdecl omni::usd::SerializeAsset::populateKeywordArgs(struct carb::dictionary::Item *,struct carb::dictionary::Item *,struct carb::dictionary::Item *)	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.usd.cppcommands\UsdCommands.h	521	1425	0.000010	1	1425	1425	1425	0.000000
+_init_viewport_cameras	c:/isaacsim-6.2.0/extscache/omni.kit.widget.viewport-110.0.1+187cf21b/omni/kit/widget/viewport/impl/utility.py	374	22174444	0.149127	4	5543611	5040467	6185129	957252.030796
+Update transforms in bucket	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	1081	107574	0.000723	70	1536	383	19815	3589.880509
+Set window close functions	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	907	1313	0.000009	1	1313	1313	1313	0.000000
+GizmoController processPendingResync	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	1108	1043	0.000007	7	149	49	227	54.104837
+UsdContext::processPicking !worldPos && !hitGizmo	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	9289	2509	0.000017	7	358	253	469	74.041655
+Utils::writePrimvars	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	9945	983	0.000007	15	65	45	113	17.627090
+Initialize GLFW	C:\g\454568508\source\plugins\carb.windowing-glfw\Windowing.cpp	1871	4149261	0.027904	1	4149261	4149261	4149261	0.000000
+GeoTree::_computeExtents	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	1863	425277	0.002860	15	28351	4279	140150	39440.091370
+Acquire USD context	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	2637	410	0.000003	1	410	410	410	0.000000
+operator ()	C:\g\470059010\rendering\source\plugins\carb.datasource-omniclient\DataSourceOmniClient.cpp	866	131801	0.000886	17	7753	4082	12231	217352.596327
+Renderer::renderViews	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\SceneRenderer.cpp	282	56689	0.000381	13	4360	3001	11671	22954976.689012
+Update extents	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1746	272504	0.001833	170	1602	92	116786	9116.725670
+Initialize shadowParams	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4005	4560	0.000031	1	4560	4560	4560	0.000000
+PsoRaytracing::startAsyncInit	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	758	597245	0.004017	1	597245	597245	597245	0.000000
+CUDA submit	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\Submission.cpp	275	227057	0.001527	2	113528	13853	213204	130134.537906
+IHydraTextureImpl::cancelAllPicking RtxRayQuery setup	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	963	27466	0.000185	4	6866	4400	9100	1930.745970
+fill buckets	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	535	152847	0.001028	54	2830	55	6319	2211.383077
+MatrixUpdate	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	1746	7230	0.000049	15	482	200	1508	383.014920
+Acquire raytracing::Picking	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3801	7016	0.000047	1	7016	7016	7016	0.000000
+materialdb::Context::unloadMaterial	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	458	295053	0.001984	16	18440	4637	38152	10468.567572
+Create scenedb::SceneDb context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3501	243116	0.001635	1	243116	243116	243116	0.000000
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3822	1237261	0.008321	85	14556	237	999489	8652885.102804
+SceneDb: endPrepareFrame	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	3365	33489	0.000225	13	2576	1457	8889	2057.533536
+PerScene	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6964	44411	0.000299	13	3416	2542	7085	1437773.476408
+createGpuFoundation	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\FoundationImpl.cpp	1179	660981	0.004445	1	660981	660981	660981	0.000000
+Prepare settings	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3182	2746738	0.018472	1	2746738	2746738	2746738	0.000000
+Create resource binding signature	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	713	88	0.000001	1	88	88	88	0.000000
+SceneDb: Start BLAS rebuild	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	2204	21955	0.000148	9	2439	1293	5184	678897.291101
+omni.usd.python bindings	C:\g\472327033\kit\source\extensions\omni.usd\bindings\python\omni.usd\OmniUsdBindingsPython.cpp	92	948091	0.006376	1	948091	948091	948091	0.000000
+Utils::_populateSemantics	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7193	30489	0.000205	15	2032	733	11472	2691.568170
+Utils::_populateGeomInstances	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	9658	7562	0.000051	15	504	221	1452	303.788695
+forceAdvanceSyncScope	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	2155	584548	0.003931	40	14613	8570	46982	468567.404644
+envVar	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	2407	16445	0.000111	1	16445	16445	16445	0.000000
+Create QueryPool-Readback compaction	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1783	250552	0.001685	1	250552	250552	250552	0.000000
+Initialize compositingParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4113	134696	0.000906	1	134696	134696	134696	0.000000
+StageUpdate::applyPendingEdit	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.stageupdate\StageUpdate.cpp	543	60353	0.000406	74	815	62	25388	3224.466708
+materialdb::acquireSnapshot	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDb.cpp	171	15293	0.000103	22	695	137	2408	642.934530
+omni::fabric::CacheVisitQuery::update_attributes_for_bucket	C:\g\470059010\rendering\source\plugins\omni.fabric\Connectivity.cpp	1625	38217	0.000257	99	386	105	1488	267.284855
+GeometryStreaming : init queue step	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3221	14062	0.000095	14	1004	546	2694	939.384086
+Create backbuffers command lists	C:\g\472327033\rendering\include\carb\graphics\GraphicsUtils.h	717	16358	0.000110	1	16358	16358	16358	0.000000
+MeshCookingContext::initiateBuild	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoMeshCookingContext.inl	121	2193	0.000015	1	2193	2193	2193	0.000000
+performMultiTickRender::update	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\MultiTickRateSensorRenderManager.cpp	660	176668	0.001188	13	13589	8973	19261	4799244.276575
+Create AppExtensions	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	472	118	0.000001	1	118	118	118	0.000000
+OmniGraphUsdNoticeListener::Handle(UsdNotice::ObjectsChanged)	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\OmniGraphUsdListener.cpp	292	7042946	0.047365	4305	1635	36	85329	9275.262983
+PathTracing graph build	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxPathtracer.cpp	1712	3256470	0.021900	13	250497	176797	607476	242161.609581
+acquireResourceAllocator	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\FoundationImpl.cpp	947	60919	0.000410	1	60919	60919	60919	0.000000
+vkCreateDevice	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	2999	160696299	1.080709	1	160696299	160696299	160696299	0.000000
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4368	10007340	0.067301	7	1429620	258	4852355	2948828.330457
+Create streamer	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	1232	154720	0.001041	1	154720	154720	154720	0.000000
+UjitsoResourceManager::acquireAgent	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoResourceManager.cpp	88	768	0.000005	1	768	768	768	0.000000
+CreatePipeline	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\PipelineVulkan.cpp	27	1146831209	7.712631	399	2874263	11303	48158117	6020892.619803
+ViewportRenderer::updateBoundingBoxes	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	974	1828	0.000012	7	261	218	300	30.443938
+buildVisibilitySelection	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1901	125921	0.000847	16	7870	4091	24031	4857.636414
+Initialize hairParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4077	8723	0.000059	1	8723	8723	8723	0.000000
+compileShaderGroupForDevice	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1292	111994201	0.753180	178	629180	9157	8770571	11313855.269330
+postSyncInternal	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\Mesh.cpp	2884	93132	0.000626	3	31044	10560	59465	32261.210982
+IRenderSettingsContext Usd sync	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	1997	3705309	0.024919	13	285023	1255	1031089	444466.477558
+CookingDataAsync::pump primRefreshSet	C:\g\472032583\omni\ovruntime\source\omni.physx\plugins\CookingDataAsync.cpp	481	72897	0.000490	4	18224	2545	57283	265923.171399
+Utils::_populateMeshes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4629	93784	0.000631	15	6252	1901	31937	21340.643791
+Set default material	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3068	362	0.000002	1	362	362	362	0.000000
+startShaderGroupDeferredCompilation	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	2054	3724	0.000025	1	3724	3724	3724	0.000000
+RtxHydraEngine::update	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	2491	3925487	0.026400	14	280391	96674	1676636	18067619.346676
+allocateDescriptorSets(resourceDescSets)	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	4544	1288466	0.008665	2	644233	602031	686435	59682.640759
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1271	196973	0.001325	28	7034	2446	23566	8761.438483
+Utils::_populateSpg	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	9852	60367	0.000406	15	4024	1652	6813	1937.879603
+_switch_edit_tgt	c:/isaacsim-6.2.0/extscache/omni.usd-1.19.11+187cf21b.wx64.r.cp312/omni/usd/commands/usd_commands.py	2493	327782	0.002204	16	20486	12690	49330	10508.660885
+uploadData	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureAsset.cpp	3112	20149	0.000136	32	629	326	930	187.696993
+LoadingManager : update	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	1706	4118	0.000028	44	93	37	335	62.966215
+IFabricUsd UsdNoticeListener::Handle(UsdNotice::ObjectsChanged)	C:\g\470059010\rendering\source\plugins\omni.fabric\IFabricUsd.cpp	723	1420782	0.009555	4321	328	69	14863	325.280017
+resolveDeviceExtensions	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	485	125314	0.000843	1	125314	125314	125314	0.000000
+rtx::shaderdb::Context::createShaderKey	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	1268	905440	0.006089	1133	799	271	14822	243686.925824
+Init internal data	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	2773	155978	0.001049	1	155978	155978	155978	0.000000
+Utils::_updateFabricFromDiff	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4896	62929	0.000423	11	5720	1365	20826	8731.123908
+destroyRenderGraph	C:\g\470059010\rendering\source\plugins\rtx.rendergraph\RenderGraphBuilder.cpp	84	16943	0.000114	2	8471	7370	9573	39134.739376
+Open file to read	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	3232	93092575	0.626063	929	100207	22372	4780392	275939.366318
+RtxHydraEngine::endFrame	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	578	15406	0.000104	13	1185	716	2722	195240.227816
+ViewportRenderer::updateDiskLights	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1271	1204	0.000008	7	172	100	301	70.377553
+Process extensions to disable	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	791	14077	0.000095	158	89	33	1384	121.393475
+Remove leaf prims from change list	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1207	2292	0.000015	15	152	78	268	54.087231
+ResourceManager acquire	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	2875	183	0.000001	1	183	183	183	0.000000
+AppWindowContext::_subscribeToWindowEvents	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	1438	23629	0.000159	1	23629	23629	23629	0.000000
+copyOrMergeBucketToStage	C:\g\470059010\rendering\source\plugins\omni.fabric\PathToAttributesMap.h	7102	422726	0.002843	60	7045	440	86229	19412.181345
+loadAsset	C:\g\454568508\source\plugins\carb.assets\Context.cpp	1152	564335	0.003795	32	17635	5166	105126	25237.688519
+AutoAuthoring::update	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\AutoAuthoring.cpp	291	4452	0.000030	74	60	46	279	31.827015
+WorkflowSpecsLocking::handleNotice(UsdNotice::ObjectsChanged)	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\SpecsLocking.cpp	383	580819	0.003906	603	963	100	50129	2192.053231
+Create Context rtxsensor::RtxSensor	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4470	112039	0.000753	1	112039	112039	112039	0.000000
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1259	82769	0.000557	4	20692	17932	25918	641970.337515
+resmanager_beginSyncScope	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6169	587302	0.003950	13	45177	26255	124868	51950.855449
+Parallel Rprim postSync	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RenderDelegate.cpp	1980	52518	0.000353	14	3751	937	20519	1135276.125898
+UsdContext::syncEngineSelectionState - allEngines section	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	9007	33591	0.000226	8	4198	3516	4978	543.727216
+Verify GPU driver	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3399	304445	0.002047	1	304445	304445	304445	0.000000
+GeoTree::_postProcessInstances	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	2263	57827	0.000389	15	3855	2357	20746	4684.434178
+Graphics Env init	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	830	18574	0.000125	1	18574	18574	18574	0.000000
+Initialize reflectionsParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4032	6759	0.000045	1	6759	6759	6759	0.000000
+IImGuiRenderer render _onRender	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	1519	2583788	0.017376	75	34450	9994	1260284	143651.957356
+UJITSO : readCachedBuild	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Scheduler.cpp	1600	549106888	3.692835	386	1422556	2461	4297504	1141393.125224
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1501	1457882	0.009804	4	364470	341007	405594	94266.779716
+SceneRenderer-rtx: store transform history	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	7851	17653	0.000119	13	1357	1039	2341	580.782375
+RtxHydraEngine::beginFrame	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	561	66309	0.000446	13	5100	2805	13982	10027401.548852
+Second part of Settings init	C:\g\454568508\source\plugins\omni.kit.app\AppSettings.cpp	2282	1275716	0.008579	1	1275716	1275716	1275716	0.000000
+Create raytracing::RadianceCache context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4942	16368	0.000110	1	16368	16368	16368	0.000000
+GeometryStreaming : wait for updateResourceError	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	4603	1015	0.000007	14	72	61	98	11.276251
+ViewportRenderer::getPrimitiveList	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	758	2123911	0.014284	56	37926	34	919988	170770.620613
+MdlMaterials	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\material\MdlMaterials.cpp	90	894212	0.006014	8	111776	495	880656	8495088.621213
+attach	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.stageupdate\StageUpdate.cpp	451	35807958	0.240814	28	1278855	1333	31881288	5984833.502398
+Create ngx::Ngx context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3523	45480	0.000306	1	45480	45480	45480	0.000000
+Initialize GPU vertex buffer pulling	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1266	113822	0.000765	1	113822	113822	113822	0.000000
+Scene: storeCurrentInstanceTransforms	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	2694	4896	0.000033	13	376	196	677	140.746226
+Acquire raytracing::SpatialHashGrid	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4878	16004	0.000108	1	16004	16004	16004	0.000000
+Bind memories	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	842	26098	0.000176	1	26098	26098	26098	0.000000
+Context::updateViewParams	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5158	2699349	0.018154	26	103821	11698	696046	271047.314681
+Acquire syntheticdataannotation::SyntheticDataAnnotation	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4997	214151	0.001440	1	214151	214151	214151	0.000000
+Initialize radianceCacheParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4131	5129	0.000034	1	5129	5129	5129	0.000000
+WorkflowSpecsLocking::handleNotice(SdfNotice::LayersDidChange)	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\SpecsLocking.cpp	361	185622	0.001248	3665	50	33	1098	41.870942
+Utils::_populateCurves	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	6665	6699	0.000045	15	446	336	674	92.682638
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1489	4948	0.000033	4	1237	1094	1509	512700.736225
+ICookingComputeService::computeMeshKeyIfNeeded	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\service\CookingComputeService.cpp	1628	38924	0.000262	4	9731	1427	24151	22343.277512
+Build list of extensions to enable	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	482	17875	0.000120	1	17875	17875	17875	0.000000
+runGroupSetupOrWait	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	1389	237372	0.001596	432	549	60	1984	4870.292777
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4333	263832	0.001774	1	263832	263832	263832	0.000000
+UjitsoResourceManager::initResources	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoResourceManager.cpp	204	4160	0.000028	1	4160	4160	4160	0.000000
+materialdb::Context::startLoadMaterialIfDirty	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	561	247759	0.001666	44	5630	73	48708	16213.945313
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4263	683381	0.004596	8	85422	1731	268680	685578.048861
+createRenderGraph	C:\g\470059010\rendering\source\plugins\rtx.rendergraph\RenderGraphBuilder.cpp	64	12971489	0.087235	4	3242872	2912080	3945037	486824.498207
+Unlock USD	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8854	58241	0.000392	75	776	284	5720	657.829940
+_updateImGuiResources	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	1542	433091	0.002913	75	5774	191	390579	69786.920009
+UsdContext checkHydraRenderFinished	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	4949	196724	0.001323	75	2622	1052	32548	12576.511219
+IRenderSettingsContext UsdNoticeListener startup	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	1917	14887	0.000100	1	14887	14887	14887	0.000000
+LayersState::handleNotice::LayersDidChange	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	709	3917817	0.026348	3665	1068	465	60446	1998.393184
+RayCastQueryImpl::updateRaycastQueries	C:\g\472327033\kit\source\extensions\omni.kit.raycast.query\plugins\omni.kit.raycast.query\RaycastQuery.cpp	504	79115	0.000532	75	1054	112	19759	2259.486096
+updateLoadingStateRequests	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	2012	308913	0.002077	14	22065	5586	90865	23965.076621
+Acquire materialdb::MaterialDb	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3613	488239	0.003283	1	488239	488239	488239	0.000000
+SceneDb: flushUpdatedInstances	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	3184	6474	0.000044	13	498	82	4270	1135.954004
+Initialize Skinning	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1123	196895	0.001324	1	196895	196895	196895	0.000000
+updateRaycast	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6656	5306	0.000036	13	408	172	1267	332.831539
+IRenderSettingsContext Usd Lock Wait For Fabric Validation	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	2836	1308	0.000009	13	100	71	183	29.849623
+initialize	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1411	38930	0.000262	2	19465	5429	33501	19849.901561
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1323	17895	0.000120	4	4473	2203	5480	22155.756167
+end	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	307	303271	0.002040	130	2332	237	8649	544485.564244
+UpdateHydraFromFabric	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	10884	9484350	0.063784	14	677453	41575	3114132	2520383.021042
+Create View Tile Buffer	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3811	33899	0.000228	1	33899	33899	33899	0.000000
+bool __cdecl carb::graphics::GraphicsEnv::_recreateSwapchainAndBackBufferResources(struct carb::graphics::Swapchain *)	C:\g\472327033\rendering\include\carb\graphics\GraphicsUtils.h	301	57627	0.000388	1	57627	57627	57627	0.000000
+TextureStreaming : upload slot remapping	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureStreaming\TextureStreaming.cpp	261	194532	0.001308	26	7482	3462	48507	8639.234443
+UsdContext::Impl::render	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8809	241841	0.001626	75	3224	1505	24621	26782131.122917
+UpdateTransformsInBucket - camera	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	1391	16283	0.000110	8	2035	393	4802	1758.363972
+addUpdateInstanceMotionHistoryWithInterpolation	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDb.cpp	1626	8177	0.000055	13	629	189	4753	8351.793869
+destroyHydraView	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	929	3783	0.000025	8	472	72	1132	456.555270
+void __cdecl omni::usd::TransformPrimSRTCpp::populateKeywordArgs(struct carb::dictionary::Item *,struct carb::dictionary::Item *,struct carb::dictionary::Item *)	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.usd.cppcommands\UsdCommands.h	227	17666	0.000119	1	17666	17666	17666	0.000000
+rtx::shaderdb::Context::cacheExistsAndMatches	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	3207	276065563	1.856587	929	297164	734	14534014	3091768.278128
+Acquire raytracing::SamplerFeedback	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4528	7749	0.000052	1	7749	7749	7749	0.000000
+operator ()	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	2848	742429	0.004993	311	2387	598	69836	7298528.161395
+AOV Export	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxPathtracerAovs.cpp	339	21085	0.000142	13	1621	1093	3333	641.854475
+on_after_ext_enabled	c:/isaacsim-6.2.0/extscache/omni.graph-1.142.6+187cf21b.wx64.r.cp312/omni/graph/core/_impl/extension.py	136	16174793	0.108778	154	105031	20544	355921	18235445.641951
+Acquire scenedb::SceneDb	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3489	608800	0.004094	1	608800	608800	608800	0.000000
+RayCastQueryImpl::sync	C:\g\472327033\kit\source\extensions\omni.kit.raycast.query\plugins\omni.kit.raycast.query\RaycastQuery.cpp	402	105971	0.000713	75	1412	741	2663	2530.628525
+UniversalManagerImpl::UniversalManagerImpl	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	429	160801	0.001081	1	160801	160801	160801	0.000000
+UpdateVisibilityInBucket - mesh	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	1887	13152	0.000088	7	1878	332	8663	3007.607078
+MdlCodeToByteCodeProcessor::gatherDependenciesImpl	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MdlCodeToByteCodeProcessor.cpp	93	57593778	0.387328	198	290877	92663	7372165	1310237.515972
+Startup decoupled present runloop	C:\g\475186056\source\extensions\omni.kit.loop-isaac\plugins\omni.kit.loop\RunLoopSynchronizer.cpp	303	3144	0.000021	1	3144	3144	3144	0.000000
+UJITSO : processMdlToHlslRequest	C:\g\470059010\rendering\source\plugins\rtx.materialdb\ShaderVariations.cpp	284	193766	0.001303	22	8807	3117	28542	5289.285936
+Acquire MdlTranslator	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3357	131053698	0.881358	1	131053698	131053698	131053698	0.000000
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1143	9446	0.000064	4	2361	2217	2682	955894.274323
+Create backbuffers	C:\g\472327033\rendering\include\carb\graphics\GraphicsUtils.h	380	34629	0.000233	1	34629	34629	34629	0.000000
+Initialize TranslateInstancePosition	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	974	935490	0.006291	1	935490	935490	935490	0.000000
+UsdContext::Impl::startup	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	2642	90100	0.000606	1	90100	90100	90100	0.000000
+GeometryStreaming : finalize loading	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3357	1295	0.000009	14	92	68	151	31.234842
+Graph::rangeContainsOGNodes	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\Graph.cpp	3623	1838289	0.012363	690	2664	37	26414	5503.809562
+Update visibility	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	1802	89094	0.000599	35	2545	445	19679	4273.699345
+operator ()	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	4071	196196	0.001319	75	2615	759	28876	4884.994422
+requestGeometryMetaDataInternal	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	1873	38926	0.000262	14	2780	2008	4996	883.915502
+omni::fabric::batch::detail::Batch::validateSchema	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	532	35679	0.000240	216	165	35	490	98.838863
+IRendererImpl AppWindowContext::update	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	1128	2231205	0.015005	75	29749	18432	48882	1046669.669665
+GizmoController update wait for Usd read lock	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	858	4269	0.000029	7	609	486	1039	2158.483264
+Utils::_populateUsdSkels	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	6530	22456	0.000151	15	1497	693	4636	1052.348428
+acquireNextFrameBufferNoWait	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	1107	152824	0.001028	75	2037	1404	4671	12112.743922
+Setup shader recompile hotkey	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	221	121759	0.000819	4	30439	4298	106953	51011.062490
+Setup Hang Detector	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	421	9160	0.000062	1	9160	9160	9160	0.000000
+garbage collect tables	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	6405	43711	0.000294	13	3362	2029	6562	4115.965936
+ExecutionController::execute	C:\g\472327033\kit\source\extensions\omni.kit.exec.core\plugins\ExecutionController.cpp	248	3183780	0.021411	74	43024	28384	71414	219596.071922
+Initialize sceneRadianceRwParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3987	4713	0.000032	1	4713	4713	4713	0.000000
+ComputeGraphImpl::updateChangeProcessing	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\ComputeGraphImpl.cpp	449	11309	0.000076	74	152	71	303	49.663939
+Create AppScripting	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	458	694571	0.004671	1	694571	694571	694571	0.000000
+waitForFrame	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	1095	750316	0.005046	75	10004	54	25314	3716.439938
+_drawContent	C:\g\472327033\kit\source\extensions\omni.ui.scene\source\SceneView.cpp	300	6713813	0.045152	222	30242	884	3706622	248443.543528
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3922	1949230	0.013109	43	45330	1677	390086	267596.602116
+Destroy command list	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	85	99327	0.000668	13	7640	1417	28307	8800.546285
+Create raytracing::GlobalVolumetricEffect context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4322	19439	0.000131	1	19439	19439	19439	0.000000
+RG EndFrame	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	591	862719	0.005802	13	66363	47611	109388	96979.175737
+SceneDbContext : sbt garbage collect	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1873	72851	0.000490	83	877	436	1524	2580.247991
+Create indexBufferSubAllocator	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	857	838	0.000006	1	838	838	838	0.000000
+populateFromUsd_abi	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	8044	3525577	0.023710	15	235038	101357	1215757	17646232.438485
+Create denoising::RtDenoising context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3922	561524	0.003776	1	561524	561524	561524	0.000000
+Build up todo list	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7691	131388	0.000884	15	8759	1438	52145	12315.123557
+_updatePrototypes	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	1234	17737	0.000119	15	1182	505	4794	1069.352307
+wait for table upload	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	6399	930	0.000006	13	71	50	104	18.103867
+createInstances	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\Geometry.h	2209	288521	0.001940	63	4579	1727	32514	11741.198251
+Multi-gpu NVSDK_NGX_VULKAN_Init	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\NgxVulkan.cpp	315	950159389	6.389981	1	950159389	950159389	950159389	0.000000
+requestCallback	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessContext.cpp	221	1914	0.000013	1	1914	1914	1914	0.000000
+RenderGraph::execute	C:\g\470059010\rendering\source\plugins\rtx.rendergraph\RenderGraph.cpp	1974	1389351	0.009344	28	49619	3357	169613	10564898.986709
+omni.kit.renderer: ExtensionImpl::onStartup	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer.ext\IExtensionImpl.cpp	51	151557	0.001019	1	151557	151557	151557	0.000000
+Create Texture	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	215	174815	0.001176	1	174815	174815	174815	0.000000
+graphics::createDevice	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\Foundation.cpp	1033	17548	0.000118	1	17548	17548	17548	0.000000
+omni.kit.renderer.init: ExtensionImpl::onStartup	C:\g\472327033\kit\source\extensions\omni.kit.renderer.init\plugins\omni.kit.renderer.init\IRendererInitImpl.cpp	138	112461	0.000756	1	112461	112461	112461	0.000000
+Create default material	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3058	8353	0.000056	1	8353	8353	8353	0.000000
+SceneRenderer-rtx: handle HDR output	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	9631	1641	0.000011	13	126	62	295	61.310005
+IImGuiRenderer prebegin frame _onPreBeginFrame	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	1505	4036123	0.027144	75	53814	28983	227575	575766.880653
+WorkflowAutoAuthoring::handleNotice(UsdNotice::ObjectsChanged)	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\AutoAuthoring.cpp	245	64375	0.000433	603	106	34	545	111.694254
+omni::fabric::batch::detail::Batch::generateView	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	745	887923	0.005971	216	4110	242	12473	3441.355008
+Setup GlobalParamResource	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3692	58713	0.000395	1	58713	58713	58713	0.000000
+RtxHydraEngine::renderSceneRenderer	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	1615	753260	0.005066	27	27898	9049	89330	15594566.473462
+update instance tables	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbTables.h	398	65814	0.000443	13	5062	131	34354	47445.715348
+Picking	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	7185	15790	0.000106	7	2255	1356	3347	4219.856909
+allocateResourceDescriptors for textures	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	893	2186	0.000015	1	2186	2186	2186	0.000000
+RingBufferSlotLock	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	114	1050	0.000007	4	262	174	350	75.657121
+Search internal material map	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	379	52506	0.000353	22	2386	492	7497	5028.199900
+asyncStartup	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	220	149199	0.001003	103	1448	241	47569	969497.640578
+Settings init	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\IAppWindowFactoryImpl.cpp	382	3129	0.000021	1	3129	3129	3129	0.000000
+Initialize proceduralAabbParamsFactory	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1073	15288279	0.102816	1	15288279	15288279	15288279	0.000000
+updateNewMaterialInstanceParams	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	1682	18190	0.000122	4	4547	839	13735	29297.255839
+fillAsyncShaderGroupCompilationResults	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1071	7137	0.000048	1	7137	7137	7137	0.000000
+SceneRenderer::waitForAllLoadingIfSyncEnabled	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\SceneRenderer.cpp	290	97490	0.000656	13	7499	4246	16342	3614.818080
+MeshCookingContext::postbuild	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoMeshCookingContext.inl	348	4940	0.000033	1	4940	4940	4940	0.000000
+Create Constant Buffer	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	828	518	0.000003	1	518	518	518	0.000000
+omni.kit.renderer: ExtensionImpl::onStartup	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer.ext\IExtensionImpl.cpp	51	1097763	0.007383	1	1097763	1097763	1097763	0.000000
+UpdateHydraFromFabric : getChanges2	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	11118	488196	0.003283	14	34871	3391	112977	43965.808959
+run	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	1501	304766	0.002050	126	2418	1352	9379	2781.226837
+ApplyPendingUpdates	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	2598	40857	0.000275	14	2918	1962	5821	2799771.839009
+Acquire raytracing::Translucency	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4662	6090	0.000041	1	6090	6090	6090	0.000000
+syncLegacyCarbSettings	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	4147	9636846	0.064809	15	642456	89156	1452041	552261.891416
+OmniUsdTimelineControl::SdfNoticeListener::handleNotice(SdfNotice::LayersDidChange)	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\OmniUsdTimelineControl.cpp	146	919201	0.006182	4456	206	46	16989	378.330182
+IRenderSettingsContext syncLegacyCarbSettingsToUsd	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	4509	3462987	0.023289	22	157408	9612	586730	1016038.490354
+StageUpdate acquire	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	2645	105844	0.000712	1	105844	105844	105844	0.000000
+Create raytracing::GlobalVolumetricEffects context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4333	1516805	0.010201	1	1516805	1516805	1516805	0.000000
+fully loaded	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\ResourceStreamer.cpp	618	39577	0.000266	54	732	145	5416	1354.762215
+Create default Gaussian material	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3076	2981	0.000020	1	2981	2981	2981	0.000000
+Build Connectivity selection	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1230	58613	0.000394	11	5328	1540	16557	5102.476879
+ICookingComputeService::fillUSDMeshView	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\service\CookingComputeService.cpp	951	35981	0.000242	3	11993	6595	15471	4739.671508
+operator ()	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RenderDelegate.cpp	2033	33795	0.000227	3	11265	433	29654	952258.613041
+CookingComputeService::pumpAsyncContext	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\service\CookingComputeService.cpp	147	78261	0.000526	73	1072	801	3298	307.473779
+_processCommandBatch	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	905	62690	0.000422	428	146	63	4665	339.752238
+IGpuFoundationFactoryImpl::startupGraphics	C:\g\472327033\kit\source\extensions\omni.gpu_foundation\plugins\omni.gpu_foundation_factory\IGpuFoundationFactoryImpl.cpp	92	3937734	0.026482	1	3937734	3937734	3937734	0.000000
+readCachedBuild	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Scheduler.cpp	1600	2399	0.000016	1	2399	2399	2399	0.000000
+Create raytracing PSO	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3463	33387	0.000225	1	33387	33387	33387	0.000000
+endSubmission	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	593	1939716	0.013045	339	5721	79	75756	6836.863121
+Create NeurayLib scope	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3603	27771	0.000187	1	27771	27771	27771	0.000000
+App Main loop	C:\g\454568508\source\plugins\omni.kit.app\IAppImpl.cpp	73	77840	0.000523	75	1037	538	1575	55339981.015591
+NGX ctx	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\Foundation.cpp	611	6666	0.000045	1	6666	6666	6666	0.000000
+getNextParamBlock	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	11046	31330	0.000211	13	2410	1408	9453	8812.297577
+UsdContext::Impl::newStageTask	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	3162	3258160	0.021912	4	814540	575298	1079058	137798695.113428
+readNVRefinementOverrides	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTreeNode.cpp	611	51490	0.000346	64	804	228	3073	568.516393
+PSORaytracing : process callbacks	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	2238	19882	0.000134	20	994	193	2993	783.657887
+RG Execute	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	583	16938	0.000114	13	1302	693	1878	32266.991869
+loadFile	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	249	117973287	0.793390	622	189667	43212	1662078	230107.396039
+rtx::shaderdb::Context::createShaderData	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	389	141033762	0.948476	1133	124478	529	1992058	209152.190127
+Setup upload frames	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1328	27969	0.000188	1	27969	27969	27969	0.000000
+Window Created Event	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\IAppWindowFactoryImpl.cpp	329	12501	0.000084	1	12501	12501	12501	0.000000
+Startup IExt plugins	C:\g\454568508\source\plugins\omni.ext\NativeExtension.cpp	378	92484715	0.621975	102	906712	8513	57979228	5776761.386718
+ExecutionController::executeAndUpdatePreProcessTasks	C:\g\472327033\kit\source\extensions\omni.kit.exec.core\plugins\ExecutionController.cpp	330	804034	0.005407	74	10865	6329	31132	2983.467099
+OG pre-process	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	6883	183149	0.001232	13	14088	6721	31256	6947.452687
+Utils::_updateFabricFromDiff UpdateFabricArrayFromDiff mesh	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	5100	10088	0.000068	3	3362	3211	3518	153.535012
+Copy buffer	C:\g\470059010\rendering\include\rtx\utils\database\tablegpu.inl	139	1851	0.000012	26	71	37	122	26.371955
+loadRendererMaterials	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3024	906959	0.006099	18	50386	897	193984	7791748.948480
+submitToCommandQueueTimeline	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\Submission.cpp	190	22927587	0.154192	335	68440	3469	5843322	351446.650013
+Build extent update vector	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1728	35047	0.000236	170	206	33	10735	917.172956
+FabricHierarchy updateWorldXforms	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1275	3562371	0.023958	170	20955	2829	621416	127373.503106
+Instance connectivity	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7785	9800	0.000066	15	653	251	1067	258.336021
+Enable all startup extensions	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	346	14018	0.000094	1	14018	14018	14018	0.000000
+GraphicsEnv::_initialize	C:\g\472327033\rendering\include\carb\graphics\GraphicsUtils.h	693	5655	0.000038	1	5655	5655	5655	0.000000
+processMdlToHlslRequest	C:\g\470059010\rendering\source\plugins\rtx.materialdb\ShaderVariations.cpp	284	11254209	0.075686	22	511554	374424	799927	107854.402027
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4701	1388301	0.009337	14	99164	421	937261	1243805.847997
+ReservedVector commit	C:\g\470059010\rendering\include\omni\utils\ReservedVector.inl	99	96309	0.000648	34	2832	707	8984	1812.146082
+loadRendererMaterials	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3053	1254	0.000008	1	1254	1254	1254	0.000000
+Create raytracing::SpatialHashGrid light cache context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4889	418717	0.002816	1	418717	418717	418717	0.000000
+loadTask	C:\g\454568508\source\plugins\carb.assets\Context.cpp	669	265670	0.001787	96	2767	457	17886	2909699.246889
+Utils::_populateLights	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	6564	7408	0.000050	15	493	390	877	122.426363
+Material : generatePrologue	C:\g\470059010\rendering\source\plugins\rtx.mdltranslator\Material.cpp	948	3253353	0.021879	44	73939	6613	259665	80465.099516
+ShaderDatabase::aftermathHash	C:\g\470059010\rendering\source\plugins\carb.graphics\AftermathGpuCrashTracker.cpp	671	71806984	0.482914	515	139431	343	4070389	387135.626525
+cancel resources	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	4024	1046	0.000007	18	58	47	69	6.987384
+LayersState::getLayerStateByIdentifier	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1201	3782	0.000025	7	540	279	1009	284.481985
+UsdContext::UsdLayerNoticeListener::handleNotice	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	1516	906469	0.006096	4456	203	38	11759	334.876844
+GeometryStreaming : sort changed vector	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3496	4574	0.000031	14	326	121	1285	281.177196
+Set default gaussian material	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3087	70	0.000000	1	70	70	70	0.000000
+Wait for budget	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3697	61076521	0.410750	22	2776205	5616	60377033	12865332.646416
+Create handle	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	408	63393	0.000426	22	2881	437	10079	2595.581071
+Load DiffTextures	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4219	110722	0.000745	1	110722	110722	110722	0.000000
+registerPreLoadFileFormatUpgradeCallback	C:\g\472327033\kit\source\extensions\omni.graph\bindings\Py_Graph.cpp	465	13247	0.000089	1	13247	13247	13247	0.000000
+internalPop	C:\g\454568508\source\plugins\carb.eventdispatcher\MessageQueue.cpp	431	855961	0.005756	1645	520	425	8075	71938.576527
+Process extensions to enable	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	706	583016	0.003921	184	3168	1535	9848	915.617030
+Create raytracing::SpatialHashGrid ray guide context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4911	37585	0.000253	1	37585	37585	37585	0.000000
+Initialize GPU gaussian instance list buffer updates	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1305	112958	0.000760	1	112958	112958	112958	0.000000
+physx::usdparser::parseCollision	C:\g\472032583\omni\ovruntime\source\omni.physx\plugins\usdLoad\LoadUsd.cpp	634	473847	0.003187	4	118461	39081	284224	143814.911399
+UsdContext::Impl::closeStageInternal	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	3735	766889	0.005157	4	191722	154308	233522	41468.726542
+LeafPrim update	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1015	838995	0.005642	15	55933	2057	193219	82202.118959
+UsdContext::Impl::UsdFileOp::newStage	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	963	8064	0.000054	4	2016	1318	3914	138734911.790236
+Allocate instances	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	2138	59593	0.000401	63	945	101	22951	3471.814532
+Create Geometry Buffer	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	806	3216	0.000022	1	3216	3216	3216	0.000000
+UsdContext::Impl::UsdFileOp::close	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	1004	6977	0.000047	1	6977	6977	6977	0.000000
+GizmoController UsdGeomCamera mesh	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	547	30933	0.000208	7	4419	493	23394	8400.970103
+Create Context cameraisp::CameraIsp	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5049	10477	0.000070	1	10477	10477	10477	0.000000
+IRenderSettingsContext UsdNoticeListener::handleNotice	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	334	1532337	0.010305	1089	1407	373	14666	1368.344860
+operator ()	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	2756	35261	0.000237	2	17630	11052	24209	24100.567649
+update	C:\g\472327033\kit\source\extensions\omni.timeline\plugins\omni.timeline\Timeline.cpp	1431	134451	0.000904	75	1792	1086	12082	10963900.423307
+Create resource binding signature	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	583	186917	0.001257	1	186917	186917	186917	0.000000
+Material : deserializeStaticDataDirect	C:\g\470059010\rendering\source\plugins\rtx.mdltranslator\Material.cpp	1968	5864326	0.039439	44	133280	34134	412905	90489.995300
+Read VtArrays	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	1194	4258264	0.028638	15	283884	3218	1763072	479233.910027
+MeshCookingContext::MeshCookingContext	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoMeshCookingContext.inl	158	16600	0.000112	1	16600	16600	16600	0.000000
+Load core extensions	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	302	4433	0.000030	1	4433	4433	4433	0.000000
+Populate GeoTree from USD	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	2042	9091	0.000061	15	606	429	1018	206278.887565
+createInternalShaderDesc	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	1108	19042	0.000128	5	3808	2283	5234	1444.393991
+createCommandQueues	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	3062	60358	0.000406	1	60358	60358	60358	0.000000
+RemovePrims	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4382	16847	0.000113	11	1531	961	3265	1499.072046
+createDescriptorBufferView	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	854	470	0.000003	1	470	470	470	0.000000
+SceneRenderer-rtx: updateScenes	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6949	33155	0.000223	13	2550	988	11470	1441579.225275
+UsdManager SetTime Hydra Engines	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	5594	93584	0.000629	74	1264	138	16622	3180.289519
+ViewportRenderer::updateDropTarget	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1594	1949	0.000013	7	278	134	431	97.535464
+Acquire neuraylib::NeurayLib	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3593	10037	0.000068	1	10037	10037	10037	0.000000
+Utils::_populateSchema	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7004	98679	0.000664	210	469	195	2593	236.818759
+endGraphicsCommandList	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	736	1030865	0.006933	318	3241	243	18870	2424.820812
+Create default ParticleField Gaussian material	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3105	2364	0.000016	1	2364	2364	2364	0.000000
+registerGlyphForFonts	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.ui.glyphmanager\GlyphManager.cpp	684	277710	0.001868	179	1551	208	133016	10992.937503
+materialdb::Context::Context	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	80	1279581	0.008605	1	1279581	1279581	1279581	0.000000
+Initialize causticsTracingParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4041	4094	0.000028	1	4094	4094	4094	0.000000
+Create raytracing::AmbientOcclusion context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4309	113876	0.000766	1	113876	113876	113876	0.000000
+_open_stage	c:/isaacsim-6.2.0/extscache/omni.behavior.scripting.core-110.4.0+110.4.0/omni/behavior/scripting/core/scripts/script_manager.py	557	255427	0.001718	4	63856	27394	107423	3824960.285369
+InternalMaterialInstance : updateCutoutOpacityProperties	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialInstance.cpp	375	2858	0.000019	69	41	33	193	29.695266
+forEach registerGlyphForFont	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.ui.glyphmanager\GlyphManager.cpp	654	23190151	0.155958	1	23190151	23190151	23190151	0.000000
+executeRenderQualityLoop	C:\g\470059010\rendering\source\sharedlibs\omni.sensorscheduling\RenderQualityHelper.cpp	387	39011	0.000262	6	6501	5825	7865	35077065.082358
+internalDispatch2	C:\g\454568508\source\plugins\carb.eventdispatcher\EventDispatcher.cpp	959	3946792	0.026543	4625	853	245	178558	9224229.290404
+OmniGraphDef::invalidateTopology	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\execution\PopulatePass.cpp	76	110968	0.000746	4	27742	22905	38413	7175.985414
+IWindowing-GLFW::carbOnPluginStartup	C:\g\454568508\source\plugins\carb.windowing-glfw\Windowing.cpp	1855	27400	0.000184	1	27400	27400	27400	0.000000
+SceneDb: flushPendingInstances	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	3337	2631584	0.017698	13	202429	172553	239182	16982.936353
+UniversalManagerImpl::_refreshReloadabilityOfExtensions	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	1843	129925	0.000874	1	129925	129925	129925	0.000000
+CookingDataAsync::pump	C:\g\472032583\omni\ovruntime\source\omni.physx\plugins\CookingDataAsync.cpp	403	439700	0.002957	73	6023	2351	68701	73319.032076
+operator ()	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	6623	559905	0.003765	32	17497	2295	59459	12973.890777
+CUDA command	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\Submission.cpp	347	48785	0.000328	4	12196	1244	33927	15367.001497
+submit	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\Submission.cpp	81	533813	0.003590	337	1584	326	6582	357567.664458
+LayersState::handleNotice::objectsChanged	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	878	241487	0.001624	603	400	35	10106	10298.641452
+Create Depth Sensor SPG Render Pass Context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5061	99360	0.000668	1	99360	99360	99360	0.000000
+uploadAsset	C:\g\454568508\source\plugins\carb.assets\Context.cpp	1152	72487	0.000487	64	1132	287	2875	3569603.530216
+update instances	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	2810	50588	0.000340	14	3613	2369	6743	4004.002805
+gpuMemoryBudgetManager update	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	2095	1005196	0.006760	128	7853	659	42689	5867.212062
+SceneRenderer-rtx: render	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	7578	249376	0.001677	13	19182	12608	30168	19386753.550775
+Acquire optixdenoising::OptixDenoising75	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4387	204347	0.001374	1	204347	204347	204347	0.000000
+IAppWindowImplVirtual::update	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\IAppWindowImplVirtual.cpp	105	158979	0.001069	75	2119	1098	4206	465.327987
+createDescriptorTexture2DView	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	239	6963	0.000047	1	6963	6963	6963	0.000000
+Setup extension excludes	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	278	3443	0.000023	1	3443	3443	3443	0.000000
+omni::fabric::transformFromWr_abi	C:\g\470059010\rendering\source\plugins\omni.fabric\Connectivity.cpp	4307	39260	0.000264	21	1869	836	5291	25535.125475
+SceneDb: Compaction	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	2142	5595	0.000038	9	621	252	986	248.328412
+Get the device capabilities and create command queues	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\Foundation.cpp	3168	646	0.000004	1	646	646	646	0.000000
+pythonCallLeave	C:\g\454568508\source\bindings\python\carb.profiler\ProfilerBindingsPython.cpp	467	190579	0.001282	1174	162	59	3763	196.932640
+updateInstanceBuckets	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	2106	70851	0.000476	18	3936	1669	6831	23083.452132
+omni::fabric::CacheVisitQuery::prepare_attributes	C:\g\470059010\rendering\source\plugins\omni.fabric\Connectivity.cpp	1586	158500	0.001066	21	7547	3734	17773	3913.606170
+Create raytracing::AovConverter context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4650	352895	0.002373	1	352895	352895	352895	0.000000
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4964	790848	0.005319	6	131808	21763	341783	492053.486929
+ViewportRenderer::updateDistantLights	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1098	657	0.000004	7	93	68	169	36.860096
+Begin loading materials	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3024	52503	0.000353	1	52503	52503	52503	0.000000
+Initialize globalParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3948	7637	0.000051	1	7637	7637	7637	0.000000
+SceneDbContext : miss allocator garbage collect	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1868	171538	0.001154	83	2066	1238	10263	18182.248003
+Create raytracing::MaterialBaking context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4629	17226	0.000116	1	17226	17226	17226	0.000000
+StageUpdate::attach	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.stageupdate\StageUpdate.cpp	431	413339	0.002780	4	103334	86787	114897	19416429.679806
+Starting run loop	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	494	169557	0.001140	1	169557	169557	169557	0.000000
+OmniUsdTimelineControl::flushPendingStageWrites	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\OmniUsdTimelineControl.cpp	301	18256	0.000123	79	231	124	697	102.828024
+scheduleUploadToResource	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	6033	72014	0.000484	19	3790	218	34857	246394.837030
+processAndApplyAllChanges	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	1228	63429	0.000427	103	615	224	13182	969584.186064
+GeoTree::_processInstanceRoots	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTree.cpp	2115	4966	0.000033	15	331	176	495	106.025267
+App Internal Update	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	737	2301836	0.015480	75	30691	2186	68577	42773421.958845
+Load placeholder buffer	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	1071	197674	0.001329	1	197674	197674	197674	0.000000
+FSD - TimeVarying Attribute Update	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	2921	24090	0.000162	4	6022	3090	7355	1980.726634
+UjitsoProcessManager::insert	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessManager.cpp	282	630	0.000004	1	630	630	630	0.000000
+performMultiTickRender::renderSensorPartition	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\MultiTickRateSensorRenderManager.cpp	686	240512	0.001617	13	18500	10551	25128	25886985.900974
+Initialize distilledMaterialParams	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4086	6035	0.000041	1	6035	6035	6035	0.000000
+IRenderSettingsContext initUsdSchemaSettings	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	3364	10034263	0.067482	875	11467	32	10000344	641517.696334
+waitForLastSubmission	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\CommandList.cpp	642	21464616	0.144353	130	165112	290	4857797	515717.652174
+IssueRebuild	C:\g\470059010\rendering\source\plugins\rtx.scenedb\GeometryGroup.cpp	900	2018371	0.013574	25	80734	3517	1808859	360105.142408
+SceneCameraModel::_onPreUpdate	C:\g\472327033\kit\source\extensions\omni.kit.viewport.scene_camera_model\source\SceneCameraModel.cpp	475	59965	0.000403	75	799	518	2989	366.648020
+removeStaleMultiTickRateViews	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	977	5038	0.000034	12	419	198	648	135.155802
+operator ()	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	4049	81421	0.000548	75	1085	756	2463	13325.895818
+createDevice	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\Foundation.cpp	1029	1390	0.000009	1	1390	1390	1390	0.000000
+finishLoad	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	1095	155309	0.001044	22	7059	2422	14671	7321.697513
+_updateWindow	C:\g\472327033\kit\source\extensions\omni.ui\source\Window.cpp	1564	4508253	0.030319	74	60922	34889	363925	442463.959737
+IAppWindow: ExtensionImpl::onStartup	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\AppWindow.cpp	78	86038	0.000579	1	86038	86038	86038	0.000000
+WaitForShaderLoad	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	894	295260	0.001986	128	2306	836	6408	1005.957937
+Initialize indirectDiffuseParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4104	8195	0.000055	1	8195	8195	8195	0.000000
+hydraRenderViews	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	7172	927038	0.006234	7	132434	4719	890809	93922656.720690
+Allocate stream	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\Streamer.cpp	127	95098	0.000640	2	47549	33813	61285	6200034.161282
+Initialize Flow render settings	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4758	199376	0.001341	1	199376	199376	199376	0.000000
+UjitsoProcessManager::pump	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessManager.cpp	114	27225	0.000183	73	372	144	5159	2759.217351
+buildMdlCodeToByteCodeRequest	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MdlCodeToByteCodeProcessor.cpp	55	147300421	0.990620	198	743941	146681	3054105	458015.905265
+InternalMaterialInstance : updateEmissionProperties	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialInstance.cpp	283	1313	0.000009	3	437	56	809	376.607222
+Acquire denoising::RtDenoising	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3910	199953	0.001345	1	199953	199953	199953	0.000000
+Acquire raytracing::SyntheticImageData	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4954	15127	0.000102	1	15127	15127	15127	0.000000
+_defineMeshesWithSizes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4167	97658	0.000657	2	48829	45482	52176	4733.372793
+Initialize Compound Nodes	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\PluginInterface.cpp	627	128840	0.000866	4	32210	16705	68442	98119.617245
+compile_collections	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1508	8009	0.000054	1	8009	8009	8009	0.000000
+IRendererImpl AppWindowContext::prepareForUpdate	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	1031	175764	0.001182	75	2343	1757	6013	25173.435177
+IRenderSettingsContext Usd Lock Wait 2	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	2099	413	0.000003	4	103	77	155	35.199432
+createInstanceVulkan	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	1737	100339342	0.674799	1	100339342	100339342	100339342	0.000000
+Notify observers - enable carb.eventdispatcher.observers for more info	C:\g\454568508\source\plugins\carb.eventdispatcher\EventDispatcher.cpp	1011	475607485	3.198540	2119	224449	80	89105667	13614004.887625
+CopyCompaction	C:\g\470059010\rendering\source\plugins\rtx.scenedb\GeometryGroup.cpp	959	80191	0.000539	4	20047	6156	56655	135681.942271
+Graph::updateChangeProcessing	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\Graph.cpp	1702	61973	0.000417	74	837	400	1279	147.082169
+IImGuiRendererImpl m_initMutex wait init	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	2931	299	0.000002	1	299	299	299	0.000000
+void __cdecl omni::TaskSchedulerWithWorkerLimiter::setMaxWorkerCountInternal(unsigned int)	C:\g\470059010\rendering\include\omni\utils\TaskUtil.h	59	954	0.000006	3	318	153	566	218.652693
+Parse extension config	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	655	264885348	1.781398	711	372553	67951	8135517	1035614.789828
+VideoTextureProvider::updateSelectedFrames	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\VideoTexture\VideoTextureProvider.cpp	1902	787	0.000005	13	60	50	100	17.504761
+Acquire raytracing::RadianceCache	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4922	9646	0.000065	1	9646	9646	9646	0.000000
+LibraryLoader	C:\g\454568508\source\plugins\omni.ext\NativeExtension.cpp	76	129891101	0.873539	147	883612	9902	8744532	1403520.596024
+GizmoController::Impl::Impl	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	397	356325	0.002396	4	89081	64215	102092	17146.929725
+Initialize sceneShadowParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4014	6256	0.000042	1	6256	6256	6256	0.000000
+updateExtension	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	892	85585536	0.575577	64	1337274	64	64647917	8070356.117682
+UsdContext::syncEngineSelectionState	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8940	110294	0.000742	75	1470	952	4291	3941.347180
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1357	366	0.000002	4	91	86	97	5.354126
+IRenderSettingsContext carb sync	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	4435	4929545	0.033152	18	273863	479	919894	340449.782295
+UjitsoProcessContext::requestCallback	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessContext.cpp	221	2066	0.000014	2	1033	952	1114	37065.441047
+Acquire raytracing::RaycastQuery	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4832	8961	0.000060	1	8961	8961	8961	0.000000
+materialdb::createContext	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDb.cpp	45	108863	0.000732	1	108863	108863	108863	0.000000
+Create AudioManager	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	2789	10623873	0.071447	1	10623873	10623873	10623873	0.000000
+createExtensionManager	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	67	4395957	0.029564	1	4395957	4395957	4395957	0.000000
+SceneDb: submitAndSyncCopyEngine	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	3398	59516	0.000400	13	4578	628	20599	54602.550604
+UsdAudioContext::UsdNoticeListener::Handle(UsdNotice::ObjectsChanged)	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\audio\UsdAudioContext.cpp	249	660077	0.004439	4325	152	44	15384	433.965153
+IImGuiRendererImpl::_createImGuiGraphicsResources	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	664	10977	0.000074	1	10977	10977	10977	0.000000
+addRender (ignore pending request)	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8721	1376	0.000009	7	196	106	277	60.464866
+postRender	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	7366	189571	0.001275	7	27081	15833	58641	31546.952246
+Initialize input	C:\g\454568508\source\plugins\carb.windowing-glfw\Windowing.cpp	1859	2332	0.000016	1	2332	2332	2332	0.000000
+MeshCookingContext::prebuild	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoMeshCookingContext.inl	297	6434	0.000043	1	6434	6434	6434	0.000000
+initializeCommon	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3357	913008	0.006140	14	65214	13128	368159	89751.511964
+Acquire interfaces	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	424	134669	0.000906	1	134669	134669	134669	0.000000
+LayersState::attachStage	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1063	37234	0.000250	4	9308	6649	13341	120821.856982
+exclusiveAcquireAndInitRingBufferSlotForCurrentSimStage_abi	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	109	3181	0.000021	4	795	669	914	322.553871
+initializeFromGeomMeshHeavyData	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTreeNode.cpp	448	25520	0.000172	2	12760	8043	17477	6670.845374
+Creating virtual input devices	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\IAppWindowImplVirtual.h	140	5812	0.000039	1	5812	5812	5812	0.000000
+processDeferredViewDeletions	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6077	68614	0.000461	7	9802	59	67746	25551.005818
+PerfMonitorManager::progressAsyncWork	C:\g\470059010\rendering\source\plugins\omni.perfmonitor\PerfMonitorManager.cpp	3966	214033	0.001439	840	254	66	5532	221.906656
+IRenderSettingsContext Usd check resynch pending	C:\g\470059010\rendering\source\plugins\omni.usd-abi\IRenderSettingsContext.cpp	350	205351	0.001381	1089	188	49	1487	210.103964
+UsdContext::Impl::closeStageTask	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	3201	45169	0.000304	5	9033	345	15975	53609651.014211
+rtx::shaderdb::Context::createInternalShaderDesc	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	1108	1978273	0.013304	715	2766	365	15136	262619.092577
+ViewportRenderer::updateCylinderLights	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1224	1325	0.000009	7	189	150	237	35.651087
+GeoTreeNode::initializeFromGeomMesh	C:\g\470059010\runtime\source\plugins\usdrt.population\GeoTreeNode.cpp	93	56525	0.000380	2	28262	24960	31565	4854.061907
+LayersState::refreshSublayerLockStates	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1683	36648	0.000246	11	3331	2078	6028	1520.049835
+void __cdecl usdrt::population::UsdNoticeHandler::_updateTimeSampledXformsInfo(double,class omni::fabric::StageReaderWriter &)	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	3632	230223	0.001548	166	1386	80	16254	2536.286963
+UJITSO : ShaderVariations::compileShaderUjitso	C:\g\470059010\rendering\source\plugins\rtx.materialdb\ShaderVariations.cpp	1079	1679766	0.011297	132	12725	2050	593618	55569.040421
+Utils::_addAuthoredAttributes	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	9344	5090327	0.034233	45	113118	643	1638262	337999.602663
+UsdContext::recreateBboxCache	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	9535	62341	0.000419	2	31170	16575	45766	20641.154062
+updateMemoryBuckets	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureStreaming\TextureStreaming.cpp	1691	282	0.000002	1	282	282	282	0.000000
+recordGpuProfiling	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	7190	7417	0.000050	7	1059	626	2580	689.362266
+ExtensionLocal::create	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	592	402922529	2.709721	713	565108	111593	8067770	1260044.428719
+ParseAttribChanged	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	3252	361689	0.002432	166	2178	34	116981	10868.945619
+GeometryStreaming : sort	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3301	6312	0.000042	14	450	243	2152	491.380943
+Create materialdb::MaterialDb context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3625	2166	0.000015	1	2166	2166	2166	0.000000
+BlockMemoryManager::allocate	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\BlockMemoryManager.cpp	317	685012	0.004607	633	1082	100	57239	248820.063892
+initializeRtx	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4309	451332	0.003035	6	75222	2576	350877	1910594.072641
+UniversalManagerImpl::_processCommandBatch	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	786	80265	0.000540	158	508	252	3792	462495389.806254
+Utils::_updateFabricFromDiff UpdateFabricArrayFromDiff meshsubdivision	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	5181	25774	0.000173	11	2343	1691	3308	520.316730
+_gc_profile_callback	C:\isaacsim-6.2.0/kit/kernel/py\omni\kit\app\_impl\__init__.py	199	904124858	6.080391	715	1264510	20872	197544360	13869534.166386
+StageUpdate::handleAddedPrim	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.stageupdate\StageUpdate.cpp	607	757733	0.005096	349	2171	77	6661	2680.127581
+ApplyDeletions	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	2489	205959	0.001385	166	1240	246	52604	4431.540590
+Acquire raytracing::AmbientOcclusion	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4298	8677	0.000058	1	8677	8677	8677	0.000000
+Set GLFW gamepad callbacks	C:\g\454568508\source\plugins\carb.windowing-glfw\Windowing.cpp	1890	198	0.000001	1	198	198	198	0.000000
+FsWatcher::create	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	919	222869633	1.498835	227	981804	319957	6744341	653175.218741
+_set_value_with_precision	c:/isaacsim-6.2.0/extscache/omni.usd-1.19.11+187cf21b.wx64.r.cp312/omni/usd/commands/usd_commands.py	2147	405682	0.002728	48	8451	6438	16554	1917.355393
+PerfMonitorManager::process	C:\g\470059010\rendering\source\plugins\omni.perfmonitor\PerfMonitorManager.cpp	2420	15620536	0.105051	840	18595	346	304016	43622.683227
+addFileSourcesWithInfo	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Service.cpp	621	59420	0.000400	54	1100	215	5516	6603.567092
+Acquire postprocessing::Postprocessing	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4344	222013	0.001493	1	222013	222013	222013	0.000000
+TextureLoader::create	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureAsset.cpp	1623	2133984	0.014351	18	118554	392	2001751	506571.334531
+materialdb::releaseSnapshot	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDb.cpp	182	3839	0.000026	16	239	49	712	211.791879
+operator ()	C:\g\470059010\rendering\source\plugins\rtx.neuraylib\NeurayMdlModuleLoader.cpp	298	9539431	0.064154	34	280571	404	6086403	9710305.399943
+IHydraTextureFactoryImpl::createHydraTexturePtr	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureFactoryImpl.cpp	140	9329	0.000063	1	9329	9329	9329	0.000000
+PythonExtension::create	C:\g\454568508\source\plugins\omni.ext\Extension.cpp	849	2035892	0.013692	281	7245	3746	69803	65225.230078
+Lock USD	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	8919	14342	0.000096	75	191	118	800	129.314670
+Pump Log Events	C:\g\454568508\source\plugins\omni.kit.app\LogListener.cpp	80	19895	0.000134	75	265	109	6036	1289.816187
+void __cdecl omni::graph::core::FabricInfo::updateToUsd(void)	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\GraphContext.cpp	921	222942	0.001499	74	3012	1140	5413	896.811277
+vkAllocateMemory	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\UtilsVulkan.cpp	784	45351036	0.304993	340	133385	18559	6171812	497084.521463
+renderDelegate post sync	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RenderDelegate.cpp	2033	109284	0.000735	15	7285	1405	57259	1089694.211386
+void __cdecl omni::graph::core::UsdWriteQueue::flush(void)	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\UsdWriteQueue.cpp	112	24864	0.000167	148	168	34	572	136.410944
+TextureStreaming : getTextureStreamingFeedbackRemappingInfo	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureStreaming\TextureStreaming.cpp	1182	20632	0.000139	26	793	361	4247	12236.788834
+stageAudioManager->update	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	5633	103624	0.000697	74	1400	626	4246	472.105253
+_processAutoInstancing	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\Graph.cpp	1464	4345	0.000029	16	271	89	838	215.695928
+addStepInstanceTransform	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDb.cpp	2070	27716	0.000186	13	2132	545	19013	33532.905813
+Setup event loop	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	921	30515	0.000205	1	30515	30515	30515	0.000000
+loadShaderFromFile	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	1618	790897	0.005319	390	2027	270	33837	44270.781352
+LayersState::getLayerStateByHandle	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LayersState.cpp	1169	374795	0.002521	3716	100	42	10254	202.444745
+subscribeToDisplayPurposeChange	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	2801	15190	0.000102	1	15190	15190	15190	0.000000
+Acquire raytracing::MaterialBaking	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4619	2942	0.000020	1	2942	2942	2942	0.000000
+UsdContext::Impl::closeStageInternal (clear gizmos)	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	3802	5164	0.000035	4	1291	1135	1417	118.490506
+AppExtensions::setKitFileToRun	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	190	163164	0.001097	1	163164	163164	163164	0.000000
+GeometryStreaming : finalize loading	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	3208	75324	0.000507	14	5380	3099	7113	2883.704442
+Startup decoupled present runloop	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	3468	8766	0.000059	1	8766	8766	8766	0.000000
+Context::updateViewParams::updatePerViewTile	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\CameraUpdate.cpp	604	65666	0.000442	26	2525	1031	11126	2046.163278
+createSbtRecord	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Geometry.cpp	1236	211142	0.001420	63	3351	1304	17418	2811.317958
+Initialize gbufferParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3978	5693	0.000038	1	5693	5693	5693	0.000000
+RayCastQueryImpl::clearRaycastQueries	C:\g\472327033\kit\source\extensions\omni.kit.raycast.query\plugins\omni.kit.raycast.query\RaycastQuery.cpp	464	5369	0.000036	4	1342	1063	1550	203.083727
+createDescriptorPool()	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	4534	3955711	0.026603	2	1977855	1937811	2017900	56631.475003
+resolveDeviceLevelPFNs	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	2172	28868	0.000194	1	28868	28868	28868	0.000000
+rtx::shaderdb::ContextManager::initialize	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContextManager.cpp	120	3685067	0.024783	1	3685067	3685067	3685067	0.000000
+Memory managers and desc pools	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	956	19740	0.000133	1	19740	19740	19740	0.000000
+Create AS view	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3674	4310	0.000029	1	4310	4310	4310	0.000000
+Initialize viewParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3958	5832	0.000039	1	5832	5832	5832	0.000000
+UsdContext::draw	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	9410	21426	0.000144	7	3060	2450	3870	481.072067
+Update registered pipelines	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	3317	117085	0.000787	13	9006	6375	16496	2576.831856
+wait_async_compilation	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	699	529	0.000004	2	264	77	452	265.165986
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1428	32048	0.000216	4	8012	7370	8520	592.298911
+Utils::_populateRenderSettings	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	7532	14490600	0.097452	15	966040	1748	2256568	968176.528989
+Graph build: Translucent Motion	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxPathtracer.cpp	2074	69861	0.000470	13	5373	3624	12669	10174.097020
+App Update	C:\g\454568508\source\plugins\omni.kit.app\App.cpp	604	2830359	0.019035	75	37738	12992	234988	55329646.976696
+Create shader descs	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	671	177	0.000001	1	177	177	177	0.000000
+Load from ArResolver	C:\g\470059010\rendering\source\plugins\carb.datasource-omniclient\DataSourceOmniClient.cpp	801	3111529	0.020926	17	183031	118902	255792	35819.039492
+Acquire rendergraph::RenderGraphBuilder	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	654	4236	0.000028	1	4236	4236	4236	0.000000
+Utils::_populateImageable	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	6642	79686	0.000536	15	5312	1161	16512	5183.517146
+Create debug materials	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3142	6832	0.000046	1	6832	6832	6832	0.000000
+void __cdecl usdrt::Stage::findInUnflattenedInstanceProxies(class omni::fabric::Token,const class omni::fabric::Token *,unsigned int,class omni::vector<class omni::fabric::Path> *,unsigned int *)	C:\g\470059010\runtime\source\plugins\usdrt.scenegraph\Stage.cpp	1127	49963	0.000336	92	543	327	3076	355.023773
+rtx::shaderdb::shaderCacheDeserialize	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	3114	311346	0.002094	311	1001	356	26761	3161049.586462
+SceneDb: flushPendingInstances: merge new instances	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	3408	19580	0.000132	13	1506	77	13581	3745.914886
+RM Settings	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	745	162404	0.001092	1	162404	162404	162404	0.000000
+PostRenderGraphDef::update_abi	C:\g\472327033\kit\source\extensions\omni.graph.image.core\plugins\execution\PostRenderGraphDef.cpp	194	978	0.000007	7	139	102	201	40.871751
+UjitsoProcessContext::onBuildFinished	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoProcessContext.cpp	137	1876	0.000013	1	1876	1876	1876	0.000000
+UsdManager::advanceAllSyncScopes	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdManager.cpp	1642	269442	0.001812	4	67360	54409	86408	2791765.458980
+ShaderDatabase::addShaderBinaryAndDebugData	C:\g\470059010\rendering\source\plugins\carb.graphics\AftermathShaderDatabase.cpp	54	1562337	0.010507	515	3033	370	15160	1917.889318
+OvTextureProcessor : gatherDependencies	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureStreaming\OvTextureProcessor.cpp	79	86001	0.000578	32	2687	881	19550	265096.607829
+Create rasterizing::Primitive context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3560	296127	0.001992	1	296127	296127	296127	0.000000
+AppExtensions::_startupExtensionManager	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	220	8361	0.000056	1	8361	8361	8361	0.000000
+ComputeGraphImpl::initializeCompoundNodeTypes	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\ComputeGraphImpl.cpp	226	257	0.000002	4	64	54	74	8.185353
+Set default settings	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	2651	92049	0.000619	1	92049	92049	92049	0.000000
+IHydraTextureImpl::cancelAllPicking clear picking queue	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	956	1007	0.000007	4	251	217	284	34.665064
+ViewportRenderer::updateSphereLights	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\ViewportRenderer.cpp	1184	1776	0.000012	7	253	120	717	211.201720
+Process dependency solution	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	891	6219911	0.041830	2	3109955	247654	5972257	5788199665.992629
+RenderGraph::beginFrame	C:\g\470059010\rendering\source\plugins\rtx.rendergraph\RenderGraph.cpp	470	1051450	0.007071	15	70096	11543	223185	9248490.551131
+RtxHydraEngine::createResultsForCachedPrims	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	3078	57161	0.000384	13	4397	2256	11190	2608.867634
+GetTexDataAsRGBA32	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.ui.glyphmanager\GlyphManager.cpp	714	35189838	0.236658	1	35189838	35189838	35189838	0.000000
+PsoRaytracing::compileCollections	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1163	2305	0.000016	1	2305	2305	2305	0.000000
+ErrorEventStreamPump	C:\g\472032583\omni\ovruntime\source\omni.physx\plugins\PhysXUpdate.cpp	597	52436	0.000353	74	708	446	1768	207.421416
+wait_for_placeholders	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1535	88	0.000001	1	88	88	88	0.000000
+prepare update instance tables	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbTables.h	463	73283	0.000493	13	5637	3914	11178	1106987.389008
+UpdateTransformsInBucket	C:\g\470059010\runtime\source\plugins\usdrt.hydra.fabric_scene_delegate\SceneDelegateCore.cpp	1690	77816	0.000523	62	1255	66	13883	2309.976701
+Acquire raytracing::Compositing	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4768	13714	0.000092	1	13714	13714	13714	0.000000
+Create raytracing::RadianceCache Separate Direct Indirect context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4932	31645	0.000213	1	31645	31645	31645	0.000000
+initialize Kit UI	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	2897	37477	0.000252	1	37477	37477	37477	0.000000
+LiveSyncing::updateSessionSubscriptions	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LiveSyncing.cpp	476	12656	0.000085	13	973	190	4890	1260.516594
+SceneDb: flushPendingInstances: compaction to remove instances	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	3343	2135	0.000014	13	164	61	274	55.387273
+WaitForShaderLoad	C:\g\470059010\rendering\source\plugins\rtx.psodb\PsoRaytracing.cpp	1001	93459	0.000629	50	1869	1104	3417	569.586047
+executeWithCompilation	C:\g\454568508\source\plugins\carb.scripting-python\ScriptingPython.cpp	276	520743	0.003502	713	730	446	5610	53185216.312459
+loadTask	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	1095	24753530	0.166472	191	129599	707	6562804	892613.030233
+addToExtensionsVector	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	1668	2125941	0.014297	7	303705	74	2074631	780990.147835
+Set window resize functions	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	874	18097	0.000122	1	18097	18097	18097	0.000000
+operator ()	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	4653	31825	0.000214	2	15912	12750	19075	47595.097332
+omni.kit.ui.python bindings	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\bindings\python\omni.kit.ui.python\UIBindingsPython.cpp	700	2839018	0.019093	1	2839018	2839018	2839018	0.000000
+Remove descendants from changedPaths	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	2020	54116	0.000364	10	5411	1640	28703	8271.828563
+StageUpdate::handleChangedPrimOrProperty	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.stageupdate\StageUpdate.cpp	625	154939	0.001042	511	303	86	2963	263.994244
+InternalMaterialInstance : flushParamBlock	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialInstance.cpp	571	60837	0.000409	69	881	409	11462	2307.107152
+updateUniqueGeometryBuckets	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\geometrystreaming\GeometryStreaming.cpp	2167	53243	0.000358	18	2957	1584	5763	13820.291854
+SceneDb: updateAccelerationStructureAndGpuBuffers	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	3080	745040	0.005011	17	43825	6862	133541	58596.326892
+Create RenderGraph	C:\g\472327033\kit\source\extensions\omni.kit.renderer.core\plugins\omni.kit.renderer\IRendererImpl.cpp	3334	1848256	0.012430	1	1848256	1848256	1848256	0.000000
+Create device and device group	C:\g\472327033\kit\source\extensions\omni.gpu_foundation\plugins\omni.gpu_foundation_factory\IGpuFoundationFactoryImpl.cpp	314	30085313	0.202329	1	30085313	30085313	30085313	0.000000
+__init__	c:/isaacsim-6.2.0/extscache/omni.graph-1.142.6+187cf21b.wx64.r.cp312/omni/graph/core/_impl/registration.py	42	381956902	2.568724	182	2098664	51002	149942628	16210272.394181
+postbuild	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoMeshCookingContext.inl	348	7156	0.000048	1	7156	7156	7156	0.000000
+omni::fabric::batch::detail::Batch::bake	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	306	523396	0.003520	126	4153	2385	28837	3791.354959
+operator ()	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	4083	2843527	0.019123	75	37913	4343	85920	869521.532743
+initializeCommon	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3501	2633	0.000018	3	877	644	1243	16163396.971837
+SceneDb: Update GPU SceneDb AccelStruct	C:\g\470059010\rendering\source\plugins\rtx.scenedb\Scene.cpp	2957	18778	0.000126	8	2347	1306	3976	96764.038676
+TextureLibrary : UJITSO request	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureAsset.cpp	1345	371666	0.002500	32	11614	4224	29277	5392.085018
+Create raytracing::SyntheticAttributeData context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4986	122375	0.000823	1	122375	122375	122375	0.000000
+RemovePaths	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	2555	25819	0.000174	166	155	33	534	115.710480
+Create pathtracing::SpatialHashGrid light cache context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4900	37586	0.000253	1	37586	37586	37586	0.000000
+selectionOutline	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\RtxHydraEngine.cpp	3312	1698	0.000011	24	70	34	216	44.586018
+RangeAllocator : coalesce full	C:\g\470059010\rendering\include\rtx\utils\RtxMemoryRanges.h	769	1335957	0.008985	83	16095	9429	66837	7718.338157
+Create raytracing::DebugView context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4493	511510	0.003440	1	511510	511510	511510	0.000000
+ExecutionController::compile	C:\g\472327033\kit\source\extensions\omni.kit.exec.core\plugins\ExecutionController.cpp	59	606175	0.004077	74	8191	873	248518	36520.778966
+renderInternal	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	8083	2602756	0.017504	13	200212	59666	1656109	19165316.329380
+PerDevice	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6985	69864	0.000470	13	5374	3927	8627	1428669.728072
+IHydraTextureImpl::cancelAllPicking clear UsdContext picking	C:\g\472327033\kit\source\extensions\omni.kit.hydra_texture\source\plugins\omni.hydratexture\HydraTextureImpl.cpp	980	8076	0.000054	4	2019	1324	2997	704.242856
+GpuProfilerInjector::threadBody	C:\g\470059010\rendering\source\plugins\carb.profiler-gpu\IGpuProfiler.cpp	572	229092	0.001541	7	32727	47	76918	37282.756083
+assets::Context::taskFinishLoadAsset	C:\g\454568508\source\plugins\carb.assets\Context.cpp	483	10582	0.000071	32	330	91	1312	268.926540
+SceneRenderer-rtx: beginRenderGraphs	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6327	160932	0.001082	13	12379	9755	17819	2247.178805
+SceneRenderer-rtx: endRenderGraphs	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	6389	65769	0.000442	13	5059	3830	13203	15882016.662932
+Settings read	C:\g\472327033\kit\source\extensions\omni.appwindow\plugins\omni.appwindow\IAppWindowImplCommon.cpp	55	24139	0.000162	1	24139	24139	24139	0.000000
+Utils::_populatePrimvars	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	9731	32597	0.000219	15	2173	1395	4204	887.773580
+Create multigpumanager context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3447	126002	0.000847	1	126002	126002	126002	0.000000
+internalLoadTexture	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureAsset.cpp	1345	129854295	0.873292	64	2028973	965	11072310	2923769.400135
+PsoDB RTX context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3229	3899	0.000026	1	3899	3899	3899	0.000000
+Create aabbBufferSubAllocator	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	889	1036	0.000007	1	1036	1036	1036	0.000000
+UploadData font texture	C:\g\472327033\kit\source\extensions\omni.kit.renderer.imgui\plugins\omni.kit.imgui_renderer\IImguiRendererImpl.cpp	255	2842934	0.019119	1	2842934	2842934	2842934	0.000000
+updateMainFabricToUsd	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\execution\OmniGraphDef.cpp	51	81649	0.000549	74	1103	715	6474	3346.329547
+omni::fabric::transform_from	C:\g\470059010\rendering\source\plugins\omni.fabric\Connectivity.cpp	3447	98978	0.000666	21	4713	2456	12706	3475.881370
+deleteUnusedPooledResources	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	2171	162933	0.001096	125	1303	514	17052	173005.611073
+Initialize prevGBufferParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3996	3774	0.000025	1	3774	3774	3774	0.000000
+UJITSOAgent : addFileSources	C:\g\470059010\rendering\source\plugins\carb.ujitsoagent\Service.cpp	621	6017075	0.040466	32	188033	59089	315275	92476.276709
+initializeCuda	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\Interop.cpp	27	48576	0.000327	2	24288	21483	27093	3966.869042
+Extension reload logic	C:\g\454568508\source\plugins\omni.ext\UniversalExtensionManager.cpp	1290	5212455	0.035055	78	66826	1671	183744	24834.942441
+WorkflowLiveSyncing::handleNotice(SdfNotice::LayersDidChange)	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\LiveSyncing.cpp	1456	656560	0.004415	3665	179	78	16062	357.261634
+Create RT raytracing::Picking context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4811	312159	0.002099	1	312159	312159	312159	0.000000
+Block for MdlModule loading - loading module file and its dependencies	C:\g\470059010\rendering\source\plugins\rtx.neuraylib\NeurayMdlModuleLoader.cpp	487	37687964	0.253458	10	3768796	413648	31908801	9888636.036469
+ToPopulate	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	3348	42100	0.000283	64	657	163	5114	931.989168
+omni::fabric::batch::detail::Batch::generateStaticViews	C:\g\470059010\rendering\source\plugins\omni.fabric\batch\Batch.cpp	641	442608	0.002977	126	3512	2241	18106	10450.486926
+SchemaApply	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	2254	777051	0.005226	166	4681	34	216342	23716.717102
+operator ()	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	4060	351842	0.002366	75	4691	1767	32779	26782966.776855
+UploadBufferStartFrame	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\ResourceManagerContext.cpp	2005	255132	0.001716	128	1993	65	14431	3227.223704
+GraphicsEnv::initializeWithDevice	C:\g\472327033\rendering\include\carb\graphics\GraphicsUtils.h	866	1694	0.000011	1	1694	1694	1694	0.000000
+Acquire raytracing::Subsurface	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4690	7183	0.000048	1	7183	7183	7183	0.000000
+MdlMaterials	C:\g\470059010\rendering\source\sharedlibs\rtx.hydra\material\MdlMaterials.cpp	44	141537	0.000952	4	35384	2015	135080	716389.671557
+initializeCommon	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3692	950936	0.006395	2	475468	254	950682	931622.303568
+resolveInstanceLevelPFNs	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	1712	8066	0.000054	1	8066	8066	8066	0.000000
+Create skeletonBufferSubAllocator	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	868	892	0.000006	1	892	892	892	0.000000
+Initialize subsurfaceParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4050	3960	0.000027	1	3960	3960	3960	0.000000
+materialdb::Context::loadMaterial	C:\g\470059010\rendering\source\plugins\rtx.materialdb\MaterialDbContext.cpp	366	148898	0.001001	22	6768	1531	18632	35695.637190
+Acquire syntheticdataannotation::SyntheticDataAnnotation context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	5008	10596	0.000071	1	10596	10596	10596	0.000000
+waitForAsyncRenderingToComplete	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	6425	4983866	0.033517	13	383374	1246	4394651	1205442.834945
+UjitsoCookingComputeService::createAsyncContext	C:\g\472032583\omni\ovruntime\source\omni.physx.cooking\plugins\ujitso\UjitsoCookingComputeService.cpp	352	9681	0.000065	1	9681	9681	9681	0.000000
+Create raytracing::Translucency context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4677	411622	0.002768	1	411622	411622	411622	0.000000
+acquireShaderDb	C:\g\470059010\rendering\source\sharedlibs\gpu.foundation\FoundationImpl.cpp	593	84627	0.000569	1	84627	84627	84627	0.000000
+buildRequestFromCompileDesc	C:\g\470059010\rendering\source\plugins\rtx.materialdb\CompileDescToByteCodeProcessor.cpp	51	86551244	0.582072	550	157365	1761	8045909	614547.003281
+Create RT raytracing::RaycastQueryManager context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4842	31221	0.000210	1	31221	31221	31221	0.000000
+rtx::scenedb::Context::initialize	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	458	2436787	0.016388	1	2436787	2436787	2436787	0.000000
+createContext	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\SceneRenderer.cpp	119	120259	0.000809	123	977	252	30567	86805423.139435
+Create raytracing::SamplerFeedback context	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4539	1879	0.000013	1	1879	1879	1879	0.000000
+MemoryManager::allocate	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\MemoryManager.cpp	910	641455	0.004314	622	1031	299	75508	251854.676349
+Table commit	C:\g\470059010\rendering\include\rtx\utils\database\table.h	539	33515	0.000225	39	859	74	3514	3051.832819
+Graphics submit	C:\g\470059010\rendering\source\plugins\carb.graphicsmux\Submission.cpp	170	350711	0.002359	335	1046	305	30984	358141.372685
+decompressVector	C:\g\470059010\rendering\include\omni\utils\Compression.h	252	325609656	2.189779	311	1046976	11684	24039311	2981861.351729
+WorkflowAutoAuthoring::handleNotice(SdfNotice::LayersDidChange)	C:\g\472327033\kit\source\extensions\omni.kit.usd.layers\plugins\omni.kit.usd.layers\AutoAuthoring.cpp	223	745524	0.005014	3665	203	89	4889	204.214766
+Create compute pipeline for proceduralAabbPipeline	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	1070	4647	0.000031	1	4647	4647	4647	0.000000
+startup	C:\g\454568508\source\plugins\omni.ext\NativeExtension.cpp	350	215902535	1.451981	221	976934	43161	7874800	861926.895193
+rtx::shaderdb::Context::getCacheFileNames	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	1866	1235355	0.008308	929	1329	438	83612	2817.733074
+Get queue family props	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\DeviceVulkan.cpp	2297	1144	0.000008	1	1144	1144	1144	0.000000
+Initialize spatialHashRayGuideParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4140	5958	0.000040	1	5958	5958	5958	0.000000
+getDeviceCaps	C:\g\472327033\rendering\include\carb\graphics\GraphicsUtils.h	701	176	0.000001	1	176	176	176	0.000000
+Acquire raytracing::RtxSensor	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	4461	275941	0.001856	1	275941	275941	275941	0.000000
+Load all extension folders	C:\g\454568508\source\plugins\omni.kit.app\AppExtensions.cpp	226	1936602	0.013024	1	1936602	1936602	1936602	0.000000
+Connectivity visits	C:\g\470059010\runtime\source\plugins\usdrt.hierarchy\FabricHierarchy.cpp	1500	4623	0.000031	11	420	343	856	22653.037320
+vkFreeMemory	C:\g\470059010\rendering\source\plugins\carb.graphics-vulkan\UtilsVulkan.cpp	815	9497720	0.063874	80	118721	4705	729852	147173.283173
+omni.graph.core:createFabricCache	C:\g\472327033\kit\source\extensions\omni.graph.core\plugins\PluginInterface.cpp	183	651110	0.004379	8	81388	64859	102111	11629.836112
+GizmoController update Usd processing	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	861	10599	0.000071	7	1514	821	2252	647.362341
+void __cdecl omni::usd::TransformMultiPrimsSRTCpp::populateKeywordArgs(struct carb::dictionary::Item *,struct carb::dictionary::Item *,struct carb::dictionary::Item *)	C:\g\472327033\kit\source\extensions\omni.usd\plugins\omni.usd.cppcommands\UsdCommands.h	353	8746	0.000059	1	8746	8746	8746	0.000000
+Create scratchBufferSubAllocator	C:\g\470059010\rendering\source\plugins\rtx.scenedb\SceneDbContext.cpp	879	915	0.000006	1	915	915	915	0.000000
+GizmoController::UsdNoticeListenerhandleChange::(UsdNotice::ObjectsChanged)	C:\g\472327033\kit\source\extensions\omni.kit.viewport.legacy_gizmos\plugins\omni.kit.viewport.legacy_gizmos\GizmoController.cpp	247	5829631	0.039205	508	11475	396	136294	16787.631881
+TextureLoader : uploadData	C:\g\470059010\rendering\source\plugins\rtx.resourcemanager\TextureAsset.cpp	3112	71621	0.000482	32	2238	597	7262	1961.877582
+Initialize sceneParamsFactory	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	3968	7083	0.000048	1	7083	7083	7083	0.000000
+Utils::_populateCameras	C:\g\470059010\runtime\source\plugins\usdrt.population\Utils.cpp	6615	429099	0.002886	15	28606	329	89940	33014.021821
+updateRaycast	C:\g\470059010\rendering\source\plugins\carb.scenerenderer-rtx\RtxRendererContext.cpp	7193	49755	0.000335	13	3827	2199	7102	1491.583499
+destroyFromSimStageWithHistory	C:\g\470059010\rendering\source\plugins\omni.fabric\StageReaderWriter.cpp	1390	319	0.000002	4	79	73	87	6.855655
+UsdContext::processPicking	C:\g\472327033\kit\source\extensions\omni.usd.core\sharedlibs\omni.usd\UsdContext.cpp	9252	23864	0.000160	7	3409	2564	4314	837.383624
+loadShaderFromShaderKey	C:\g\470059010\rendering\source\plugins\rtx.shaderdb\ShaderDbContext.cpp	1522	1010371	0.006795	390	2590	338	71002	43100.128900
+SceneDb: ProjectorContext::startPrepareFrame	C:\g\470059010\rendering\source\plugins\rtx.scenedb\ProjectorContext.cpp	62	24407	0.000164	13	1877	222	13235	3866.731727
+ParseAttribResynched	C:\g\470059010\runtime\source\plugins\usdrt.population\UsdNoticeHandler.cpp	3199	3222403	0.021671	166	19412	49	1028396	89639.087381

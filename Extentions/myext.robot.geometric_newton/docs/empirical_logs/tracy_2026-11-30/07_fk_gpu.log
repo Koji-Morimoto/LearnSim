@@ -1,0 +1,42 @@
+Warp UserWarning: Kernel cache artifacts from a previous Warp version were found in 'C:\Users\TaskM\.gemini\antigravity\brain\9502b8d7-92b3-4e6c-8f71-32b5e55577dc\scratch\warp_cache_diff_mesh'. These will be ignored. You can safely delete them.
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.3
+   Devices:
+     "cpu"      : "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+     "cuda:0"   : "NVIDIA GeForce RTX 3060" (12 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     \\?\C:\Users\TaskM\.gemini\antigravity\brain\9502b8d7-92b3-4e6c-8f71-32b5e55577dc\scratch\warp_cache_diff_mesh\1.17.0
+
+=== GPU Batch FK (Newton CUDA Graph, 100 iters + CUDA Event GPU time): 6-DOF (7 links) ===
+Module validate_and_correct_inertia_kernel_1ff2ac62 1ff2ac6 load on device 'cuda:0' took 13.25 ms  (cached)
+Module newton._src.geometry.bvh 58a3a49 load on device 'cuda:0' took 12.03 ms  (cached)
+Module create_eval_articulation_fk_tile__locals__eval_articulation_fk_tile_b34ba77f ef8e4d4 load on device 'cuda:0' took 11.50 ms  (cached)
+Module newton._src.sim.collide f369c1a load on device 'cuda:0' took 11.10 ms  (cached)
+Module newton._src.geometry.broad_phase_nxn 0c4afcd load on device 'cuda:0' took 9.79 ms  (cached)
+Module narrow_phase_primitive_write_contact_False_False_False 6b2fd5c load on device 'cuda:0' took 11.78 ms  (cached)
+Module newton._src.geometry.differentiable_contacts 1953a22 load on device 'cuda:0' took 11.25 ms  (cached)
+N=   1: wall mean= 0.133 (med= 0.124, min= 0.121, max= 0.305) ms | GPU_event mean= 0.123 (med= 0.116, min= 0.112, max= 0.279) ms | CPU_mem=0.005 MB | VRAM=  0.13 MB
+N=  16: wall mean= 0.168 (med= 0.183, min= 0.126, max= 0.289) ms | GPU_event mean= 0.150 (med= 0.159, min= 0.118, max= 0.274) ms | CPU_mem=0.009 MB | VRAM=  0.25 MB
+N=  64: wall mean= 0.141 (med= 0.136, min= 0.133, max= 0.208) ms | GPU_event mean= 0.132 (med= 0.128, min= 0.124, max= 0.199) ms | CPU_mem=0.024 MB | VRAM=  1.01 MB
+N= 256: wall mean= 0.199 (med= 0.212, min= 0.158, max= 0.345) ms | GPU_event mean= 0.183 (med= 0.187, min= 0.150, max= 0.324) ms | CPU_mem=0.084 MB | VRAM=  4.05 MB
+N= 512: wall mean= 0.229 (med= 0.213, min= 0.200, max= 0.415) ms | GPU_event mean= 0.217 (med= 0.204, min= 0.191, max= 0.403) ms | CPU_mem=0.165 MB | VRAM=  8.11 MB
+N=1000: wall mean= 0.313 (med= 0.290, min= 0.269, max= 0.546) ms | GPU_event mean= 0.301 (med= 0.281, min= 0.261, max= 0.521) ms | CPU_mem=0.318 MB | VRAM= 15.82 MB
+N=2000: wall mean= 0.472 (med= 0.485, min= 0.410, max= 0.735) ms | GPU_event mean= 0.451 (med= 0.457, min= 0.361, max= 0.725) ms | CPU_mem=0.632 MB | VRAM= 31.64 MB
+
+=== GPU Batch FK (Newton CUDA Graph, 100 iters + CUDA Event GPU time): 55-DOF (59 links) ===
+Module create_eval_articulation_fk_tile__locals__eval_articulation_fk_tile_14ba7260 bd1ba18 load on device 'cuda:0' took 221.44 ms  (cached)
+N=   1: wall mean= 0.153 (med= 0.142, min= 0.137, max= 0.431) ms | GPU_event mean= 0.144 (med= 0.132, min= 0.129, max= 0.421) ms | CPU_mem=0.005 MB | VRAM=  0.44 MB
+N=  16: wall mean= 0.176 (med= 0.158, min= 0.146, max= 0.327) ms | GPU_event mean= 0.161 (med= 0.148, min= 0.138, max= 0.315) ms | CPU_mem=0.021 MB | VRAM=  7.00 MB
+N=  64: wall mean= 0.174 (med= 0.170, min= 0.160, max= 0.253) ms | GPU_event mean= 0.164 (med= 0.162, min= 0.152, max= 0.240) ms | CPU_mem=0.082 MB | VRAM= 28.02 MB
+N= 256: wall mean= 0.329 (med= 0.332, min= 0.259, max= 0.588) ms | GPU_event mean= 0.308 (med= 0.308, min= 0.251, max= 0.471) ms | CPU_mem=0.278 MB | VRAM=112.07 MB
+Module newton._src.geometry.broad_phase_sap 426afd6 load on device 'cuda:0' took 98.30 ms  (cached)
+N= 512: wall mean= 0.440 (med= 0.421, min= 0.397, max= 0.977) ms | GPU_event mean= 0.428 (med= 0.410, min= 0.388, max= 0.941) ms | CPU_mem=0.493 MB | VRAM=225.75 MB
+C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\myext\robot\geometric_newton\collision\newton_batched.py:225: RuntimeWarning: CollisionPipeline automatically selected 2,950,000 rigid contact slots, requiring approximately 270.1 MiB for the base rigid-contact buffers (96 bytes per slot). Estimate inputs -- world count: 1,000; colliding shapes: 59,000 primitives, 0 meshes/heightfields, and 0 planes; precomputed contact pairs: 1,653,000; contact weighting: 5 per primitive pair and 40 per mesh-involved pair; pair-estimate average: 5; selected estimate: neighbor heuristic. Optional pipeline and solver features may allocate additional memory. Pass rigid_contact_max explicitly to CollisionPipeline to choose the capacity and silence this warning.
+  self._pipeline = newton.CollisionPipeline(
+Module narrow_phase_primitive_write_contact_False_True_False 6a1153c load on device 'cuda:0' took 272.40 ms  (cached)
+N=1000: wall mean= 0.676 (med= 0.674, min= 0.626, max= 0.764) ms | GPU_event mean= 0.655 (med= 0.652, min= 0.613, max= 0.736) ms | CPU_mem=0.902 MB | VRAM=440.92 MB
+C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\myext\robot\geometric_newton\collision\newton_batched.py:225: RuntimeWarning: CollisionPipeline automatically selected 5,900,000 rigid contact slots, requiring approximately 540.2 MiB for the base rigid-contact buffers (96 bytes per slot). Estimate inputs -- world count: 2,000; colliding shapes: 118,000 primitives, 0 meshes/heightfields, and 0 planes; precomputed contact pairs: 3,306,000; contact weighting: 5 per primitive pair and 40 per mesh-involved pair; pair-estimate average: 5; selected estimate: neighbor heuristic. Optional pipeline and solver features may allocate additional memory. Pass rigid_contact_max explicitly to CollisionPipeline to choose the capacity and silence this warning.
+  self._pipeline = newton.CollisionPipeline(
+N=2000: wall mean= 1.154 (med= 1.135, min= 1.052, max= 1.644) ms | GPU_event mean= 1.137 (med= 1.120, min= 1.042, max= 1.634) ms | CPU_mem=1.742 MB | VRAM=881.83 MB
+
+Saved: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\07_fk_gpu.json
