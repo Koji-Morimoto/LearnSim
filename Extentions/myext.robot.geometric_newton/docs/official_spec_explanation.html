@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公式ドキュメントに基づく GeometricRobot 仕様解説 — myext.robot.geometric_newton</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --text-strong: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+
+  /* 1視野の標準4色（ポップアウト用） */
+  --c1: #2563eb; --c1-bg: #dbeafe; --c1-bd: #93c5fd; /* 青 */
+  --c2: #059669; --c2-bg: #d1fae5; --c2-bd: #6ee7b7; /* 緑 */
+  --c3: #d97706; --c3-bg: #fef3c7; --c3-bd: #fcd34d; /* 橙 */
+  --c4: #7c3aed; --c4-bg: #ede9fe; --c4-bd: #c4b5fd; /* 紫 */
+
+  --warn-bg: #fff7ed;
+  --warn-bd: #fb923c;
+  --warn-text: #9a3412;
+  --official-bg: #eff6ff;
+  --official-bd: #60a5fa;
+  --official-text: #1e40af;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+
+/* トップナビゲーション */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 0.6rem 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-size: 0.95rem;
+  flex-wrap: wrap;
+}
+.doc-type-pill {
+  display: inline-block;
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.pill-exp { background: var(--c4-bg); color: var(--c4); }
+.pill-official { background: var(--official-bg); color: var(--official-text); border: 1px solid var(--official-bd); }
+.topbar-nav { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-strong);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.nav-btn:hover { background: var(--c1-bg); border-color: var(--c1); color: var(--c1); }
+
+/* ページ全体レイアウト（左追従目次 + 右本文エリア） */
+.page-layout {
+  max-width: 1460px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 2.2rem;
+  padding: 1.8rem 1.5rem 5rem;
+}
+@media (max-width: 1080px) {
+  .page-layout { grid-template-columns: 1fr; }
+  .toc-rail { display: none; }
+}
+.toc-rail {
+  position: sticky;
+  top: 4.5rem;
+  align-self: start;
+  max-height: calc(100vh - 5.5rem);
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+.toc-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0.16rem 0; }
+.toc a {
+  display: block;
+  padding: 0.3rem 0.55rem;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  text-decoration: none;
+  font-size: 0.83rem;
+  color: var(--muted);
+  line-height: 1.45;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.toc a:hover { background: var(--surface-2); color: var(--text-strong); }
+.toc a.is-current {
+  background: var(--c1-bg);
+  border-left-color: var(--c1);
+  color: var(--c1);
+  font-weight: 700;
+}
+.toc .toc-sub { padding-left: 1.05rem; font-size: 0.78rem; }
+
+/* メイン領域とスキャン最適化（行幅制限・非対称余白） */
+.main-col { min-width: 0; }
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  padding: 1.6rem 1.8rem;
+  margin-bottom: 1.8rem;
+}
+.hero h1 {
+  margin: 0 0 0.7rem;
+  font-size: 1.65rem;
+  line-height: 1.35;
+  color: var(--text-strong);
+}
+.hero p { max-width: 68ch; margin: 0 0 0.85rem; }
+.hero p:last-child { margin-bottom: 0; }
+
+.prose { max-width: 68ch; line-height: 1.8; color: var(--text); }
+section { scroll-margin-top: 4.8rem; }
+h2 {
+  margin-top: 3rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--border-light);
+  font-size: 1.32rem;
+  color: var(--text-strong);
+}
+h3 {
+  margin-top: 1.9rem;
+  margin-bottom: 0.45rem;
+  font-size: 1.05rem;
+  color: var(--text-strong);
+}
+p { margin-top: 0; margin-bottom: 1rem; }
+ul, ol { margin-top: 0; margin-bottom: 1rem; padding-left: 1.35rem; }
+li { margin-bottom: 0.45rem; }
+
+/* 2カラム＋図の追従 */
+.split-view {
+  display: grid;
+  grid-template-columns: minmax(0, 68ch) minmax(360px, 1fr);
+  gap: 2rem;
+  align-items: start;
+  margin-top: 1rem;
+  margin-bottom: 1.4rem;
+}
+.split-visual {
+  position: sticky;
+  top: 4.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+@media (max-width: 1180px) {
+  .split-view { grid-template-columns: 1fr; }
+  .split-visual { position: static; }
+}
+
+/* 出典状態バッジ（公式Web根拠あり vs Web未記載） */
+.src-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.08rem 0.5rem;
+  border-radius: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  vertical-align: 0.06em;
+  text-decoration: none;
+}
+.src-official {
+  background: var(--official-bg);
+  color: var(--official-text);
+  border: 1px solid var(--official-bd);
+}
+a.src-official:hover { background: #dbeafe; }
+.src-undoc {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1px solid var(--warn-bd);
+}
+
+/* 骨格カード・注意カード・凡例ボックス */
+.legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+.legend-item {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  font-size: 0.9rem;
+}
+.skeleton-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--c1);
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 0.85rem 0 1.35rem;
+  max-width: 68ch;
+}
+.skeleton-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--c1);
+  margin: 0 0 0.45rem;
+}
+.constraint-box {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-bd);
+  border-left: 4px solid #ea580c;
+  border-radius: 10px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0 1.4rem;
+  max-width: 68ch;
+}
+.constraint-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--warn-text);
+  margin: 0 0 0.5rem;
+}
+.formula-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  margin: 0.75rem 0 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92rem;
+  color: var(--text-strong);
+  overflow-x: auto;
+}
+
+/* 色＋番号バッジ */
+.ref-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  padding: 0 0.28em;
+  border-radius: 999px;
+  font-size: 0.82em;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--c1);
+  cursor: pointer;
+  vertical-align: 0.06em;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  user-select: none;
+}
+.ref-badge[data-color="1"] { background: var(--c1); }
+.ref-badge[data-color="2"] { background: var(--c2); }
+.ref-badge[data-color="3"] { background: var(--c3); }
+.ref-badge[data-color="4"] { background: var(--c4); }
+
+/* 情報種別ごとの固定スタイル */
+.code-chip {
+  display: inline-block;
+  padding: 0.04em 0.38em;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.87em;
+  color: #0f172a;
+}
+.ui-chip {
+  display: inline-block;
+  padding: 0.05em 0.48em;
+  border-radius: 6px;
+  border: 1px solid #94a3b8;
+  background: #ffffff;
+  font-weight: 600;
+  font-size: 0.88em;
+  color: #0f172a;
+}
+
+/* スポットライト（ホバー時の周辺ディミング） */
+[data-ref-scope].is-dimming [data-ref]:not(.is-active),
+[data-ref-scope].is-dimming .dim-candidate:not(.is-active) {
+  opacity: 0.3;
+  transition: opacity 0.15s ease;
+}
+[data-ref].is-active {
+  outline: 2px solid #0f172a;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.22);
+}
+@keyframes ref-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+}
+.is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+
+/* 図カードとコードカード */
+.diagram-card, .code-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+.card-sub {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.diagram-body {
+  padding: 0.9rem;
+  background: #ffffff;
+}
+.diagram-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.diagram-nodes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.7rem;
+}
+@media (max-width: 640px) {
+  .diagram-nodes { grid-template-columns: 1fr; }
+}
+.diag-node {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0.65rem 0.78rem;
+  background: var(--surface);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  cursor: pointer;
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.diag-node[data-color="1"] { border-left: 4px solid var(--c1); }
+.diag-node[data-color="2"] { border-left: 4px solid var(--c2); }
+.diag-node[data-color="3"] { border-left: 4px solid var(--c3); }
+.diag-node[data-color="4"] { border-left: 4px solid var(--c4); }
+.diag-node-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  margin-bottom: 0.25rem;
+}
+
+/* コードブロック */
+.code-card pre {
+  margin: 0;
+  padding: 0.95rem 1.05rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.81rem;
+  line-height: 1.62;
+  background: #1f1f1f;
+  color: #d4d4d4;
+}
+.code-card pre code { font-family: inherit; }
+
+/* 表のスキャン最適化（原子レコード・固定ヘッダー） */
+.table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0 1.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+}
+table.ergo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+table.ergo-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  text-align: left;
+  padding: 0.65rem 0.85rem;
+  color: var(--text-strong);
+  font-weight: 700;
+}
+table.ergo-table tbody tr { transition: background 0.12s ease; }
+table.ergo-table tbody tr:hover { background: #eff6ff; }
+table.ergo-table td {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: top;
+}
+table.ergo-table tr.table-group-row td {
+  background: var(--surface-2);
+  font-weight: 700;
+  color: var(--text-strong);
+  padding: 0.5rem 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+/* 理解を確かめる問い（検索練習） */
+.probe-box {
+  max-width: 68ch;
+  margin: 1.35rem 0 1.8rem;
+  border: 1px solid var(--c4-bd);
+  background: #faf5ff;
+  border-radius: 10px;
+  padding: 0.9rem 1.15rem;
+}
+.probe-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--c4);
+  margin: 0 0 0.55rem;
+}
+.probe-box details {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  margin-top: 0.55rem;
+}
+.probe-box summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-strong);
+  font-size: 0.9rem;
+}
+.probe-box details p {
+  margin: 0.55rem 0 0;
+  font-size: 0.88rem;
+}
+
+/* 出典リンク一覧 */
+.cite-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 1.1rem;
+}
+a.ext-link {
+  color: var(--c1);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+/* 元の位置へ戻るフローティングボタン */
+#ref-return-btn {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 9999;
+  display: none;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid #1e293b;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+}
+#ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title">
+    <span>GeometricRobot 公式仕様解説</span>
+    <span class="doc-type-pill pill-exp">解説（Explanation）</span>
+    <span class="doc-type-pill pill-official">出典：公開 Web 公式ドキュメント限定</span>
+  </div>
+  <nav class="topbar-nav" aria-label="ドキュメント移動">
+    <a class="nav-btn" href="index.html">ドキュメントポータルへ戻る</a>
+    <a class="nav-btn" href="#sec-undoc">Web 未記載の一覧</a>
+    <a class="nav-btn" href="#sec-sources">公式出典 URL 一覧</a>
+  </nav>
+</header>
+
+<div class="page-layout">
+  <aside class="toc-rail" aria-label="目次">
+    <p class="toc-label">目次</p>
+    <nav class="toc">
+      <ul>
+        <li><a href="#sec-overview">1. 全体骨格と 4 つの前提制約</a></li>
+        <li><a href="#sec-conventions">2. 座標系・行列・四元数の公式規約</a></li>
+        <li><a href="#sec-fk">3. 順運動学（FK）の公式仕様</a></li>
+        <li><a class="toc-sub" href="#sec-fk-eq">3.1 関節変換式と UsdPhysics</a></li>
+        <li><a class="toc-sub" href="#sec-fk-numpy">3.2 NumPy 深さ別一括行列積</a></li>
+        <li><a class="toc-sub" href="#sec-fk-newton">3.3 newton.eval_fk と FREE 関節</a></li>
+        <li><a href="#sec-collision">4. 干渉判定とクリアランスの公式仕様</a></li>
+        <li><a class="toc-sub" href="#sec-col-pipeline">4.1 Broad Phase と Narrow Phase</a></li>
+        <li><a class="toc-sub" href="#sec-col-filter">4.2 上流フィルタと FilteredPairsAPI</a></li>
+        <li><a class="toc-sub" href="#sec-col-gap">4.3 margin / gap と距離復元</a></li>
+        <li><a href="#sec-perf">5. 非破壊 USD・描画同期・GPU バッチ</a></li>
+        <li><a class="toc-sub" href="#sec-perf-usd">5.1 Session Sublayer と LIVERPS</a></li>
+        <li><a class="toc-sub" href="#sec-perf-inst">5.2 Instancing 制約と展開復元</a></li>
+        <li><a class="toc-sub" href="#sec-perf-batch">5.3 SdfChangeBlock と変更通知</a></li>
+        <li><a class="toc-sub" href="#sec-perf-gpu">5.4 Multi-World・CUDA Graph・Fabric</a></li>
+        <li><a href="#sec-undoc">6. Web 公式ドキュメント未記載の一覧</a></li>
+        <li><a href="#sec-sources">7. 参照した公式 Web 出典一覧</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main class="main-col">
+    <div class="hero">
+      <h1>公式ドキュメントに基づく GeometricRobot 仕様解説</h1>
+      <p>この解説書は、<span class="code-chip">myext.robot.geometric_newton</span> の中核である <span class="code-chip">GeometricRobot</span> が採用している順運動学（FK）、干渉判定、非破壊 USD レイヤー構成、および GPU 高速化の仕組みを、公開 Web 上の公式ドキュメントに記載された仕様だけを根拠にして説明します。</p>
+      <p>各節の色付き番号バッジ（例：<span class="ref-badge" data-color="1">1</span>）にカーソルを合わせるかクリックすると、対応する図要素や解説箇所が同時に強調されます。すべての公式 URL は作成時点で HTTP 200 の応答を確認済みです。</p>
+      <div class="legend-grid">
+        <div class="legend-item">
+          <span class="src-tag src-official">公式 Web 根拠あり</span>
+          <p style="margin:0.45rem 0 0;">OpenUSD、NVIDIA Newton、NVIDIA Warp、NVIDIA Isaac Sim 6.2.0、NumPy の公開 Web 公式ページで仕様を直接確認できた項目に付けます。</p>
+        </div>
+        <div class="legend-item">
+          <span class="src-tag src-undoc">Web 公式ドキュメント未記載</span>
+          <p style="margin:0.45rem 0 0;">公開 Web の公式ドキュメントに該当記載が見つからなかった仕様（外部参照が HTTP 403 で閲覧不可のページや実装独自のしきい値定数を含む）を明確に分離して示します。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- Section 1: 全体骨格と 4 つの前提制約                               -->
+    <!-- ================================================================ -->
+    <section id="sec-overview" data-ref-scope="arch" data-ref-group="arch">
+      <h2>1. 全体骨格と 4 つの前提制約</h2>
+      <div class="prose">
+        <p><span class="code-chip">GeometricRobot</span> は、物理エンジンの時間積分ソルバーを使わずに関節値から全リンクの姿勢を直接計算し、必要なときだけ干渉判定とステージ反映を行う仕組みです。この設計は独立した 4 つの仕様領域が組み合わさって成り立っています。</p>
+      </div>
+
+      <div class="split-view">
+        <div class="prose">
+          <div class="skeleton-box">
+            <p class="skeleton-title">全体骨格（4 つの領域の役割）</p>
+            <ul>
+              <li><span class="ref-badge" data-ref="arch-1" data-ref-role="source" data-color="1" tabindex="0">1</span> <strong>座標・行列・四元数の変換境界</strong>：OpenUSD の行ベクトル行列、Newton・Warp の <span class="code-chip">(x, y, z, w)</span> 四元数、Isaac Sim の <span class="code-chip">(w, x, y, z)</span> 四元数、および USD 回転関節の度単位を境界で厳密に統一します。</li>
+              <li><span class="ref-badge" data-ref="arch-2" data-ref-role="source" data-color="2" tabindex="0">2</span> <strong>順運動学（FK）の 2 系統</strong>：同じ関節変換式を使って、NumPy の深さレベル一括行列積と NVIDIA Newton の <span class="code-chip">newton.eval_fk</span> の両方を同一結果で動かします。</li>
+              <li><span class="ref-badge" data-ref="arch-3" data-ref-role="source" data-color="3" tabindex="0">3</span> <strong>干渉判定とクリアランス</strong>：NVIDIA Newton の <span class="code-chip">CollisionPipeline</span> へ無視ペアを上流登録し、<span class="code-chip">shape_gap</span> の動的切替と <span class="code-chip">eval_rigid_contact_kinematics</span> で干渉判定と距離計測を 1 パスで処理します。</li>
+              <li><span class="ref-badge" data-ref="arch-4" data-ref-role="source" data-color="4" tabindex="0">4</span> <strong>非破壊レイヤーと高速化</strong>：OpenUSD の無名 Session Sublayer と <span class="code-chip">Sdf.ChangeBlock</span> で元のファイルを汚染せずに制御し、多数台では Newton の Multi-World 複製と NVIDIA Warp の CUDA Graph および <span class="code-chip">wp.fabricarray</span> を使います。</li>
+            </ul>
+          </div>
+
+          <div class="constraint-box">
+            <p class="constraint-title">後から理解が崩れないように最初に押さえる 4 つの前提制約</p>
+            <ol>
+              <li><strong>行列の向きと四元数の順番がライブラリごとに異なる</strong>：OpenUSD の <span class="code-chip">Gf.Matrix4d</span> は並進が第 3 行に並ぶ行ベクトル形式であるのに対し、<span class="code-chip">GeometricRobot</span> 内部と Warp の変換行列は列ベクトル形式です。また四元数は Newton・Warp が <span class="code-chip">(x, y, z, w)</span>、Isaac Sim の <span class="code-chip">XformPrim</span> と <span class="code-chip">GeometricRobot</span> が <span class="code-chip">(w, x, y, z)</span> です。</li>
+              <li><strong>OpenUSD には編集禁止と参照禁止の明確な規則がある</strong>：<span class="code-chip">Sdf.ChangeBlock</span> を開いている間は <span class="code-chip">UsdStage</span> 側の状態が古くなるため Stage を参照してはなりません。また <span class="code-chip">instanceable=True</span> の配下にある子孫 prim（Instance Proxy）は読み取り専用であり、属性を直接上書きするとエラーになります。</li>
+              <li><strong>Newton の FK と接触検出には前処理と距離合算の規則がある</strong>：関節の連動拘束（mimic）は <span class="code-chip">GeometricRobot</span> が <span class="code-chip">newton.eval_fk</span> を呼ぶ前に <span class="code-chip">resolve_mimic</span> で解決します。また広域判定の AABB 拡張には各形状の <span class="code-chip">margin + gap</span> が使われるため、クリアランス計測時は <span class="code-chip">shape_gap</span> を調整します。</li>
+              <li><strong>公開 Web 公式ドキュメントに載っていない 6.2.0 / 1.6.1 固有挙動が存在する</strong>：<span class="code-chip">IFabricHierarchy</span> の内部上書き規則や <span class="code-chip">PhysxMimicJointAPI</span> の符号定義式などは公開 Web の公式ページで確認できないため、第 6 節で明確に分離して一覧化しています。</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="split-visual">
+          <div class="diagram-card">
+            <div class="card-header">
+              <span>GeometricRobot が依存する 4 つの公式仕様領域</span>
+              <span class="card-sub">バッジまたはカードへホバーで連動強調</span>
+            </div>
+            <div class="diagram-body">
+              <svg viewBox="0 0 560 220" role="img" aria-label="GeometricRobot が依存する 4 つの公式仕様領域のデータフロー図">
+                <defs>
+                  <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                  </marker>
+                </defs>
+                <!-- Box 1 -->
+                <g class="dim-candidate" data-ref="arch-1" data-ref-role="target" data-color="1" style="cursor:pointer;">
+                  <rect x="12" y="18" width="250" height="78" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+                  <circle cx="32" cy="40" r="11" fill="#2563eb"/>
+                  <text x="32" y="44" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">1</text>
+                  <text x="50" y="44" fill="#0f172a" font-size="13" font-weight="700">座標・行列・四元数の変換境界</text>
+                  <text x="24" y="65" fill="#1e293b" font-size="11">OpenUSD 行ベクトル / 角度(度)</text>
+                  <text x="24" y="81" fill="#1e293b" font-size="11">Newton・Warp (x,y,z,w) ↔ (w,x,y,z)</text>
+                </g>
+                <!-- Box 2 -->
+                <g class="dim-candidate" data-ref="arch-2" data-ref-role="target" data-color="2" style="cursor:pointer;">
+                  <rect x="298" y="18" width="250" height="78" rx="10" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+                  <circle cx="318" cy="40" r="11" fill="#059669"/>
+                  <text x="318" y="44" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">2</text>
+                  <text x="336" y="44" fill="#0f172a" font-size="13" font-weight="700">順運動学（FK）の 2 系統</text>
+                  <text x="310" y="65" fill="#1e293b" font-size="11">NumPy matmul（深さレベル一括）</text>
+                  <text x="310" y="81" fill="#1e293b" font-size="11">Newton eval_fk（FREE 根関節）</text>
+                </g>
+                <!-- Box 3 -->
+                <g class="dim-candidate" data-ref="arch-3" data-ref-role="target" data-color="3" style="cursor:pointer;">
+                  <rect x="12" y="126" width="250" height="78" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                  <circle cx="32" cy="148" r="11" fill="#d97706"/>
+                  <text x="32" y="152" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">3</text>
+                  <text x="50" y="152" fill="#0f172a" font-size="13" font-weight="700">干渉判定・クリアランス</text>
+                  <text x="24" y="173" fill="#1e293b" font-size="11">CollisionPipeline（EXPLICIT / SAP）</text>
+                  <text x="24" y="189" fill="#1e293b" font-size="11">上流フィルタ ＋ shape_gap 動的切替</text>
+                </g>
+                <!-- Box 4 -->
+                <g class="dim-candidate" data-ref="arch-4" data-ref-role="target" data-color="4" style="cursor:pointer;">
+                  <rect x="298" y="126" width="250" height="78" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+                  <circle cx="318" cy="148" r="11" fill="#7c3aed"/>
+                  <text x="318" y="152" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">4</text>
+                  <text x="336" y="152" fill="#0f172a" font-size="13" font-weight="700">非破壊 USD・Fabric・GPU 並列</text>
+                  <text x="310" y="173" fill="#1e293b" font-size="11">Session Sublayer / SdfChangeBlock</text>
+                  <text x="310" y="189" fill="#1e293b" font-size="11">Multi-World / CUDA Graph / fabricarray</text>
+                </g>
+                <!-- Arrows -->
+                <line x1="262" y1="57" x2="294" y2="57" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-muted)"/>
+                <line x1="423" y1="96" x2="423" y2="122" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-muted)"/>
+                <line x1="298" y1="165" x2="266" y2="165" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-muted)"/>
+                <line x1="137" y1="96" x2="137" y2="122" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-muted)"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 2: 座標系・行列・四元数の公式規約                          -->
+    <!-- ================================================================ -->
+    <section id="sec-conventions" data-ref-scope="conv" data-ref-group="conv">
+      <h2>2. 座標系・行列・四元数の公式規約</h2>
+
+      <div class="skeleton-box">
+        <p class="skeleton-title">骨格（結論と公式仕様の根拠）</p>
+        <p style="margin-bottom:0;"><span class="code-chip">GeometricRobot</span> が入出力の境界ごとに転置や四元数の並べ替え、度からラジアンへの変換を行う理由は、OpenUSD、NVIDIA Newton、NVIDIA Warp、および Isaac Sim がそれぞれ異なる数学規約を公式仕様として定めているためです。</p>
+      </div>
+
+      <div class="split-view">
+        <div class="prose">
+          <p><span class="ref-badge" data-ref="conv-1" data-ref-role="source" data-color="1" tabindex="0">1</span> <strong>OpenUSD の行ベクトル規約（<span class="code-chip" data-exact-target="#code-conv">Gf.Matrix4d</span>）</strong> <a class="src-tag src-official" href="https://openusd.org/release/api/class_gf_matrix4d.html" target="_blank" rel="noopener">OpenUSD GfMatrix4d</a><br>
+          OpenUSD 公式リファレンスでは、<span class="code-chip">GfMatrix4d</span> は行優先（row-major）であり、ベクトルを行ベクトル（横向き）として扱う規約を明記しています。このため並進成分は行列の最終行（第 3 行）に配置され、複数の変換行列を掛けるときは左側の行列ほどローカル側の変換として作用します。一方、<span class="code-chip">GeometricRobot</span> の内部計算と Warp の <span class="code-chip" data-exact-target="#code-conv">wp.transform_compose</span> は並進が最終列（第 3 列）にある列ベクトル形式であるため、USD と Fabric との入出力境界では必ず転置（<span class="code-chip">.T</span>、<span class="code-chip">swapaxes(-1, -2)</span>、または <span class="code-chip" data-exact-target="#code-conv">wp.transpose</span>）を実行します。</p>
+
+          <p><span class="ref-badge" data-ref="conv-2" data-ref-role="source" data-color="2" tabindex="0">2</span> <strong>四元数の要素順（<span class="code-chip">(x, y, z, w)</span> と <span class="code-chip">(w, x, y, z)</span>）</strong> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/concepts/conventions.html" target="_blank" rel="noopener">Newton Conventions</a> <a class="src-tag src-official" href="https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.experimental.prims/docs/index.html" target="_blank" rel="noopener">Isaac Sim 6.2 XformPrim</a><br>
+          Newton 公式の規約ページは、システムごとの四元数メモリ配列順を表で明示しています。Newton と Warp と USD は虚部（ベクトル部）を先に置く <span class="code-chip">(x, y, z, w)</span> 順を採用しているのに対し、Isaac Sim と Isaac Lab は実部（スカラー部）を先に置く <span class="code-chip">(w, x, y, z)</span> 順を採用しています。実際に Isaac Sim 6.2.0 の <span class="code-chip">XformPrim.set_local_poses</span> 公式ドキュメントでも、姿勢引数 <span class="code-chip">orientations</span> は <span class="code-chip">wxyz</span> 四元数と定められています。そのため <span class="code-chip">GeometricRobot</span> は Isaac Sim と同じ <span class="code-chip">(w, x, y, z)</span> を外部 API の基準とし、Newton・Warp へ渡す直前の <span class="code-chip" data-exact-target="#code-conv">_mat4_to_wp_transform</span> と受け取る直後の <span class="code-chip" data-exact-target="#code-conv">_wp_body_q_to_mat4</span> で順序を入れ替えます。</p>
+
+          <p><span class="ref-badge" data-ref="conv-3" data-ref-role="source" data-color="3" tabindex="0">3</span> <strong>回転関節リミットの角度単位（度とラジアン）</strong> <a class="src-tag src-official" href="https://openusd.org/release/api/class_usd_physics_revolute_joint.html" target="_blank" rel="noopener">UsdPhysicsRevoluteJoint</a> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/concepts/usd_parsing.html" target="_blank" rel="noopener">Newton USD Parsing</a><br>
+          OpenUSD の <span class="code-chip">UsdPhysicsRevoluteJoint</span> 公式リファレンスでは、下限 <span class="code-chip">physics:lowerLimit</span> と上限 <span class="code-chip">physics:upperLimit</span> の単位を度（degrees）と規定し、<span class="code-chip">-inf</span> および <span class="code-chip">inf</span> を制限なしと定めています。一方 Newton 公式の USD 解析仕様では、Newton 内部の角度はラジアン（radians）であると明記されています。<span class="code-chip">usd/reader.py</span> が読み取り時に <span class="code-chip" data-exact-target="#code-conv">np.deg2rad</span> を適用するのは、この公式単位差を吸収するためです。</p>
+
+          <p><span class="ref-badge" data-ref="conv-4" data-ref-role="source" data-color="4" tabindex="0">4</span> <strong>右手座標系と Up 軸の引き継ぎ</strong> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/concepts/conventions.html" target="_blank" rel="noopener">Newton Conventions</a><br>
+          Newton 公式の規約ページでは、Newton と USD と Isaac Sim はいずれも右手座標系であり、既定の Up 軸は USD が Y（Y または Z を構成可能）、Newton と Isaac Sim が Z（<span class="code-chip">Axis.X</span> / <span class="code-chip">Y</span> / <span class="code-chip">Z</span> で変更可能）と定められています。<span class="code-chip">GeometricScene</span> はステージの Up 軸を <span class="code-chip" data-exact-target="#code-conv">UsdGeom.GetStageUpAxis</span> で読み取り、<span class="code-chip">ModelBuilder(up_axis=...)</span> へそのまま渡します。</p>
+        </div>
+
+        <div class="split-visual">
+          <div class="diagram-card">
+            <div class="card-header">
+              <span>境界変換の 4 ポイント</span>
+              <span class="card-sub">各項目は本文の番号バッジと連動</span>
+            </div>
+            <div class="diagram-body">
+              <div class="diagram-nodes">
+                <div class="diag-node dim-candidate" data-ref="conv-1" data-ref-role="target" data-color="1" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="1">1</span> 行ベクトル ↔ 列ベクトル</div>
+                  USD <span class="code-chip">Gf.Matrix4d</span> は並進が第 3 行。内部行列・Warp とは転置で相互変換する。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="conv-2" data-ref-role="target" data-color="2" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="2">2</span> 四元数 (w,x,y,z) ↔ (x,y,z,w)</div>
+                  Isaac Sim は <span class="code-chip">wxyz</span>、Newton と Warp は <span class="code-chip">xyzw</span>。境界関数で並べ替える。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="conv-3" data-ref-role="target" data-color="3" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="3">3</span> 回転角度 度 ↔ ラジアン</div>
+                  <span class="code-chip">UsdPhysicsRevoluteJoint</span> は度単位、Newton・内部モデルはラジアン単位。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="conv-4" data-ref-role="target" data-color="4" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="4">4</span> 右手系とステージ Up 軸</div>
+                  USD ステージの Y-up / Z-up を読み取って <span class="code-chip">newton.Axis</span> へ引き継ぐ。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-card">
+            <div class="card-header">
+              <span>対応コード抜粋（usd/reader.py・collision/newton_shapes.py・usd/writer.py）</span>
+              <span class="card-sub">規約変換の実装箇所</span>
+            </div>
+            <pre id="code-conv" class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">warp</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">wp</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Gf</span><span class="tok-op">,</span> <span class="tok-type">UsdGeom</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">_np</span><span class="tok-op">(</span><span class="tok-var">matrix</span><span class="tok-op">:</span> <span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Matrix4d</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">:</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-var">matrix</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">float</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">T</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">_mat4_to_wp_transform</span><span class="tok-op">(</span><span class="tok-var">m</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span> <span class="tok-var">matrix_to_quat</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">p</span> <span class="tok-op">=</span> <span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">]</span>
+    <span class="tok-var">w</span><span class="tok-op">,</span> <span class="tok-var">x</span><span class="tok-op">,</span> <span class="tok-var">y</span><span class="tok-op">,</span> <span class="tok-var">z</span> <span class="tok-op">=</span> <span class="tok-func">matrix_to_quat</span><span class="tok-op">(</span><span class="tok-var">m</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">]</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">transform</span><span class="tok-op">(</span>
+        <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">vec3</span><span class="tok-op">(</span><span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">[</span><span class="tok-num">1</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span>
+        <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">quat</span><span class="tok-op">(</span><span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-var">x</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-var">y</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-var">z</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-var">w</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span>
+    <span class="tok-op">)</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">_wp_body_q_to_mat4</span><span class="tok-op">(</span><span class="tok-var">body_q_np</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span> <span class="tok-var">quat_to_matrix</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">:</span>
+    <span class="tok-var">pos</span> <span class="tok-op">=</span> <span class="tok-var">body_q_np</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">]</span>
+    <span class="tok-var">q_xyzw</span> <span class="tok-op">=</span> <span class="tok-var">body_q_np</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">:</span><span class="tok-num">7</span><span class="tok-op">]</span>
+    <span class="tok-var">q_wxyz</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">concatenate</span><span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-var">q_xyzw</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">:</span><span class="tok-num">4</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-var">q_xyzw</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">]</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-var">axis</span><span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">zeros</span><span class="tok-op">(</span><span class="tok-var">body_q_np</span><span class="tok-op">.</span><span class="tok-var">shape</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">float64</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-func">quat_to_matrix</span><span class="tok-op">(</span><span class="tok-var">q_wxyz</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">pos</span>
+    <span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-num">1.0</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-var">out</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">convert_usd_limit_to_rad</span><span class="tok-op">(</span><span class="tok-var">limit_deg</span><span class="tok-op">:</span> <span class="tok-type">float</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">float</span><span class="tok-op">:</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">deg2rad</span><span class="tok-op">(</span><span class="tok-var">limit_deg</span><span class="tok-op">)</span><span class="tok-op">)</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">get_stage_up_axis_token</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">GetStageUpAxis</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">)</span>
+
+
+<span class="tok-op">@</span><span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">kernel</span><span class="tok-op">(</span><span class="tok-var">enable_backward</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-kw-decl">def</span> <span class="tok-func">write_world_matrix_row_major</span><span class="tok-op">(</span><span class="tok-var">out_mat</span><span class="tok-op">:</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-type">mat44d</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">xform</span><span class="tok-op">:</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-type">transformf</span><span class="tok-op">,</span> <span class="tok-var">scale</span><span class="tok-op">:</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-type">vec3f</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">out_mat</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">mat44d</span><span class="tok-op">(</span><span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">transpose</span><span class="tok-op">(</span><span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">transform_compose</span><span class="tok-op">(</span><span class="tok-var">xform</span><span class="tok-op">.</span><span class="tok-var">p</span><span class="tok-op">,</span> <span class="tok-var">xform</span><span class="tok-op">.</span><span class="tok-var">q</span><span class="tok-op">,</span> <span class="tok-var">scale</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th>システム・対象</th>
+              <th>4×4 行列の規約</th>
+              <th>四元数の並び順</th>
+              <th>回転関節角度の単位</th>
+              <th>公式 Web 出典</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>OpenUSD</td>
+              <td>行ベクトル形式（並進は第 3 行）</td>
+              <td><span class="code-chip">(x, y, z, w)</span>（Newton 規約表）</td>
+              <td>度（degrees）</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_gf_matrix4d.html" target="_blank" rel="noopener">GfMatrix4d</a></td>
+            </tr>
+            <tr>
+              <td>NVIDIA Newton</td>
+              <td>剛体姿勢は <span class="code-chip">wp.transform</span>（7 要素）</td>
+              <td><span class="code-chip">(x, y, z, w)</span></td>
+              <td>ラジアン（radians）</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/concepts/conventions.html" target="_blank" rel="noopener">Newton Conventions</a></td>
+            </tr>
+            <tr>
+              <td>NVIDIA Warp</td>
+              <td><span class="code-chip">wp.transform_compose</span>（列ベクトル形式）</td>
+              <td><span class="code-chip">(x, y, z, w)</span></td>
+              <td>ラジアン（radians）</td>
+              <td><a class="ext-link" href="https://nvidia.github.io/warp/stable/language_reference/builtins.html" target="_blank" rel="noopener">Warp Built-Ins</a></td>
+            </tr>
+            <tr>
+              <td>Isaac Sim 6.2.0（<span class="code-chip">XformPrim</span>）</td>
+              <td>位置と四元数で授受</td>
+              <td><span class="code-chip">(w, x, y, z)</span></td>
+              <td>API 依存（<span class="code-chip">GeometricRobot</span> 内部はラジアン）</td>
+              <td><a class="ext-link" href="https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.experimental.prims/docs/index.html" target="_blank" rel="noopener">Isaac Sim 6.2 Prims</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 3: 順運動学（FK）の公式仕様と高速化設計                    -->
+    <!-- ================================================================ -->
+    <section id="sec-fk" data-ref-scope="fk" data-ref-group="fk">
+      <h2>3. 順運動学（FK）の公式仕様と高速化設計</h2>
+
+      <div class="skeleton-box">
+        <p class="skeleton-title">骨格（結論と公式仕様の根拠）</p>
+        <p style="margin-bottom:0;"><span class="code-chip">GeometricRobot</span> は、OpenUSD の関節フレーム定義と NVIDIA Newton の順運動学（FK）公式式を単一のモデル表現へ統一しています。単体・CPU 側では NumPy の <span class="code-chip">matmul</span>（<span class="code-chip">@</span>）のスタック行列積を使って木の深さ回数だけ計算し、GPU 側・干渉空間側では <span class="code-chip">newton.eval_fk</span> と根リンクの <span class="code-chip">FREE</span> 関節を使ってモデル再構築なしで全リンク姿勢を更新します。</p>
+      </div>
+
+      <div class="split-view">
+        <div class="prose">
+          <h3 id="sec-fk-eq">3.1 共通の関節変換式と UsdPhysics のフレーム定義</h3>
+          <p><span class="ref-badge" data-ref="fk-1" data-ref-role="source" data-color="1" tabindex="0">1</span> OpenUSD の <span class="code-chip">UsdPhysicsJoint</span> 公式リファレンスでは、関節は接続する 2 つの剛体 <span class="code-chip">physics:body0</span> と <span class="code-chip">physics:body1</span> それぞれに対する相対位置（<span class="code-chip">physics:localPos0</span>・<span class="code-chip">physics:localPos1</span>）と相対回転（<span class="code-chip">physics:localRot0</span>・<span class="code-chip">physics:localRot1</span>）で関節フレームを定義します。 <a class="src-tag src-official" href="https://openusd.org/release/api/class_usd_physics_joint.html" target="_blank" rel="noopener">UsdPhysicsJoint</a></p>
+          <p>NVIDIA Newton の Articulations 公式ページでは、親リンクのワールド姿勢を <span class="code-chip">x_wp</span>、親リンクから関節の親側アンカーへの変換を <span class="code-chip">x_pj</span>（<span class="code-chip">Model.joint_X_p</span>）、関節座標による関節自身の変換を <span class="code-chip">x_j</span>、子リンクから関節の子側アンカーへの変換を <span class="code-chip">x_cj</span>（<span class="code-chip">Model.joint_X_c</span>）としたとき、子リンクのワールド姿勢 <span class="code-chip">x_wc</span> を次の式で求めると定めています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/concepts/articulations.html" target="_blank" rel="noopener">Newton Articulations</a></p>
+          <div class="formula-box">x_wc = x_wp · x_pj · x_j · inv(x_cj)</div>
+          <p><span class="code-chip">GeometricRobotModel</span>（<span class="code-chip">model/spec.py</span>）は、この式と完全に一致する変換式 <span class="code-chip">X_wc = X_wp @ parent_frame @ motion(q) @ inv(child_frame)</span>（ここで <span class="code-chip">q</span> は関節角度または直動変位を表すベクトル）を採用しています。そのため NumPy 側の FK 結果と Newton 側の FK 結果が一致し、<span class="code-chip">GeometricRobotModel</span> をそのまま <span class="code-chip">newton.ModelBuilder</span> へ流し込めます。</p>
+
+          <h3 id="sec-fk-numpy">3.2 NumPy の深さレベル別一括行列積</h3>
+          <p><span class="ref-badge" data-ref="fk-2" data-ref-role="source" data-color="2" tabindex="0">2</span> NumPy 公式リファレンスでは、<span class="code-chip">numpy.matmul</span>（<span class="code-chip">@</span> 演算子）に 3 次元以上の配列を渡した場合、末尾の 2 軸を行列のスタックとして扱い、先頭のバッチ次元をブロードキャストしながら最適化された BLAS ライブラリで計算すると明記されています。また <span class="code-chip" data-exact-target="#code-fk">np.broadcast_to</span> は入力配列を目標形状へブロードキャストします。 <a class="src-tag src-official" href="https://numpy.org/doc/stable/reference/generated/numpy.matmul.html" target="_blank" rel="noopener">numpy.matmul</a> <a class="src-tag src-official" href="https://numpy.org/doc/stable/reference/generated/numpy.broadcast_to.html" target="_blank" rel="noopener">numpy.broadcast_to</a></p>
+          <p><span class="code-chip">GeometricRobotModel</span> は構築時に各回転関節の単位軸から歪対称行列 <span class="code-chip">K</span> とその二乗 <span class="code-chip">K^2</span>、および <span class="code-chip">inv(child_frame)</span> を前計算し、さらに木の同じ深さに並ぶリンク同士を <span class="code-chip" data-exact-target="#code-fk">fk_levels</span> へまとめます。同じ深さのリンクは互いに親子関係を持たないため、深さ 1 段分を 1 回の <span class="code-chip">@</span> 演算で全リンク・全バッチ分まとめて計算でき、Python のループ回数を「リンク総数」から「木の深さ」へ削減します。</p>
+
+          <h3 id="sec-fk-newton">3.3 newton.eval_fk・FREE 根関節・USD 関節向き・mimic</h3>
+          <p><span class="ref-badge" data-ref="fk-3" data-ref-role="source" data-color="3" tabindex="0">3</span> NVIDIA Newton 公式 API 仕様では、<span class="code-chip" data-exact-target="#code-fk">newton.eval_fk</span> は一般化座標 <span class="code-chip">joint_q</span> と一般化速度 <span class="code-chip">joint_qd</span> から順運動学を評価し、各剛体のワールド姿勢 <span class="code-chip">State.body_q</span> と速度 <span class="code-chip">State.body_qd</span> を更新します。時間積分ソルバーを実行せずに最大座標（ワールド姿勢）だけを得られる点が、幾何駆動にそのまま適合しています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.eval_fk.html" target="_blank" rel="noopener">newton.eval_fk</a></p>
+          <p>また Newton の Articulations 公式ページでは、ワールドと根リンクを <span class="code-chip">FREE</span> 関節で結んだ浮遊ベース関節木は、<span class="code-chip">joint_q</span> にベースリンクの 3 次元位置と XYZW 四元数（計 7 座標）を含むと定められています。<span class="code-chip">GeometricScene</span> と <span class="code-chip">BatchedNewtonScene</span> が根リンクへ <span class="code-chip" data-exact-target="#code-fk">add_joint_free</span>（<span class="code-chip">parent=-1</span>）を付ける理由は、ロボット全体の位置や向きを変えても <span class="code-chip">joint_q</span> の先頭 7 要素を書き換えるだけで <span class="code-chip">eval_fk</span> に反映でき、Newton モデルを再構築せずに済むためです。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.ModelBuilder.html" target="_blank" rel="noopener">newton.ModelBuilder</a></p>
+
+          <p><span class="ref-badge" data-ref="fk-4" data-ref-role="source" data-color="4" tabindex="0">4</span> Newton 公式の USD 解析仕様では、USD 関節は <span class="code-chip">physics:body0</span> を親剛体、<span class="code-chip">physics:body1</span> を子剛体として取り込み、関節位置は <span class="code-chip">body0</span> フレームから <span class="code-chip">body1</span> フレームへ測ると定められています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/concepts/usd_parsing.html" target="_blank" rel="noopener">Newton USD Parsing</a><br>
+          実際のロボット USD アセットでは <span class="code-chip">body1</span> が木の親側を指している場合があるため、<span class="code-chip">usd/reader.py</span> は読み取り時に <span class="code-chip">parent_frame</span> と <span class="code-chip">child_frame</span> を入れ替えつつ軸の符号を反転して木構造へ正規化してから <span class="code-chip">ModelBuilder</span> へ渡します。また従動軸（mimic）については、Newton 側には <span class="code-chip">ModelBuilder.set_joint_mimic()</span> が用意されていますが、<span class="code-chip">GeometricRobot</span> は各関節を独立な 1-DOF 関節として登録し、FK 実行前に <span class="code-chip" data-exact-target="#code-fk">resolve_mimic</span> で従動軸の値を計算して <span class="code-chip">joint_q</span> へ渡します（なお USD 側の <span class="code-chip">PhysxMimicJointAPI</span> の符号定義式自体は <span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> です）。</p>
+        </div>
+
+        <div class="split-visual">
+          <div class="diagram-card">
+            <div class="card-header">
+              <span>順運動学（FK）2 系統の対応関係</span>
+              <span class="card-sub">共通の数式から CPU / GPU へ分岐</span>
+            </div>
+            <div class="diagram-body">
+              <div class="diagram-nodes">
+                <div class="diag-node dim-candidate" data-ref="fk-1" data-ref-role="target" data-color="1" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="1">1</span> 共通の関節変換式</div>
+                  <span class="code-chip">x_wc = x_wp · x_pj · x_j · inv(x_cj)</span> を NumPy と Newton の両方で共有する。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="fk-2" data-ref-role="target" data-color="2" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="2">2</span> NumPy 深さ別バッチ積</div>
+                  <span class="code-chip">fk_levels</span> ごとに <span class="code-chip">@</span>（<span class="code-chip">numpy.matmul</span>）で同深さのリンクを一括計算する。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="fk-3" data-ref-role="target" data-color="3" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="3">3</span> newton.eval_fk ＋ FREE 根</div>
+                  根リンクを 7 座標の <span class="code-chip">FREE</span> 関節で結び、ベース移動時も再構築せず <span class="code-chip">body_q</span> を更新する。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="fk-4" data-ref-role="target" data-color="4" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="4">4</span> USD 向き正規化と mimic 解決</div>
+                  <span class="code-chip">body0</span>→<span class="code-chip">body1</span> の向きを正規化し、<span class="code-chip">resolve_mimic</span> で従動軸を事前展開する。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-card">
+            <div class="card-header">
+              <span>対応コード抜粋（model/spec.py・collision/newton_scene.py）</span>
+              <span class="card-sub">NumPy 深さ別 FK と Newton eval_fk</span>
+            </div>
+            <pre id="code-fk" class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">newton</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">forward_kinematics_numpy</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">q</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">:</span>
+    <span class="tok-var">q</span> <span class="tok-op">=</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-func">resolve_mimic</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">)</span>
+    <span class="tok-var">c</span> <span class="tok-op">=</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-var">_c</span>
+    <span class="tok-var">local</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">broadcast_to</span><span class="tok-op">(</span><span class="tok-var">c</span><span class="tok-op">[</span><span class="tok-str">&quot;fk_fixed_local&quot;</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-var">q</span><span class="tok-op">.</span><span class="tok-var">shape</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-var">c</span><span class="tok-op">[</span><span class="tok-str">&quot;fk_fixed_local&quot;</span><span class="tok-op">]</span><span class="tok-op">.</span><span class="tok-var">shape</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">copy</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">empty</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">.</span><span class="tok-var">shape</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">+</span> <span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-var">num_links</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-var">c</span><span class="tok-op">[</span><span class="tok-str">&quot;order&quot;</span><span class="tok-op">]</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">eye</span><span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">child</span><span class="tok-op">,</span> <span class="tok-var">parent</span><span class="tok-op">,</span> <span class="tok-var">joint</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">c</span><span class="tok-op">[</span><span class="tok-str">&quot;fk_levels&quot;</span><span class="tok-op">]</span><span class="tok-op">:</span>
+        <span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-var">child</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">out</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-var">parent</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">]</span> <span class="tok-op">@</span> <span class="tok-var">local</span><span class="tok-op">[</span><span class="tok-op">...</span><span class="tok-op">,</span> <span class="tok-var">joint</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-op">]</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-var">out</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">register_root_free_and_eval_fk</span><span class="tok-op">(</span><span class="tok-var">builder</span><span class="tok-op">,</span> <span class="tok-var">root_body</span><span class="tok-op">:</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">joint_q_wp</span><span class="tok-op">,</span> <span class="tok-var">joint_qd_wp</span><span class="tok-op">,</span> <span class="tok-var">state</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">builder</span><span class="tok-op">.</span><span class="tok-func">add_joint_free</span><span class="tok-op">(</span><span class="tok-var">parent</span><span class="tok-op">=</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-var">child</span><span class="tok-op">=</span><span class="tok-var">root_body</span><span class="tok-op">,</span> <span class="tok-var">collision_filter_parent</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-func">eval_fk</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">joint_q_wp</span><span class="tok-op">,</span> <span class="tok-var">joint_qd_wp</span><span class="tok-op">,</span> <span class="tok-var">state</span><span class="tok-op">)</span></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="probe-box">
+        <p class="probe-title">理解を確かめる問い（第 3 節：順運動学）</p>
+        <details>
+          <summary>問い 1：根リンクを固定関節（FIXED）ではなく FREE 関節（parent=-1）で Newton に登録しないと、どの操作で性能が悪化しますか？</summary>
+          <p>ロボット全体のワールド位置や姿勢を変える <span class="code-chip">set_world_poses()</span> のたびに、Newton のモデルを作り直す（<span class="code-chip">finalize()</span> をやり直す）必要が生じます。<span class="code-chip">FREE</span> 関節にしておけば、ベース姿勢も <span class="code-chip">joint_q</span> の 7 座標（3 次元位置＋XYZW 四元数）として渡して <span class="code-chip">newton.eval_fk</span> を呼ぶだけで更新できます。</p>
+        </details>
+        <details>
+          <summary>問い 2：NumPy 側の FK がリンク 1 本ずつループせず、木の深さレベル（fk_levels）で束ねて @ を呼ぶ理由は、NumPy のどの公式仕様に基づいていますか？</summary>
+          <p><span class="code-chip">numpy.matmul</span>（<span class="code-chip">@</span>）は 3 次元以上の配列を末尾 2 軸の行列スタックとして一括計算し、最適化された BLAS を使う仕様だからです。同じ深さのリンク同士は互いに依存しないため、1 段分を 1 回の行列スタック積へまとめられます。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 4: 干渉判定とクリアランス計測の公式仕様                    -->
+    <!-- ================================================================ -->
+    <section id="sec-collision" data-ref-scope="col" data-ref-group="col">
+      <h2>4. 干渉判定とクリアランス計測の公式仕様</h2>
+
+      <div class="skeleton-box">
+        <p class="skeleton-title">骨格（結論と公式仕様の根拠）</p>
+        <p style="margin-bottom:0;"><span class="code-chip">GeometricRobot</span> の既定干渉判定は、NVIDIA Newton の <span class="code-chip">CollisionPipeline</span> だけを使い、ダイナミクス積分を行いません。不要なペアを <span class="code-chip">ModelBuilder.add_shape_collision_filter_pair</span> で広域判定の段階から除外し、形状の単一凸包化と <span class="code-chip">shape_gap</span> の動的変更、および <span class="code-chip">eval_rigid_contact_kinematics</span> を組み合わせることで、干渉判定とクリアランス計測を 1 パスかつモデル再構築なしで実行します。</p>
+      </div>
+
+      <div class="split-view">
+        <div class="prose">
+          <h3 id="sec-col-pipeline">4.1 CollisionPipeline の広域判定（Broad Phase）と狭域判定（Narrow Phase）</h3>
+          <p><span class="ref-badge" data-ref="col-1" data-ref-role="source" data-color="1" tabindex="0">1</span> NVIDIA Newton の Collisions 公式ページおよび <span class="code-chip" data-exact-target="#code-col">newton.CollisionPipeline</span> API リファレンスでは、広域判定アルゴリズムとして次の 3 方式を提供していると定めています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/concepts/collisions.html" target="_blank" rel="noopener">Newton Collisions</a> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.CollisionPipeline.html" target="_blank" rel="noopener">CollisionPipeline API</a></p>
+          <ul>
+            <li><span class="code-chip">EXPLICIT</span>（既定）：事前に計算した形状ペア配列（<span class="code-chip">Model.shape_contact_pairs</span>）を使います。この配列は初回アクセス時に構築・キャッシュされるため、CUDA Graph キャプチャで使う場合は事前に 1 回アクセスして初期化しておくことが公式ドキュメントに明記されています。</li>
+            <li><span class="code-chip">NXN</span>：全ペアの AABB（軸平行境界ボックス）を総当たりで判定します。計算量は形状数 <span class="code-chip">N</span> に対して <span class="code-chip">O(N^2)</span> であり、1 ワールドあたり 100 形状未満の小規模シーン向けと記載されています。</li>
+            <li><span class="code-chip">SAP</span>：Sweep-and-Prune による AABB 判定です。計算量は <span class="code-chip">O(N log N)</span> であり、物体が空間上でまとまって配置されている大規模シーンに適しています。</li>
+          </ul>
+          <p><span class="code-chip">GeometricScene</span> は形状数が 512 以下で <span class="code-chip">explicit</span>、超過で <span class="code-chip">sap</span> を選び、<span class="code-chip">BatchedNewtonScene</span> は 16384 を境界にしていますが、これらの境界数値自体は <span class="src-tag src-undoc">Web 公式ドキュメント未記載</span>（実装独自の設計定数）です。</p>
+
+          <p><span class="ref-badge" data-ref="col-2" data-ref-role="source" data-color="2" tabindex="0">2</span> <strong>狭域判定（GJK/MPR と SDF）および凸包化</strong> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.CollisionPipeline.html" target="_blank" rel="noopener">CollisionPipeline API</a> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.Mesh.html" target="_blank" rel="noopener">newton.Mesh</a> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.usd.get_mesh.html" target="_blank" rel="noopener">newton.usd.get_mesh</a><br>
+          <span class="code-chip">CollisionPipeline</span> の公式仕様では、凸形状・プリミティブ同士の狭域判定には <strong>GJK/MPR</strong> アルゴリズムを使い、メッシュ同士の衝突には <strong>SDF（符号付き距離場）と接触点数削減（contact reduction）</strong> を使うと定められています。<span class="code-chip">GeometricRobot</span> は <span class="code-chip">newton.usd.get_mesh</span> で USD の三角形メッシュを読み込んだあと、既定の <span class="code-chip">convex_meshes=True</span> では <span class="code-chip" data-exact-target="#code-col">compute_convex_hull</span>（<span class="code-chip">replace=False</span>）で単一凸包へ変換して <span class="code-chip" data-exact-target="#code-col">add_shape_convex_hull</span> へ登録します。これにより高速な GJK/MPR の経路へ乗せ、凹み形状を精密に判定したいときだけ <span class="code-chip">convex_meshes=False</span> で元の三角形メッシュのまま <span class="code-chip">add_shape_mesh</span> へ登録します。</p>
+
+          <h3 id="sec-col-filter">4.2 上流フィルタリングと FilteredPairsAPI</h3>
+          <p><span class="ref-badge" data-ref="col-3" data-ref-role="source" data-color="3" tabindex="0">3</span> <span class="code-chip">newton.ModelBuilder</span> 公式リファレンスでは、特定の 2 形状間の衝突を除外する <span class="code-chip" data-exact-target="#code-col">add_shape_collision_filter_pair</span> と、関節でつながった親子間の衝突を除外する <span class="code-chip">ShapeConfig.collision_filter_parent</span> が提供されています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.ModelBuilder.html" target="_blank" rel="noopener">newton.ModelBuilder</a><br>
+          <span class="code-chip">GeometricScene</span> は、ロボットの <span class="code-chip">collision_filter</span> に登録された全無視ペア（隣接リンクや常時接触ペアなど）を構築時に <span class="code-chip">add_shape_collision_filter_pair</span> へ登録します。Python 側で判定結果を後処理するのではなく Newton の広域段階で除外することで、不要な狭域計算と接触バッファ消費を抑えます。</p>
+          <p>一方、OpenUSD の <span class="code-chip">UsdPhysicsFilteredPairsAPI</span> 公式リファレンスでは、<span class="code-chip">physics:filteredPairs</span> による個別ペア除外が <span class="code-chip">CollisionGroup</span> によるグループ除外より優先されると定められています。 <a class="src-tag src-official" href="https://openusd.org/release/api/class_usd_physics_filtered_pairs_a_p_i.html" target="_blank" rel="noopener">UsdPhysicsFilteredPairsAPI</a> <span class="code-chip">GeometricLayer</span> が <span class="code-chip">collision_mode="kinematic"</span> で関節を無効化した直後に隣接リンク同士を <span class="code-chip">UsdPhysics.FilteredPairsAPI</span> へ書き足すのは、関節無効化で失われた隣接除外を USD 標準仕様で補うためです。</p>
+
+          <h3 id="sec-col-gap">4.3 shape_margin・shape_gap と eval_rigid_contact_kinematics</h3>
+          <p><span class="ref-badge" data-ref="col-4" data-ref-role="source" data-color="4" tabindex="0">4</span> Newton の Collisions および <span class="code-chip">ModelBuilder.ShapeConfig</span> 公式リファレンスでは、2 つの距離パラメータの役割を明確に分けて定義しています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/concepts/collisions.html" target="_blank" rel="noopener">Newton Collisions</a> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.ModelBuilder.html" target="_blank" rel="noopener">ModelBuilder.ShapeConfig</a></p>
+          <ul>
+            <li><span class="code-chip">margin</span>（<span class="code-chip">Model.shape_margin</span>）：接触点が置かれる表面位置そのものをオフセットする厚みです。</li>
+            <li><span class="code-chip">gap</span>（<span class="code-chip">Model.shape_gap</span>）：接触の検出開始距離を広げる追加距離であり、未指定時は <span class="code-chip">builder.rigid_gap</span> を引き継ぎます。広域判定の AABB 拡張とペア絞り込みには <span class="code-chip">margin + gap</span> が使われます。</li>
+          </ul>
+          <p><span class="code-chip">GeometricScene</span> は構築時に <span class="code-chip">builder.rigid_gap = 0.0</span> と <span class="code-chip">ShapeConfig(margin=0.0, gap=0.0)</span> を設定しておき、クリアランス計測（<span class="code-chip">max_distance &gt; 0</span>）のときだけ実行時に <span class="code-chip" data-exact-target="#code-col">shape_gap</span> を <span class="code-chip">0.5 * max_distance + 1e-4</span> へ書き換えます。モデルを作り直さずに近接ペアまで広域・狭域判定へ通せます。</p>
+          <p>さらに <span class="code-chip" data-exact-target="#code-col">newton.eval_rigid_contact_kinematics</span> 公式リファレンスでは、衝突検出が出力した剛体ローカル接触点と、形状 0 から形状 1 へ向かう接触法線 <span class="code-chip">Contacts.rigid_contact_normal</span>、および表面厚み <span class="code-chip">rigid_contact_margin0</span>・<span class="code-chip">rigid_contact_margin1</span> から、ワールド空間の接触点と符号付き接触距離をユーザー指定配列（<span class="code-chip">out_distance</span>・<span class="code-chip">out_point0_world</span>・<span class="code-chip">out_point1_world</span>）へ計算すると定められています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.eval_rigid_contact_kinematics.html" target="_blank" rel="noopener">eval_rigid_contact_kinematics</a> <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.Contacts.html" target="_blank" rel="noopener">newton.Contacts</a>（なお、接触数が <span class="code-chip">rigid_contact_max</span> を超えたときに <span class="code-chip">rigid_contact_count</span> が上限を超えて加算され続けるためクランプが必要という点は <span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> です）。</p>
+        </div>
+
+        <div class="split-visual">
+          <div class="diagram-card">
+            <div class="card-header">
+              <span>Newton 干渉・クリアランス 1 パス構成</span>
+              <span class="card-sub">上流フィルタと gap 動的切替</span>
+            </div>
+            <div class="diagram-body">
+              <div class="diagram-nodes">
+                <div class="diag-node dim-candidate" data-ref="col-1" data-ref-role="target" data-color="1" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="1">1</span> 広域判定（Broad Phase）</div>
+                  <span class="code-chip">EXPLICIT</span>（事前計算ペア）、<span class="code-chip">NXN</span>（<span class="code-chip">O(N^2)</span>）、<span class="code-chip">SAP</span>（<span class="code-chip">O(N log N)</span>）を規模に応じて選択する。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="col-2" data-ref-role="target" data-color="2" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="2">2</span> 狭域判定（GJK/MPR vs SDF）</div>
+                  既定は <span class="code-chip">compute_convex_hull</span> で単一凸包にして GJK/MPR へ乗せ、精密判定時のみ元メッシュを使う。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="col-3" data-ref-role="target" data-color="3" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="3">3</span> 上流フィルタ登録</div>
+                  <span class="code-chip">add_shape_collision_filter_pair</span> で無視ペアを広域段階で除外し、狭域負荷を防ぐ。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="col-4" data-ref-role="target" data-color="4" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="4">4</span> shape_gap と距離復元</div>
+                  実行時に <span class="code-chip">shape_gap</span> を切り替え、<span class="code-chip">eval_rigid_contact_kinematics</span> で符号付き距離を得る。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-card">
+            <div class="card-header">
+              <span>対応コード抜粋（collision/newton_shapes.py・newton_scene.py）</span>
+              <span class="card-sub">凸包登録・上流フィルタ・1 パス距離評価</span>
+            </div>
+            <pre id="code-col" class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">newton</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">setup_shape_and_collide</span><span class="tok-op">(</span><span class="tok-var">builder</span><span class="tok-op">,</span> <span class="tok-var">body_idx</span><span class="tok-op">,</span> <span class="tok-var">prim</span><span class="tok-op">,</span> <span class="tok-var">xform</span><span class="tok-op">,</span> <span class="tok-var">scale</span><span class="tok-op">,</span> <span class="tok-var">shape_cfg</span><span class="tok-op">,</span> <span class="tok-var">state</span><span class="tok-op">,</span> <span class="tok-var">max_distance</span><span class="tok-op">:</span> <span class="tok-type">float</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">mesh</span> <span class="tok-op">=</span> <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_mesh</span><span class="tok-op">(</span><span class="tok-var">prim</span><span class="tok-op">,</span> <span class="tok-var">compute_inertia</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">,</span> <span class="tok-var">load_visual_materials</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-var">hull</span> <span class="tok-op">=</span> <span class="tok-var">mesh</span><span class="tok-op">.</span><span class="tok-func">compute_convex_hull</span><span class="tok-op">(</span><span class="tok-var">replace</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-var">sid_a</span> <span class="tok-op">=</span> <span class="tok-var">builder</span><span class="tok-op">.</span><span class="tok-func">add_shape_convex_hull</span><span class="tok-op">(</span><span class="tok-var">body_idx</span><span class="tok-op">,</span> <span class="tok-var">xform</span><span class="tok-op">=</span><span class="tok-var">xform</span><span class="tok-op">,</span> <span class="tok-var">mesh</span><span class="tok-op">=</span><span class="tok-var">hull</span><span class="tok-op">,</span> <span class="tok-var">scale</span><span class="tok-op">=</span><span class="tok-var">scale</span><span class="tok-op">,</span> <span class="tok-var">cfg</span><span class="tok-op">=</span><span class="tok-var">shape_cfg</span><span class="tok-op">)</span>
+    <span class="tok-var">builder</span><span class="tok-op">.</span><span class="tok-func">add_shape_collision_filter_pair</span><span class="tok-op">(</span><span class="tok-var">sid_a</span><span class="tok-op">,</span> <span class="tok-var">sid_a</span><span class="tok-op">)</span>
+
+    <span class="tok-var">model</span> <span class="tok-op">=</span> <span class="tok-var">builder</span><span class="tok-op">.</span><span class="tok-func">finalize</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">pipeline</span> <span class="tok-op">=</span> <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">CollisionPipeline</span><span class="tok-op">(</span>
+        <span class="tok-var">model</span><span class="tok-op">,</span>
+        <span class="tok-var">broad_phase</span><span class="tok-op">=</span><span class="tok-str">&quot;explicit&quot;</span><span class="tok-op">,</span>
+        <span class="tok-var">include_static_kinematic_pairs</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+        <span class="tok-var">verify_buffers</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">,</span>
+    <span class="tok-op">)</span>
+    <span class="tok-var">contacts</span> <span class="tok-op">=</span> <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">contacts</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-var">shape_gap</span><span class="tok-op">.</span><span class="tok-func">fill_</span><span class="tok-op">(</span><span class="tok-num">0.5</span> <span class="tok-op">*</span> <span class="tok-var">max_distance</span> <span class="tok-op">+</span> <span class="tok-num">1e-4</span><span class="tok-op">)</span>
+    <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">collide</span><span class="tok-op">(</span><span class="tok-var">state</span><span class="tok-op">,</span> <span class="tok-var">contacts</span><span class="tok-op">)</span>
+    <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-func">eval_rigid_contact_kinematics</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">state</span><span class="tok-op">,</span> <span class="tok-var">contacts</span><span class="tok-op">)</span></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="probe-box">
+        <p class="probe-title">理解を確かめる問い（第 4 節：干渉判定とクリアランス）</p>
+        <details>
+          <summary>問い 1：クリアランス計測のために shape_margin ではなく shape_gap を増やす理由は、公式仕様上のどの違いによるものですか？</summary>
+          <p><span class="code-chip">shape_margin</span> は形状の表面厚みそのものを膨らませて接触点の位置をずらすのに対し、<span class="code-chip">shape_gap</span> は接触点の位置を変えずに検出開始距離と広域 AABB 拡張だけを広げるパラメータだからです。</p>
+        </details>
+        <details>
+          <summary>問い 2：凸包（convex_meshes=True）を使うと、Newton の狭域判定アルゴリズムはどう変わりますか？</summary>
+          <p>凸形状同士の GJK/MPR アルゴリズムで直接判定できるようになります。一方、元の三角形メッシュのまま（<span class="code-chip">convex_meshes=False</span>）では、メッシュ同士の衝突に SDF と接触点数削減の経路が使われます。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 5: 非破壊 USD レイヤー・描画同期・GPU バッチの仕様         -->
+    <!-- ================================================================ -->
+    <section id="sec-perf" data-ref-scope="perf" data-ref-group="perf">
+      <h2>5. 非破壊 USD レイヤー・描画同期・GPU バッチのパフォーマンス仕様</h2>
+
+      <div class="skeleton-box">
+        <p class="skeleton-title">骨格（結論と公式仕様の根拠）</p>
+        <p style="margin-bottom:0;"><span class="code-chip">GeometricRobot</span> は、① OpenUSD の Session Layer と無名 Sublayer による非破壊上書き、② Instance Proxy 制約を避ける一時的な <span class="code-chip">SetInstanceable(False)</span>、③ <span class="code-chip">Sdf.ChangeBlock</span> と <span class="code-chip">ObjectsChanged</span> による通知削減、④ Newton の Multi-World 複製・Warp の CUDA Graph・<span class="code-chip">wp.fabricarray</span> による GPU 一括処理という 4 本の公式仕様を組み合わせて性能と安全性を両立しています。</p>
+      </div>
+
+      <div class="split-view">
+        <div class="prose">
+          <h3 id="sec-perf-usd">5.1 Session Layer・無名 Sublayer・LIVERPS・PropertyStack</h3>
+          <p><span class="ref-badge" data-ref="perf-1" data-ref-role="source" data-color="1" tabindex="0">1</span> OpenUSD の用語集および <span class="code-chip">SdfLayer</span>・<span class="code-chip">UsdStage</span> 公式リファレンスでは、ステージの意見（opinion）の強さは <strong>LIVERPS</strong>（Local、Inherits、VariantSets、Relocates、References、Payloads、Specializes）の順で決まり、ローカル層の中では <strong>Session Layer</strong> が Root Layer より強く、さらに Sublayers は先頭（インデックス 0）ほど強いと定められています。 <a class="src-tag src-official" href="https://openusd.org/release/glossary.html#usdglossary-livrpsstrengthordering" target="_blank" rel="noopener">OpenUSD LIVERPS</a> <a class="src-tag src-official" href="https://openusd.org/release/glossary.html#usdglossary-sessionlayer" target="_blank" rel="noopener">Session Layer</a> <a class="src-tag src-official" href="https://openusd.org/release/api/class_sdf_layer.html" target="_blank" rel="noopener">SdfLayer</a> <a class="src-tag src-official" href="https://openusd.org/release/api/class_usd_stage.html" target="_blank" rel="noopener">UsdStage</a></p>
+          <p><span class="code-chip">GeometricLayer</span> は <span class="code-chip" data-exact-target="#code-perf">Sdf.Layer.CreateAnonymous</span> でメモリ上の無名レイヤーを作り、<span class="code-chip">customLayerData</span> に目印を刻印して Session Layer の先頭（<span class="code-chip">subLayerPaths.insert(0, ...)</span>）へ差し込みます。これにより、元のロボット USD ファイルを一切書き換えずに <span class="code-chip">physics:jointEnabled = False</span> や <span class="code-chip">physics:rigidBodyEnabled = False</span> を最優先で上書きでき、<span class="code-chip">layer.remove()</span> で元の状態へ完全に戻せます。また <span class="code-chip">UsdProperty.GetPropertyStack</span> は強い順に並んだ全プロパティ定義を返すため、<span class="code-chip">usd/reader.py</span> は目印付きレイヤーだけを飛ばして元の USD 側の定義値を復元できます。カスタムコライダー層の ON/OFF には <span class="code-chip">UsdStage.MuteLayer</span> と <span class="code-chip">UnmuteLayer</span> を使います。 <a class="src-tag src-official" href="https://openusd.org/release/api/class_usd_property.html" target="_blank" rel="noopener">UsdProperty</a></p>
+
+          <h3 id="sec-perf-inst">5.2 Scenegraph Instancing 制約と collision_mode="none"</h3>
+          <p><span class="ref-badge" data-ref="perf-2" data-ref-role="source" data-color="2" tabindex="0">2</span> OpenUSD の Scenegraph Instancing 公式ドキュメントでは、インスタンス化された prim（<span class="code-chip">instanceable=True</span>）の配下にある子孫 prim は共有プロトタイプから提供される Instance Proxy としてのみ参照でき、<strong>Instance Proxy の属性やメタデータを上書きすることは禁止されておりエラーになる</strong>と明記されています。一方で、<span class="code-chip">instanceable</span> メタデータそのものは通常のメタデータと同じく合成されるため、<strong>Session Layer 上で <span class="code-chip" data-exact-target="#code-perf">SetInstanceable</span>(False) を書くことで元ファイルを編集せずにインスタンス化を解除できる</strong>と例示されています。 <a class="src-tag src-official" href="https://openusd.org/release/api/_usd__page__scenegraph_instancing.html" target="_blank" rel="noopener">Scenegraph Instancing</a></p>
+          <p><span class="code-chip">GeometricLayer</span> の既定モード <span class="code-chip">collision_mode="none"</span> では、PhysX 側のコライダー生成を止めるために各コライダーへ <span class="code-chip">physics:collisionEnabled = False</span> を書きます。このときコライダーが <span class="code-chip">instanceable=True</span> の配下にあると直接上書きできないため、Session Sublayer 上で一時的に <span class="code-chip">SetInstanceable(False)</span> を書いてから <span class="code-chip">collisionEnabled = False</span> を設定します。Sublayer を外せば元のインスタンス状態も含めてそのまま戻ります。</p>
+
+          <h3 id="sec-perf-batch">5.3 SdfChangeBlock・ObjectsChanged・XformCache・IsaacRobotAPI</h3>
+          <p><span class="ref-badge" data-ref="perf-3" data-ref-role="source" data-color="3" tabindex="0">3</span> OpenUSD の <span class="code-chip" data-exact-target="#code-perf">Sdf.ChangeBlock</span> 公式リファレンスでは、通常は Sdf 層の変更ごとに即座に通知が飛ぶところを、<span class="code-chip">SdfChangeBlock</span> で囲むことで一番外のブロックが閉じるまで通知を遅延させ、下流の <span class="code-chip">UsdStage</span> に対する変更処理を 1 回へ集約できると定めています。同時に、<strong>ブロックが開いている間は <span class="code-chip">UsdStage</span> 側のビューが古く安全でないため、ブロック内で <span class="code-chip">UsdStage</span> へクエリしてはならない</strong>という強い警告が記載されています。 <a class="src-tag src-official" href="https://openusd.org/release/api/class_sdf_change_block.html" target="_blank" rel="noopener">SdfChangeBlock</a></p>
+          <p><span class="code-chip">GeometricUsdWriter</span> はこの公式警告を厳守するため、ブロックに入る前にすべてのローカル行列と <span class="code-chip">Sdf.AttributeSpec</span> を準備し、<span class="code-chip">with Sdf.ChangeBlock():</span> の内側では <span class="code-chip">spec.default = Gf.Matrix4d(...)</span> の代入だけを行います。また <span class="code-chip">UsdNotice::ObjectsChanged</span> は構造の再同期が必要な <span class="code-chip">GetResyncedPaths()</span> と値・メタデータのみ変更された <span class="code-chip">GetChangedInfoOnlyPaths()</span> を区別して通知するため、姿勢更新だけで Newton モデルが誤って再構築されるのを防ぎます。初期化時の行列取得には <span class="code-chip">UsdGeomXformCache</span> を使い、リンク上書きの順序固定には <span class="code-chip">xformOpOrder</span> を、構成要素の自動検出には Isaac Sim 6.2.0 の <span class="code-chip">IsaacRobotAPI</span>（<span class="code-chip">isaac:physics:robotLinks</span>・<span class="code-chip">isaac:physics:robotJoints</span>）を使います。 <a class="src-tag src-official" href="https://openusd.org/release/api/class_usd_notice_1_1_objects_changed.html" target="_blank" rel="noopener">ObjectsChanged</a> <a class="src-tag src-official" href="https://openusd.org/release/api/class_usd_geom_xform_cache.html" target="_blank" rel="noopener">UsdGeomXformCache</a> <a class="src-tag src-official" href="https://openusd.org/release/api/class_usd_geom_xformable.html" target="_blank" rel="noopener">UsdGeomXformable</a> <a class="src-tag src-official" href="https://docs.isaacsim.omniverse.nvidia.com/6.2.0/omniverse_usd/robot_schema.html" target="_blank" rel="noopener">Isaac Sim 6.2 Robot Schema</a></p>
+
+          <h3 id="sec-perf-gpu">5.4 Multi-World 複製・CUDA Graph・wp.fabricarray</h3>
+          <p><span class="ref-badge" data-ref="perf-4" data-ref-role="source" data-color="4" tabindex="0">4</span> 複数台（台数を <span class="code-chip">B</span> 台とする）を一括評価する <span class="code-chip">BatchedNewtonScene</span> と GPU 直接描画の <span class="code-chip">GeometricGpuFabricWriter</span> は、次の 3 つの公式仕様に支えられています。</p>
+          <ul>
+            <li><strong>Newton の Multi-World 隔離と原点配置</strong>：Newton の Worlds 公式ページでは、ワールド番号 <span class="code-chip">-1</span> に登録した障害物は全ワールドと衝突する一方、ワールド番号 <span class="code-chip">0, 1, ..., B-1</span> は互いに衝突しないと定められています。また <span class="code-chip" data-exact-target="#code-perf">replicate</span> で <span class="code-chip">spacing=(0, 0, 0)</span> を保つことは、物体を原点付近に留めて数値安定性を守るための公式推奨でもあります。これにより <span class="code-chip">B</span> 台のロボットを同一ワールド座標のまま互いに誤検出せず共有環境と判定できます。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/concepts/worlds.html" target="_blank" rel="noopener">Newton Worlds</a></li>
+            <li><strong>CUDA Graph キャプチャと事前ウォームアップ</strong>：NVIDIA Warp の Runtime・Concurrency 公式ページおよび Newton の Performance 公式ガイドでは、1 フレーム分のカーネル群を <span class="code-chip" data-exact-target="#code-perf">wp.ScopedCapture</span> で記録して <span class="code-chip" data-exact-target="#code-perf">wp.capture_launch</span> で再生することで、ホスト側のカーネル起動オーバーヘッドを 1 回の呼び出しへ削減できると説明しています。さらに初回ステップのメモリ確保や初期化がキャプチャ内に混ざるのを防ぐため、キャプチャ前に通常のウォームアップ実行を 1 回済ませることが公式ガイドに明記されています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/guide/performance.html" target="_blank" rel="noopener">Newton Performance</a> <a class="src-tag src-official" href="https://nvidia.github.io/warp/stable/user_guide/runtime.html" target="_blank" rel="noopener">Warp Runtime</a> <a class="src-tag src-official" href="https://nvidia.github.io/warp/stable/user_guide/execution_and_performance/concurrency.html" target="_blank" rel="noopener">Warp Concurrency</a> <a class="src-tag src-official" href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.ScopedCapture.html" target="_blank" rel="noopener">wp.ScopedCapture</a> <a class="src-tag src-official" href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.capture_launch.html" target="_blank" rel="noopener">wp.capture_launch</a></li>
+            <li><strong>Warp からの Fabric 直接書き込みと同期</strong>：Warp の API リファレンスでは、Omniverse Runtime Fabric 上の配列へ直接アクセスする型として <span class="code-chip" data-exact-target="#code-perf">wp.fabricarray</span> が提供されています。また CUDA のカーネル起動はホストに対して非同期であるため、外部の描画スレッドや読み取り側が結果を消費する前に <span class="code-chip" data-exact-target="#code-perf">wp.synchronize_device</span> で GPU 完了を待つ仕様が明記されています。 <a class="src-tag src-official" href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.fabricarray.html" target="_blank" rel="noopener">wp.fabricarray</a> <a class="src-tag src-official" href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.synchronize_device.html" target="_blank" rel="noopener">wp.synchronize_device</a>（なお、Isaac Sim 6.2.0 の Performance Optimization Handbook では、カメラや描画を使わないヘッドレス GPU テンソル計算において不要な Fabric 出力を無効化すると CPU 同期コストを抑えられる点にも触れています。 <a class="src-tag src-official" href="https://docs.isaacsim.omniverse.nvidia.com/6.2.0/reference_material/sim_performance_optimization_handbook.html" target="_blank" rel="noopener">Isaac Sim 6.2 Performance Handbook</a>）</li>
+          </ul>
+        </div>
+
+        <div class="split-visual">
+          <div class="diagram-card">
+            <div class="card-header">
+              <span>非破壊制御と高速化を支える 4 つの公式機構</span>
+              <span class="card-sub">USD 層から GPU 実行まで</span>
+            </div>
+            <div class="diagram-body">
+              <div class="diagram-nodes">
+                <div class="diag-node dim-candidate" data-ref="perf-1" data-ref-role="target" data-color="1" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="1">1</span> Session Sublayer &amp; LIVERPS</div>
+                  無名レイヤーを Session Layer 先頭へ挿し、元ファイルを汚さず最優先で上書きする。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="perf-2" data-ref-role="target" data-color="2" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="2">2</span> Instanceable の一時展開</div>
+                  Instance Proxy への直接編集禁止を回避するため、Session 層で <span class="code-chip">SetInstanceable(False)</span> を書く。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="perf-3" data-ref-role="target" data-color="3" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="3">3</span> SdfChangeBlock 通知集約</div>
+                  事前計算した値をブロック内で一括代入し、<span class="code-chip">ObjectsChanged</span> 通知を 1 回にまとめる。
+                </div>
+                <div class="diag-node dim-candidate" data-ref="perf-4" data-ref-role="target" data-color="4" tabindex="0">
+                  <div class="diag-node-head"><span class="ref-badge" data-color="4">4</span> Multi-World &amp; CUDA Graph</div>
+                  <span class="code-chip">world=-1</span> 共有障害物＋<span class="code-chip">ScopedCapture</span>＋<span class="code-chip">wp.fabricarray</span> で GPU 一貫実行する。
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-card">
+            <div class="card-header">
+              <span>対応コード抜粋（usd/layer.py・usd/writer.py・collision/newton_batched.py）</span>
+              <span class="card-sub">非破壊レイヤー・一括更新・CUDA Graph・Fabric 書き込み</span>
+            </div>
+            <pre id="code-perf" class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">newton</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">warp</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">wp</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Gf</span><span class="tok-op">,</span> <span class="tok-type">Sdf</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">create_session_sublayer</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">inst_prim</span><span class="tok-op">,</span> <span class="tok-var">specs</span><span class="tok-op">,</span> <span class="tok-var">flat_matrices</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">layer</span> <span class="tok-op">=</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">Layer</span><span class="tok-op">.</span><span class="tok-type">CreateAnonymous</span><span class="tok-op">(</span><span class="tok-str">&quot;geometric_robot.usda&quot;</span><span class="tok-op">)</span>
+    <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetSessionLayer</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">subLayerPaths</span><span class="tok-op">.</span><span class="tok-func">insert</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-var">identifier</span><span class="tok-op">)</span>
+    <span class="tok-var">inst_prim</span><span class="tok-op">.</span><span class="tok-type">SetInstanceable</span><span class="tok-op">(</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">with</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">ChangeBlock</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">for</span> <span class="tok-var">spec</span><span class="tok-op">,</span> <span class="tok-var">row</span> <span class="tok-kw-ctrl">in</span> <span class="tok-func">zip</span><span class="tok-op">(</span><span class="tok-var">specs</span><span class="tok-op">,</span> <span class="tok-var">flat_matrices</span><span class="tok-op">)</span><span class="tok-op">:</span>
+            <span class="tok-var">spec</span><span class="tok-op">.</span><span class="tok-var">default</span> <span class="tok-op">=</span> <span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Matrix4d</span><span class="tok-op">(</span><span class="tok-op">*</span><span class="tok-var">row</span><span class="tok-op">)</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">build_multiworld_and_capture</span><span class="tok-op">(</span><span class="tok-var">wb</span><span class="tok-op">,</span> <span class="tok-var">tmpl</span><span class="tok-op">,</span> <span class="tok-var">num_envs</span><span class="tok-op">,</span> <span class="tok-var">device</span><span class="tok-op">,</span> <span class="tok-var">joint_q_wp</span><span class="tok-op">,</span> <span class="tok-var">joint_qd_wp</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">wb</span><span class="tok-op">.</span><span class="tok-func">replicate</span><span class="tok-op">(</span><span class="tok-var">tmpl</span><span class="tok-op">,</span> <span class="tok-var">world_count</span><span class="tok-op">=</span><span class="tok-var">num_envs</span><span class="tok-op">,</span> <span class="tok-var">spacing</span><span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">model</span> <span class="tok-op">=</span> <span class="tok-var">wb</span><span class="tok-op">.</span><span class="tok-func">finalize</span><span class="tok-op">(</span><span class="tok-var">device</span><span class="tok-op">=</span><span class="tok-var">device</span><span class="tok-op">)</span>
+    <span class="tok-var">state</span> <span class="tok-op">=</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-func">state</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">pipeline</span> <span class="tok-op">=</span> <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">CollisionPipeline</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">broad_phase</span><span class="tok-op">=</span><span class="tok-str">&quot;explicit&quot;</span><span class="tok-op">)</span>
+    <span class="tok-var">contacts</span> <span class="tok-op">=</span> <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">contacts</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-func">eval_fk</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">joint_q_wp</span><span class="tok-op">,</span> <span class="tok-var">joint_qd_wp</span><span class="tok-op">,</span> <span class="tok-var">state</span><span class="tok-op">)</span>
+    <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">collide</span><span class="tok-op">(</span><span class="tok-var">state</span><span class="tok-op">,</span> <span class="tok-var">contacts</span><span class="tok-op">)</span>
+    <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">synchronize_device</span><span class="tok-op">(</span><span class="tok-var">device</span><span class="tok-op">)</span>
+
+    <span class="tok-kw-ctrl">with</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-type">ScopedCapture</span><span class="tok-op">(</span><span class="tok-var">device</span><span class="tok-op">=</span><span class="tok-var">device</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">as</span> <span class="tok-var">cap</span><span class="tok-op">:</span>
+        <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-func">eval_fk</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">joint_q_wp</span><span class="tok-op">,</span> <span class="tok-var">joint_qd_wp</span><span class="tok-op">,</span> <span class="tok-var">state</span><span class="tok-op">)</span>
+        <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">collide</span><span class="tok-op">(</span><span class="tok-var">state</span><span class="tok-op">,</span> <span class="tok-var">contacts</span><span class="tok-op">)</span>
+    <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">capture_launch</span><span class="tok-op">(</span><span class="tok-var">cap</span><span class="tok-op">.</span><span class="tok-var">graph</span><span class="tok-op">)</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">write_fabric_direct</span><span class="tok-op">(</span><span class="tok-var">selection</span><span class="tok-op">,</span> <span class="tok-var">kernel</span><span class="tok-op">,</span> <span class="tok-var">inputs</span><span class="tok-op">,</span> <span class="tok-var">device</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">fabric_transforms</span> <span class="tok-op">=</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">fabricarray</span><span class="tok-op">(</span><span class="tok-var">selection</span><span class="tok-op">,</span> <span class="tok-str">&quot;omni:fabric:worldMatrix&quot;</span><span class="tok-op">)</span>
+    <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">launch</span><span class="tok-op">(</span><span class="tok-var">kernel</span><span class="tok-op">,</span> <span class="tok-var">dim</span><span class="tok-op">=</span><span class="tok-type">int</span><span class="tok-op">(</span><span class="tok-var">selection</span><span class="tok-op">.</span><span class="tok-type">GetCount</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">inputs</span><span class="tok-op">=</span><span class="tok-op">[</span><span class="tok-var">fabric_transforms</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-var">inputs</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-var">device</span><span class="tok-op">=</span><span class="tok-var">device</span><span class="tok-op">)</span>
+    <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">synchronize_device</span><span class="tok-op">(</span><span class="tok-var">device</span><span class="tok-op">)</span></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="probe-box">
+        <p class="probe-title">理解を確かめる問い（第 5 節：非破壊 USD・GPU バッチ）</p>
+        <details>
+          <summary>問い 1：with Sdf.ChangeBlock(): の内側で stage.GetPrimAtPath(...).GetAttribute(...) を呼ぶべきではない理由は何ですか？</summary>
+          <p>OpenUSD の <span class="code-chip">SdfChangeBlock</span> 公式リファレンスが警告している通り、ブロックが開いている間は下流の <span class="code-chip">UsdStage</span> へ変更通知が届かず Stage 側の状態が古いままになるため、クエリ結果が不正になったり失効ハンドルを参照したりする危険があるからです。</p>
+        </details>
+        <details>
+          <summary>問い 2：CUDA Graph の wp.ScopedCapture を開始する前に、eval_fk や collide を 1 回ウォームアップ実行して同期する理由は何ですか？</summary>
+          <p>Newton の Performance 公式ガイドおよび Collisions 公式ページに記載されている通り、初回実行時に発生する内部バッファ確保、カーネル初期化、および <span class="code-chip">EXPLICIT</span> ペア配列の遅延構築をキャプチャの外で終わらせておかないと、グラフ記録が失敗したり余計な処理が混入したりするためです。</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 6: Web 公式ドキュメント未記載の仕様・実装固有事項の一覧    -->
+    <!-- ================================================================ -->
+    <section id="sec-undoc">
+      <h2>6. Web 公式ドキュメント未記載の仕様・実装固有事項の一覧</h2>
+      <div class="prose">
+        <p>この解説書では、公開 Web 上で HTTP 200 として確認できた公式ドキュメントだけを根拠にしています。<span class="code-chip">GeometricRobot</span> の実装には次の項目も含まれていますが、いずれも公開 Web の公式ページで仕様を直接確認できなかったため、公式仕様と混同しないよう <span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> として区別します。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th>項目（コード内の仕組み）</th>
+              <th>該当モジュール</th>
+              <th>未記載・未確認である理由と位置づけ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="code-chip">IFabricHierarchy</span> の <span class="code-chip">set_local_xform</span>・<span class="code-chip">update_world_xforms</span> と <span class="code-chip">omni:fabric:localMatrix</span> 除去による <span class="code-chip">worldMatrix</span> 上書き回避</td>
+              <td><span class="code-chip">usd/writer.py</span></td>
+              <td><span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> <span class="code-chip">docs.omniverse.nvidia.com</span> 配下の USDRT ドキュメントが自動検証時に HTTP 403 を返し、Isaac Sim 6.2.0 公開ドキュメント上にも該当挙動の明記がないため出典から除外しています。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">SelectPrims</span> と <span class="code-chip">wp.fabricarray</span> を毎フレーム再取得するバケット再配置対策</td>
+              <td><span class="code-chip">usd/writer.py</span></td>
+              <td><span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> <span class="code-chip">wp.fabricarray</span> の存在自体は Warp 公式にありますが、Kit の更新や Play 切替時に Fabric 内部バケットが再配置される条件は公開 Web 公式ドキュメントに明記されていません。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">PhysxMimicJointAPI</span> の符号定義式（<span class="code-chip">follower + gearing * reference + offset = 0</span>）</td>
+              <td><span class="code-chip">usd/reader.py</span></td>
+              <td><span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> <span class="code-chip">docs.omniverse.nvidia.com</span> 配下の PhysX スキーマ API が HTTP 403 であり、Isaac Sim 6.2.0 公開ページ上にも符号定義式の記載が確認できませんでした。</td>
+            </tr>
+            <tr>
+              <td>USD 書き込み直後の 1 フレーム戻りを防ぐ <span class="code-chip">_repush_frames</span> 再送制御</td>
+              <td><span class="code-chip">runtime/robot.py</span></td>
+              <td><span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> Kit の <span class="code-chip">app.update()</span> 内における USD から Fabric への同期上書きタイミングに対する実装側の回避策であり、公開 Web 公式ドキュメントの仕様記載はありません。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">Contacts.rigid_contact_count</span> の上限超過時クランプ（<span class="code-chip">min(count, rigid_contact_max)</span>）</td>
+              <td><span class="code-chip">collision/newton_scene.py</span>・<span class="code-chip">newton_batched.py</span></td>
+              <td><span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> <span class="code-chip">newton.Contacts</span> 公式ページに <span class="code-chip">rigid_contact_max</span> の定義はありますが、超過時にカウンタがアトミック加算され続ける内部挙動までは記載されていません。</td>
+            </tr>
+            <tr>
+              <td>実装独自の切替しきい値（<span class="code-chip">FABRIC_BATCH_MIN_PRIMS = 24</span>、形状数 <span class="code-chip">512</span> と <span class="code-chip">16384</span> の Broad Phase 切替）</td>
+              <td><span class="code-chip">usd/writer.py</span>・<span class="code-chip">collision/newton_scene.py</span>・<span class="code-chip">newton_batched.py</span></td>
+              <td><span class="src-tag src-undoc">Web 公式ドキュメント未記載</span> 公式ドキュメントには計算量や用途の性質のみが書かれており、これらの具体数値は <span class="code-chip">GeometricRobot</span> 独自の設計定数です。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 7: 参照した公開 Web 公式ドキュメント一覧                    -->
+    <!-- ================================================================ -->
+    <section id="sec-sources">
+      <h2>7. 参照した公開 Web 公式ドキュメント一覧（すべて HTTP 200 確認済み）</h2>
+      <div class="prose">
+        <p>この解説書のすべての根拠記述は、作成時点で直接アクセスして HTTP 200 と本文内容を確認した次の公開 Web 公式ドキュメントのみを出典としています。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th>ドキュメント名</th>
+              <th>参照した主な仕様内容</th>
+              <th>公式 URL（HTTP 200 確認済み）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="table-group-row"><td colspan="3">OpenUSD 公式ドキュメント（openusd.org）</td></tr>
+            <tr>
+              <td>GfMatrix4d Class Reference</td>
+              <td>行優先・行ベクトル規約、最終行の並進成分、変換の乗算順</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_gf_matrix4d.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_gf_matrix4d.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdPhysicsJoint Class Reference</td>
+              <td><span class="code-chip">localPos0/1</span>・<span class="code-chip">localRot0/1</span>・<span class="code-chip">jointEnabled</span>・<span class="code-chip">collisionEnabled</span></td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_physics_joint.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_physics_joint.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdPhysicsRevoluteJoint Class Reference</td>
+              <td>回転関節の軸（X/Y/Z）と可動範囲の度単位（degrees）・<span class="code-chip">-inf</span></td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_physics_revolute_joint.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_physics_revolute_joint.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdPhysicsFilteredPairsAPI Class Reference</td>
+              <td>個別ペア衝突除外と <span class="code-chip">CollisionGroup</span> に対する優先順位</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_physics_filtered_pairs_a_p_i.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_physics_filtered_pairs_a_p_i.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdPhysicsRigidBodyAPI Class Reference</td>
+              <td><span class="code-chip">rigidBodyEnabled</span> と <span class="code-chip">kinematicEnabled</span> の属性定義</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_physics_rigid_body_a_p_i.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_physics_rigid_body_a_p_i.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdPhysicsCollisionAPI Class Reference</td>
+              <td><span class="code-chip">collisionEnabled</span> の属性定義</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_physics_collision_a_p_i.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_physics_collision_a_p_i.html</a></td>
+            </tr>
+            <tr>
+              <td>USD Terms and Concepts（Glossary）</td>
+              <td>LIVERPS 強度順、Session Layer、SubLayers の基本仕様</td>
+              <td><a class="ext-link" href="https://openusd.org/release/glossary.html#usdglossary-livrpsstrengthordering" target="_blank" rel="noopener">https://openusd.org/release/glossary.html#usdglossary-livrpsstrengthordering</a></td>
+            </tr>
+            <tr>
+              <td>SdfLayer Class Reference</td>
+              <td><span class="code-chip">CreateAnonymous</span>・<span class="code-chip">subLayerPaths</span>・<span class="code-chip">customLayerData</span></td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_sdf_layer.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_sdf_layer.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdStage Class Reference</td>
+              <td><span class="code-chip">GetSessionLayer</span>・<span class="code-chip">GetRootLayer</span>・<span class="code-chip">MuteLayer</span>・<span class="code-chip">UnmuteLayer</span></td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_stage.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_stage.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdProperty Class Reference</td>
+              <td>強度順にプロパティ定義を返す <span class="code-chip">GetPropertyStack</span></td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_property.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_property.html</a></td>
+            </tr>
+            <tr>
+              <td>Scenegraph Instancing</td>
+              <td>Instance Proxy の編集禁止と Session Layer での <span class="code-chip">SetInstanceable</span> 上書き</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/_usd__page__scenegraph_instancing.html" target="_blank" rel="noopener">https://openusd.org/release/api/_usd__page__scenegraph_instancing.html</a></td>
+            </tr>
+            <tr>
+              <td>SdfChangeBlock Class Reference</td>
+              <td>変更通知の一括集約とブロック内 Stage クエリ禁止の警告</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_sdf_change_block.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_sdf_change_block.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdNotice::ObjectsChanged Class Reference</td>
+              <td><span class="code-chip">GetResyncedPaths</span> と <span class="code-chip">GetChangedInfoOnlyPaths</span> の区別</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_notice_1_1_objects_changed.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_notice_1_1_objects_changed.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdGeomXformCache Class Reference</td>
+              <td>ワールドおよびローカル変換行列のキャッシュ取得</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_geom_xform_cache.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_geom_xform_cache.html</a></td>
+            </tr>
+            <tr>
+              <td>UsdGeomXformable Class Reference</td>
+              <td><span class="code-chip">xformOpOrder</span> による変換操作の適用順序定義</td>
+              <td><a class="ext-link" href="https://openusd.org/release/api/class_usd_geom_xformable.html" target="_blank" rel="noopener">https://openusd.org/release/api/class_usd_geom_xformable.html</a></td>
+            </tr>
+
+            <tr class="table-group-row"><td colspan="3">NVIDIA Newton 公式ドキュメント（newton-physics.github.io）</td></tr>
+            <tr>
+              <td>Conventions</td>
+              <td>システムごとの四元数順（<span class="code-chip">xyzw</span> と <span class="code-chip">wxyz</span>）、右手系と Up 軸</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/concepts/conventions.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/concepts/conventions.html</a></td>
+            </tr>
+            <tr>
+              <td>Articulations</td>
+              <td>関節変換式 <span class="code-chip">x_wc = x_wp·x_pj·x_j·inv(x_cj)</span>、FREE 関節 7 座標、Mimic 関節</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/concepts/articulations.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/concepts/articulations.html</a></td>
+            </tr>
+            <tr>
+              <td>USD Parsing and Schema Resolver System</td>
+              <td><span class="code-chip">body0</span>（親）と <span class="code-chip">body1</span>（子）の向き、角度の度→ラジアン変換</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/concepts/usd_parsing.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/concepts/usd_parsing.html</a></td>
+            </tr>
+            <tr>
+              <td>newton.eval_fk</td>
+              <td>一般化座標 <span class="code-chip">joint_q</span> から <span class="code-chip">State.body_q</span> を求める FK 関数仕様</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.eval_fk.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/api/_generated/newton.eval_fk.html</a></td>
+            </tr>
+            <tr>
+              <td>Collisions</td>
+              <td>広域 3 方式（EXPLICIT・NXN・SAP）、<span class="code-chip">margin</span> と <span class="code-chip">gap</span> の意味、ワールド別フィルタ</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/concepts/collisions.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/concepts/collisions.html</a></td>
+            </tr>
+            <tr>
+              <td>newton.CollisionPipeline</td>
+              <td>GJK/MPR 狭域判定、メッシュ SDF と接触削減、パイプライン引数仕様</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.CollisionPipeline.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/api/_generated/newton.CollisionPipeline.html</a></td>
+            </tr>
+            <tr>
+              <td>newton.ModelBuilder</td>
+              <td><span class="code-chip">add_shape_collision_filter_pair</span>、<span class="code-chip">ShapeConfig</span>、<span class="code-chip">replicate</span>、<span class="code-chip">add_joint_free</span></td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.ModelBuilder.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/api/_generated/newton.ModelBuilder.html</a></td>
+            </tr>
+            <tr>
+              <td>newton.eval_rigid_contact_kinematics</td>
+              <td>接触距離・ワールド接触点の再構成と出力配列仕様</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.eval_rigid_contact_kinematics.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/api/_generated/newton.eval_rigid_contact_kinematics.html</a></td>
+            </tr>
+            <tr>
+              <td>newton.Contacts</td>
+              <td><span class="code-chip">rigid_contact_max</span>・<span class="code-chip">rigid_contact_normal</span>・<span class="code-chip">rigid_contact_margin0</span>・<span class="code-chip">rigid_contact_margin1</span></td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.Contacts.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/api/_generated/newton.Contacts.html</a></td>
+            </tr>
+            <tr>
+              <td>newton.Mesh</td>
+              <td><span class="code-chip">compute_convex_hull</span> による単一凸包の生成仕様</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.Mesh.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/api/_generated/newton.Mesh.html</a></td>
+            </tr>
+            <tr>
+              <td>newton.usd.get_mesh</td>
+              <td>USD のメッシュ prim から三角形メッシュを読み込む仕様</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.usd.get_mesh.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/api/_generated/newton.usd.get_mesh.html</a></td>
+            </tr>
+            <tr>
+              <td>Worlds</td>
+              <td>グローバル <span class="code-chip">world=-1</span> と独立ワールド、<span class="code-chip">replicate</span> の <span class="code-chip">spacing=(0,0,0)</span> 推奨</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/concepts/worlds.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/concepts/worlds.html</a></td>
+            </tr>
+            <tr>
+              <td>Performance</td>
+              <td><span class="code-chip">ScopedCapture</span> による全フレーム記録とキャプチャ前のウォームアップ推奨</td>
+              <td><a class="ext-link" href="https://newton-physics.github.io/newton/latest/guide/performance.html" target="_blank" rel="noopener">https://newton-physics.github.io/newton/latest/guide/performance.html</a></td>
+            </tr>
+
+            <tr class="table-group-row"><td colspan="3">NVIDIA Warp 公式ドキュメント（nvidia.github.io/warp）</td></tr>
+            <tr>
+              <td>Runtime</td>
+              <td>CUDA Graph キャプチャの基本手順とデバイス同期</td>
+              <td><a class="ext-link" href="https://nvidia.github.io/warp/stable/user_guide/runtime.html" target="_blank" rel="noopener">https://nvidia.github.io/warp/stable/user_guide/runtime.html</a></td>
+            </tr>
+            <tr>
+              <td>Concurrency</td>
+              <td>CUDA カーネルとグラフ起動の非同期規則および <span class="code-chip">wp.copy</span> の同期仕様</td>
+              <td><a class="ext-link" href="https://nvidia.github.io/warp/stable/user_guide/execution_and_performance/concurrency.html" target="_blank" rel="noopener">https://nvidia.github.io/warp/stable/user_guide/execution_and_performance/concurrency.html</a></td>
+            </tr>
+            <tr>
+              <td>warp.ScopedCapture</td>
+              <td>例外発生時にも安全にグラフ記録を終了するコンテキストマネージャ</td>
+              <td><a class="ext-link" href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.ScopedCapture.html" target="_blank" rel="noopener">https://nvidia.github.io/warp/stable/api_reference/_generated/warp.ScopedCapture.html</a></td>
+            </tr>
+            <tr>
+              <td>warp.capture_launch</td>
+              <td>記録済み CUDA Graph を GPU 上で再生する API</td>
+              <td><a class="ext-link" href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.capture_launch.html" target="_blank" rel="noopener">https://nvidia.github.io/warp/stable/api_reference/_generated/warp.capture_launch.html</a></td>
+            </tr>
+            <tr>
+              <td>warp.fabricarray</td>
+              <td>Omniverse Runtime Fabric に格納された配列へアクセスする型</td>
+              <td><a class="ext-link" href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.fabricarray.html" target="_blank" rel="noopener">https://nvidia.github.io/warp/stable/api_reference/_generated/warp.fabricarray.html</a></td>
+            </tr>
+            <tr>
+              <td>warp.synchronize_device</td>
+              <td>指定デバイスの未完了 CUDA 処理が完了するまで CPU スレッドを待機させる API</td>
+              <td><a class="ext-link" href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.synchronize_device.html" target="_blank" rel="noopener">https://nvidia.github.io/warp/stable/api_reference/_generated/warp.synchronize_device.html</a></td>
+            </tr>
+            <tr>
+              <td>Built-Ins</td>
+              <td><span class="code-chip">transform_compose</span>・<span class="code-chip">transpose</span>・四元数組み込み関数</td>
+              <td><a class="ext-link" href="https://nvidia.github.io/warp/stable/language_reference/builtins.html" target="_blank" rel="noopener">https://nvidia.github.io/warp/stable/language_reference/builtins.html</a></td>
+            </tr>
+
+            <tr class="table-group-row"><td colspan="3">NVIDIA Isaac Sim 6.2.0 公式ドキュメント（docs.isaacsim.omniverse.nvidia.com）</td></tr>
+            <tr>
+              <td>Robot Schema</td>
+              <td><span class="code-chip">IsaacRobotAPI</span>・<span class="code-chip">isaac:physics:robotLinks</span>・<span class="code-chip">isaac:physics:robotJoints</span></td>
+              <td><a class="ext-link" href="https://docs.isaacsim.omniverse.nvidia.com/6.2.0/omniverse_usd/robot_schema.html" target="_blank" rel="noopener">https://docs.isaacsim.omniverse.nvidia.com/6.2.0/omniverse_usd/robot_schema.html</a></td>
+            </tr>
+            <tr>
+              <td>isaacsim.core.experimental.prims</td>
+              <td><span class="code-chip">XformPrim.set_local_poses</span> の <span class="code-chip">fabric</span> バックエンド対応と <span class="code-chip">wxyz</span> 四元数規約</td>
+              <td><a class="ext-link" href="https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.experimental.prims/docs/index.html" target="_blank" rel="noopener">https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.experimental.prims/docs/index.html</a></td>
+            </tr>
+            <tr>
+              <td>Isaac Sim Performance Optimization Handbook</td>
+              <td>Fabric 出力の CPU 同期コストとヘッドレス時の制御指針</td>
+              <td><a class="ext-link" href="https://docs.isaacsim.omniverse.nvidia.com/6.2.0/reference_material/sim_performance_optimization_handbook.html" target="_blank" rel="noopener">https://docs.isaacsim.omniverse.nvidia.com/6.2.0/reference_material/sim_performance_optimization_handbook.html</a></td>
+            </tr>
+
+            <tr class="table-group-row"><td colspan="3">NumPy 公式ドキュメント（numpy.org）</td></tr>
+            <tr>
+              <td>numpy.matmul</td>
+              <td>3 次元以上のスタック行列積ブロードキャストと最適化 BLAS 利用</td>
+              <td><a class="ext-link" href="https://numpy.org/doc/stable/reference/generated/numpy.matmul.html" target="_blank" rel="noopener">https://numpy.org/doc/stable/reference/generated/numpy.matmul.html</a></td>
+            </tr>
+            <tr>
+              <td>numpy.broadcast_to</td>
+              <td>配列を指定形状へブロードキャストする仕様</td>
+              <td><a class="ext-link" href="https://numpy.org/doc/stable/reference/generated/numpy.broadcast_to.html" target="_blank" rel="noopener">https://numpy.org/doc/stable/reference/generated/numpy.broadcast_to.html</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+<button id="ref-return-btn" type="button">元の位置へ戻る</button>
+
+<script>
+(() => {
+  // 1. 双方向ホバー＆クリック連動・スポットライト・SVG一時結線・元の位置へ戻るボタン
+  const svgLayer = document.getElementById('ref-connector-layer');
+  const returnBtn = document.getElementById('ref-return-btn');
+  let savedScrollY = null;
+
+  const colorMap = {
+    '1': '#2563eb',
+    '2': '#059669',
+    '3': '#d97706',
+    '4': '#7c3aed'
+  };
+
+  const isInViewport = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 &&
+           r.top >= 0 && r.bottom <= window.innerHeight &&
+           r.left >= 0 && r.right <= window.innerWidth;
+  };
+
+  const clearLines = () => { if (svgLayer) svgLayer.innerHTML = ''; };
+
+  const drawConnector = (fromEl, toEl) => {
+    if (!svgLayer || !isInViewport(fromEl) || !isInViewport(toEl)) return;
+    const a = fromEl.getBoundingClientRect();
+    const b = toEl.getBoundingClientRect();
+    const x1 = a.left + a.width / 2;
+    const y1 = a.top + a.height / 2;
+    const x2 = b.left + b.width / 2;
+    const y2 = b.top + b.height / 2;
+    const mx = (x1 + x2) / 2;
+    const color = colorMap[fromEl.dataset.color] || '#2563eb';
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-dasharray', '4 3');
+    path.setAttribute('opacity', '0.72');
+    svgLayer.appendChild(path);
+  };
+
+  const setActive = (refId, originEl) => {
+    const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+    const scopes = new Set();
+    peers.forEach((el) => {
+      el.classList.add('is-active');
+      const sc = el.closest('[data-ref-scope]');
+      if (sc) scopes.add(sc);
+    });
+    scopes.forEach((sc) => sc.classList.add('is-dimming'));
+    clearLines();
+    if (originEl) {
+      peers.filter((el) => el !== originEl).forEach((peer) => drawConnector(originEl, peer));
+    }
+  };
+
+  const clearActive = () => {
+    document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+    document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+    clearLines();
+  };
+
+  document.querySelectorAll('[data-ref]').forEach((el) => {
+    const refId = el.dataset.ref;
+    el.addEventListener('mouseenter', () => setActive(refId, el));
+    el.addEventListener('mouseleave', clearActive);
+    el.addEventListener('focus', () => setActive(refId, el));
+    el.addEventListener('blur', clearActive);
+
+    el.addEventListener('click', () => {
+      const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`))
+        .filter((p) => p !== el);
+      if (peers.length === 0) return;
+      const target = peers.find((p) => p.dataset.refRole !== el.dataset.refRole) || peers[0];
+      const wasOffscreen = !isInViewport(target);
+      if (wasOffscreen && returnBtn) {
+        savedScrollY = window.scrollY;
+        returnBtn.classList.add('is-visible');
+      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('is-pulsing');
+      void target.offsetWidth;
+      target.classList.add('is-pulsing');
+    });
+  });
+
+  if (returnBtn) {
+    returnBtn.addEventListener('click', () => {
+      if (savedScrollY !== null) {
+        window.scrollTo({ top: savedScrollY, behavior: 'smooth' });
+        savedScrollY = null;
+      }
+      returnBtn.classList.remove('is-visible');
+    });
+  }
+
+  // 2. 追従目次（ScrollSpy）
+  const tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
+  const targets = tocLinks
+    .map((a) => ({ link: a, el: document.querySelector(a.getAttribute('href')) }))
+    .filter((item) => item.el);
+
+  if (targets.length > 0 && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = '#' + entry.target.id;
+        tocLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === id));
+      });
+    }, { rootMargin: '-18% 0px -70% 0px', threshold: 0 });
+    targets.forEach((item) => observer.observe(item.el));
+  }
+})();
+</script>
+</body>
+</html>
