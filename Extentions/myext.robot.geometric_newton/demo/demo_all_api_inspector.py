@@ -90,13 +90,28 @@ def inspect_all_apis(
         LinearCommandConverter,
     )
 
+    import time
+
+    def _is_standalone_sim_app(obj) -> bool:
+        """`SimulationApp` (スタンドアロン起動) のみ `True`。起動中 Kit の `IApp` を再入呼び出しするとデッドロックするため除外する。"""
+        return obj is not None and hasattr(obj, "_app") and hasattr(obj, "is_running")
+
     def _step(n: int = 1) -> None:
-        if app is not None:
-            for _ in range(n):
-                app.update()
+        if app is None:
+            return
+        if not _is_standalone_sim_app(app):
+            print("[WARN] 起動中 Isaac Sim (Script Editor / Attach Debugger) 内では app.update() を呼ぶとデッドロックするため _step() をスキップしました。")
+            return
+        for _ in range(n):
+            app.update()
+
+    _t_prev = [time.perf_counter()]
 
     def _sec(title: str) -> None:
-        print(f"\n{'=' * 72}\n[{title}]\n{'=' * 72}")
+        now = time.perf_counter()
+        dt_ms = (now - _t_prev[0]) * 1e3
+        _t_prev[0] = now
+        print(f"\n{'=' * 72}\n[{title}] (前セクション所要: {dt_ms:.1f} ms)\n{'=' * 72}", flush=True)
 
     # ==========================================================================
     # 1. 生成・基本情報・describe (JSON)

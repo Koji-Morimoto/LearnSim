@@ -102,9 +102,8 @@ class DemoRunner:
             paths,
             write_target="fabric",
             collision_backend="newton",
-            fk_backend="newton",
+            execution_mode="gpu_batch",
             use_cuda_graph=True,
-            use_gpu_fabric_writer=True,
         )
         self.q_safe = np.array([0.0, -np.pi / 2, 0.0, -np.pi / 2, 0.0, 0.0])
         self.q_self = np.array([1.57, -0.5, 2.95, -np.pi / 2, -np.pi / 2, 0.0])

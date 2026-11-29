@@ -16,7 +16,7 @@ import numpy as np
 
 from . import transforms as tf
 from .chain import KinematicChain
-from .ik import IKResult, IKSolver, IKSolverConfig
+from .ik import ChainIKSolver, IKResult, IKSolverConfig
 
 __all__ = ["IKPySolver", "import_ikpy"]
 
@@ -55,7 +55,7 @@ def import_ikpy():
 # ==============================================================================
 
 
-class IKPySolver(IKSolver):
+class IKPySolver(ChainIKSolver):
     """`ikpy.chain.Chain` バックエンドの IK ソルバー (鎖内に mimic を含まない直列鎖専用)。"""
 
     def __init__(self, chain: KinematicChain, config: IKSolverConfig | None = None) -> None:

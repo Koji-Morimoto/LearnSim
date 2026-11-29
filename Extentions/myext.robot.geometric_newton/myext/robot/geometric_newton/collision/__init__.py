@@ -2,7 +2,13 @@
 
 from .newton_batched import BatchedNewtonScene
 from .newton_scene import GeometricScene
-from .newton_shapes import CollisionBackend, FkBackend, resolve_newton_device
+from .newton_shapes import (
+    CollisionBackend,
+    ExecutionMode,
+    FkBackend,
+    resolve_execution_options,
+    resolve_newton_device,
+)
 from .physx import GeometricCollisionChecker, GeometricContactMonitor
 from .types import (
     CollisionScope,
@@ -24,7 +30,9 @@ __all__ = [
     "GeometricCollisionChecker",
     "GeometricContactMonitor",
     "CollisionBackend",
+    "ExecutionMode",
     "FkBackend",
+    "resolve_execution_options",
     "resolve_newton_device",
     "GeometricScene",
     "BatchedNewtonScene",

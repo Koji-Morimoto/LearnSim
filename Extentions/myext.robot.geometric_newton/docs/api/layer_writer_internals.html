@@ -304,6 +304,23 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   box-shadow: 0 8px 20px rgba(37,99,235,0.3);
 }
 #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
 </style>
 </head>
 <body>
@@ -351,38 +368,38 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <p><span class="code-chip">GeometricLayer</span> は、元の USD ファイル（Root Layer）を一切変更せずにロボットを幾何モードへ切り替えるための <strong>USD Sublayer 管理クラス</strong>です。<span class="code-chip">layer_target="session"</span>（既定）ではメモリ上の Session Layer に匿名サブレイヤーとして差し込まれるため、<span class="code-chip">remove()</span> または <span class="code-chip">robot.close()</span> を呼ぶだけで元の PhysX Articulation 構成へ完全に復元されます。</p>
   </div>
 
-  <article class="api-card" id="layer-options"><div class="api-head"><span class="api-name">GeometricLayerOptions / GeometricLayerReport / authoring / is_authoring</span><span class="perf-pill perf-cold">Sublayer 設定・コンテキスト</span></div><div class="sig-box">@dataclass(frozen=True)
-class GeometricLayerOptions:
-    collision_mode: Literal["none", "static", "kinematic"] = "none"
-    layer_target: Literal["session", "root"] = "session"
-    report_contacts: bool = True
-    contact_threshold: float = 0.0
-    root_layer_file: str | None = None
+  <article class="api-card" id="layer-options"><div class="api-head"><span class="api-name">GeometricLayerOptions / GeometricLayerReport / authoring / is_authoring</span><span class="perf-pill perf-cold">Sublayer 設定・コンテキスト</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-op">@</span><span class="tok-func">dataclass</span><span class="tok-op">(</span><span class="tok-var">frozen</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-kw-decl">class</span> <span class="tok-type">GeometricLayerOptions</span><span class="tok-op">:</span>
+    <span class="tok-var">collision_mode</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;none&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;static&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;kinematic&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-str">&quot;none&quot;</span>
+    <span class="tok-var">layer_target</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;session&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;root&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-str">&quot;session&quot;</span>
+    <span class="tok-var">report_contacts</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span>
+    <span class="tok-var">contact_threshold</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.0</span>
+    <span class="tok-var">root_layer_file</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
 
-    @classmethod
-    def from_settings(cls) -&gt; GeometricLayerOptions
+    <span class="tok-op">@</span><span class="tok-func">classmethod</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">from_settings</span><span class="tok-op">(</span><span class="tok-kw-decl">cls</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">GeometricLayerOptions</span>
 
-with authoring(): ...   # 本拡張による書込中フラグを立てて USD 変更監視との再帰を防ぐ
-is_authoring() -&gt; bool
-is_collision_enabled_ignoring_geometric_layer(prim: Usd.Prim) -&gt; bool</div><div class="prose"><p>幾何 Sublayer で上書きする PhysX 属性の方針を定義します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>collision_mode</span></td><td><span class='code-chip'>"none" | "static" | "kinematic"</span></td><td><span class='code-chip'>"none"</span></td><td>幾何モード時にロボットリンクへ上書きする PhysX 剛体・コライダー設定です。<br>・<span class='code-chip'>"none"</span>（既定）: <span class='code-chip'>physics:rigidBodyEnabled=False</span> に加えてロボット配下の全 <span class='code-chip'>CollisionAPI</span> へ <span class='code-chip'>physics:collisionEnabled=False</span> を上書きし、PhysX コライダー生成を完全にゼロにします（instanceable な <span class='code-chip'>collisions</span> も Session Sublayer 上のみ一時展開して無効化し、<span class='code-chip'>remove()</span> で完全復元します）。Newton 側は <span class='code-chip'>is_collision_enabled_ignoring_geometric_layer()</span> により元のコライダーをそのまま読み取ります。<br>・<span class='code-chip'>"static"</span>: <span class='code-chip'>physics:rigidBodyEnabled=False</span>（PhysX 静的コライダーを残す。<span class='code-chip'>collision_backend="physx"</span> 利用時に指定）<br>・<span class='code-chip'>"kinematic"</span>: <span class='code-chip'>physics:kinematicEnabled=True</span>（PhysX Contact Report 利用時に必要）</td></tr>
+<span class="tok-kw-ctrl">with</span> <span class="tok-func">authoring</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span> <span class="tok-op">...</span>   <span class="tok-comment"># 本拡張による書込中フラグを立てて USD 変更監視との再帰を防ぐ</span>
+<span class="tok-func">is_authoring</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">bool</span>
+<span class="tok-func">is_collision_enabled_ignoring_geometric_layer</span><span class="tok-op">(</span><span class="tok-var">prim</span><span class="tok-op">:</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">Prim</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">bool</span></div><div class="prose"><p>幾何 Sublayer で上書きする PhysX 属性の方針を定義します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>collision_mode</span></td><td><span class='code-chip'>"none" | "static" | "kinematic"</span></td><td><span class='code-chip'>"none"</span></td><td>幾何モード時にロボットリンクへ上書きする PhysX 剛体・コライダー設定です。<br>・<span class='code-chip'>"none"</span>（既定）: <span class='code-chip'>physics:rigidBodyEnabled=False</span> に加えてロボット配下の全 <span class='code-chip'>CollisionAPI</span> へ <span class='code-chip'>physics:collisionEnabled=False</span> を上書きし、PhysX コライダー生成を完全にゼロにします（instanceable な <span class='code-chip'>collisions</span> も Session Sublayer 上のみ一時展開して無効化し、<span class='code-chip'>remove()</span> で完全復元します）。Newton 側は <span class='code-chip'>is_collision_enabled_ignoring_geometric_layer()</span> により元のコライダーをそのまま読み取ります。<br>・<span class='code-chip'>"static"</span>: <span class='code-chip'>physics:rigidBodyEnabled=False</span>（PhysX 静的コライダーを残す。<span class='code-chip'>collision_backend="physx"</span> 利用時に指定）<br>・<span class='code-chip'>"kinematic"</span>: <span class='code-chip'>physics:kinematicEnabled=True</span>（PhysX Contact Report 利用時に必要）</td></tr>
 <tr><td><span class='code-chip'>layer_target</span></td><td><span class='code-chip'>"session" | "root"</span></td><td><span class='code-chip'>"session"</span></td><td><span class='code-chip'>"session"</span>: 元ファイルを汚さないメモリ内 Session Layer。<span class='code-chip'>"root"</span>: ステージ保存時にファイルへ残したい場合のみ使用。</td></tr>
 <tr><td><span class='code-chip'>report_contacts</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>collision_mode="kinematic"</span> 時に <span class='code-chip'>PhysxContactReportAPI</span> を自動付与するか。</td></tr>
 <tr><td><span class='code-chip'>contact_threshold</span></td><td><span class='code-chip'>float</span></td><td><span class='code-chip'>0.0</span></td><td>PhysX Contact Report の報告しきい値 [N]。</td></tr>
 <tr><td><span class='code-chip'>root_layer_file</span></td><td><span class='code-chip'>str | None</span></td><td><span class='code-chip'>None</span></td><td><span class='code-chip'>layer_target="root"</span> 時の外部ファイルパス指定。</td></tr></tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>1) Sublayer が上書きする主な USD 属性：</strong><span class='code-chip'>physxArticulation:articulationEnabled = False</span>、<span class='code-chip'>physics:jointEnabled = False</span>、<span class='code-chip'>physics:rigidBodyEnabled</span> / <span class='code-chip'>physics:kinematicEnabled</span>、<span class='code-chip'>collision_mode="none"</span> 時の <span class='code-chip'>physics:collisionEnabled = False</span>（必要時は <span class='code-chip'>instanceable = False</span>）、および <span class='code-chip'>xformOp:transform:geometric</span>。<br><strong>2) GUI の Sublayer ミュートと <span class='code-chip'>layer.remove()</span> の違い：</strong>Stop 中に GUI の Layers パネルで無名 Sublayer をミュートするだけでも USD 上は 100% 元の Articulation へ戻ります。<span class='code-chip'>layer.remove()</span> はそれに加えて Play 中の停止・Sublayer パスの削除・<span class='code-chip'>release_physics_objects()</span>・リスナー通知を一括で行います。</div></div></article>
 
-  <article class="api-card" id="layer-methods"><div class="api-head"><span class="api-name">GeometricLayer 全プロパティ・メソッド</span><span class="perf-pill perf-cold">Sublayer 操作</span></div><div class="sig-box">layer = GeometricLayer(stage: Usd.Stage, options: GeometricLayerOptions | None = None)
-# プロパティ: stage, options, report, sdf_layer
-layer.is_applied() -&gt; bool
-layer.register(*, link_prim_paths, articulation_root_paths=None, joint_prim_paths=None, adjacent_link_paths=None) -&gt; int
-layer.update_entry(token: int, ...) -&gt; dict[str, int]
-layer.unregister(token: int) -&gt; None
-layer.apply() -&gt; GeometricLayerReport
-layer.remove() -&gt; bool
-layer.edit_context() -&gt; ContextManager
-layer.export(file_path: str) -&gt; None
-layer.save() -&gt; None
-layer.xform_specs(link_prim_paths: Sequence[str]) -&gt; list[Sdf.AttributeSpec]
-layer.add_listener(cb) / layer.remove_listener(cb)</div><div class="prose"><p>複数ロボットを 1 枚の <span class='code-chip'>GeometricLayer</span> に登録・適用・解除・エクスポートする低レベル管理クラスです。</p></div></article>
+  <article class="api-card" id="layer-methods"><div class="api-head"><span class="api-name">GeometricLayer 全プロパティ・メソッド</span><span class="perf-pill perf-cold">Sublayer 操作</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-var">layer</span> <span class="tok-op">=</span> <span class="tok-type">GeometricLayer</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">:</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">Stage</span><span class="tok-op">,</span> <span class="tok-var">options</span><span class="tok-op">:</span> <span class="tok-type">GeometricLayerOptions</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">)</span>
+<span class="tok-comment"># プロパティ: stage, options, report, sdf_layer</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">is_applied</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">bool</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">register</span><span class="tok-op">(</span><span class="tok-op">*</span><span class="tok-op">,</span> <span class="tok-var">link_prim_paths</span><span class="tok-op">,</span> <span class="tok-var">articulation_root_paths</span><span class="tok-op">=</span><span class="tok-kw-decl">None</span><span class="tok-op">,</span> <span class="tok-var">joint_prim_paths</span><span class="tok-op">=</span><span class="tok-kw-decl">None</span><span class="tok-op">,</span> <span class="tok-var">adjacent_link_paths</span><span class="tok-op">=</span><span class="tok-kw-decl">None</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">int</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">update_entry</span><span class="tok-op">(</span><span class="tok-var">token</span><span class="tok-op">:</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-op">...</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">dict</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-type">int</span><span class="tok-op">]</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">unregister</span><span class="tok-op">(</span><span class="tok-var">token</span><span class="tok-op">:</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">apply</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">GeometricLayerReport</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">remove</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">bool</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">edit_context</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">ContextManager</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">export</span><span class="tok-op">(</span><span class="tok-var">file_path</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">save</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">xform_specs</span><span class="tok-op">(</span><span class="tok-var">link_prim_paths</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">list</span><span class="tok-op">[</span><span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">AttributeSpec</span><span class="tok-op">]</span>
+<span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">add_listener</span><span class="tok-op">(</span><span class="tok-var">cb</span><span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-var">layer</span><span class="tok-op">.</span><span class="tok-func">remove_listener</span><span class="tok-op">(</span><span class="tok-var">cb</span><span class="tok-op">)</span></div><div class="prose"><p>複数ロボットを 1 枚の <span class='code-chip'>GeometricLayer</span> に登録・適用・解除・エクスポートする低レベル管理クラスです。</p></div></article>
 </section>
 
 <section id="sec-writers">
@@ -425,9 +442,9 @@ layer.add_listener(cb) / layer.remove_listener(cb)</div><div class="prose"><p>�
   <h2>model.transforms 座標規約・全 13 関数</h2>
   <div class="callout">
     <strong>本拡張の統一数学規約（全モジュール共通）：</strong>
-    <br>・<strong>同次変換行列：</strong>形状 <span class="code-chip">(4, 4) float64</span> の<strong>列ベクトル規約</strong>（並進成分は第 4 列 <span class="code-chip">T[:3, 3]</span>、点の変換は <span class="code-chip">p_world = R @ p_local + t</span>）。USD / Fabric（行ベクトル規約、並進は第 4 行）との境界では <span class="code-chip">writer.py</span> / <span class="code-chip">usd_reader.py</span> 内で必ず転置して相互変換する。
-    <br>・<strong>四元数（Quaternion）：</strong>すべて <strong>スカラー先頭 <span class="code-chip">(w, x, y, z)</span></strong>（単位四元数）。Newton / Warp の内部形式 <span class="code-chip">(x, y, z, w)</span> との変換は <span class="code-chip">newton_backend.py</span> 内で完結しており、公開 API は一貫して <span class="code-chip">(w, x, y, z)</span>。
-    <br>・<strong>import 方法：</strong><span class="code-chip">from myext.robot.geometric_newton import transforms</span> でも <span class="code-chip">from myext.robot.geometric_newton.model import transforms</span> でも同一モジュールを取得できる。
+    <br>・<strong>同次変換行列：</strong>形状 <span class="code-chip">(4, 4) float64</span> の<strong>列ベクトル規約</strong>（並進成分は第 4 列 <span class="code-chip">T[:3, 3]</span>、点の変換は <span class="code-chip">p_world = R @ p_local + t</span>）。USD / Fabric（行ベクトル規約、並進は第 4 行）との境界では <span class="code-chip">usd/writer.py</span> と <span class="code-chip">usd/reader.py</span> 内で必ず転置して相互変換します。
+    <br>・<strong>四元数（Quaternion）：</strong>すべて <strong>スカラー先頭 <span class="code-chip">(w, x, y, z)</span></strong>（単位四元数）。Newton / Warp の内部形式 <span class="code-chip">(x, y, z, w)</span> との変換は <span class="code-chip">collision/newton_shapes.py</span>・<span class="code-chip">collision/newton_scene.py</span> 内で完結しており、公開 API は一貫して <span class="code-chip">(w, x, y, z)</span> です。
+    <br>・<strong>import 方法：</strong><span class="code-chip">from myext.robot.geometric_newton import transforms</span> でも <span class="code-chip">from myext.robot.geometric_newton.model import transforms</span> でも同一モジュールを取得できます。
   </div>
 
   <div class="table-wrap">
@@ -441,7 +458,8 @@ layer.add_listener(cb) / layer.remove_listener(cb)</div><div class="prose"><p>�
         <tr><td><span class="code-chip">invert</span></td><td><span class="code-chip">invert(T)</span></td><td><span class="code-chip">(4, 4) float64</span> 剛体逆変換（<span class="code-chip">R.T</span> と <span class="code-chip">-R.T @ t</span> による高速・高精度逆行列）。</td></tr>
         <tr><td><span class="code-chip">translation</span></td><td><span class="code-chip">translation(x=0.0, y=0.0, z=0.0)</span></td><td>純並進の <span class="code-chip">(4, 4)</span> 行列（位置は m、<span class="code-chip">metersPerUnit=1</span> のステージ専用）。</td></tr>
         <tr><td><span class="code-chip">rotation_about_axis</span></td><td><span class="code-chip">rotation_about_axis(axis, angle)</span></td><td>Rodrigues の公式による任意軸回転 <span class="code-chip">(3, 3)</span>（<span class="code-chip">angle</span> は rad）。</td></tr>
-        <tr><td><span class="code-chip">rot_x</span> / <span class="code-chip">rot_z</span></td><td><span class="code-chip">rot_x(angle)</span> / <span class="code-chip">rot_z(angle)</span></td><td>X 軸 / Z 軸まわりの回転 <span class="code-chip">(3, 3)</span>（<span class="code-chip">angle</span> は rad、DH / MDH 変換に使用）。</td></tr>
+        <tr><td><span class="code-chip">rot_x</span></td><td><span class="code-chip">rot_x(angle)</span></td><td>X 軸まわりの回転 <span class="code-chip">(3, 3)</span>（<span class="code-chip">angle</span> は rad、DH / MDH 変換に使用）。</td></tr>
+        <tr><td><span class="code-chip">rot_z</span></td><td><span class="code-chip">rot_z(angle)</span></td><td>Z 軸まわりの回転 <span class="code-chip">(3, 3)</span>（<span class="code-chip">angle</span> は rad、DH / MDH 変換に使用）。</td></tr>
         <tr><td><span class="code-chip">rpy_to_matrix</span></td><td><span class="code-chip">rpy_to_matrix(roll, pitch, yaw)</span></td><td>外因性 XYZ（内因性 ZYX: <span class="code-chip">Rz(yaw) @ Ry(pitch) @ Rx(roll)</span>）の <span class="code-chip">(3, 3)</span>。URDF 規約一致（rad）。</td></tr>
         <tr><td><span class="code-chip">matrix_to_rpy</span></td><td><span class="code-chip">matrix_to_rpy(R)</span></td><td><span class="code-chip">(roll, pitch, yaw)</span> [rad] タプル。</td></tr>
         <tr><td><span class="code-chip">quat_to_matrix</span></td><td><span class="code-chip">quat_to_matrix(q)</span></td><td><span class="code-chip">(4,)</span> <span class="code-chip">(w, x, y, z)</span> → 回転行列 <span class="code-chip">(3, 3)</span>（非単位入力は自動正規化）。</td></tr>
@@ -486,8 +504,8 @@ layer.add_listener(cb) / layer.remove_listener(cb)</div><div class="prose"><p>�
     </li>
     <li>
       <span class="source-tag empirical">実機検証</span>
-      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（5 組＋U 字凹メッシュ）</strong>：<br>
-      <span class="code-chip">tests_pure/</span>（77 本全通過）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>（ちらつき防止・Broad Phase 登録・<span class="code-chip">collision_mode="none"</span>・Fabric 書込・54 DOF <span class="code-chip">batch_update()</span>・U 字凹メッシュの実測ログ）。
+      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（6 組＋U 字凹メッシュ）</strong>：<br>
+      <span class="code-chip">tests_pure/</span>（82 本通過・任意依存 4 本スキップ）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>・<span class="code-chip">docs/empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md</span>。
     </li>
   </ul>
 </section>

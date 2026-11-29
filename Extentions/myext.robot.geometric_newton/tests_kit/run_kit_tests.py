@@ -41,8 +41,8 @@ from myext.robot.geometric_newton import (
     read_articulation,
 )
 from myext.robot.geometric_newton import transforms as tf
-from myext.robot.geometric_newton.usd_reader import _np, split_scale
-from myext.robot.geometric_newton.writer import GeometricFabricWriter
+from myext.robot.geometric_newton.usd.reader import _np, split_scale
+from myext.robot.geometric_newton.usd.writer import GeometricFabricWriter
 
 ROBOT = "/World/Robot"
 rng = np.random.default_rng(0)
@@ -1526,14 +1526,25 @@ def test_newton_playon_view_batch_and_gpu_fabric():
     for i, p in enumerate(paths):
         add_ur10e(stage, path=p, position=(0.0, i * 2.0, 0.0))
 
+    # execution_mode の既定 ("safe") と個別フラグ直接指定による上書きを確認する
+    v_safe = GeometricRobotView.from_articulations(stage, paths[:2])
+    assert v_safe.execution_mode == "safe" and v_safe.fk_backend == "numpy" and v_safe.use_gpu_fabric_writer is False
+    v_safe.close()
+    v_override = GeometricRobotView.from_articulations(
+        stage, paths[:2], execution_mode="gpu_batch", fk_backend="numpy", use_gpu_fabric_writer=False
+    )
+    assert v_override.fk_backend == "numpy" and v_override.use_gpu_fabric_writer is False
+    v_override.close()
+
     view = GeometricRobotView.from_articulations(
         stage,
         paths,
         write_target="fabric",
         collision_backend="newton",
-        fk_backend="newton",
-        use_gpu_fabric_writer=True,
+        execution_mode="gpu_batch",
     )
+    assert view.execution_mode == "gpu_batch"
+    assert view.fk_backend == "newton" and view.use_gpu_fabric_writer is True
     q_safe = np.array([0.0, -np.pi / 2, 0.0, -np.pi / 2, 0.0, 0.0])
     q_self = np.array([1.57, -0.5, 2.95, -np.pi / 2, -np.pi / 2, 0.0])
 

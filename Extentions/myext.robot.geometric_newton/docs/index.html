@@ -304,6 +304,23 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   box-shadow: 0 8px 20px rgba(37,99,235,0.3);
 }
 #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
 </style>
 </head>
 <body>
@@ -366,7 +383,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     </a>
     <a class="nav-card" href="benchmarks_findings.html">
       <h3>実測ベンチマーク・Red → Green 知見（SVG グラフ）</h3>
-      <p>Fabric 1F 戻り防止、Broad Phase 除外の時間配分、collision_mode="none"、Fabric vs USD、54 DOF 部位別 batch_update、Variant 再構築内訳、凹メッシュ精度をインライン SVG グラフで視覚化しています。</p>
+      <p>Fabric 1 フレーム戻り防止、Broad Phase 除外、54 DOF 部位別更新、Variant 同一値ガード、CPU / GPU 順運動学・メモリ比較、GUI 定常 FPS・app.update 内訳、干渉ペア数別コストをインライン SVG グラフで視覚化しています。</p>
     </a>
   </div>
 </section>
@@ -378,36 +395,36 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
       既存 USD ロボットへ <span class="code-chip">IsaacRobotAPI</span> が付与されていれば、<span class="code-chip">from_articulation()</span> を呼ぶだけで構成要素（<span class="code-chip">GeometricRobotComponent</span>）が自動生成されます。毎フレームのホットループでは事前取得した Component へ NumPy 配列を渡し、複数アームの更新は <span class="code-chip">batch_update()</span> で 1 回に集約します。
     </p>
   </div>
-  <div class="code-ex">from myext.robot.geometric_newton import GeometricRobot
+  <div class="code-ex pg-code" data-lang="python"><span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricRobot</span>
 
-# 既定値: collision_mode="none", write_target="fabric", collision_backend="newton",
-#         limit_policy="clip", convex_meshes=True, auto_components=True,
-#         merge_variant_components=False, debug_draw_colliders=False
-robot = GeometricRobot.from_articulation(stage, "/World/Robot")
-print(robot.describe())  # 構成要素・全 DOF・mimic・VariantSet を整形 JSON で確認
+<span class="tok-comment"># 未指定時の適用値: collision_mode=&quot;none&quot;, write_target=&quot;fabric&quot;,</span>
+<span class="tok-comment">#   collision_backend=&quot;newton&quot;, execution_mode=&quot;safe&quot;, limit_policy=&quot;clip&quot;,</span>
+<span class="tok-comment">#   convex_meshes=True, auto_components=True, merge_variant_components=False</span>
+<span class="tok-type">robot</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobot</span><span class="tok-op">.</span><span class="tok-func">from_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/Robot&quot;</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">describe</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>  <span class="tok-comment"># 構成要素・全 DOF・mimic・VariantSet を整形 JSON で確認</span>
 
-# 事前バインドした Component を使って高速に部分更新（multi-arm の例）
-arm0 = robot.get_component("arm0")
-arm1 = robot.get_component("arm1")
-with robot.batch_update():
-    arm0.set_dof_positions(q_arm0)  # FK + Fabric 書込を遅延
-    arm1.set_dof_positions(q_arm1)  # ブロック終了時に 1 回だけ実行
+<span class="tok-comment"># 事前バインドした Component を使って高速に部分更新（multi-arm の例）</span>
+<span class="tok-var">arm0</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">get_component</span><span class="tok-op">(</span><span class="tok-str">&quot;arm0&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">arm1</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">get_component</span><span class="tok-op">(</span><span class="tok-str">&quot;arm1&quot;</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">with</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">batch_update</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">arm0</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-var">q_arm0</span><span class="tok-op">)</span>  <span class="tok-comment"># 内部配列 _q の更新のみ</span>
+    <span class="tok-var">arm1</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-var">q_arm1</span><span class="tok-op">)</span>  <span class="tok-comment"># ブロック終了時に 1 回だけ FK + Fabric 書込</span>
 
-# USD フラッシュ不要・0 フレーム遅延で干渉とめり込み深さ（m / metersPerUnit=1 専用）を取得
-pairs = robot.check_collisions()
+<span class="tok-comment"># USD フラッシュ不要・0 フレーム遅延で干渉とめり込み深さ（m / metersPerUnit=1 専用）を取得</span>
+<span class="tok-var">pairs</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">check_collisions</span><span class="tok-op">(</span><span class="tok-op">)</span>
 
-# リミット到達・超過している子リンクを取得（着色・警告表示に利用）
-limit_links = robot.get_limit_violation_links()
+<span class="tok-comment"># リミット到達・超過している子リンクを取得（着色・警告表示に利用）</span>
+<span class="tok-var">limit_links</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">get_limit_violation_links</span><span class="tok-op">(</span><span class="tok-op">)</span>
 
-# デバッグ時だけ Newton 内部コライダー形状 (シアン / 干渉=赤 / 接触点=オレンジ) を可視化
-robot.debug_draw_colliders = True</div>
+<span class="tok-comment"># デバッグ時だけ確認したいフレームで Newton 内部コライダー形状を明示描画 (本番ループでは呼ばない)</span>
+<span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">draw_colliders</span><span class="tok-op">(</span><span class="tok-var">pairs</span><span class="tok-op">)</span></div>
 </section>
 
 <section id="sec-bench">
   <h2>実機テスト・Red → Green 実測ベンチマーク（Isaac Sim 6.2.0 / RTX 3060）</h2>
   <div class="prose">
     <p>
-      主要な最適化・不具合対策については、Isaac Sim 6.2.0 実機で Red（問題・劣化の再現）と Green（解消・改善）をそれぞれ計測し、WinMerge で最小差分を比較できるペアを <span class="code-chip">tests_red_green/</span> と <span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span> に記録しています。
+      主要な最適化・不具合対策については、Isaac Sim 6.2.0 実機で Red（問題・劣化の再現）と Green（解消・改善）をそれぞれ計測し、WinMerge で最小差分を比較できるペアを <span class="code-chip">tests_red_green/</span> と <span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span> に記録しています。また、CPU/GPU 順運動学・メモリ・GUI 定常 FPS・干渉ペア数別の計測結果は <span class="code-chip">docs/empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md</span> と <a href="benchmarks_findings.html">実測知見</a> にまとめています。
     </p>
   </div>
   <div class="table-wrap">
@@ -416,14 +433,15 @@ robot.debug_draw_colliders = True</div>
         <tr><th>項目</th><th>構成・条件</th><th class="num">実測値</th><th>備考</th></tr>
       </thead>
       <tbody>
-        <tr><td>純粋テストスイート（<span class="code-chip">tests_pure/</span>）</td><td>NumPy モデル + OpenUSD + Newton</td><td class="num">77 / 77 PASS</td><td><span class="code-chip">collision_mode="none"</span>・Broad Phase 登録・<span class="code-chip">merge_variant_components</span>・<span class="code-chip">limit_policy="reject"</span>・<span class="code-chip">bind_dofs()</span> を網羅</td></tr>
+        <tr><td>純粋テストスイート（<span class="code-chip">tests_pure/</span>）</td><td>NumPy モデル + OpenUSD + Newton</td><td class="num">82 PASS / 4 SKIP</td><td><span class="code-chip">execution_mode</span>・<span class="code-chip">IKSolver</span> 分離・Variant ガード・<span class="code-chip">bind_dofs()</span> を網羅</td></tr>
         <tr><td>Kit 統合テスト（<span class="code-chip">tests_kit/</span>）</td><td>Isaac Sim 6.2.0 headless / Play=ON</td><td class="num">34 / 34 PASS</td><td>PhysX Articulation 姿勢・mimic・Variant 切替・GPU Fabric の一致を検証</td></tr>
         <tr><td>USD 書込直後の Fabric 1F 戻り防止（Pair 01）</td><td><span class="code-chip">flush_to_usd</span> / <span class="code-chip">set_variant</span> / <span class="code-chip">apply</span> 直後</td><td class="num">1.32〜1.48 m → 0.000000 m</td><td><span class="code-chip">_usd_sync_pending</span> と <span class="code-chip">_repush_frames</span> により frame +0〜+4 の全フレームで誤差 0 m</td></tr>
         <tr><td>Newton Broad Phase フィルタ登録（Pair 02）</td><td>UR10e + 2F-85（17 リンク・200 反復平均）</td><td class="num">42 → 0 接触 / 2.71 → 2.19 ms</td><td>常時除外ペアを Broad Phase で弾き、Narrow Phase の無駄接触をゼロ化（約 20% 短縮）</td></tr>
         <tr><td>PhysX コライダー無効化（Pair 03）</td><td><span class="code-chip">collision_mode="static"</span> vs <span class="code-chip">"none"</span></td><td class="num">PhysX 7 → 0 個</td><td>PhysX 側のロボットコライダーを 0 個にしつつ、Newton 側は 7 個すべて認識・正常検知</td></tr>
         <tr><td>毎フレーム書込先比較（Pair 04）</td><td><span class="code-chip">write_target="usd"</span> vs <span class="code-chip">"fabric"</span>（120f）</td><td class="num">0.847 → 0.380 ms/f</td><td><span class="code-chip">"fabric"</span> は USD 書込 0 回/120f で 2.23 倍高速</td></tr>
         <tr><td>54 DOF 4 アームの部位別更新（Pair 05）</td><td>5 部位を <span class="code-chip">batch_update()</span> なし vs あり</td><td class="num">2.70 → 0.63 ms/f（Binder 0.61 ms）</td><td>一括 54 DOF 配列（0.53〜0.56 ms）との差はわずか +0.06 ms。付け忘れ比 5.13 倍高速</td></tr>
-        <tr><td>U 字凹メッシュ対（水密 28 三角形）</td><td><span class="code-chip">convex_meshes=True</span> vs <span class="code-chip">False</span>（CUDA）</td><td class="num">2.35 / 2.39 ms</td><td><span class="code-chip">False</span> で溝の誤検知 0 件、5 cm 貫通時の距離は −0.0500 m（誤差 4 nm）</td></tr>
+        <tr><td>VariantSet 同一値ガード（Pair 06）</td><td>現在と同じ Variant 値を再設定した場合</td><td class="num">再構築・Resync 0 回</td><td>Session Layer へ一切書き込まずに即座に戻り、不要な再構築とちらつきを防止</td></tr>
+        <tr><td>U 字凹メッシュ対（閉じた 28 三角形）</td><td><span class="code-chip">convex_meshes=True</span> vs <span class="code-chip">False</span>（CUDA）</td><td class="num">2.35 / 2.39 ms</td><td><span class="code-chip">False</span> で溝の誤検知 0 件、5 cm 貫通時の距離は −0.0500 m（誤差 4 nm）</td></tr>
       </tbody>
     </table>
   </div>
@@ -462,8 +480,8 @@ robot.debug_draw_colliders = True</div>
     </li>
     <li>
       <span class="source-tag empirical">実機検証</span>
-      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（5 組＋U 字凹メッシュ）</strong>：<br>
-      <span class="code-chip">tests_pure/</span>（77 本全通過）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">demo/demo_all_api_inspector.py</span>（全 API 実機検証）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>（ちらつき防止・Broad Phase 登録・<span class="code-chip">collision_mode="none"</span>・Fabric 書込・54 DOF <span class="code-chip">batch_update()</span>・U 字凹メッシュの実測ログ）。
+      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（6 組＋U 字凹メッシュ＋CPU/GPU・GUI 定常 FPS 実測）</strong>：<br>
+      <span class="code-chip">tests_pure/</span>（82 本通過・任意依存 4 本スキップ）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">demo/demo_all_api_inspector.py</span>・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>・<span class="code-chip">docs/empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md</span>。
     </li>
   </ul>
 </section>

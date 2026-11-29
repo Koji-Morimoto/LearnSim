@@ -9,9 +9,9 @@
       (台数ぶんの Python ループを回さない)。
     - `self._q` / `self._base` / `self._world` の各行を個別の `GeometricRobot` へ共有させることで、
       View 側とロボット単体側のどちらから読み書きしても状態が食い違わない。
-    - `fk_backend="auto"` では台数が `_AUTO_FK_MIN_BATCH` (既定 16) 以上かつ CUDA 利用可能時に
-      `BatchedNewtonScene` (multi-world + CUDA Graph) を自動選択し、0 フレーム遅延の並列 FK と
-      `check_collisions_batch()` / `compute_clearances_batch()` を実行できる。
+    - 実行モード `execution_mode` (`"safe"` 既定 / `"gpu_batch"`) で順運動学と Fabric 書き込み方式を
+      一括指定できる。台数による暗黙のバックエンド切り替えは行わず、複数台＋毎フレーム干渉判定の
+      高速化が必要な場合に利用者が明示的に `"gpu_batch"` を選択する設計としている。
     - 構成ロボットの 1 台でも構造が再構築された場合 (Variant の切り替えなど) は、安全のため
       この View を失効扱い (`GeometricStructureChangedError`) とし、作り直しを促す。
 
@@ -34,7 +34,7 @@ from ..model import AngleUnit
 from ..model import transforms as tf
 from ..model.command import check_angle_unit
 from ..collision.newton_batched import BatchedNewtonScene
-from ..collision.newton_shapes import _AUTO_FK_MIN_BATCH, CollisionBackend, FkBackend
+from ..collision.newton_shapes import CollisionBackend, ExecutionMode, FkBackend, resolve_execution_options
 from .handles import GeometricStructureChangedError, _as_indices
 from .robot import GeometricRobot
 from ..usd.reader import UsdArticulationSource
@@ -67,20 +67,33 @@ class GeometricRobotView:
         write_target: WriteTarget | None = None,
         angle_unit: AngleUnit | None = None,
         collision_backend: CollisionBackend | None = None,
+        execution_mode: ExecutionMode | None = None,
         fk_backend: FkBackend | None = None,
         newton_device: str | None = None,
         convex_meshes: bool | None = None,
         environment_roots: Sequence[str] | None = None,
         use_cuda_graph: bool = True,
-        use_gpu_fabric_writer: bool = False,
+        use_gpu_fabric_writer: bool | None = None,
     ) -> None:
         """`robots` は同一の運動学構造を持ち、同じ `GeometricLayer` を共有している必要がある。
 
         通常は `GeometricRobotView.from_articulations()` を使うと共有 `GeometricLayer` ごと一括生成できる。
-        `convex_meshes` は `BatchedNewtonScene` で `UsdGeom.Mesh` を単一凸包化 (`True`、既定) するか
-        元の三角形メッシュ (`False`) で判定するかを選ぶ。
-        `use_gpu_fabric_writer=True` かつ Newton FK が有効な場合、Newton の `state.body_q` を CPU へ
-        コピーせずに `GeometricGpuFabricWriter` で直接 `omni:fabric:worldMatrix` へ書き込む。
+
+        実行モード `execution_mode` の選定目安:
+            - `"safe"` (既定 → `fk_backend="numpy"`, `use_gpu_fabric_writer=False`):
+              単体・少数台、干渉判定を行わない姿勢更新中心の用途、およびリンク prim の
+              `omni:fabric:localMatrix` を参照する外部ツールとの共存を優先する場合に選ぶ。
+            - `"gpu_batch"` (→ `fk_backend="newton"`, `use_gpu_fabric_writer=True`):
+              多数台のロボットに対して毎フレーム `check_collisions_batch()` を実行する用途向け。
+              Newton の GPU 順運動学の結果 (`state.body_q`) を CPU へコピーせず直接 Fabric の
+              `omni:fabric:worldMatrix` へ書き込む代わりに、リンク prim から `omni:fabric:localMatrix` を除去する。
+            - 実測による確認の注意:
+              何台以上から `"gpu_batch"` が速くなるかは、ロボット 1 台あたりのリンク数・木の深さ・
+              コライダー形状（プリミティブか凸包か三角形メッシュか）・CPU と GPU の性能比によって変わる。
+              最終的には対象ロボットと実環境で処理時間を実測して選択すること。
+            - 個別指定の優先順位:
+              `fk_backend` または `use_gpu_fabric_writer` に `None` 以外の値を直接指定した項目は、
+              `execution_mode` の展開結果を無視してその生の値をそのまま適用する。
         """
         if not robots:
             raise ValueError("ロボットが 1 台も無い")
@@ -96,21 +109,21 @@ class GeometricRobotView:
         col_be = collision_backend if collision_backend is not None else _setting("collision_backend", "newton")
         if col_be not in get_args(CollisionBackend):
             raise ValueError(f"collision_backend は {get_args(CollisionBackend)} のどれか: {col_be!r}")
-        fk_be = fk_backend if fk_backend is not None else _setting("fk_backend", "auto")
-        if fk_be not in get_args(FkBackend):
-            raise ValueError(f"fk_backend は {get_args(FkBackend)} のどれか: {fk_be!r}")
+        raw_mode = execution_mode if execution_mode is not None else _setting("execution_mode", "safe")
+        exec_mode, fk_be, gpu_fw = resolve_execution_options(raw_mode, fk_backend, use_gpu_fabric_writer)
 
         self._robots = list(robots)
         self._model = first.model
         self._layer = first.layer
         self._write_target: WriteTarget = target
         self._collision_backend: CollisionBackend = col_be
+        self._execution_mode: ExecutionMode = exec_mode
         self._fk_backend: FkBackend = fk_be
         self._newton_device: str = newton_device if newton_device is not None else _setting("newton_device", "auto")
         self._convex_meshes: bool = bool(convex_meshes) if convex_meshes is not None else bool(first.convex_meshes)
         self._environment_roots = None if environment_roots is None else list(environment_roots)
         self._use_cuda_graph = bool(use_cuda_graph)
-        self._use_gpu_fabric_writer = bool(use_gpu_fabric_writer)
+        self._use_gpu_fabric_writer = gpu_fw
         self._newton_scene: BatchedNewtonScene | None = None
         self._newton_scene_collider_version: int = -1
         self._gpu_fabric_writer: GeometricGpuFabricWriter | None = None
@@ -182,12 +195,20 @@ class GeometricRobotView:
         return self._collision_backend
 
     @property
+    def execution_mode(self) -> ExecutionMode:
+        return self._execution_mode
+
+    @property
     def fk_backend(self) -> FkBackend:
         return self._fk_backend
 
     @property
+    def use_gpu_fabric_writer(self) -> bool:
+        return self._use_gpu_fabric_writer
+
+    @property
     def convex_meshes(self) -> bool:
-        """Newton バッチ干渉判定で `UsdGeom.Mesh` を単一凸包へ変換するか (`True`=凸包 / `False`=生三角形メッシュ)。"""
+        """Newton バッチ干渉判定で `UsdGeom.Mesh` を単一凸包へ変換するか (`True`=凸包 / `False`=元の三角形メッシュ)。"""
         return self._convex_meshes
 
     @convex_meshes.setter
@@ -242,12 +263,11 @@ class GeometricRobotView:
         self._newton_scene_collider_version = -1
 
     def _use_newton_fk(self) -> bool:
-        """現在の `fk_backend`・台数・CUDA 可否から、FK に `BatchedNewtonScene` を使うか判定する。"""
-        if self._fk_backend == "newton":
-            return True
-        if self._fk_backend == "auto" and len(self._robots) >= _AUTO_FK_MIN_BATCH:
-            return wp.is_cuda_available()
-        return False
+        """現在の `fk_backend` 設定から、順運動学に `BatchedNewtonScene` を使うか判定する。
+
+        ロボット台数による暗黙の切り替えは行わず、`fk_backend == "newton"` の場合のみ使用する。
+        """
+        return self._fk_backend == "newton"
 
     def _unit_scale(self, cols: np.ndarray, unit: AngleUnit | None) -> np.ndarray | None:
         unit = self._angle_unit if unit is None else check_angle_unit(unit)
@@ -297,6 +317,7 @@ class GeometricRobotView:
         write_target: WriteTarget | None = None,
         apply_layer: bool = True,
         collision_backend: CollisionBackend | None = None,
+        execution_mode: ExecutionMode | None = None,
         fk_backend: FkBackend | None = None,
         newton_device: str | None = None,
         convex_meshes: bool | None = None,
@@ -304,11 +325,11 @@ class GeometricRobotView:
         merge_variant_components: bool | None = None,
         environment_roots: Sequence[str] | None = None,
         use_cuda_graph: bool = True,
-        use_gpu_fabric_writer: bool = False,
+        use_gpu_fabric_writer: bool | None = None,
     ) -> "GeometricRobotView":
         """ステージ上の同じ構造のロボット複数台から `GeometricRobotView` を構築する。
 
-        個々の `GeometricRobot` を `write_target="usd"`, `apply_layer=False`, `fk_backend="numpy"` で
+        個々の `GeometricRobot` を `write_target="usd"`, `apply_layer=False`, `execution_mode="safe"` で
         生成してから共有 `GeometricLayer` を 1 回だけ `apply()` する理由:
             - ロボット数ぶんの Sublayer や個別 Fabric ライター・個別 Newton シーンを無駄に作らず、
               `GeometricRobotView` が全台分の Sublayer とバッチ書き込みを一元管理するため。
@@ -322,7 +343,7 @@ class GeometricRobotView:
                 write_target="usd",
                 apply_layer=False,
                 collision_backend=collision_backend,
-                fk_backend="numpy",
+                execution_mode="safe",
                 convex_meshes=convex_meshes,
                 auto_components=auto_components,
                 merge_variant_components=merge_variant_components,
@@ -335,6 +356,7 @@ class GeometricRobotView:
             robots,
             write_target=write_target,
             collision_backend=collision_backend,
+            execution_mode=execution_mode,
             fk_backend=fk_backend,
             newton_device=newton_device,
             convex_meshes=convex_meshes,

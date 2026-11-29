@@ -44,7 +44,9 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CollisionBackend",
+    "ExecutionMode",
     "FkBackend",
+    "resolve_execution_options",
     "resolve_newton_device",
 ]
 
@@ -53,13 +55,53 @@ __all__ = [
 # ==============================================================================
 
 CollisionBackend = Literal["newton", "physx"]
-FkBackend = Literal["auto", "numpy", "newton"]
+ExecutionMode = Literal["safe", "gpu_batch"]
+FkBackend = Literal["numpy", "newton"]
 
-# `fk_backend="auto"` の切り替えしきい値。
-# 少数 DOF・少数台では Warp 配列のホスト転送オーバーヘッドより NumPy のほうが速く、
-# 大規模バッチ (`GeometricRobotView` で 16 台以上 + CUDA) では Newton GPU バッチが優位になる。
-_AUTO_FK_MIN_DOFS = 32
-_AUTO_FK_MIN_BATCH = 16
+# `execution_mode` を内部の `(fk_backend, use_gpu_fabric_writer)` ペアへ展開する対応表。
+# - "safe" (既定):
+#     単体ロボット、干渉判定を伴わない姿勢更新中心の用途、および外部ツールとの安全な共存
+#     (`omni:fabric:localMatrix` を保持する) に適した組み合わせ。
+# - "gpu_batch":
+#     多数台のロボットに対して毎フレーム一括干渉判定を行う用途向けの組み合わせ。
+#     Newton の GPU 順運動学の結果を CPU へ戻さずに直接 Fabric へ書き込む代わりに、
+#     リンク prim から `omni:fabric:localMatrix` を除去する前提となる。
+# 注意:
+#     どの台数や構成から "gpu_batch" が有利になるかは、ロボットのリンク数・木の深さ・
+#     コライダー形状・CPU と GPU の性能比によって変わるため、最終的には対象ロボットと
+#     実環境で処理時間を計測して判断すること。
+_EXECUTION_MODE_PRESETS: dict[ExecutionMode, tuple[FkBackend, bool]] = {
+    "safe": ("numpy", False),
+    "gpu_batch": ("newton", True),
+}
+
+
+def resolve_execution_options(
+    execution_mode: ExecutionMode | None,
+    fk_backend: FkBackend | None,
+    use_gpu_fabric_writer: bool | None,
+    *,
+    default_mode: ExecutionMode = "safe",
+) -> tuple[ExecutionMode, FkBackend, bool]:
+    """`execution_mode` を `(fk_backend, use_gpu_fabric_writer)` へ展開し、個別指定があれば上書きする。
+
+    優先順位:
+        1. `execution_mode` (省略時は `default_mode`) を規定ペアへ展開する。
+        2. `fk_backend` または `use_gpu_fabric_writer` に `None` 以外の生の値が直接渡された項目は、
+           `execution_mode` の展開結果を無視してその生の値をそのまま採用する。
+        3. 台数や DOF 数による暗黙のバックエンド切り替えは一切行わない。
+    """
+    mode: ExecutionMode = default_mode if execution_mode is None else execution_mode
+    if mode not in _EXECUTION_MODE_PRESETS:
+        raise ValueError(f"execution_mode は {tuple(_EXECUTION_MODE_PRESETS)} のどれか: {mode!r}")
+    preset_fk, preset_gpu_fw = _EXECUTION_MODE_PRESETS[mode]
+
+    resolved_fk: FkBackend = preset_fk if fk_backend is None else fk_backend
+    if resolved_fk not in get_args(FkBackend):
+        raise ValueError(f"fk_backend は {get_args(FkBackend)} のどれか: {resolved_fk!r}")
+
+    resolved_gpu_fw: bool = preset_gpu_fw if use_gpu_fabric_writer is None else bool(use_gpu_fabric_writer)
+    return mode, resolved_fk, resolved_gpu_fw
 
 # コライダーの有効状態や形状寸法に直結する USD 属性名一覧。
 # `xformOp:transform:geometric` などの姿勢属性を含めないことで、通常の姿勢更新では

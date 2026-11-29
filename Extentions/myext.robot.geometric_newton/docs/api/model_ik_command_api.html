@@ -252,6 +252,12 @@ table.ergo-table tbody tr { transition: background 0.12s ease; }
 table.ergo-table tbody tr:hover { background: #eff6ff; }
 table.ergo-table td { padding: 0.52rem 0.75rem; border-bottom: 1px solid var(--border-light); vertical-align: top; line-height: 1.58; }
 table.ergo-table tbody tr:last-child td { border-bottom: none; }
+table.ergo-table tr.table-group-row td {
+  background: var(--surface-2); color: var(--text-strong);
+  font-weight: 700; font-size: 0.82rem; padding: 0.42rem 0.75rem;
+  border-top: 1.5px solid var(--border); border-bottom: 1px solid var(--border);
+}
+table.ergo-table tr.table-group-row:hover { background: var(--surface-2); }
 table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .callout {
@@ -304,6 +310,23 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   box-shadow: 0 8px 20px rgba(37,99,235,0.3);
 }
 #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
 </style>
 </head>
 <body>
@@ -354,45 +377,56 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <p><span class="code-chip">myext.robot.geometric_newton.model</span> 配下は <strong>NumPy のみで完結</strong>し、Isaac Sim・OpenUSD・Warp・Newton のいずれにも依存しません。オフライン軌道計画や単体テストでそのまま利用できます（長さ・直動関節の単位は <strong>m、<span class="code-chip">metersPerUnit=1</span> のステージ専用</strong>）。</p>
   </div>
 
-  <article class="api-card" id="model-dataclasses"><div class="api-head"><span class="api-name">GeometricMimicSpec / GeometricJointSpec / GeometricLinkSpec</span><span class="perf-pill perf-hot">不変データクラス（NumPy のみ）</span></div><div class="sig-box">@dataclass(frozen=True)
-class GeometricMimicSpec:
-    reference_joint: str   # 親となる参照関節名
-    multiplier: float = 1.0
-    offset: float = 0.0    # q_dep = multiplier * q_ref + offset
+  <article class="api-card" id="model-dataclasses"><div class="api-head"><span class="api-name">GeometricMimicSpec / GeometricJointSpec / GeometricLinkSpec</span><span class="perf-pill perf-hot">不変データクラス（NumPy のみ）</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-op">@</span><span class="tok-func">dataclass</span><span class="tok-op">(</span><span class="tok-var">frozen</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-kw-decl">class</span> <span class="tok-type">GeometricMimicSpec</span><span class="tok-op">:</span>
+    <span class="tok-var">reference_joint</span><span class="tok-op">:</span> <span class="tok-type">str</span>   <span class="tok-comment"># 親となる参照関節名</span>
+    <span class="tok-var">multiplier</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">1.0</span>
+    <span class="tok-var">offset</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.0</span>    <span class="tok-comment"># q_dep = multiplier * q_ref + offset</span>
 
-@dataclass(frozen=True, eq=False)
-class GeometricJointSpec:
-    name: str
-    joint_type: Literal["revolute", "prismatic", "fixed"]
-    parent_link: str
-    child_link: str
-    parent_frame: np.ndarray = field(default_factory=tf.identity)  # (4, 4) 親リンク座標での関節座標系（既定: 単位行列）
-    child_frame: np.ndarray = field(default_factory=tf.identity)   # (4, 4) 子リンク座標での関節座標系（既定: 単位行列）
-    axis: tuple[float, float, float] = (0.0, 0.0, 1.0)             # 関節座標系で表した単位回転/直動軸（自動正規化）
-    lower_limit: float = -np.inf  # revolute: rad / prismatic: m（metersPerUnit=1 のステージ専用）
-    upper_limit: float = np.inf
-    mimic: GeometricMimicSpec | None = None
-    prim_path: str | None = None
-    # プロパティ: is_dof -&gt; bool, メソッド: replaced(**changes) -&gt; GeometricJointSpec
+<span class="tok-op">@</span><span class="tok-func">dataclass</span><span class="tok-op">(</span><span class="tok-var">frozen</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">,</span> <span class="tok-var">eq</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-kw-decl">class</span> <span class="tok-type">GeometricJointSpec</span><span class="tok-op">:</span>
+    <span class="tok-var">name</span><span class="tok-op">:</span> <span class="tok-type">str</span>
+    <span class="tok-var">joint_type</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;revolute&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;prismatic&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;fixed&quot;</span><span class="tok-op">]</span>
+    <span class="tok-var">parent_link</span><span class="tok-op">:</span> <span class="tok-type">str</span>
+    <span class="tok-var">child_link</span><span class="tok-op">:</span> <span class="tok-type">str</span>
+    <span class="tok-var">parent_frame</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span> <span class="tok-op">=</span> <span class="tok-func">field</span><span class="tok-op">(</span><span class="tok-var">default_factory</span><span class="tok-op">=</span><span class="tok-var">tf</span><span class="tok-op">.</span><span class="tok-var">identity</span><span class="tok-op">)</span>  <span class="tok-comment"># (4, 4) 親リンク座標での関節座標系（既定: 単位行列）</span>
+    <span class="tok-var">child_frame</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span> <span class="tok-op">=</span> <span class="tok-func">field</span><span class="tok-op">(</span><span class="tok-var">default_factory</span><span class="tok-op">=</span><span class="tok-var">tf</span><span class="tok-op">.</span><span class="tok-var">identity</span><span class="tok-op">)</span>   <span class="tok-comment"># (4, 4) 子リンク座標での関節座標系（既定: 単位行列）</span>
+    <span class="tok-var">axis</span><span class="tok-op">:</span> <span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">)</span>             <span class="tok-comment"># 関節座標系で表した単位回転/直動軸（自動正規化）</span>
+    <span class="tok-var">lower_limit</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">inf</span>  <span class="tok-comment"># revolute: rad / prismatic: m（metersPerUnit=1 のステージ専用）</span>
+    <span class="tok-var">upper_limit</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">inf</span>
+    <span class="tok-var">mimic</span><span class="tok-op">:</span> <span class="tok-type">GeometricMimicSpec</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">prim_path</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-comment"># プロパティ: is_dof -&gt; bool, メソッド: replaced(**changes) -&gt; GeometricJointSpec</span>
 
-@dataclass(frozen=True)
-class GeometricLinkSpec:
-    name: str
-    prim_path: str | None = None</div><div class="prose"><p>ロボットのリンク・関節・Mimic 関係を表す不変定義です。回転関節は <span class='code-chip'>rad</span>、直動関節は <strong>m（<span class='code-chip'>metersPerUnit=1</span> のステージ専用）</strong>を内部統一単位とします。関節変換式は <span class='code-chip'>X_wc = X_wp @ parent_frame @ motion(q) @ inv(child_frame)</span> で、Newton の <span class='code-chip'>eval_fk</span> と数学的に完全一致します。<span class='code-chip'>parent_frame</span>・<span class='code-chip'>child_frame</span> の既定値は 4×4 単位行列、<span class='code-chip'>axis</span> は関節座標系で表した向きです。</p></div></article>
+<span class="tok-op">@</span><span class="tok-func">dataclass</span><span class="tok-op">(</span><span class="tok-var">frozen</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-kw-decl">class</span> <span class="tok-type">GeometricLinkSpec</span><span class="tok-op">:</span>
+    <span class="tok-var">name</span><span class="tok-op">:</span> <span class="tok-type">str</span>
+    <span class="tok-var">prim_path</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span></div><div class="prose"><p>ロボットのリンク・関節・Mimic 関係を表す不変定義です。回転関節は <span class='code-chip'>rad</span>、直動関節は <strong>m（<span class='code-chip'>metersPerUnit=1</span> のステージ専用）</strong>を内部統一単位とします。関節変換式は <span class='code-chip'>X_wc = X_wp @ parent_frame @ motion(q) @ inv(child_frame)</span> で、Newton の <span class='code-chip'>eval_fk</span> と数学的に完全一致します。<span class='code-chip'>parent_frame</span>・<span class='code-chip'>child_frame</span> の既定値は 4×4 単位行列、<span class='code-chip'>axis</span> は関節座標系で表した向きです。</p></div></article>
 
-  <article class="api-card" id="model-props"><div class="api-head"><span class="api-name">GeometricRobotModel プロパティ一覧</span><span class="perf-pill perf-hot">不変運動学モデル</span></div><div class="sig-box">model = GeometricRobotModel(
-    name: str,
-    links: Sequence[GeometricLinkSpec],
-    joints: Sequence[GeometricJointSpec],
-    root_link: str | None = None,
-    components: dict[str, tuple[str, ...]] = {},
-)</div><div class="prose"><p>木構造（分岐・複数アーム対応）の剛体リンク連鎖を保持し、幅優先トポロジカル順の FK・Mimic 解決・ヤコビアン計算・直列鎖抽出・モデル合成を提供します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>num_links / num_joints / num_dofs</span></td><td><span class='code-chip'>int</span></td><td><span class='code-chip'>—</span></td><td>全リンク数 / 全関節数（fixed 含む）/ 全可動 DOF 数（Mimic 従属含む）。</td></tr>
-<tr><td><span class='code-chip'>link_names / joint_names / joint_types</span></td><td><span class='code-chip'>tuple[str, ...]</span></td><td><span class='code-chip'>—</span></td><td>リンク名・関節名・関節型。</td></tr>
-<tr><td><span class='code-chip'>dof_joints / dof_names / dof_types</span></td><td><span class='code-chip'>tuple</span></td><td><span class='code-chip'>—</span></td><td>可動関節 Spec 列・DOF 名列・DOF 型列。</td></tr>
-<tr><td><span class='code-chip'>dof_lower_limits / dof_upper_limits</span></td><td><span class='code-chip'>np.ndarray (D,)</span></td><td><span class='code-chip'>—</span></td><td>各 DOF の下限・上限配列（<span class='code-chip'>rad</span> または m、<span class='code-chip'>metersPerUnit=1</span> のステージ専用）。</td></tr>
-<tr><td><span class='code-chip'>independent_dof_indices</span></td><td><span class='code-chip'>np.ndarray (K,) int64</span></td><td><span class='code-chip'>—</span></td><td>Mimic 従属ではない<strong>独立 DOF の添字配列</strong>。例えば 8 DOF 中 2 軸が Mimic 従属なら長さ 6 の整数配列を返す。</td></tr>
-<tr><td><span class='code-chip'>mimic_matrix</span></td><td><span class='code-chip'>np.ndarray (D, D) float64</span></td><td><span class='code-chip'>—</span></td><td>Mimic 結合行列 <span class='code-chip'>M</span>。任意の関節ベクトル <span class='code-chip'>q</span> に対し <span class='code-chip'>q_resolved = M @ q + mimic_offset</span> が成り立つ。連鎖 Mimic（A→B→C）も初期化時に展開済み。</td></tr>
-<tr><td><span class='code-chip'>mimic_offset</span></td><td><span class='code-chip'>np.ndarray (D,) float64</span></td><td><span class='code-chip'>—</span></td><td>Mimic 定数オフセットベクトル <span class='code-chip'>b</span>。<span class='code-chip'>resolve_mimic(q)</span> で加算される。</td></tr></tbody></table></div></article>
+  <article class="api-card" id="model-props"><div class="api-head"><span class="api-name">GeometricRobotModel プロパティ一覧</span><span class="perf-pill perf-hot">不変運動学モデル</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-var">model</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobotModel</span><span class="tok-op">(</span>
+    <span class="tok-var">name</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span>
+    <span class="tok-var">links</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">GeometricLinkSpec</span><span class="tok-op">]</span><span class="tok-op">,</span>
+    <span class="tok-var">joints</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">GeometricJointSpec</span><span class="tok-op">]</span><span class="tok-op">,</span>
+    <span class="tok-var">root_link</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+    <span class="tok-var">components</span><span class="tok-op">:</span> <span class="tok-type">dict</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-op">...</span><span class="tok-op">]</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">{</span><span class="tok-op">}</span><span class="tok-op">,</span>
+<span class="tok-op">)</span></div><div class="prose"><p>木構造（分岐・複数アーム対応）の剛体リンク連鎖を保持し、幅優先トポロジカル順の順運動学・Mimic 解決・ヤコビアン計算・直列鎖抽出・モデル合成を提供します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>プロパティ名</th><th>型・形状</th><th>意味・単位・制約</th></tr></thead><tbody>
+<tr class="table-group-row"><td colspan="3">リンク・関節・DOF の件数と一覧</td></tr>
+<tr><td><span class="code-chip">num_links</span></td><td><span class="code-chip">int</span></td><td>全リンク数です。</td></tr>
+<tr><td><span class="code-chip">num_joints</span></td><td><span class="code-chip">int</span></td><td>固定関節（<span class="code-chip">fixed</span>）を含む全関節数です。</td></tr>
+<tr><td><span class="code-chip">num_dofs</span></td><td><span class="code-chip">int</span></td><td>全可動 DOF 数（Mimic 従属軸を含む）です。</td></tr>
+<tr><td><span class="code-chip">link_names</span></td><td><span class="code-chip">tuple[str, ...]</span></td><td>全リンク名のタプルです。</td></tr>
+<tr><td><span class="code-chip">joint_names</span></td><td><span class="code-chip">tuple[str, ...]</span></td><td>全関節名のタプルです。</td></tr>
+<tr><td><span class="code-chip">joint_types</span></td><td><span class="code-chip">tuple[JointType, ...]</span></td><td>全関節の種別タプルです。</td></tr>
+<tr><td><span class="code-chip">dof_joints</span></td><td><span class="code-chip">tuple[GeometricJointSpec, ...]</span></td><td>可動関節（DOF）の定義一覧です。</td></tr>
+<tr><td><span class="code-chip">dof_names</span></td><td><span class="code-chip">tuple[str, ...]</span></td><td>全可動 DOF の名前一覧です。</td></tr>
+<tr><td><span class="code-chip">dof_types</span></td><td><span class="code-chip">tuple[JointType, ...]</span></td><td>全可動 DOF の種別一覧です。</td></tr>
+<tr class="table-group-row"><td colspan="3">可動範囲・Mimic 行列</td></tr>
+<tr><td><span class="code-chip">dof_lower_limits</span></td><td><span class="code-chip">np.ndarray (D,) float64</span></td><td>各 DOF の下限配列（回転は rad、直動は m、<span class="code-chip">metersPerUnit=1</span> のステージ専用）です。</td></tr>
+<tr><td><span class="code-chip">dof_upper_limits</span></td><td><span class="code-chip">np.ndarray (D,) float64</span></td><td>各 DOF の上限配列（回転は rad、直動は m、<span class="code-chip">metersPerUnit=1</span> のステージ専用）です。</td></tr>
+<tr><td><span class="code-chip">independent_dof_indices</span></td><td><span class="code-chip">np.ndarray (K,) int64</span></td><td>Mimic 従属ではない<strong>独立 DOF の添字配列</strong>です。たとえば 8 DOF 中 2 軸が Mimic 従属なら長さ 6 の整数配列を返します。</td></tr>
+<tr><td><span class="code-chip">mimic_matrix</span></td><td><span class="code-chip">np.ndarray (D, D) float64</span></td><td>Mimic 結合行列 <span class="code-chip">M</span> です。任意の関節ベクトル <span class="code-chip">q</span> に対し <span class="code-chip">q_resolved = M @ q + mimic_offset</span> が成り立ちます。連鎖 Mimic（A→B→C）も初期化時に展開済みです。</td></tr>
+<tr><td><span class="code-chip">mimic_offset</span></td><td><span class="code-chip">np.ndarray (D,) float64</span></td><td>Mimic 定数オフセットベクトル <span class="code-chip">b</span> です。<span class="code-chip">resolve_mimic(q)</span> で加算されます。</td></tr>
+</tbody></table></div></article>
 </section>
 
 <section id="sec-model-methods">
@@ -431,24 +465,25 @@ class GeometricLinkSpec:
 
 <section id="sec-usd-reader">
   <h2>UsdArticulationSource / UsdRobotInfo / read_articulation</h2>
-  <article class="api-card" id="usd-source-and-info"><div class="api-head"><span class="api-name">UsdArticulationSource / UsdRobotInfo / read_articulation</span><span class="perf-pill perf-cold">USD 解析（初期化・rebuild 時）</span></div><div class="sig-box">@dataclass
-class UsdArticulationSource:
-    root_prim_path: str | Sequence[str]
-    components: dict[str, str | Sequence[str]] | None = None
-    auto_components: bool = True
-    merge_variant_components: bool = False
-    extra_joint_paths: Sequence[str] = ()
-    ignore_joint_paths: Sequence[str] = ()
-    dof_order: Sequence[str] | None = None
-    unsupported_joints: Literal["error", "fixed", "ignore"] = "error"
-    world_joints: Literal["ignore", "dof"] = "ignore"
-    name: str | None = None
+  <article class="api-card" id="usd-source-and-info"><div class="api-head"><span class="api-name">UsdArticulationSource / UsdRobotInfo / read_articulation</span><span class="perf-pill perf-cold">USD 解析（初期化・rebuild 時）</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-op">@</span><span class="tok-var">dataclass</span>
+<span class="tok-kw-decl">class</span> <span class="tok-type">UsdArticulationSource</span><span class="tok-op">:</span>
+    <span class="tok-var">root_prim_path</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span>
+    <span class="tok-var">components</span><span class="tok-op">:</span> <span class="tok-type">dict</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">auto_components</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span>
+    <span class="tok-var">merge_variant_components</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>
+    <span class="tok-var">extra_joint_paths</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">ignore_joint_paths</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">dof_order</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">unsupported_joints</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;error&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;fixed&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;ignore&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-str">&quot;error&quot;</span>
+    <span class="tok-var">world_joints</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;ignore&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;dof&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-str">&quot;ignore&quot;</span>
+    <span class="tok-var">name</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
 
-read_articulation(stage: Usd.Stage, source: UsdArticulationSource | str) -&gt; tuple[GeometricRobotModel, UsdRobotInfo]</div><div class="prose"><p>USD Stage 上の Articulation（<span class='code-chip'>UsdPhysics.Joint</span>・<span class='code-chip'>PhysxMimicJointAPI</span>・<span class='code-chip'>PhysicsFilteredPairsAPI</span>・<span class='code-chip'>IsaacRobotAPI</span>）を読み取り、<span class='code-chip'>GeometricRobotModel</span> と付帯情報 <span class='code-chip'>UsdRobotInfo</span> を返します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>root_prim_path</span></td><td><span class='code-chip'>str | Sequence[str]</span></td><td><span class='code-chip'>必須</span></td><td>単一または複数ルート Prim パス。</td></tr>
+<span class="tok-func">read_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">:</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">Stage</span><span class="tok-op">,</span> <span class="tok-var">source</span><span class="tok-op">:</span> <span class="tok-type">UsdArticulationSource</span> <span class="tok-op">|</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">GeometricRobotModel</span><span class="tok-op">,</span> <span class="tok-type">UsdRobotInfo</span><span class="tok-op">]</span></div><div class="prose"><p>USD Stage 上の Articulation（<span class='code-chip'>UsdPhysics.Joint</span>・<span class='code-chip'>PhysxMimicJointAPI</span>・<span class='code-chip'>PhysicsFilteredPairsAPI</span>・<span class='code-chip'>IsaacRobotAPI</span>）を読み取り、<span class='code-chip'>GeometricRobotModel</span> と付帯情報 <span class='code-chip'>UsdRobotInfo</span> を返します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>root_prim_path</span></td><td><span class='code-chip'>str | Sequence[str]</span></td><td><span class='code-chip'>必須</span></td><td>単一または複数ルート Prim パス。</td></tr>
 <tr><td><span class='code-chip'>components</span></td><td><span class='code-chip'>dict[str, str | Sequence[str]] | None</span></td><td><span class='code-chip'>None</span></td><td>明示的なコンポーネント定義（例: <span class='code-chip'>{"arm": "/World/Bot/arm*"}</span>）。指定すると自動検出より優先される。パターンの照合規約は<strong>「その Prim 自身」「その配下の全 Prim」「<span class='code-chip'>fnmatch</span> のワイルドカード一致」</strong>のいずれか。</td></tr>
 <tr><td><span class='code-chip'>auto_components</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>components=None</span> のとき、USD 配下の <span class='code-chip'>IsaacRobotAPI</span>（<span class='code-chip'>isaac:physics:robotLinks</span> / 入れ子サブロボット Prim / <span class='code-chip'>isaac:namespace</span>）から自動的にコンポーネント辞書を構築する。</td></tr>
 <tr><td><span class='code-chip'>merge_variant_components</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>False</span></td><td><span class='code-chip'>True</span> のとき、VariantSet 経由で接続された子 <span class='code-chip'>IsaacRobotAPI</span> を独立コンポーネントにせず、最も近い親 <span class='code-chip'>IsaacRobotAPI</span> コンポーネントへ統合します。</td></tr>
-<tr><td><span class='code-chip'>extra_joint_paths / ignore_joint_paths</span></td><td><span class='code-chip'>Sequence[str]</span></td><td><span class='code-chip'>()</span></td><td>ルート外にある追加ジョイントの取り込み、または特定ジョイントの除外。</td></tr>
+<tr><td><span class="code-chip">extra_joint_paths</span></td><td><span class="code-chip">Sequence[str]</span></td><td><span class="code-chip">()</span></td><td>ルート Prim の外側に配置されている追加ジョイントの Prim パス列です。</td></tr>
+<tr><td><span class="code-chip">ignore_joint_paths</span></td><td><span class="code-chip">Sequence[str]</span></td><td><span class="code-chip">()</span></td><td>読み取り対象から明示的に除外するジョイントの Prim パス列です。</td></tr>
 <tr><td><span class='code-chip'>dof_order</span></td><td><span class='code-chip'>Sequence[str] | None</span></td><td><span class='code-chip'>None</span></td><td>DOF 配列の並び順を明示固定したい場合に指定。</td></tr>
 <tr><td><span class='code-chip'>unsupported_joints</span></td><td><span class='code-chip'>"error" | "fixed" | "ignore"</span></td><td><span class='code-chip'>"error"</span></td><td>Spherical / D6 等の未対応ジョイント遭遇時のポリシー（<span class='code-chip'>"error"</span> は <span class='code-chip'>NotImplementedError</span>）。</td></tr>
 <tr><td><span class='code-chip'>world_joints</span></td><td><span class='code-chip'>"ignore" | "dof"</span></td><td><span class='code-chip'>"ignore"</span></td><td>片側 body が空（ワールド接続）のジョイントを無視するか DOF として取り込むか。</td></tr></tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong><span class='code-chip'>(model, info)</span>。<span class='code-chip'>UsdRobotInfo</span> には <span class='code-chip'>root_prim_paths</span>, <span class='code-chip'>articulation_root_paths</span>, <span class='code-chip'>joint_prim_paths</span>, <span class='code-chip'>link_prim_paths</span>, <span class='code-chip'>self_collision_enabled</span>, <span class='code-chip'>colliding_adjacent_pairs</span>, <span class='code-chip'>filtered_pairs</span>, <span class='code-chip'>reversed_joints</span>, <span class='code-chip'>component_prim_paths</span>, <span class='code-chip'>warnings</span>, <span class='code-chip'>timings_ms</span> が格納される。</div><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>1) 既存 USD 読込時のリンク名・関節名の決まり：</strong>リンク名は剛体 Prim の名前、関節名は Joint Prim の名前を使う。同名が重なった場合は 2 個目から <span class='code-chip'>_0</span>, <span class='code-chip'>_1</span>, ... を付けて一意化する。ワールドにつながる側の仮想リンク名は <span class='code-chip'>"world"</span>。<br><strong>2) <span class='code-chip'>IsaacRobotAPI</span> 検出：</strong>Kit 環境・純粋 OpenUSD 環境の両方で動作するよう <span class='code-chip'>GetAppliedSchemas()</span>・<span class='code-chip'>HasAPI("IsaacRobotAPI")</span>・生の <span class='code-chip'>apiSchemas</span> ListOp メタデータ・<span class='code-chip'>isaac:physics:robotLinks</span> のすべてを検査する。</div></div></article>
@@ -469,30 +504,70 @@ read_articulation(stage: Usd.Stage, source: UsdArticulationSource | str) -&gt; t
         <tr><th>クラス / 関数</th><th>主要フィールド・引数</th><th>仕様・変換規約</th></tr>
       </thead>
       <tbody>
+        <tr class="table-group-row"><td colspan="3">標準 DH パラメータ（<span class="code-chip">RotZ(θ) · TransZ(d) · TransX(a) · RotX(α)</span>）</td></tr>
         <tr>
-          <td><span class="code-chip">DHRow</span> / <span class="code-chip">DHParameters</span></td>
-          <td><span class="code-chip">DHRow(theta=0, d=0, a=0, alpha=0, joint_type="revolute", lower_limit=-inf, upper_limit=inf, name=None)</span><br><span class="code-chip">DHParameters(rows, base=None, tool=None, name="dh_robot")</span></td>
-          <td>標準 DH 法：<span class="code-chip">RotZ(θ) · TransZ(d) · TransX(a) · RotX(α)</span>。長さは m（<span class="code-chip">metersPerUnit=1</span> のステージ専用）。<span class="code-chip">.to_model()</span> で変換。</td>
+          <td><span class="code-chip">DHRow</span></td>
+          <td><span class="code-chip">DHRow(theta=0, d=0, a=0, alpha=0, joint_type="revolute", lower_limit=-inf, upper_limit=inf, name=None)</span></td>
+          <td>標準 DH 法の 1 関節ぶんの定義です。長さは m（<span class="code-chip">metersPerUnit=1</span> のステージ専用）、角度は rad です。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">MDHRow</span> / <span class="code-chip">MDHParameters</span></td>
-          <td><span class="code-chip">MDHRow(alpha=0, a=0, theta=0, d=0, joint_type="revolute", lower_limit=-inf, upper_limit=inf, name=None)</span><br><span class="code-chip">MDHParameters(rows, base=None, tool=None, name="mdh_robot")</span></td>
-          <td>修正 DH 法（Craig 式）：<span class="code-chip">RotX(α) · TransX(a) · RotZ(θ) · TransZ(d)</span>。<span class="code-chip">.to_model()</span> で変換。</td>
+          <td><span class="code-chip">DHParameters</span></td>
+          <td><span class="code-chip">DHParameters(rows, base=None, tool=None, name="dh_robot")</span></td>
+          <td><span class="code-chip">DHRow</span> の列を保持し、<span class="code-chip">.to_model()</span> で <span class="code-chip">GeometricRobotModel</span> へ変換します。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">修正 DH パラメータ（Craig 式：<span class="code-chip">RotX(α) · TransX(a) · RotZ(θ) · TransZ(d)</span>）</td></tr>
+        <tr>
+          <td><span class="code-chip">MDHRow</span></td>
+          <td><span class="code-chip">MDHRow(alpha=0, a=0, theta=0, d=0, joint_type="revolute", lower_limit=-inf, upper_limit=inf, name=None)</span></td>
+          <td>修正 DH 法の 1 関節ぶんの定義です。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">ScrewAxisRow</span> / <span class="code-chip">ScrewParameters</span></td>
-          <td><span class="code-chip">ScrewAxisRow(direction, moment=(0,0,0), joint_type="revolute", lower_limit=-inf, upper_limit=inf, name=None)</span><br><span class="code-chip">ScrewAxisRow.through(point, direction, ...)</span><br><span class="code-chip">ScrewParameters(rows, tool_home=None, name="screw_robot")</span></td>
-          <td>Product of Exponentials：<span class="code-chip">exp([S_1]θ_1) ... exp([S_n]θ_n) · M</span>。<span class="code-chip">.to_model()</span> で変換。</td>
+          <td><span class="code-chip">MDHParameters</span></td>
+          <td><span class="code-chip">MDHParameters(rows, base=None, tool=None, name="mdh_robot")</span></td>
+          <td><span class="code-chip">MDHRow</span> の列を保持し、<span class="code-chip">.to_model()</span> で <span class="code-chip">GeometricRobotModel</span> へ変換します。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">スクリュー軸（Product of Exponentials：<span class="code-chip">exp([S_1]θ_1) ... exp([S_n]θ_n) · M</span>）</td></tr>
+        <tr>
+          <td><span class="code-chip">ScrewAxisRow</span></td>
+          <td><span class="code-chip">ScrewAxisRow(direction, moment=(0,0,0), joint_type="revolute", lower_limit=-inf, upper_limit=inf, name=None)</span><br><span class="code-chip">ScrewAxisRow.through(point, direction, ...)</span></td>
+          <td>1 軸ぶんのスクリュー軸定義です。<span class="code-chip">through()</span> を使うと軸上の 1 点と向きから生成できます。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">UrdfSource</span> / <span class="code-chip">read_urdf</span> / <span class="code-chip">read_urdf_string</span> / <span class="code-chip">model_to_urdf</span></td>
-          <td><span class="code-chip">UrdfSource(urdf_path: str, name: str | None = None)</span><br><span class="code-chip">read_urdf(path, name=None)</span> / <span class="code-chip">read_urdf_string(text, name=None)</span> / <span class="code-chip">model_to_urdf(model, robot_name=None)</span></td>
-          <td>URDF XML との相互変換（<span class="code-chip">&lt;mimic&gt;</span> 対応）。<strong>読むのは運動学のみで、メッシュ（STL/DAE）は読み込まない</strong>（形状は <span class="code-chip">build_robot_prims()</span> による簡易カプセル）。URDF の値は m としてそのまま使う。</td>
+          <td><span class="code-chip">ScrewParameters</span></td>
+          <td><span class="code-chip">ScrewParameters(rows, tool_home=None, name="screw_robot")</span></td>
+          <td><span class="code-chip">ScrewAxisRow</span> の列と初期手先姿勢 <span class="code-chip">tool_home</span> を保持し、<span class="code-chip">.to_model()</span> でモデルへ変換します。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">URDF 読み書き（運動学のみ・<span class="code-chip">&lt;mimic&gt;</span> 対応）</td></tr>
+        <tr>
+          <td><span class="code-chip">UrdfSource</span></td>
+          <td><span class="code-chip">UrdfSource(urdf_path: str, name: str | None = None)</span></td>
+          <td>URDF ファイルパスを保持する設定クラスです（<span class="code-chip">.to_model()</span> 対応）。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">GeometricVisualStyle</span> / <span class="code-chip">build_robot_prims</span></td>
+          <td><span class="code-chip">read_urdf</span></td>
+          <td><span class="code-chip">read_urdf(path, name=None) -> GeometricRobotModel</span></td>
+          <td>URDF ファイルから運動学モデルを読み込みます（メッシュファイルは読み込まず、URDF の長さは m として扱います）。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">read_urdf_string</span></td>
+          <td><span class="code-chip">read_urdf_string(text, name=None) -> GeometricRobotModel</span></td>
+          <td>URDF XML 文字列から運動学モデルを読み込みます。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">model_to_urdf</span></td>
+          <td><span class="code-chip">model_to_urdf(model, robot_name=None) -> str</span></td>
+          <td><span class="code-chip">GeometricRobotModel</span> を URDF XML 文字列へ出力します。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">USD プリミティブ可視化・簡易コライダー生成</td></tr>
+        <tr>
+          <td><span class="code-chip">GeometricVisualStyle</span></td>
           <td><span class="code-chip">link_radius=0.025</span>, <span class="code-chip">joint_radius=0.035</span>, <span class="code-chip">joint_length=0.09</span>, <span class="code-chip">link_color=(0.75, 0.78, 0.82)</span>, <span class="code-chip">revolute_color=(0.95, 0.55, 0.1)</span>, <span class="code-chip">prismatic_color=(0.15, 0.55, 0.95)</span>, <span class="code-chip">collisions=True</span>, <span class="code-chip">collision_radius=None</span></td>
-          <td>純粋 <span class="code-chip">GeometricRobotModel</span> から USD 上に可視化メッシュと簡易コライダー Prim を構築し <span class="code-chip">link_prim_paths</span> を返す。寸法はすべて m（<span class="code-chip">metersPerUnit=1</span> のステージ専用）。</td>
+          <td><span class="code-chip">build_robot_prims()</span> で生成する可視化メッシュおよび簡易コライダーの寸法・配色を指定します（寸法はすべて m、<span class="code-chip">metersPerUnit=1</span> のステージ専用）。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">build_robot_prims</span></td>
+          <td><span class="code-chip">build_robot_prims(stage, model, prim_path, *, style=None, base_transform=None) -> dict[str, str]</span></td>
+          <td>純粋 <span class="code-chip">GeometricRobotModel</span> から USD 上に可視化メッシュと簡易コライダー Prim を構築し、<span class="code-chip">link_prim_paths</span> を返します。</td>
         </tr>
       </tbody>
     </table>
@@ -500,37 +575,50 @@ read_articulation(stage: Usd.Stage, source: UsdArticulationSource | str) -&gt; t
 </section>
 
 <section id="sec-chain-ik">
-  <h2>KinematicChain / IK ソルバー群</h2>
-  <article class="api-card" id="kinematic-chain-and-ik"><div class="api-head"><span class="api-name">KinematicChain / IKSolverConfig / IKResult / JacobianIKSolver / IKPySolver / レジストリ</span><span class="perf-pill perf-fast">NumPy 完結（反復計算）</span></div><div class="sig-box">chain = KinematicChain.from_model(model, base_link: str, tip_link: str, tip_offset=None)
-# フィールド/プロパティ: base_link, tip_link, variable_names, dof_indices, lower_limits, upper_limits, num_variables, num_joints, has_mimic
-# メソッド: joint_values(x), forward_kinematics(x), jacobian(x), pose_and_jacobian(x), clip(x), to_model(), to_urdf()
+  <h2>KinematicChain / IKSolver / ChainIKSolver / カスタム IK アダプタ</h2>
+  <article class="api-card" id="kinematic-chain-and-ik"><div class="api-head"><span class="api-name">IKSolver / ChainIKSolver / KinematicChain / IKSolverConfig / IKResult / JacobianIKSolver / レジストリ</span><span class="perf-pill perf-fast">Strategy + Adapter 設計（NumPy 完結）</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-var">chain</span> <span class="tok-op">=</span> <span class="tok-type">KinematicChain</span><span class="tok-op">.</span><span class="tok-func">from_model</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">,</span> <span class="tok-var">base_link</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">tip_link</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">tip_offset</span><span class="tok-op">=</span><span class="tok-kw-decl">None</span><span class="tok-op">)</span>
+<span class="tok-comment"># フィールド/プロパティ: base_link, tip_link, variable_names, dof_indices, lower_limits, upper_limits, num_variables, num_joints, has_mimic</span>
+<span class="tok-comment"># メソッド: joint_values(x), forward_kinematics(x), jacobian(x), pose_and_jacobian(x), clip(x), to_model(), to_urdf()</span>
 
-@dataclass(frozen=True)
-class IKSolverConfig:
-    active_dof_mask: Sequence[bool] | None = None
-    orientation_mode: Literal["full", "none"] = "full"
-    position_tolerance: float = 1e-5      # m（metersPerUnit=1 のステージ専用）
-    orientation_tolerance: float = 1e-4   # rad
-    max_iterations: int = 200
-    num_restarts: int = 20
-    damping: float = 1e-2                 # Levenberg-Marquardt 減衰係数
-    orientation_weight: float = 1.0
-    respect_limits: bool = True
-    random_seed: int = 0
+<span class="tok-kw-decl">class</span> <span class="tok-type">IKSolver</span><span class="tok-op">(</span><span class="tok-var">ABC</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;KinematicChain に依存しない全 IK ソルバーの最小共通インターフェース。&quot;&quot;&quot;</span>
+    <span class="tok-op">@</span><span class="tok-func">property</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">base_link</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span> <span class="tok-op">...</span>        <span class="tok-comment"># 目標姿勢の基準リンク名（None ならワールド座標そのまま）</span>
+    <span class="tok-op">@</span><span class="tok-func">property</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">dof_names</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-op">...</span><span class="tok-op">]</span><span class="tok-op">:</span> <span class="tok-op">...</span>   <span class="tok-comment"># IKResult.dof_positions の各要素に対応するロボット DOF 名順</span>
+    <span class="tok-op">@</span><span class="tok-func">property</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">dof_indices</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-var">np</span><span class="tok-op">.</span><span class="tok-var">ndarray</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span> <span class="tok-op">...</span>   <span class="tok-comment"># 任意（None なら solve_ik が dof_names から自動解決）</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">solve</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">target_position</span><span class="tok-op">,</span> <span class="tok-var">target_orientation</span><span class="tok-op">=</span><span class="tok-kw-decl">None</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-op">,</span> <span class="tok-var">seed</span><span class="tok-op">=</span><span class="tok-kw-decl">None</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">IKResult</span><span class="tok-op">:</span> <span class="tok-op">...</span>
 
-@dataclass(frozen=True)
-class IKResult:
-    dof_positions: np.ndarray     # 独立変数の解ベクトル（chain.variable_names 順・常に rad / m）
-    success: bool
-    position_error: float         # m（metersPerUnit=1 のステージ専用）
-    orientation_error: float      # rad
-    iterations: int = 0
-    message: str = ""
+<span class="tok-kw-decl">class</span> <span class="tok-type">ChainIKSolver</span><span class="tok-op">(</span><span class="tok-type">IKSolver</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;KinematicChain を利用する汎用 IK ソルバーの中間基底クラス（JacobianIKSolver / IKPySolver の親）。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 共通メソッド: set_config(**changes), set_active_dofs(mask_or_names), get_active_dofs()</span>
 
-register_ik_solver(name: str, cls) -&gt; None
-available_ik_solvers() -&gt; list[str]
-create_ik_solver(name: str, chain: KinematicChain, config: IKSolverConfig | None = None) -&gt; IKSolver
-# IKSolver 共通メソッド: set_config(**changes), set_active_dofs(mask_or_names), get_active_dofs(), solve(target_position, target_orientation=None, *, seed=None) -&gt; IKResult</div><div class="prose"><p>任意 2 リンク間の直列運動学鎖に対して減衰最小二乗法（Levenberg-Marquardt: <span class='code-chip'>JacobianIKSolver</span>、既定・外部依存なし）または <span class='code-chip'>IKPySolver</span>（要 <span class='code-chip'>ikpy</span>）で逆運動学を解きます。</p></div><div class="api-meta-grid"><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>利用・自作時の必須規約：</strong><br>1) <strong><span class='code-chip'>apply=False</span> の手動反映：</strong><span class='code-chip'>IKResult.dof_positions</span> は <span class='code-chip'>robot.angle_unit</span> が何であっても<strong>常に rad</strong>（直動は m）であるため、<span class='code-chip'>robot.set_dof_positions(res.dof_positions, dof_indices=solver.chain.dof_indices, unit="rad")</span> で反映する。<br>2) <strong><span class='code-chip'>apply=True</span> の挙動：</strong><span class='code-chip'>res.success == True</span> のときだけロボットへ反映される。<br>3) <strong><span class='code-chip'>target_orientation</span>：</strong><span class='code-chip'>(w, x, y, z)</span> の四元数または 3×3 回転行列を受け付ける。<br>4) <strong><span class='code-chip'>set_active_dofs()</span>：</strong>名前で指定する場合は <span class='code-chip'>chain.variable_names</span> の中の名前を渡す。<br>5) <strong>自作ソルバーの実装：</strong><span class='code-chip'>IKSolver</span> を継承し、<span class='code-chip'>__init__(self, chain, config=None)</span>（基底で <span class='code-chip'>self.chain</span> と <span class='code-chip'>self.config</span> が設定される）と <span class='code-chip'>solve(target_position, target_orientation=None, *, seed=None) -> IKResult</span> を実装して <span class='code-chip'>register_ik_solver()</span> で登録する。<span class='code-chip'>solve()</span> へ渡される目標姿勢は <strong><span class='code-chip'>chain.base_link</span> 座標系</strong>。</div></div></article>
+<span class="tok-op">@</span><span class="tok-func">dataclass</span><span class="tok-op">(</span><span class="tok-var">frozen</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-kw-decl">class</span> <span class="tok-type">IKSolverConfig</span><span class="tok-op">:</span>
+    <span class="tok-var">active_dof_mask</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">bool</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">orientation_mode</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;full&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;none&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-str">&quot;full&quot;</span>
+    <span class="tok-var">position_tolerance</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">1e-5</span>      <span class="tok-comment"># m（metersPerUnit=1 のステージ専用）</span>
+    <span class="tok-var">orientation_tolerance</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">1e-4</span>   <span class="tok-comment"># rad</span>
+    <span class="tok-var">max_iterations</span><span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">200</span>
+    <span class="tok-var">num_restarts</span><span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">20</span>
+    <span class="tok-var">damping</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">1e-2</span>                 <span class="tok-comment"># Levenberg-Marquardt 減衰係数</span>
+    <span class="tok-var">orientation_weight</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">1.0</span>
+    <span class="tok-var">respect_limits</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span>
+    <span class="tok-var">random_seed</span><span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">0</span>
+
+<span class="tok-op">@</span><span class="tok-func">dataclass</span><span class="tok-op">(</span><span class="tok-var">frozen</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-kw-decl">class</span> <span class="tok-type">IKResult</span><span class="tok-op">:</span>
+    <span class="tok-var">dof_positions</span><span class="tok-op">:</span> <span class="tok-var">np</span><span class="tok-op">.</span><span class="tok-var">ndarray</span>     <span class="tok-comment"># 解ベクトル（solver.dof_names 順・常に rad / m）</span>
+    <span class="tok-var">success</span><span class="tok-op">:</span> <span class="tok-type">bool</span>
+    <span class="tok-var">position_error</span><span class="tok-op">:</span> <span class="tok-type">float</span>         <span class="tok-comment"># m（metersPerUnit=1 のステージ専用）</span>
+    <span class="tok-var">orientation_error</span><span class="tok-op">:</span> <span class="tok-type">float</span>      <span class="tok-comment"># rad</span>
+    <span class="tok-var">iterations</span><span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">0</span>
+    <span class="tok-var">message</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;&quot;</span>
+
+<span class="tok-func">register_ik_solver</span><span class="tok-op">(</span><span class="tok-var">name</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-kw-decl">cls</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span>
+<span class="tok-func">available_ik_solvers</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">list</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span>
+<span class="tok-func">create_ik_solver</span><span class="tok-op">(</span><span class="tok-var">name</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">chain</span><span class="tok-op">:</span> <span class="tok-type">KinematicChain</span><span class="tok-op">,</span> <span class="tok-var">config</span><span class="tok-op">:</span> <span class="tok-type">IKSolverConfig</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">IKSolver</span></div><div class="prose"><p>最上位の抽象基底クラス <span class="code-chip">IKSolver</span> は <span class="code-chip">KinematicChain</span> へ依存しない Strategy / Adapter インターフェースとして設計されています。組み込みの <span class="code-chip">JacobianIKSolver</span>（減衰最小二乗法・外部依存なし）と <span class="code-chip">IKPySolver</span>（要 <span class="code-chip">ikpy</span>）は中間基底 <span class="code-chip">ChainIKSolver</span> を継承しますが、ロボット構造が内部に埋め込まれた外部 DLL・解析解ライブラリ・SciPy・Lula などの外部ライブラリを使う場合は <span class="code-chip">IKSolver</span> を直接継承して独自事情をクラス内部へカプセル化できます（実装例: <span class="code-chip">demo/demo_07_custom_ik_adapters.py</span>）。</p></div><div class="api-meta-grid"><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>利用・自作時の必須規約：</strong><br>1) <strong><span class="code-chip">apply=False</span> の手動反映：</strong><span class="code-chip">IKResult.dof_positions</span> は <span class="code-chip">robot.angle_unit</span> が何であっても<strong>常に rad</strong>（直動は m）であるため、<span class="code-chip">robot.set_dof_positions(res.dof_positions, dof_names=solver.dof_names, unit="rad")</span> で反映します。<br>2) <strong><span class="code-chip">apply=True</span> の挙動：</strong><span class="code-chip">res.success == True</span> のときだけロボットへ反映します。<br>3) <strong><span class="code-chip">target_orientation</span>：</strong><span class="code-chip">(w, x, y, z)</span> の四元数または 3×3 回転行列を受け付けます。<br>4) <strong><span class="code-chip">KinematicChain</span> 非依存の自作ソルバー：</strong><span class="code-chip">IKSolver</span> を直接継承し、<span class="code-chip">base_link</span>・<span class="code-chip">dof_names</span>・<span class="code-chip">solve()</span> を実装するだけで <span class="code-chip">robot.solve_ik(my_solver, pos, quat)</span> にそのまま渡せます。<br>5) <strong><span class="code-chip">KinematicChain</span> 利用の自作ソルバー：</strong><span class="code-chip">ChainIKSolver</span> を継承して <span class="code-chip">register_ik_solver()</span> で登録すると、<span class="code-chip">robot.create_ik_solver("my_name", base, tip)</span> から生成できます。</div></div></article>
 </section>
 
 <section id="sec-command-conv">
@@ -599,8 +687,8 @@ create_ik_solver(name: str, chain: KinematicChain, config: IKSolverConfig | None
     </li>
     <li>
       <span class="source-tag empirical">実機検証</span>
-      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（5 組＋U 字凹メッシュ）</strong>：<br>
-      <span class="code-chip">tests_pure/</span>（77 本全通過）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>（ちらつき防止・Broad Phase 登録・<span class="code-chip">collision_mode="none"</span>・Fabric 書込・54 DOF <span class="code-chip">batch_update()</span>・U 字凹メッシュの実測ログ）。
+      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（6 組＋U 字凹メッシュ）</strong>：<br>
+      <span class="code-chip">tests_pure/</span>（82 本通過・任意依存 4 本スキップ）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>・<span class="code-chip">docs/empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md</span>。
     </li>
   </ul>
 </section>

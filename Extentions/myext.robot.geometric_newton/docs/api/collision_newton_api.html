@@ -252,6 +252,12 @@ table.ergo-table tbody tr { transition: background 0.12s ease; }
 table.ergo-table tbody tr:hover { background: #eff6ff; }
 table.ergo-table td { padding: 0.52rem 0.75rem; border-bottom: 1px solid var(--border-light); vertical-align: top; line-height: 1.58; }
 table.ergo-table tbody tr:last-child td { border-bottom: none; }
+table.ergo-table tr.table-group-row td {
+  background: var(--surface-2); color: var(--text-strong);
+  font-weight: 700; font-size: 0.82rem; padding: 0.42rem 0.75rem;
+  border-top: 1.5px solid var(--border); border-bottom: 1px solid var(--border);
+}
+table.ergo-table tr.table-group-row:hover { background: var(--surface-2); }
 table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .callout {
@@ -304,6 +310,23 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   box-shadow: 0 8px 20px rgba(37,99,235,0.3);
 }
 #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
 </style>
 </head>
 <body>
@@ -346,7 +369,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   <main>
     <div class="hero">
       <h1>干渉判定・Newton / PhysX API</h1>
-      <p class="hero-lead">GeometricScene・BatchedNewtonScene の完全仕様、convex_meshes=True/False の実測差と水密メッシュ要件、GeometricCollisionPair・GeometricCollisionFilter・PhysX バックエンド（metersPerUnit=1 のステージ専用）。</p>
+      <p class="hero-lead">GeometricScene・BatchedNewtonScene の完全仕様、convex_meshes=True/False の実測差と閉じた 3D メッシュ要件、GeometricCollisionPair・GeometricCollisionFilter・PhysX バックエンド（metersPerUnit=1 のステージ専用）。</p>
     </div>
     
 <section id="sec-scene-init">
@@ -355,18 +378,25 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <p><span class="code-chip">GeometricScene</span> は、Newton 1.6.1 の <span class="code-chip">ModelBuilder</span> と <span class="code-chip">CollisionPipeline</span> をラップした自前コリジョン空間です。PhysX の <span class="code-chip">PhysicsScene</span> に依存しないため、<span class="code-chip">write_target="fabric"</span> かつ <span class="code-chip">Play=OFF</span>（停止状態）でも <strong>0 フレーム遅延</strong>で自己干渉・環境干渉・ロボット間干渉・符号付き距離を計算できます（距離・座標はすべて <strong>m、<span class="code-chip">metersPerUnit=1</span> のステージ専用</strong>）。</p>
   </div>
 
-  <article class="api-card" id="resolve-newton-device"><div class="api-head"><span class="api-name">resolve_newton_device</span><span class="perf-pill perf-cold">初期化時</span></div><div class="sig-box">resolve_newton_device(device: str = "auto") -&gt; str</div><div class="prose"><p>Newton / Warp の実行デバイス文字列を解決します。<span class='code-chip'>"auto"</span> 指定時は CUDA デバイスが利用可能なら <span class='code-chip'>"cuda:0"</span>、不可なら <span class='code-chip'>"cpu"</span> を返します。</p></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong>解決済みデバイス文字列（例: <span class='code-chip'>"cuda:0"</span> または <span class='code-chip'>"cpu"</span>）。</div></div></article>
+  <article class="api-card" id="resolve-newton-device"><div class="api-head"><span class="api-name">resolve_newton_device / resolve_execution_options</span><span class="perf-pill perf-cold">初期化時</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-func">resolve_newton_device</span><span class="tok-op">(</span><span class="tok-var">device</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;auto&quot;</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">str</span>
+<span class="tok-func">resolve_execution_options</span><span class="tok-op">(</span>
+    <span class="tok-var">execution_mode</span><span class="tok-op">:</span> <span class="tok-type">ExecutionMode</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+    <span class="tok-var">fk_backend</span><span class="tok-op">:</span> <span class="tok-type">FkBackend</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+    <span class="tok-var">use_gpu_fabric_writer</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+    <span class="tok-op">*</span><span class="tok-op">,</span>
+    <span class="tok-var">default_mode</span><span class="tok-op">:</span> <span class="tok-type">ExecutionMode</span> <span class="tok-op">=</span> <span class="tok-str">&quot;safe&quot;</span><span class="tok-op">,</span>
+<span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">ExecutionMode</span><span class="tok-op">,</span> <span class="tok-type">FkBackend</span><span class="tok-op">,</span> <span class="tok-type">bool</span><span class="tok-op">]</span></div><div class="prose"><p><span class="code-chip">resolve_newton_device()</span> は Newton / Warp の実行デバイス文字列を解決します（<span class="code-chip">"auto"</span> 指定時は CUDA が利用可能なら <span class="code-chip">"cuda:0"</span>、そうでなければ <span class="code-chip">"cpu"</span>）。<span class="code-chip">resolve_execution_options()</span> は <span class="code-chip">execution_mode</span>（<span class="code-chip">"safe"</span> → <span class="code-chip">("numpy", False)</span>、<span class="code-chip">"gpu_batch"</span> → <span class="code-chip">("newton", True)</span>）を展開し、<span class="code-chip">fk_backend</span> または <span class="code-chip">use_gpu_fabric_writer</span> に <span class="code-chip">None</span> 以外の値が直接渡された項目だけ上書きして返します。</p></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong><span class="code-chip">resolve_newton_device</span> は解決済みデバイス文字列、<span class="code-chip">resolve_execution_options</span> は <span class="code-chip">(execution_mode, fk_backend, use_gpu_fabric_writer)</span> の 3 要素タプルです。</div></div></article>
 
-  <article class="api-card" id="scene-init"><div class="api-head"><span class="api-name">GeometricScene.__init__</span><span class="perf-pill perf-cold">初期化時（複数ロボットで共有可）</span></div><div class="sig-box">GeometricScene(
-    stage: Usd.Stage,
-    *,
-    device: str = "auto",
-    broad_phase: Literal["auto", "explicit", "nxn", "sap"] = "auto",
-    convex_meshes: bool = True,
-    bake_adjacent_filter: bool = True,
-    bake_collision_filter: bool = True,
-    auto_discover_environment: bool = True,
-)</div><div class="prose"><p>複数ロボット間で共有できる Newton コリジョン空間を生成します。単体ロボットで <span class='code-chip'>scene=None</span> の場合は <span class='code-chip'>GeometricRobot</span> が内部で自動生成します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>stage</span></td><td><span class='code-chip'>Usd.Stage</span></td><td><span class='code-chip'>必須</span></td><td>対象 USD Stage（<span class='code-chip'>metersPerUnit=1</span> のステージ専用）。</td></tr>
+  <article class="api-card" id="scene-init"><div class="api-head"><span class="api-name">GeometricScene.__init__</span><span class="perf-pill perf-cold">初期化時（複数ロボットで共有可）</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-type">GeometricScene</span><span class="tok-op">(</span>
+    <span class="tok-var">stage</span><span class="tok-op">:</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">Stage</span><span class="tok-op">,</span>
+    <span class="tok-op">*</span><span class="tok-op">,</span>
+    <span class="tok-var">device</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;auto&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">broad_phase</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;auto&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;explicit&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;nxn&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;sap&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-str">&quot;auto&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">convex_meshes</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+    <span class="tok-var">bake_adjacent_filter</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+    <span class="tok-var">bake_collision_filter</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+    <span class="tok-var">auto_discover_environment</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+<span class="tok-op">)</span></div><div class="prose"><p>複数ロボット間で共有できる Newton コリジョン空間を生成します。単体ロボットで <span class='code-chip'>scene=None</span> の場合は <span class='code-chip'>GeometricRobot</span> が内部で自動生成します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>stage</span></td><td><span class='code-chip'>Usd.Stage</span></td><td><span class='code-chip'>必須</span></td><td>対象 USD Stage（<span class='code-chip'>metersPerUnit=1</span> のステージ専用）。</td></tr>
 <tr><td><span class='code-chip'>device</span></td><td><span class='code-chip'>str</span></td><td><span class='code-chip'>"auto"</span></td><td>Warp/Newton 実行デバイス。</td></tr>
 <tr><td><span class='code-chip'>broad_phase</span></td><td><span class='code-chip'>"auto" | "explicit" | "nxn" | "sap"</span></td><td><span class='code-chip'>"auto"</span></td><td>Broad Phase アルゴリズム。<span class='code-chip'>"auto"</span> は総コライダー数 512 以下で <span class='code-chip'>"explicit"</span>（事前有効ペア表のみを判定し、除外ペアは AABB 判定すら 0 回）、513 以上で <span class='code-chip'>"sap"</span>（Sweep and Prune）を自動選択します。<span class='code-chip'>"nxn"</span> はオンザフライ総当たりです。</td></tr>
 <tr><td><span class='code-chip'>convex_meshes</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>True</span>: <span class='code-chip'>UsdGeom.Mesh</span> を単一 Convex Hull（<span class='code-chip'>GeoType.CONVEX_MESH</span>）として登録。<span class='code-chip'>False</span>: 三角メッシュそのまま（<span class='code-chip'>GeoType.MESH</span>）として登録。</td></tr>
@@ -378,7 +408,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
 <section id="sec-convex-mesh-spec">
   <h2>convex_meshes=True vs False 実測仕様</h2>
   <div class="prose">
-    <p>USD の <span class="code-chip">UsdGeom.Mesh</span>（STL / CAD インポート由来のコライダー等）を Newton へ登録するとき、<span class="code-chip">convex_meshes</span> フラグが形状変換と Narrow Phase アルゴリズムを決定します。プリミティブ形状（<span class="code-chip">Cube</span> / <span class="code-chip">Sphere</span> / <span class="code-chip">Capsule</span> / <span class="code-chip">Cylinder</span> / <span class="code-chip">Cone</span>）はこのフラグの影響を受けず常に解析形状のまま登録されます。</p>
+    <p>USD の <span class="code-chip">UsdGeom.Mesh</span> を Newton へ登録するとき、<span class="code-chip">convex_meshes</span> フラグが形状変換と Narrow Phase アルゴリズムを決定します。プリミティブ形状（<span class="code-chip">Cube</span> / <span class="code-chip">Sphere</span> / <span class="code-chip">Capsule</span> / <span class="code-chip">Cylinder</span> / <span class="code-chip">Cone</span>）はこのフラグの影響を受けず常に解析形状のまま登録されます。</p>
   </div>
   <div class="table-wrap">
     <table class="ergo-table">
@@ -386,19 +416,19 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr><th>比較項目</th><th><span class="code-chip">convex_meshes=True</span>（既定）</th><th><span class="code-chip">convex_meshes=False</span></th></tr>
       </thead>
       <tbody>
-        <tr><td>Newton 内部登録型</td><td><span class="code-chip">GeoType.CONVEX_MESH</span>（<span class="code-chip">add_shape_convex_hull</span>）</td><td><span class="code-chip">GeoType.MESH</span>（<span class="code-chip">add_shape_mesh</span>、三角メッシュそのまま）</td></tr>
-        <tr><td>凹部・溝・穴の扱い</td><td>外殻を包む単一凸包になるため、溝や穴の空間も「中身あり」として衝突する</td><td>三角メッシュの凹み・溝・穴の空間を正確にすり抜け判定できる</td></tr>
+        <tr><td>Newton 内部登録型</td><td><span class="code-chip">GeoType.CONVEX_MESH</span>（<span class="code-chip">add_shape_convex_hull</span>）</td><td><span class="code-chip">GeoType.MESH</span>（<span class="code-chip">add_shape_mesh</span>、元の三角形メッシュ）</td></tr>
+        <tr><td>凹部・溝・穴の扱い</td><td>外殻を包む単一凸包になるため、溝や穴の空間も「中身あり」として衝突する</td><td>元の三角形メッシュの凹み・溝・穴の空間を正確にすり抜け判定できる</td></tr>
         <tr><td>Newton 1.6.1 狭域判定実装</td><td>GJK / MPR / SAT 凸体アルゴリズム</td><td>BVH 加速三角メッシュ対メッシュ（<span class="code-chip">sdf_contact.py</span> / <span class="code-chip">mesh_query_point_sign</span>）</td></tr>
-        <tr><td>U 字水密メッシュ実測：溝に非接触挿入（真値 0 件）</td><td><strong>誤検知 1 件</strong>（<span class="code-chip">separation = -0.2500 m</span>）</td><td><strong>0 件（正確）</strong>（<span class="code-chip">separation = None</span>）</td></tr>
-        <tr><td>U 字水密メッシュ実測：5 cm 貫通（真値 −0.0500 m）</td><td>過大評価（<span class="code-chip">separation = -0.4500 m</span>）</td><td><strong>1 件（<span class="code-chip">separation = -0.050000004 m</span>、誤差 4 nm）</strong></td></tr>
+        <tr><td>U 字凹メッシュ実測：溝に非接触挿入（真値 0 件）</td><td><strong>誤検知 1 件</strong>（<span class="code-chip">separation = -0.2500 m</span>）</td><td><strong>0 件（正確）</strong>（<span class="code-chip">separation = None</span>）</td></tr>
+        <tr><td>U 字凹メッシュ実測：5 cm 貫通（真値 −0.0500 m）</td><td>過大評価（<span class="code-chip">separation = -0.4500 m</span>）</td><td><strong>1 件（<span class="code-chip">separation = -0.050000004 m</span>、誤差 4 nm）</strong></td></tr>
         <tr><td>RTX 3060 処理時間（28 三角形ペア）</td><td><span class="code-chip">2.351 ms / call</span></td><td><span class="code-chip">2.391 ms / call</span></td></tr>
-        <tr><td>必須メッシュ品質条件</td><td>頂点集合から凸包を生成するため穴あきメッシュでも破綻しにくい</td><td><strong>閉じた水密（watertight）多様体メッシュで、内部に重複する共面（coplanar internal faces）が無いこと</strong></td></tr>
+        <tr><td>必須メッシュ品質条件</td><td>頂点集合から凸包を生成するため穴あきメッシュでも破綻しにくい</td><td><strong>穴や隙間のない閉じた 3D メッシュ（<span class="code-chip">watertight</span>）で、内部に重なり合う面（<span class="code-chip">coplanar internal faces</span>）が無いこと</strong></td></tr>
       </tbody>
     </table>
   </div>
   <div class="callout danger">
-    <strong><span class="code-chip">convex_meshes=False</span> 使用時の厳守事項（水密性）：</strong>
-    実機検証で確認した通り、複数ボックスの単純結合のように「内部に閉じた境界の共面が残る非水密メッシュ」や「法線反転・穴開きメッシュ」を <span class="code-chip">GeoType.MESH</span> に渡すと、<span class="code-chip">mesh_query_point_sign</span> の内外符号が反転して非接触でも誤検知が発生します。凹形状を精密判定したい場合は、CAD / Blender 等で boolean 結合・法線統一した水密 STL / USD メッシュを用意してください。
+    <strong><span class="code-chip">convex_meshes=False</span> 使用時の厳守事項（閉じた形状であること）：</strong>
+    実機検証で確認した通り、複数ボックスの単純結合のように「内部に重なり合う境界面が残るメッシュ」や「法線反転・穴開きメッシュ」を <span class="code-chip">GeoType.MESH</span> に渡すと、<span class="code-chip">mesh_query_point_sign</span> の内外符号が反転して非接触でも誤検知が発生します。凹みのある形状を精密判定したい場合は、CAD や Blender 等でブーリアン結合・法線統一し、穴や隙間のない閉じた 3D メッシュ（<span class="code-chip">watertight</span>）を用意してください。
   </div>
 </section>
 
@@ -416,55 +446,119 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr><th>メソッド</th><th>シグネチャ・主な引数</th><th>役割・注意点</th></tr>
       </thead>
       <tbody>
+        <tr class="table-group-row"><td colspan="3">ロボット・モデル・環境障害物の登録と管理</td></tr>
         <tr>
-          <td><span class="code-chip">add_robot</span> / <span class="code-chip">add_model</span> / <span class="code-chip">remove_robot</span></td>
-          <td><span class="code-chip">add_robot(robot)</span><br><span class="code-chip">add_model(model, link_prim_paths, *, name=None, collision_filter=None, base_matrix=None)</span><br><span class="code-chip">remove_robot(robot)</span></td>
-          <td>共有シーンへのロボット登録・解除。<span class="code-chip">add_model()</span> はモデル直接登録用の代理オブジェクトを返す。登録変化時は自動で <span class="code-chip">mark_dirty()</span> され次回判定時に <span class="code-chip">finalize()</span> で再構築される。</td>
+          <td><span class="code-chip">add_robot</span></td>
+          <td><span class="code-chip">add_robot(robot)</span></td>
+          <td>共有シーンへ <span class="code-chip">GeometricRobot</span> を登録します。登録変化時は自動で <span class="code-chip">mark_dirty()</span> され、次回判定時に <span class="code-chip">finalize()</span> で再構築します。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">add_environment</span> / <span class="code-chip">clear_environment</span></td>
+          <td><span class="code-chip">add_model</span></td>
+          <td><span class="code-chip">add_model(model, link_prim_paths, *, name=None, collision_filter=None, base_matrix=None)</span></td>
+          <td><span class="code-chip">GeometricRobot</span> を介さず純粋モデルを直接登録し、操作用の代理オブジェクトを返します。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">remove_robot</span></td>
+          <td><span class="code-chip">remove_robot(robot)</span></td>
+          <td>共有シーンから指定ロボットの登録を外し、再構築フラグを立てます。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">add_environment</span></td>
           <td><span class="code-chip">add_environment(prim_paths_or_root, *, exclude_robots=True, exclude_prim_paths=()) -> int</span></td>
-          <td>明示登録モードで環境障害物 Prim（配下再帰探索）を登録し追加件数を返す。<span class="code-chip">clear_environment()</span> で自動検出モードへ戻す。</td>
+          <td>明示登録モードへ切り替え、環境障害物 Prim（配下を再帰探索）を登録して追加件数を返します。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">mark_dirty</span> / <span class="code-chip">invalidate</span> / <span class="code-chip">finalize</span></td>
-          <td>引数なし</td>
-          <td>Newton モデルの再構築予約または明示実行。通常は初回判定時に自動実行。</td>
+          <td><span class="code-chip">clear_environment</span></td>
+          <td><span class="code-chip">clear_environment() -> None</span></td>
+          <td>明示登録した環境障害物を解除し、自動検出モードへ戻します。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">Newton モデル再構築・姿勢同期</td></tr>
+        <tr>
+          <td><span class="code-chip">mark_dirty</span></td>
+          <td><span class="code-chip">mark_dirty() -> None</span></td>
+          <td>次回判定時の Newton モデル再構築を予約します。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">sync_robots</span> / <span class="code-chip">eval_fk</span> / <span class="code-chip">get_robot_body_indices</span></td>
-          <td><span class="code-chip">sync_robots()</span><br><span class="code-chip">eval_fk(robot, q=None, *, base_matrix=None, resolve_mimic=True)</span></td>
-          <td>登録ロボットの最新リンク姿勢を Newton <span class="code-chip">state.body_q</span> へ転送、または Newton 側で FK 評価。</td>
+          <td><span class="code-chip">invalidate</span></td>
+          <td><span class="code-chip">invalidate() -> None</span></td>
+          <td>構築済みの Newton モデルキャッシュを破棄し、次回判定時に再構築します。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">finalize</span></td>
+          <td><span class="code-chip">finalize() -> None</span></td>
+          <td>Newton モデルと <span class="code-chip">CollisionPipeline</span> を明示的に即時構築します（通常は初回判定時に自動実行します）。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">sync_robots</span></td>
+          <td><span class="code-chip">sync_robots() -> None</span></td>
+          <td>登録ロボットの最新関節姿勢を Newton <span class="code-chip">state.body_q</span> へ同期します。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">eval_fk</span></td>
+          <td><span class="code-chip">eval_fk(robot, q=None, *, base_matrix=None, resolve_mimic=True)</span></td>
+          <td>登録ロボットの順運動学を Newton 側で評価します。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">get_robot_body_indices</span></td>
+          <td><span class="code-chip">get_robot_body_indices(robot)</span></td>
+          <td>登録ロボットの各リンクに対応する Newton ボディインデックス列を返します。</td>
         </tr>
         <tr>
           <td><span class="code-chip">sync_environment</span></td>
           <td><span class="code-chip">sync_environment(*, use_fabric="auto", reset_manual_overrides=True)</span></td>
-          <td>外部障害物の最新姿勢を Newton へ反映。<span class="code-chip">use_fabric="auto"</span> は Play=ON や Fabric 更新時は Fabric から、停止時は USD から自動取得。</td>
+          <td>外部障害物の最新姿勢を Newton へ反映します。<span class="code-chip">use_fabric="auto"</span> は Play=ON や Fabric 更新時は Fabric から、停止時は USD から自動取得します。</td>
         </tr>
         <tr>
           <td><span class="code-chip">set_obstacle_pose</span></td>
           <td><span class="code-chip">set_obstacle_pose(prim_path, position, orientation=(1,0,0,0))</span></td>
-          <td>環境障害物 1 個の姿勢を USD/Fabric 読み出しを介さず直接 Newton の <span class="code-chip">body_q</span> へ設定（手動上書きフラグ付き）。四元数は <strong><span class="code-chip">(w, x, y, z)</span></strong>。未登録パスは <span class="code-chip">KeyError</span>。</td>
+          <td>環境障害物 1 個の姿勢を USD/Fabric 読み出しを介さず直接 Newton の <span class="code-chip">body_q</span> へ設定します（手動上書きフラグ付き）。四元数は <strong><span class="code-chip">(w, x, y, z)</span></strong> です。未登録パスは <span class="code-chip">KeyError</span> を送出します。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">干渉判定・クリアランス計測</td></tr>
+        <tr>
+          <td><span class="code-chip">check_within</span></td>
+          <td><span class="code-chip">check_within(link_set, *, clearance=0.0, collision_filter=None, extra_filter=None, sync_env=False)</span></td>
+          <td>指定した <span class="code-chip">GeometricLinkSet</span> のリンク同士（自己干渉）を判定し <span class="code-chip">list[GeometricCollisionPair]</span> を返します。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">check_within</span> / <span class="code-chip">check_between</span> / <span class="code-chip">check_environment</span> / <span class="code-chip">touching_pairs</span></td>
-          <td><span class="code-chip">check_within(link_set, *, clearance=0.0, collision_filter=None, extra_filter=None, sync_env=False)</span><br><span class="code-chip">check_between(set_a, set_b, *, clearance=0.0, extra_filter=None, sync_env=False)</span><br><span class="code-chip">check_environment(link_set, *, clearance=0.0, exclude=(), ignore_prim_paths=(), sync_env=True)</span></td>
-          <td>任意の <span class="code-chip">GeometricLinkSet</span> 単位で集合内・2 集合間（複数ロボット間の <span class="code-chip">kind="between_robots"</span> を得る唯一の経路）・対環境を判定。戻り値は <span class="code-chip">list[GeometricCollisionPair]</span>。</td>
+          <td><span class="code-chip">check_between</span></td>
+          <td><span class="code-chip">check_between(set_a, set_b, *, clearance=0.0, extra_filter=None, sync_env=False)</span></td>
+          <td>2 つの <span class="code-chip">GeometricLinkSet</span> 間の干渉を判定します。複数ロボット間で <span class="code-chip">kind="between_robots"</span> を得るための標準メソッドです。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">check_collisions</span> / <span class="code-chip">compute_clearances</span></td>
-          <td><span class="code-chip">(robot=None, *, link_set=None, scope=None, clearance=0.0 / max_distance=0.05, collision_filter=None, extra_filter=None, ignore_prim_paths=(), sync_env=True)</span></td>
-          <td>シーン全体または指定ロボット／リンク集合の干渉検出・符号付きクリアランス計算。<span class="code-chip">scope="environment"</span> には共有シーン内の別ロボットのリンクも含まれる（<span class="code-chip">kind="environment"</span>）。</td>
+          <td><span class="code-chip">check_environment</span></td>
+          <td><span class="code-chip">check_environment(link_set, *, clearance=0.0, exclude=(), ignore_prim_paths=(), sync_env=True)</span></td>
+          <td>指定リンク集合と環境障害物（およびシーン内の他ロボット）との干渉を判定します。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">draw_colliders</span> / <span class="code-chip">clear_debug_draw</span></td>
+          <td><span class="code-chip">touching_pairs</span></td>
+          <td><span class="code-chip">touching_pairs(link_set, *, clearance=0.0)</span></td>
+          <td>除外フィルタを無視して現在重なっている全リンク組を診断用に返します。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">check_collisions</span></td>
+          <td><span class="code-chip">(robot=None, *, link_set=None, scope=None, clearance=0.0, collision_filter=None, extra_filter=None, ignore_prim_paths=(), sync_env=True)</span></td>
+          <td>シーン全体または指定ロボット／リンク集合の干渉を検出します。<span class="code-chip">scope="within"</span> は自己干渉のみ、<span class="code-chip">"environment"</span> はロボット外側（共有シーン内の別ロボットを含む、種別は <span class="code-chip">"environment"</span>）のみ、<span class="code-chip">"all"</span> は両方を判定します。<span class="code-chip">clearance</span> より離れているペアは Broad Phase の AABB 判定で除外されるため、Narrow Phase で計算しません。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">compute_clearances</span></td>
+          <td><span class="code-chip">(robot=None, *, link_set=None, scope=None, max_distance=0.05, collision_filter=None, extra_filter=None, ignore_prim_paths=(), sync_env=True)</span></td>
+          <td>符号付きクリアランスを距離昇順で返します。<strong><span class="code-chip">max_distance</span> より遠いペアは Newton の Broad Phase で <span class="code-chip">shape_gap = 0.5 * max_distance + 1e-4</span> により除外されるため、Narrow Phase の厳密な距離計算自体を実行しません</strong>。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">デバッグ可視化・解放</td></tr>
+        <tr>
+          <td><span class="code-chip">draw_colliders</span></td>
           <td><span class="code-chip">draw_colliders(pairs=None, *, robot=None, include_environment=True, clear=True, sync_robots=True, sync_env=True, line_width=1.5, point_size=9.0, contact_cross_radius=0.015) -> int</span></td>
-          <td>Newton 空間に登録された全コライダー形状（通常＝シアン・干渉中＝赤）と接触点マーカー＆貫通線分（オレンジ）を <span class="code-chip">DebugDraw</span> で描画し描画数を返す。メッシュ辺は安全上限 24,000 本で間引き保護。</td>
+          <td>Newton 空間に登録された全コライダー形状（通常＝シアン・干渉中＝赤）と接触点マーカー＆貫通線分（オレンジ）を <span class="code-chip">DebugDraw</span> で描画し描画数を返します。メッシュ辺は安全上限 24,000 本で間引き保護しています。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">clear_debug_draw</span></td>
+          <td><span class="code-chip">clear_debug_draw() -> None</span></td>
+          <td><span class="code-chip">DebugDraw</span> で描画した線分と接触点マーカーを消去します。</td>
         </tr>
         <tr>
           <td><span class="code-chip">close</span></td>
           <td><span class="code-chip">scene.close()</span></td>
-          <td>DebugDraw 消去と Newton / Warp バッファの参照解放。以後このインスタンスを使うと <span class="code-chip">RuntimeError</span>。</td>
+          <td>DebugDraw 消去と Newton / Warp バッファの参照解放を行います。以後このインスタンスを使うと <span class="code-chip">RuntimeError</span> を送出します。</td>
         </tr>
       </tbody>
     </table>
@@ -473,21 +567,21 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
 
 <section id="sec-batched-scene">
   <h2>BatchedNewtonScene</h2>
-  <article class="api-card" id="batched-newton-scene"><div class="api-head"><span class="api-name">BatchedNewtonScene</span><span class="perf-pill perf-hot">N 台同時 GPU バッチ（CUDA Graph 対応）</span></div><div class="sig-box">BatchedNewtonScene(
-    view: GeometricRobotView,
-    *,
-    device: str = "auto",
-    environment_roots: Sequence[str] | None = None,
-    broad_phase: Literal["auto", "explicit", "nxn", "sap"] = "auto",
-    convex_meshes: bool = True,
-    bake_adjacent_filter: bool = True,
-    bake_collision_filter: bool = True,
-    use_cuda_graph: bool = True,
-)</div><div class="prose"><p><span class='code-chip'>GeometricRobotView</span>（同一構造のロボット <span class='code-chip'>N</span> 台）のために、<span class='code-chip'>N</span> 台分の FK と衝突判定を 1 回の GPU カーネル起動（CUDA Graph キャプチャ対応）で並列実行するバックエンドクラスです。通常は <span class='code-chip'>GeometricRobotView</span> 経由で利用します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>view</span></td><td><span class='code-chip'>GeometricRobotView</span></td><td><span class='code-chip'>必須</span></td><td>対象となる同一構造ロボットのビュー（台数 <span class='code-chip'>N</span>）。</td></tr>
+  <article class="api-card" id="batched-newton-scene"><div class="api-head"><span class="api-name">BatchedNewtonScene</span><span class="perf-pill perf-hot">N 台同時 GPU バッチ（CUDA Graph 対応）</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-type">BatchedNewtonScene</span><span class="tok-op">(</span>
+    <span class="tok-var">view</span><span class="tok-op">:</span> <span class="tok-type">GeometricRobotView</span><span class="tok-op">,</span>
+    <span class="tok-op">*</span><span class="tok-op">,</span>
+    <span class="tok-var">device</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;auto&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">environment_roots</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+    <span class="tok-var">broad_phase</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;auto&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;explicit&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;nxn&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;sap&quot;</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-str">&quot;auto&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">convex_meshes</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+    <span class="tok-var">bake_adjacent_filter</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+    <span class="tok-var">bake_collision_filter</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+    <span class="tok-var">use_cuda_graph</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+<span class="tok-op">)</span></div><div class="prose"><p><span class='code-chip'>GeometricRobotView</span>（同一構造のロボット <span class='code-chip'>N</span> 台）のために、<span class='code-chip'>N</span> 台分の FK と衝突判定を 1 回の GPU カーネル起動（CUDA Graph キャプチャ対応）で並列実行するバックエンドクラスです。通常は <span class='code-chip'>GeometricRobotView</span> 経由で利用します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>view</span></td><td><span class='code-chip'>GeometricRobotView</span></td><td><span class='code-chip'>必須</span></td><td>対象となる同一構造ロボットのビュー（台数 <span class='code-chip'>N</span>）。</td></tr>
 <tr><td><span class='code-chip'>device</span></td><td><span class='code-chip'>str</span></td><td><span class='code-chip'>"auto"</span></td><td>Warp/Newton 実行デバイス（CUDA 利用可なら <span class='code-chip'>"cuda:0"</span>）。</td></tr>
 <tr><td><span class='code-chip'>environment_roots</span></td><td><span class='code-chip'>Sequence[str] | None</span></td><td><span class='code-chip'>None</span></td><td>全ロボット共通の障害物（Newton の <span class='code-chip'>world=-1</span>）としてまとめて登録するルート Prim パス列（ロボットごとの個別環境ではない）。<span class='code-chip'>None</span> のとき <span class='code-chip'>/World</span>（なければ <span class='code-chip'>/</span>）を自動探索。</td></tr>
 <tr><td><span class='code-chip'>broad_phase</span></td><td><span class='code-chip'>"auto" | "explicit" | "nxn" | "sap"</span></td><td><span class='code-chip'>"auto"</span></td><td>Broad Phase アルゴリズム選択。<span class='code-chip'>"auto"</span> は全ワールド合計 16,384 形状以下で <span class='code-chip'>"explicit"</span>、16,385 以上で <span class='code-chip'>"sap"</span> を自動選択します。</td></tr>
-<tr><td><span class='code-chip'>convex_meshes</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>UsdGeom.Mesh</span> を単一 Convex Hull 化するか（<span class='code-chip'>True</span>）、生三角メッシュにするか（<span class='code-chip'>False</span>）。</td></tr>
+<tr><td><span class="code-chip">convex_meshes</span></td><td><span class="code-chip">bool</span></td><td><span class="code-chip">True</span></td><td><span class="code-chip">UsdGeom.Mesh</span> を単一凸包化するか（<span class="code-chip">True</span>）、元の三角形メッシュ（<span class="code-chip">GeoType.MESH</span>）のまま判定するか（<span class="code-chip">False</span>）を指定します。</td></tr>
 <tr><td><span class='code-chip'>bake_adjacent_filter</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>True</span> のとき、隣り合うリンクの組を Broad Phase の段階で事前除外して狭域負荷を削減します。</td></tr>
 <tr><td><span class='code-chip'>bake_collision_filter</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>True</span> のとき、代表ロボットの <span class='code-chip'>collision_filter</span> 全体をテンプレートへ事前登録して全ワールドで Broad Phase 除外します。</td></tr>
 <tr><td><span class='code-chip'>use_cuda_graph</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td>FK / 衝突カーネル列を CUDA Graph にキャプチャして起動オーバーヘッドを最小化します。</td></tr></tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong>プロパティ: <span class='code-chip'>device</span>, <span class='code-chip'>newton_model</span>, <span class='code-chip'>newton_state</span>, <span class='code-chip'>prim_body_indices</span>。<br>主要メソッド: <span class='code-chip'>eval_fk_batch(q_batch, base_batch, *, resolve_mimic=True, return_matrices=True)</span>（<span class='code-chip'>q_batch</span> は <span class='code-chip'>(N, D)</span>、<span class='code-chip'>base_batch</span> は <span class='code-chip'>(N, 4, 4)</span>）、<span class='code-chip'>sync_environment(*, use_fabric='auto')</span>、<span class='code-chip'>check_collisions_batch(...)</span>、<span class='code-chip'>compute_clearances_batch(...)</span>、<span class='code-chip'>close()</span>。</div><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>ロボット間干渉は判定しない：</strong>各ロボットは独立ワールド <span class='code-chip'>0..N-1</span> へ配置されるため、自ロボット内のリンク同士および全ロボット共通障害物（<span class='code-chip'>world=-1</span>）との干渉のみを並列判定する。</div></div></article>
@@ -495,57 +589,67 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
 
 <section id="sec-collision-pair">
   <h2>GeometricCollisionPair / GeometricLinkSet / find_colliders</h2>
-  <article class="api-card" id="collision-pair"><div class="api-head"><span class="api-name">GeometricCollisionPair</span><span class="perf-pill perf-fast">判定結果データクラス</span></div><div class="sig-box">@dataclass(frozen=True)
-class GeometricCollisionPair:
-    link_a: str
-    link_b: str | None
-    path_a: str
-    path_b: str
-    kind: Literal["within_component", "between_components", "between_robots", "environment"]
-    component_a: str | None = None
-    component_b: str | None = None
-    robot_a: str = ""
-    robot_b: str | None = None
-    separation: float | None = None
-    point_a: tuple[float, float, float] | None = None
-    point_b: tuple[float, float, float] | None = None
-    normal: tuple[float, float, float] | None = None
-    # プロパティ: pair.names -&gt; tuple[str, str]</div><div class="prose"><p>1 組の接触・干渉・クリアランス検出結果を表します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>link_a / link_b</span></td><td><span class='code-chip'>str / str | None</span></td><td><span class='code-chip'>必須</span></td><td>対象リンク名。相手が環境障害物（または共有シーン内別ロボットを <span class='code-chip'>scope="environment"</span> で検出した場合）は <span class='code-chip'>link_b=None</span>。</td></tr>
-<tr><td><span class='code-chip'>path_a / path_b</span></td><td><span class='code-chip'>str</span></td><td><span class='code-chip'>必須</span></td><td>対象リンクまたは環境コライダーの Prim パス。</td></tr>
-<tr><td><span class='code-chip'>kind</span></td><td><span class='code-chip'>PairKind</span></td><td><span class='code-chip'>必須</span></td><td><span class='code-chip'>"within_component"</span>・<span class='code-chip'>"between_components"</span>・<span class='code-chip'>"between_robots"</span>・<span class='code-chip'>"environment"</span>。</td></tr>
-<tr><td><span class='code-chip'>component_a / component_b</span></td><td><span class='code-chip'>str | None</span></td><td><span class='code-chip'>None</span></td><td>所属コンポーネント名（該当する場合）。</td></tr>
-<tr><td><span class='code-chip'>robot_a / robot_b</span></td><td><span class='code-chip'>str / str | None</span></td><td><span class='code-chip'>"" / None</span></td><td>所属ロボット名（環境障害物では <span class='code-chip'>robot_b=None</span>）。</td></tr>
-<tr><td><span class='code-chip'>separation</span></td><td><span class='code-chip'>float | None</span></td><td><span class='code-chip'>None</span></td><td><strong>符号付き表面距離（m、<span class='code-chip'>metersPerUnit=1</span> のステージ専用）</strong>。<strong>負値＝貫通（めり込み）</strong>、<span class='code-chip'>0.0</span>＝接触、<strong>正値＝クリアランス</strong>。PhysX <span class='code-chip'>overlap_shape</span> 経路のみ <span class='code-chip'>None</span>。</td></tr>
-<tr><td><span class='code-chip'>point_a / point_b</span></td><td><span class='code-chip'>tuple[float, float, float] | None</span></td><td><span class='code-chip'>None</span></td><td>ワールド座標での各コライダー表面上の接触点 / 最近接点（m、<span class='code-chip'>metersPerUnit=1</span> のステージ専用）。</td></tr>
-<tr><td><span class='code-chip'>normal</span></td><td><span class='code-chip'>tuple[float, float, float] | None</span></td><td><span class='code-chip'>None</span></td><td>単位法線ベクトル。<strong>向きは A → B</strong>（Newton の <span class='code-chip'>shape0 → shape1</span> の定義に一致）。</td></tr></tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong><span class='code-chip'>pair.names</span> は <span class='code-chip'>(link_a, link_b or path_b)</span> の 2 要素タプルを返す。</div><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>重複集約・正規化・並び順の規約：</strong><br>1) 同一リンク組（対環境では「リンク × 環境コライダー Prim」組）ごとに <strong>1 件だけ</strong>返す。複数接触点がある場合は <span class='code-chip'>separation</span> が最小（最も深い）1 点を選出する。<br>2) <span class='code-chip'>within</span> の組は文字列順 <span class='code-chip'>link_a &lt; link_b</span> へ正規化し、<span class='code-chip'>point_a / point_b</span> と <span class='code-chip'>normal</span> も合わせて入れ替える。<br>3) <span class='code-chip'>check_collisions()</span> は <span class='code-chip'>separation &lt;= clearance</span> の組を <span class='code-chip'>(kind, link_a, link_b or path_b)</span> の昇順で返す。<br>4) <span class='code-chip'>compute_clearances()</span> は <span class='code-chip'>separation</span> の昇順（負＝めり込みが先頭）で返す。</div></div></article>
+  <article class="api-card" id="collision-pair"><div class="api-head"><span class="api-name">GeometricCollisionPair</span><span class="perf-pill perf-fast">判定結果データクラス</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-op">@</span><span class="tok-func">dataclass</span><span class="tok-op">(</span><span class="tok-var">frozen</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-kw-decl">class</span> <span class="tok-type">GeometricCollisionPair</span><span class="tok-op">:</span>
+    <span class="tok-var">link_a</span><span class="tok-op">:</span> <span class="tok-type">str</span>
+    <span class="tok-var">link_b</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">path_a</span><span class="tok-op">:</span> <span class="tok-type">str</span>
+    <span class="tok-var">path_b</span><span class="tok-op">:</span> <span class="tok-type">str</span>
+    <span class="tok-var">kind</span><span class="tok-op">:</span> <span class="tok-type">Literal</span><span class="tok-op">[</span><span class="tok-str">&quot;within_component&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;between_components&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;between_robots&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;environment&quot;</span><span class="tok-op">]</span>
+    <span class="tok-var">component_a</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">component_b</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">robot_a</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;&quot;</span>
+    <span class="tok-var">robot_b</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">separation</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">point_a</span><span class="tok-op">:</span> <span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">point_b</span><span class="tok-op">:</span> <span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-var">normal</span><span class="tok-op">:</span> <span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-type">float</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-comment"># プロパティ: pair.names -&gt; tuple[str, str]</span></div><div class="prose"><p>1 組の接触・干渉・クリアランス検出結果を表します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>フィールド名</th><th>型</th><th>引数デフォルト</th><th>意味・形状・単位・制約</th></tr></thead><tbody>
+<tr class="table-group-row"><td colspan="4">対象リンク・Prim パス・種別</td></tr>
+<tr><td><span class="code-chip">link_a</span></td><td><span class="code-chip">str</span></td><td><span class="code-chip">必須</span></td><td>ペア側 A のロボットリンク名です。</td></tr>
+<tr><td><span class="code-chip">link_b</span></td><td><span class="code-chip">str | None</span></td><td><span class="code-chip">必須</span></td><td>ペア側 B のロボットリンク名です。相手が環境障害物（または共有シーン内別ロボットを <span class="code-chip">scope="environment"</span> で検出した場合）は <span class="code-chip">None</span> になります。</td></tr>
+<tr><td><span class="code-chip">path_a</span></td><td><span class="code-chip">str</span></td><td><span class="code-chip">必須</span></td><td>ペア側 A のリンク Prim パスです。</td></tr>
+<tr><td><span class="code-chip">path_b</span></td><td><span class="code-chip">str</span></td><td><span class="code-chip">必須</span></td><td>ペア側 B のリンク Prim パスまたは環境コライダー Prim パスです。</td></tr>
+<tr><td><span class="code-chip">kind</span></td><td><span class="code-chip">PairKind</span></td><td><span class="code-chip">必須</span></td><td><span class="code-chip">"within_component"</span>・<span class="code-chip">"between_components"</span>・<span class="code-chip">"between_robots"</span>・<span class="code-chip">"environment"</span> のいずれかです。</td></tr>
+<tr class="table-group-row"><td colspan="4">所属コンポーネント・所属ロボット</td></tr>
+<tr><td><span class="code-chip">component_a</span></td><td><span class="code-chip">str | None</span></td><td><span class="code-chip">None</span></td><td>ペア側 A が属するコンポーネント名です。</td></tr>
+<tr><td><span class="code-chip">component_b</span></td><td><span class="code-chip">str | None</span></td><td><span class="code-chip">None</span></td><td>ペア側 B が属するコンポーネント名です（環境障害物では <span class="code-chip">None</span>）。</td></tr>
+<tr><td><span class="code-chip">robot_a</span></td><td><span class="code-chip">str</span></td><td><span class="code-chip">""</span></td><td>ペア側 A が属するロボット名です。</td></tr>
+<tr><td><span class="code-chip">robot_b</span></td><td><span class="code-chip">str | None</span></td><td><span class="code-chip">None</span></td><td>ペア側 B が属するロボット名です（環境障害物では <span class="code-chip">None</span>）。</td></tr>
+<tr class="table-group-row"><td colspan="4">距離・接触点・法線（Newton バックエンドで算出）</td></tr>
+<tr><td><span class="code-chip">separation</span></td><td><span class="code-chip">float | None</span></td><td><span class="code-chip">None</span></td><td><strong>符号付き表面距離（m、<span class="code-chip">metersPerUnit=1</span> のステージ専用）</strong>。<strong>負値＝貫通（めり込み）</strong>、<span class="code-chip">0.0</span>＝接触、<strong>正値＝クリアランス</strong>。PhysX <span class="code-chip">overlap_shape</span> 経路のみ <span class="code-chip">None</span> です。</td></tr>
+<tr><td><span class="code-chip">point_a</span></td><td><span class="code-chip">tuple[float, float, float] | None</span></td><td><span class="code-chip">None</span></td><td>ペア側 A のコライダー表面上の接触点または最近接点（ワールド座標・m）です。</td></tr>
+<tr><td><span class="code-chip">point_b</span></td><td><span class="code-chip">tuple[float, float, float] | None</span></td><td><span class="code-chip">None</span></td><td>ペア側 B のコライダー表面上の接触点または最近接点（ワールド座標・m）です。</td></tr>
+<tr><td><span class="code-chip">normal</span></td><td><span class="code-chip">tuple[float, float, float] | None</span></td><td><span class="code-chip">None</span></td><td>単位法線ベクトルです。<strong>向きは A → B</strong>（Newton の <span class="code-chip">shape0 → shape1</span> の定義に一致します）。</td></tr>
+</tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong><span class="code-chip">pair.names</span> は <span class="code-chip">(link_a, link_b or path_b)</span> の 2 要素タプルを返します。</div><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>重複集約・正規化・並び順の規約：</strong><br>1) 同一リンク組（対環境では「リンク × 環境コライダー Prim」組）ごとに <strong>1 件だけ</strong>返します。複数接触点がある場合は <span class="code-chip">separation</span> が最小（最も深い）1 点を選出します。<br>2) <span class="code-chip">within</span> の組は文字列順 <span class="code-chip">link_a &lt; link_b</span> へ正規化し、<span class="code-chip">point_a</span>・<span class="code-chip">point_b</span>・<span class="code-chip">normal</span> も合わせて入れ替えます。<br>3) <span class="code-chip">check_collisions()</span> は <span class="code-chip">separation &lt;= clearance</span> の組を <span class="code-chip">(kind, link_a, link_b or path_b)</span> の昇順で返します。<br>4) <span class="code-chip">compute_clearances()</span> は <span class="code-chip">separation</span> の昇順（負＝めり込みが先頭）で返します。</div></div></article>
 
-  <article class="api-card" id="link-set-and-find"><div class="api-head"><span class="api-name">GeometricLinkSet / find_colliders</span><span class="perf-pill perf-fast">コライダー集合</span></div><div class="sig-box">find_colliders(stage: Usd.Stage, link_prim_path: str, other_link_paths: Sequence[str] = ()) -&gt; list[str]
-GeometricLinkSet(robot: GeometricRobot, link_names: Sequence[str], name: str)
-# プロパティ: link_set.collider_paths -&gt; dict[str, list[str]], link_set.link_paths -&gt; dict[str, str]
-# メソッド: link_set.union(other: GeometricLinkSet, name: str | None = None) -&gt; GeometricLinkSet</div><div class="prose"><p>ロボットのリンク群と配下の <span class='code-chip'>PhysicsCollisionAPI</span> 付きコライダー Prim を対応付ける集合です。<span class='code-chip'>find_colliders()</span> は他リンクのサブツリー（<span class='code-chip'>other_link_paths</span>）を除外しつつ指定リンク配下のコライダー Prim パス一覧を返します。</p></div><div class="api-meta-grid"><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong>複数コンポーネントを束ねた集合（例：<span class='code-chip'>left.link_set.union(right.link_set, name="arms")</span>）を作り、<span class='code-chip'>scene.check_between(...)</span> へ渡す用途に使う。</div></div></article>
+  <article class="api-card" id="link-set-and-find"><div class="api-head"><span class="api-name">GeometricLinkSet / find_colliders</span><span class="perf-pill perf-fast">コライダー集合</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-func">find_colliders</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">:</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">Stage</span><span class="tok-op">,</span> <span class="tok-var">link_prim_path</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">other_link_paths</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">list</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span>
+<span class="tok-type">GeometricLinkSet</span><span class="tok-op">(</span><span class="tok-var">robot</span><span class="tok-op">:</span> <span class="tok-type">GeometricRobot</span><span class="tok-op">,</span> <span class="tok-var">link_names</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-var">name</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span>
+<span class="tok-comment"># プロパティ: link_set.collider_paths -&gt; dict[str, list[str]], link_set.link_paths -&gt; dict[str, str]</span>
+<span class="tok-comment"># メソッド: link_set.union(other: GeometricLinkSet, name: str | None = None) -&gt; GeometricLinkSet</span></div><div class="prose"><p>ロボットのリンク群と配下の <span class='code-chip'>PhysicsCollisionAPI</span> 付きコライダー Prim を対応付ける集合です。<span class='code-chip'>find_colliders()</span> は他リンクのサブツリー（<span class='code-chip'>other_link_paths</span>）を除外しつつ指定リンク配下のコライダー Prim パス一覧を返します。</p></div><div class="api-meta-grid"><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong>複数コンポーネントを束ねた集合（例：<span class='code-chip'>left.link_set.union(right.link_set, name="arms")</span>）を作り、<span class='code-chip'>scene.check_between(...)</span> へ渡す用途に使う。</div></div></article>
 </section>
 
 <section id="sec-collision-filter">
   <h2>GeometricCollisionFilter</h2>
-  <article class="api-card" id="collision-filter-card"><div class="api-head"><span class="api-name">GeometricCollisionFilter（全 17 メソッド・プロパティ）</span><span class="perf-pill perf-fast">純粋 Python / JSON 永続化可</span></div><div class="sig-box">GeometricCollisionFilter.from_model(model: GeometricRobotModel) -&gt; GeometricCollisionFilter
-flt.copy() -&gt; GeometricCollisionFilter
-flt.merged_with(other: GeometricCollisionFilter, *, prefix: str = "", other_prefix: str = "") -&gt; GeometricCollisionFilter
-flt.add_pair(a: str, b: str, *, reason: str = "user") -&gt; None
-flt.remove_pair(a: str, b: str) -&gt; bool
-flt.add_pattern(pattern_a: str, pattern_b: str, *, reason: str = "user") -&gt; None
-flt.add_rule(rule: Callable[[str, str], bool], *, reason: str = "user") -&gt; None
-flt.remove_by_reason(reason: str) -&gt; int
-flt.clear() -&gt; None
-flt.reason_for(a: str, b: str) -&gt; str | None
-flt.is_ignored(a: str, b: str) -&gt; bool
-flt.version -&gt; int
-flt.pairs -&gt; dict[tuple[str, str], str]
-flt.patterns -&gt; list[tuple[str, str, str]]
-flt.num_rules -&gt; int
-flt.to_json(path: str | None = None) -&gt; str
-GeometricCollisionFilter.from_json(text_or_path: str) -&gt; GeometricCollisionFilter</div><div class="prose"><p>自己干渉判定から除外するリンクペア（隣接リンク・既定接触ペア・USD <span class='code-chip'>PhysicsFilteredPairsAPI</span>・ワイルドカードパターン・任意関数ルール）を理由ラベル付きで管理します。<span class='code-chip'>add_pair</span>・<span class='code-chip'>remove_pair</span>・<span class='code-chip'>add_pattern</span>・<span class='code-chip'>add_rule</span>・<span class='code-chip'>remove_by_reason</span>・<span class='code-chip'>clear</span> で変更が入るたびに <span class='code-chip'>version</span> が +1 され、<span class='code-chip'>GeometricScene</span> が Newton の Broad Phase 除外テーブルを自動更新します。</p></div><div class="api-meta-grid"><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>1) <span class='code-chip'>from_model(model)</span>：</strong><span class='code-chip'>model.adjacent_link_pairs()</span> で直接結ばれた隣接リンク組を自動登録する（<span class='code-chip'>/mount</span> 関節は <span class='code-chip'>reason="mount"</span>、他は <span class='code-chip'>"adjacent"</span>）。<br><strong>2) <span class='code-chip'>merged_with</span>：</strong><span class='code-chip'>GeometricRobotModel.attach()</span> と同じプレフィックス規約で 2 つのフィルタを結合する。<br><strong>3) 順序非依存・記法：</strong><span class='code-chip'>add_pair(a, b)</span> と <span class='code-chip'>is_ignored(b, a)</span> は対称。<span class='code-chip'>add_pattern</span> は大文字小文字を区別する <span class='code-chip'>fnmatch.fnmatchcase</span> 記法。<span class='code-chip'>to_json()</span> / <span class='code-chip'>from_json()</span> はペアとパターンを永続化する（Python 関数ルールは対象外）。</div></div><div class="code-ex">flt = robot.collision_filter
-flt.add_pair("wrist_3_link", "camera_bracket", reason="always_touch")
-saved_json = flt.to_json()</div></article>
+  <article class="api-card" id="collision-filter-card"><div class="api-head"><span class="api-name">GeometricCollisionFilter（全 17 メソッド・プロパティ）</span><span class="perf-pill perf-fast">純粋 Python / JSON 永続化可</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-type">GeometricCollisionFilter</span><span class="tok-op">.</span><span class="tok-func">from_model</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">:</span> <span class="tok-type">GeometricRobotModel</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">GeometricCollisionFilter</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">copy</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">GeometricCollisionFilter</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">merged_with</span><span class="tok-op">(</span><span class="tok-var">other</span><span class="tok-op">:</span> <span class="tok-type">GeometricCollisionFilter</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-op">,</span> <span class="tok-var">prefix</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">,</span> <span class="tok-var">other_prefix</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">GeometricCollisionFilter</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">add_pair</span><span class="tok-op">(</span><span class="tok-var">a</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-op">,</span> <span class="tok-var">reason</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">remove_pair</span><span class="tok-op">(</span><span class="tok-var">a</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">bool</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">add_pattern</span><span class="tok-op">(</span><span class="tok-var">pattern_a</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">pattern_b</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-op">,</span> <span class="tok-var">reason</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">add_rule</span><span class="tok-op">(</span><span class="tok-var">rule</span><span class="tok-op">:</span> <span class="tok-type">Callable</span><span class="tok-op">[</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-type">str</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-type">bool</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-op">*</span><span class="tok-op">,</span> <span class="tok-var">reason</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;user&quot;</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">remove_by_reason</span><span class="tok-op">(</span><span class="tok-var">reason</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">int</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">clear</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">reason_for</span><span class="tok-op">(</span><span class="tok-var">a</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">is_ignored</span><span class="tok-op">(</span><span class="tok-var">a</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">bool</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-var">version</span> <span class="tok-op">-&gt;</span> <span class="tok-type">int</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-var">pairs</span> <span class="tok-op">-&gt;</span> <span class="tok-type">dict</span><span class="tok-op">[</span><span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-type">str</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-type">str</span><span class="tok-op">]</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-var">patterns</span> <span class="tok-op">-&gt;</span> <span class="tok-type">list</span><span class="tok-op">[</span><span class="tok-type">tuple</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-type">str</span><span class="tok-op">]</span><span class="tok-op">]</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-var">num_rules</span> <span class="tok-op">-&gt;</span> <span class="tok-type">int</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">to_json</span><span class="tok-op">(</span><span class="tok-var">path</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">str</span>
+<span class="tok-type">GeometricCollisionFilter</span><span class="tok-op">.</span><span class="tok-func">from_json</span><span class="tok-op">(</span><span class="tok-var">text_or_path</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">GeometricCollisionFilter</span></div><div class="prose"><p>自己干渉判定から除外するリンクペア（隣接リンク・既定接触ペア・USD <span class='code-chip'>PhysicsFilteredPairsAPI</span>・ワイルドカードパターン・任意関数ルール）を理由ラベル付きで管理します。<span class='code-chip'>add_pair</span>・<span class='code-chip'>remove_pair</span>・<span class='code-chip'>add_pattern</span>・<span class='code-chip'>add_rule</span>・<span class='code-chip'>remove_by_reason</span>・<span class='code-chip'>clear</span> で変更が入るたびに <span class='code-chip'>version</span> が +1 され、<span class='code-chip'>GeometricScene</span> が Newton の Broad Phase 除外テーブルを自動更新します。</p></div><div class="api-meta-grid"><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>1) <span class='code-chip'>from_model(model)</span>：</strong><span class='code-chip'>model.adjacent_link_pairs()</span> で直接結ばれた隣接リンク組を自動登録する（<span class='code-chip'>/mount</span> 関節は <span class='code-chip'>reason="mount"</span>、他は <span class='code-chip'>"adjacent"</span>）。<br><strong>2) <span class='code-chip'>merged_with</span>：</strong><span class='code-chip'>GeometricRobotModel.attach()</span> と同じプレフィックス規約で 2 つのフィルタを結合する。<br><strong>3) 順序非依存・記法：</strong><span class='code-chip'>add_pair(a, b)</span> と <span class='code-chip'>is_ignored(b, a)</span> は対称。<span class='code-chip'>add_pattern</span> は大文字小文字を区別する <span class='code-chip'>fnmatch.fnmatchcase</span> 記法。<span class='code-chip'>to_json()</span> / <span class='code-chip'>from_json()</span> はペアとパターンを永続化する（Python 関数ルールは対象外）。</div></div><div class="code-ex pg-code" data-lang="python"><span class="tok-var">flt</span> <span class="tok-op">=</span> <span class="tok-var">robot</span><span class="tok-op">.</span><span class="tok-var">collision_filter</span>
+<span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">add_pair</span><span class="tok-op">(</span><span class="tok-str">&quot;wrist_3_link&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;camera_bracket&quot;</span><span class="tok-op">,</span> <span class="tok-var">reason</span><span class="tok-op">=</span><span class="tok-str">&quot;always_touch&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">saved_json</span> <span class="tok-op">=</span> <span class="tok-var">flt</span><span class="tok-op">.</span><span class="tok-func">to_json</span><span class="tok-op">(</span><span class="tok-op">)</span></div></article>
 </section>
 
 <section id="sec-physx-checker">
@@ -608,8 +712,8 @@ saved_json = flt.to_json()</div></article>
     </li>
     <li>
       <span class="source-tag empirical">実機検証</span>
-      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（5 組＋U 字凹メッシュ）</strong>：<br>
-      <span class="code-chip">tests_pure/</span>（77 本全通過）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>（ちらつき防止・Broad Phase 登録・<span class="code-chip">collision_mode="none"</span>・Fabric 書込・54 DOF <span class="code-chip">batch_update()</span>・U 字凹メッシュの実測ログ）。
+      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（6 組＋U 字凹メッシュ＋干渉数 K 別実測）</strong>：<br>
+      <span class="code-chip">tests_pure/</span>（82 本通過・任意依存 4 本スキップ）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>・<span class="code-chip">docs/empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md</span>。
     </li>
   </ul>
 </section>

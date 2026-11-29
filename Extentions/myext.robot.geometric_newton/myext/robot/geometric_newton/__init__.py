@@ -57,6 +57,7 @@ _LAZY = {
     "GeometricScene": "collision.newton_scene",
     "BatchedNewtonScene": "collision.newton_batched",
     "CollisionBackend": "collision.newton_shapes",
+    "ExecutionMode": "collision.newton_shapes",
     "FkBackend": "collision.newton_shapes",
     "GeometricVisualStyle": "usd.builder",
     "build_robot_prims": "usd.builder",

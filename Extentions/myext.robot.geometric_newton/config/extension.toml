@@ -37,8 +37,9 @@ exts."myext.robot.geometric_newton".angle_unit = "rad"
 exts."myext.robot.geometric_newton".limit_policy = "clip"
 # 干渉チェックのバックエンド。"newton" = 自前 GeometricScene (0 フレーム遅延・めり込み量・クリアランス対応)、"physx" = PhysX overlap_shape
 exts."myext.robot.geometric_newton".collision_backend = "newton"
-# 順運動学のバックエンド。"auto" = 単体小型は numpy・バッチ/大規模は Newton GPU、"numpy" = 常に numpy、"newton" = 常に Newton eval_fk
-exts."myext.robot.geometric_newton".fk_backend = "auto"
+# 実行モード。"safe" (既定) = CPU NumPy 順運動学 + 通常 Fabric 書込 (単体・姿勢更新中心・外部ツール共存向け)、
+# "gpu_batch" = Newton GPU 順運動学 + GPU 直接 Fabric 書込 (多数台＋毎フレーム干渉判定向け。実測で判断すること)
+exts."myext.robot.geometric_newton".execution_mode = "safe"
 # Newton バックエンドの実行デバイス。"auto" = CUDA があれば "cuda:0" なければ "cpu"
 exts."myext.robot.geometric_newton".newton_device = "auto"
 # Newton コライダー登録時に UsdGeom.Mesh を単一凸包 (Convex Hull) へ変換するか。
@@ -48,5 +49,3 @@ exts."myext.robot.geometric_newton".convex_meshes = true
 exts."myext.robot.geometric_newton".auto_components = true
 # VariantSet 経由でぶら下がる子 IsaacRobotAPI を独立コンポーネントにせず親コンポーネントへ取り込むか (既定 false = 従来どおり分離)
 exts."myext.robot.geometric_newton".merge_variant_components = false
-# デバッグ用: Newton 内部コライダー形状 (通常=シアン・干渉中=赤) と接触点 (オレンジ) を DebugDraw で可視化するか (既定 false = 負荷ゼロ)
-exts."myext.robot.geometric_newton".debug_draw_colliders = false

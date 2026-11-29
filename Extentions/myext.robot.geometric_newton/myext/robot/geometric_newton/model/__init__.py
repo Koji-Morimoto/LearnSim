@@ -12,6 +12,7 @@ from .chain import KinematicChain, SerialJoint
 from .collision_filter import GeometricCollisionFilter
 from .command import AngleUnit, FunctionCommandConverter, GeometricCommandConverter, InterpCommandConverter, LinearCommandConverter
 from .ik import (
+    ChainIKSolver,
     IKResult,
     IKSolver,
     IKSolverConfig,
@@ -36,6 +37,7 @@ __all__ = [
     "LinearCommandConverter",
     "InterpCommandConverter",
     "FunctionCommandConverter",
+    "ChainIKSolver",
     "IKResult",
     "IKSolver",
     "IKSolverConfig",

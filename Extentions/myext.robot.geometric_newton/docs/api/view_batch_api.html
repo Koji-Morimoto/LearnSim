@@ -252,6 +252,12 @@ table.ergo-table tbody tr { transition: background 0.12s ease; }
 table.ergo-table tbody tr:hover { background: #eff6ff; }
 table.ergo-table td { padding: 0.52rem 0.75rem; border-bottom: 1px solid var(--border-light); vertical-align: top; line-height: 1.58; }
 table.ergo-table tbody tr:last-child td { border-bottom: none; }
+table.ergo-table tr.table-group-row td {
+  background: var(--surface-2); color: var(--text-strong);
+  font-weight: 700; font-size: 0.82rem; padding: 0.42rem 0.75rem;
+  border-top: 1.5px solid var(--border); border-bottom: 1px solid var(--border);
+}
+table.ergo-table tr.table-group-row:hover { background: var(--surface-2); }
 table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .callout {
@@ -304,6 +310,23 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   box-shadow: 0 8px 20px rgba(37,99,235,0.3);
 }
 #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
 </style>
 </head>
 <body>
@@ -352,58 +375,78 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <p><span class="code-chip">GeometricRobotView</span> は、<strong>同一の運動学構造（<span class="code-chip">is_kinematically_equal</span>）を持つ <span class="code-chip">N</span> 台のロボット</strong>をまとめて制御・FK・干渉判定するバッチ API です。入力と出力は先頭次元がロボット台数 <span class="code-chip">N</span> の配列（例：<span class="code-chip">(N, D)</span>）となり、<span class="code-chip">BatchedNewtonScene</span> と CUDA Graph を用いて全 <span class="code-chip">N</span> 台を 1 回のカーネル起動で処理します（長さ・距離はすべて <strong>m、<span class="code-chip">metersPerUnit=1</span> のステージ専用</strong>）。</p>
   </div>
 
-  <article class="api-card" id="view-init"><div class="api-head"><span class="api-name">GeometricRobotView.__init__ / GeometricRobotView.from_articulations</span><span class="perf-pill perf-cold">初期化時（N 台一括構築）</span></div><div class="sig-box">GeometricRobotView(
-    robots: Sequence[GeometricRobot],
-    *,
-    write_target: WriteTarget | None = None,
-    angle_unit: AngleUnit | None = None,
-    collision_backend: CollisionBackend | None = None,
-    fk_backend: FkBackend | None = None,
-    newton_device: str | None = None,
-    convex_meshes: bool | None = None,
-    environment_roots: Sequence[str] | None = None,
-    use_cuda_graph: bool = True,
-    use_gpu_fabric_writer: bool = False,
-)
+  <article class="api-card" id="view-init"><div class="api-head"><span class="api-name">GeometricRobotView.__init__ / GeometricRobotView.from_articulations</span><span class="perf-pill perf-cold">初期化時（N 台一括構築）</span></div><div class="sig-box pg-code" data-lang="python"><span class="tok-kw-ctrl">from</span> <span class="tok-type">collections</span><span class="tok-op">.</span><span class="tok-type">abc</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Sequence</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Usd</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span> <span class="tok-kw-ctrl">import</span> <span class="tok-op">(</span>
+    <span class="tok-type">AngleUnit</span><span class="tok-op">,</span> <span class="tok-type">CollisionBackend</span><span class="tok-op">,</span> <span class="tok-type">ExecutionMode</span><span class="tok-op">,</span> <span class="tok-type">FkBackend</span><span class="tok-op">,</span> <span class="tok-type">GeometricLayerOptions</span><span class="tok-op">,</span>
+    <span class="tok-type">GeometricRobot</span><span class="tok-op">,</span> <span class="tok-type">GeometricRobotView</span><span class="tok-op">,</span> <span class="tok-type">UsdArticulationSource</span><span class="tok-op">,</span> <span class="tok-type">WriteTarget</span><span class="tok-op">,</span>
+<span class="tok-op">)</span>
 
-@classmethod
-GeometricRobotView.from_articulations(
-    stage: Usd.Stage,
-    sources: Sequence[UsdArticulationSource | str],
-    *,
-    layer_options: GeometricLayerOptions | None = None,
-    write_target: WriteTarget | None = None,
-    apply_layer: bool = True,
-    collision_backend: CollisionBackend | None = None,
-    fk_backend: FkBackend | None = None,
-    newton_device: str | None = None,
-    convex_meshes: bool | None = None,
-    auto_components: bool | None = None,
-    merge_variant_components: bool | None = None,
-    environment_roots: Sequence[str] | None = None,
-    use_cuda_graph: bool = True,
-    use_gpu_fabric_writer: bool = False,
-) -&gt; GeometricRobotView</div><div class="prose"><p>複数ロボットを 1 枚の共有 <span class='code-chip'>GeometricLayer</span> と 1 つの <span class='code-chip'>BatchedNewtonScene</span> で束ねて管理するビューを生成します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数 / フィールド</th><th>型</th><th>既定値</th><th>意味・形状・単位・制約</th></tr></thead><tbody><tr><td><span class='code-chip'>sources / robots</span></td><td><span class='code-chip'>長さ N の列</span></td><td><span class='code-chip'>必須</span></td><td>全ロボットが同一の運動学構造を持つこと（異構造は <span class='code-chip'>ValueError</span>）。直接 <span class='code-chip'>GeometricRobotView(robots)</span> を呼ぶ場合は、<strong>全ロボットが同一の <span class='code-chip'>GeometricLayer</span> インスタンスを共有</strong>していなければならない（異なると <span class='code-chip'>ValueError</span>）。</td></tr>
-<tr><td><span class='code-chip'>convex_meshes</span></td><td><span class='code-chip'>bool | None</span></td><td><span class='code-chip'>None (既定 True)</span></td><td><span class='code-chip'>BatchedNewtonScene</span> へ渡すメッシュ近似設定。<span class='code-chip'>False</span> で生三角メッシュ判定。</td></tr>
-<tr><td><span class='code-chip'>auto_components</span></td><td><span class='code-chip'>bool | None</span></td><td><span class='code-chip'>None (既定 True)</span></td><td><span class='code-chip'>from_articulations()</span> 時に各ロボットで <span class='code-chip'>IsaacRobotAPI</span> からコンポーネントを自動生成するか。</td></tr>
-<tr><td><span class='code-chip'>merge_variant_components</span></td><td><span class='code-chip'>bool | None</span></td><td><span class='code-chip'>None (既定 False)</span></td><td><span class='code-chip'>True</span> のとき、VariantSet 経由で接続された子 <span class='code-chip'>IsaacRobotAPI</span> を独立コンポーネントにせず親コンポーネントへ統合します。</td></tr>
-<tr><td><span class='code-chip'>environment_roots</span></td><td><span class='code-chip'>Sequence[str] | None</span></td><td><span class='code-chip'>None</span></td><td><strong>全ロボット共通の障害物（Newton の <span class='code-chip'>world=-1</span>）</strong>としてまとめて登録するルート Prim パス列（ロボットごとの個別環境ではない）。<span class='code-chip'>None</span> のとき <span class='code-chip'>/World</span>（なければ <span class='code-chip'>/</span>）を自動探索。</td></tr>
-<tr><td><span class='code-chip'>use_cuda_graph</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>BatchedNewtonScene</span> の FK / 衝突カーネル群を CUDA Graph キャプチャして起動オーバーヘッドを最小化する。</td></tr>
-<tr><td><span class='code-chip'>use_gpu_fabric_writer</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>False</span></td><td><span class='code-chip'>True</span> かつ Newton FK 使用中・<span class='code-chip'>write_target="fabric"</span> のとき、GPU 上の <span class='code-chip'>body_q</span> を CPU 経由せず直接 Fabric GPU バッファへ書き込む。</td></tr></tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong><span class='code-chip'>GeometricRobotView</span> インスタンス（<span class='code-chip'>len(view)</span> は台数 <span class='code-chip'>N</span>）。</div></div><div class="code-ex">from myext.robot.geometric_newton import GeometricRobotView
+<span class="tok-kw-decl">class</span> <span class="tok-type">GeometricRobotView</span><span class="tok-op">:</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">__init__</span><span class="tok-op">(</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">,</span>
+        <span class="tok-var">robots</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">GeometricRobot</span><span class="tok-op">]</span><span class="tok-op">,</span>
+        <span class="tok-op">*</span><span class="tok-op">,</span>
+        <span class="tok-var">write_target</span><span class="tok-op">:</span> <span class="tok-type">WriteTarget</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">angle_unit</span><span class="tok-op">:</span> <span class="tok-type">AngleUnit</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">collision_backend</span><span class="tok-op">:</span> <span class="tok-type">CollisionBackend</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">execution_mode</span><span class="tok-op">:</span> <span class="tok-type">ExecutionMode</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">fk_backend</span><span class="tok-op">:</span> <span class="tok-type">FkBackend</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">newton_device</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">convex_meshes</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">environment_roots</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">use_cuda_graph</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+        <span class="tok-var">use_gpu_fabric_writer</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+    <span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span> <span class="tok-op">...</span>
 
-paths = [f"/World/Env_{i}/Robot" for i in range(64)]
-view = GeometricRobotView.from_articulations(
-    stage,
-    paths,
-    fk_backend="newton",
-    collision_backend="newton",
-    convex_meshes=True,
-    use_cuda_graph=True,
-    use_gpu_fabric_writer=True,
-)
-q = np.zeros((64, view.num_dofs), dtype=np.float64)
-view.set_dof_positions(q)
-hits_per_env = view.check_collisions_batch(scope="all")</div></article>
+    <span class="tok-op">@</span><span class="tok-func">classmethod</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">from_articulations</span><span class="tok-op">(</span>
+        <span class="tok-kw-decl">cls</span><span class="tok-op">,</span>
+        <span class="tok-var">stage</span><span class="tok-op">:</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">Stage</span><span class="tok-op">,</span>
+        <span class="tok-var">sources</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">UsdArticulationSource</span> <span class="tok-op">|</span> <span class="tok-type">str</span><span class="tok-op">]</span><span class="tok-op">,</span>
+        <span class="tok-op">*</span><span class="tok-op">,</span>
+        <span class="tok-var">layer_options</span><span class="tok-op">:</span> <span class="tok-type">GeometricLayerOptions</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">write_target</span><span class="tok-op">:</span> <span class="tok-type">WriteTarget</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">apply_layer</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+        <span class="tok-var">collision_backend</span><span class="tok-op">:</span> <span class="tok-type">CollisionBackend</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">execution_mode</span><span class="tok-op">:</span> <span class="tok-type">ExecutionMode</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">fk_backend</span><span class="tok-op">:</span> <span class="tok-type">FkBackend</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">newton_device</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">convex_meshes</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">auto_components</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">merge_variant_components</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">environment_roots</span><span class="tok-op">:</span> <span class="tok-type">Sequence</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+        <span class="tok-var">use_cuda_graph</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+        <span class="tok-var">use_gpu_fabric_writer</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+    <span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">GeometricRobotView</span><span class="tok-op">:</span> <span class="tok-op">...</span></div><div class="prose"><p>複数ロボットを 1 枚の共有 <span class="code-chip">GeometricLayer</span> と 1 つの <span class="code-chip">BatchedNewtonScene</span> で束ねて管理するビューを生成します。</p></div><div class="table-wrap"><table class="ergo-table"><thead><tr><th>引数名</th><th>型</th><th>引数デフォルト</th><th>未指定 (None) 時の適用値</th><th>意味・形状・単位・制約</th></tr></thead><tbody>
+<tr><td><span class="code-chip">robots</span></td><td><span class="code-chip">Sequence[GeometricRobot]</span></td><td><span class="code-chip">必須</span></td><td>—</td><td><span class="code-chip">__init__</span> 専用。全ロボットが同一の運動学構造を持ち、かつ<strong>同一の <span class="code-chip">GeometricLayer</span> インスタンスを共有</strong>している必要があります（違反時は <span class="code-chip">ValueError</span>）。</td></tr>
+<tr><td><span class="code-chip">sources</span></td><td><span class="code-chip">Sequence[UsdArticulationSource | str]</span></td><td><span class="code-chip">必須</span></td><td>—</td><td><span class="code-chip">from_articulations</span> 専用。長さ <span class="code-chip">N</span> のルート Prim パス列または設定オブジェクト列。共有 <span class="code-chip">GeometricLayer</span> を自動生成して束ねます。</td></tr>
+<tr><td><span class="code-chip">write_target</span></td><td><span class="code-chip">WriteTarget | None</span></td><td><span class="code-chip">None</span></td><td>設定 <span class="code-chip">write_target</span>（初期値 <span class="code-chip">"fabric"</span>）</td><td>リンク姿勢の書き込み先（<span class="code-chip">"fabric"</span> / <span class="code-chip">"usd"</span> / <span class="code-chip">"both"</span>）。</td></tr>
+<tr><td><span class="code-chip">execution_mode</span></td><td><span class="code-chip">ExecutionMode | None</span></td><td><span class="code-chip">None</span></td><td>設定 <span class="code-chip">execution_mode</span>（初期値 <span class="code-chip">"safe"</span>）</td><td><span class="code-chip">"safe"</span> は <span class="code-chip">(fk_backend="numpy", use_gpu_fabric_writer=False)</span> を展開します（少数台・外部ツール共存向け）。<span class="code-chip">"gpu_batch"</span> は <span class="code-chip">(fk_backend="newton", use_gpu_fabric_writer=True)</span> を展開します（多数台＋毎フレーム干渉判定向け。実測で選択してください）。</td></tr>
+<tr><td><span class="code-chip">fk_backend</span></td><td><span class="code-chip">FkBackend | None</span></td><td><span class="code-chip">None</span></td><td><span class="code-chip">execution_mode</span> の展開結果</td><td>順運動学の計算エンジン（<span class="code-chip">"numpy"</span> / <span class="code-chip">"newton"</span>）。<span class="code-chip">None</span> 以外の値を直接指定すると <span class="code-chip">execution_mode</span> の展開結果を上書きします。</td></tr>
+<tr><td><span class="code-chip">use_gpu_fabric_writer</span></td><td><span class="code-chip">bool | None</span></td><td><span class="code-chip">None</span></td><td><span class="code-chip">execution_mode</span> の展開結果</td><td><span class="code-chip">True</span> かつ <span class="code-chip">fk_backend="newton"</span>・<span class="code-chip">write_target="fabric"</span> のとき、GPU 上の <span class="code-chip">body_q</span> を CPU 経由せず直接 Fabric GPU バッファへ書き込みます（<span class="code-chip">None</span> 以外を直接指定すると <span class="code-chip">execution_mode</span> より優先します）。</td></tr>
+<tr><td><span class="code-chip">convex_meshes</span></td><td><span class="code-chip">bool | None</span></td><td><span class="code-chip">None</span></td><td>先頭ロボットの <span class="code-chip">convex_meshes</span>（初期値 <span class="code-chip">True</span>）</td><td><span class="code-chip">BatchedNewtonScene</span> へ渡す 3D メッシュ近似設定。<span class="code-chip">True</span> は単一凸包、<span class="code-chip">False</span> は元の三角形メッシュ（<span class="code-chip">GeoType.MESH</span>）のまま判定します。</td></tr>
+<tr><td><span class="code-chip">auto_components</span></td><td><span class="code-chip">bool | None</span></td><td><span class="code-chip">None</span></td><td>設定 <span class="code-chip">auto_components</span>（初期値 <span class="code-chip">True</span>）</td><td><span class="code-chip">from_articulations()</span> 時に各ロボットで <span class="code-chip">IsaacRobotAPI</span> からコンポーネントを自動生成するかを指定します。</td></tr>
+<tr><td><span class="code-chip">merge_variant_components</span></td><td><span class="code-chip">bool | None</span></td><td><span class="code-chip">None</span></td><td>設定 <span class="code-chip">merge_variant_components</span>（初期値 <span class="code-chip">False</span>）</td><td><span class="code-chip">True</span> のとき、VariantSet 経由で接続された子 <span class="code-chip">IsaacRobotAPI</span> を独立コンポーネントにせず親コンポーネントへ統合します。</td></tr>
+<tr><td><span class="code-chip">environment_roots</span></td><td><span class="code-chip">Sequence[str] | None</span></td><td><span class="code-chip">None</span></td><td><span class="code-chip">/World</span>（無ければ <span class="code-chip">/</span>）を自動探索</td><td><strong>全ロボット共通の障害物（Newton の <span class="code-chip">world=-1</span>）</strong>として登録するルート Prim パス列です（ロボットごとの個別環境ではありません）。</td></tr>
+<tr><td><span class="code-chip">use_cuda_graph</span></td><td><span class="code-chip">bool</span></td><td><span class="code-chip">True</span></td><td>—</td><td><span class="code-chip">BatchedNewtonScene</span> の順運動学・衝突カーネル群を CUDA Graph キャプチャして起動オーバーヘッドを最小化します。</td></tr>
+</tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong><span class="code-chip">GeometricRobotView</span> インスタンス（<span class="code-chip">len(view)</span> はロボット台数 <span class="code-chip">N</span>）。</div></div><div class="code-ex pg-code" data-lang="python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricRobotView</span>
+
+<span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">paths</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">/World/Env_</span><span class="tok-kw-decl">{</span><span class="tok-var">i</span><span class="tok-kw-decl">}</span><span class="tok-str">/Robot</span><span class="tok-str">&quot;</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">i</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">64</span><span class="tok-op">)</span><span class="tok-op">]</span>
+<span class="tok-var">view</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobotView</span><span class="tok-op">.</span><span class="tok-func">from_articulations</span><span class="tok-op">(</span>
+    <span class="tok-var">stage</span><span class="tok-op">,</span>
+    <span class="tok-var">paths</span><span class="tok-op">,</span>
+    <span class="tok-var">execution_mode</span><span class="tok-op">=</span><span class="tok-str">&quot;gpu_batch&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">collision_backend</span><span class="tok-op">=</span><span class="tok-str">&quot;newton&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">convex_meshes</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+    <span class="tok-var">use_cuda_graph</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+<span class="tok-op">)</span>
+<span class="tok-var">q</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">zeros</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">64</span><span class="tok-op">,</span> <span class="tok-var">view</span><span class="tok-op">.</span><span class="tok-var">num_dofs</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">float64</span><span class="tok-op">)</span>
+<span class="tok-var">view</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">)</span>
+<span class="tok-var">hits_per_env</span> <span class="tok-op">=</span> <span class="tok-var">view</span><span class="tok-op">.</span><span class="tok-func">check_collisions_batch</span><span class="tok-op">(</span><span class="tok-var">scope</span><span class="tok-op">=</span><span class="tok-str">&quot;all&quot;</span><span class="tok-op">)</span></div></article>
 </section>
 
 <section id="sec-view-props">
@@ -414,16 +457,33 @@ hits_per_env = view.check_collisions_batch(scope="all")</div></article>
         <tr><th>プロパティ / メソッド</th><th>型・戻り値</th><th>仕様</th></tr>
       </thead>
       <tbody>
-        <tr><td><span class="code-chip">robots</span></td><td><span class="code-chip">tuple[GeometricRobot, ...]</span></td><td>配下の <span class="code-chip">N</span> 台のロボットタプル。</td></tr>
-        <tr><td><span class="code-chip">layer</span> / <span class="code-chip">newton_scene</span></td><td><span class="code-chip">GeometricLayer</span> / <span class="code-chip">BatchedNewtonScene</span></td><td>共有 Sublayer およびバッチ Newton シーン。</td></tr>
-        <tr><td><span class="code-chip">angle_unit</span>（読取 / 書込可）</td><td><span class="code-chip">"rad" | "deg"</span></td><td>設定すると全配下ロボットの <span class="code-chip">angle_unit</span> を同期変更。</td></tr>
-        <tr><td><span class="code-chip">convex_meshes</span>（読取 / 書込可）</td><td><span class="code-chip">bool</span></td><td>変更すると配下ロボットと <span class="code-chip">BatchedNewtonScene</span> の設定を更新し、次回判定時に再構築される。</td></tr>
-        <tr><td><span class="code-chip">collision_backend</span> / <span class="code-chip">fk_backend</span></td><td>読取プロパティ</td><td>ビュー全体のバックエンド設定。<span class="code-chip">fk_backend="auto"</span> は 16 台以上かつ CUDA ありで Newton GPU バッチを選択。</td></tr>
-        <tr><td><span class="code-chip">num_dofs</span> / <span class="code-chip">dof_names</span> / <span class="code-chip">dof_types</span></td><td><span class="code-chip">int</span> / <span class="code-chip">list[str]</span></td><td>1 台あたりの DOF 数（Mimic 従属含む）・名前・型。</td></tr>
-        <tr><td><span class="code-chip">num_joints</span> / <span class="code-chip">joint_names</span> / <span class="code-chip">num_links</span> / <span class="code-chip">link_names</span></td><td><span class="code-chip">int</span> / <span class="code-chip">list[str]</span></td><td>1 台あたりの関節・リンクメタ情報。</td></tr>
-        <tr><td><span class="code-chip">dof_paths</span> / <span class="code-chip">joint_paths</span> / <span class="code-chip">link_paths</span></td><td><span class="code-chip">list[list[str | None]]</span></td><td><span class="code-chip">N</span> 台分それぞれの USD Prim パス列。</td></tr>
-        <tr><td><span class="code-chip">get_dof_indices</span> / <span class="code-chip">get_joint_indices</span> / <span class="code-chip">get_link_indices</span></td><td><strong><span class="code-chip">wp.array</span>（<span class="code-chip">int32</span>, <span class="code-chip">device="cpu"</span>）</strong></td><td>名前→インデックス変換（1 台内の共通添字）。</td></tr>
-        <tr><td><span class="code-chip">reload_colliders()</span></td><td><span class="code-chip">None</span></td><td>全ロボットのコライダーを再収集し <span class="code-chip">BatchedNewtonScene</span> を再構築。</td></tr>
+        <tr class="table-group-row"><td colspan="3">構成ロボット・内部オブジェクト</td></tr>
+        <tr><td><span class="code-chip">robots</span></td><td><span class="code-chip">tuple[GeometricRobot, ...]</span></td><td>配下の <span class="code-chip">N</span> 台のロボットタプルです。</td></tr>
+        <tr><td><span class="code-chip">layer</span></td><td><span class="code-chip">GeometricLayer</span></td><td>全 <span class="code-chip">N</span> 台が共有する幾何モード用 Sublayer です。</td></tr>
+        <tr><td><span class="code-chip">newton_scene</span></td><td><span class="code-chip">BatchedNewtonScene</span></td><td>全 <span class="code-chip">N</span> 台を一括評価するバッチ Newton シーンです（初回アクセス時に遅延生成します）。</td></tr>
+        <tr class="table-group-row"><td colspan="3">実行設定・バックエンド</td></tr>
+        <tr><td><span class="code-chip">angle_unit</span>（読取 / 書込可）</td><td><span class="code-chip">"rad" | "deg"</span></td><td>設定すると配下の全ロボットの <span class="code-chip">angle_unit</span> を同期変更します。</td></tr>
+        <tr><td><span class="code-chip">convex_meshes</span>（読取 / 書込可）</td><td><span class="code-chip">bool</span></td><td>変更すると配下ロボットと <span class="code-chip">BatchedNewtonScene</span> の設定を更新し、次回判定時に再構築します。</td></tr>
+        <tr><td><span class="code-chip">execution_mode</span></td><td><span class="code-chip">"safe" | "gpu_batch"</span></td><td>ビュー構築時に適用された実行モードです（読取専用）。</td></tr>
+        <tr><td><span class="code-chip">collision_backend</span></td><td><span class="code-chip">"newton" | "physx"</span></td><td>ビュー全体の干渉判定バックエンド設定です（読取専用）。</td></tr>
+        <tr><td><span class="code-chip">fk_backend</span></td><td><span class="code-chip">"numpy" | "newton"</span></td><td>ビュー全体で実際に使用している順運動学バックエンドです（読取専用）。</td></tr>
+        <tr><td><span class="code-chip">use_gpu_fabric_writer</span></td><td><span class="code-chip">bool</span></td><td>GPU 直接 Fabric 書き込みが有効かどうかを返します（読取専用）。</td></tr>
+        <tr class="table-group-row"><td colspan="3">1 台あたりの構造メタ情報（全 N 台で共通）</td></tr>
+        <tr><td><span class="code-chip">num_dofs</span></td><td><span class="code-chip">int</span></td><td>1 台あたりの全可動 DOF 数（Mimic 従属軸を含む）です。</td></tr>
+        <tr><td><span class="code-chip">dof_names</span></td><td><span class="code-chip">list[str]</span></td><td>1 台あたりの DOF 名一覧です。</td></tr>
+        <tr><td><span class="code-chip">dof_types</span></td><td><span class="code-chip">list[str]</span></td><td>1 台あたりの各 DOF の型（<span class="code-chip">"revolute"</span> または <span class="code-chip">"prismatic"</span>）一覧です。</td></tr>
+        <tr><td><span class="code-chip">num_joints</span></td><td><span class="code-chip">int</span></td><td>1 台あたりの固定関節を含む全関節数です。</td></tr>
+        <tr><td><span class="code-chip">joint_names</span></td><td><span class="code-chip">list[str]</span></td><td>1 台あたりの全関節名一覧です。</td></tr>
+        <tr><td><span class="code-chip">num_links</span></td><td><span class="code-chip">int</span></td><td>1 台あたりの全リンク数です。</td></tr>
+        <tr><td><span class="code-chip">link_names</span></td><td><span class="code-chip">list[str]</span></td><td>1 台あたりの全リンク名一覧です。</td></tr>
+        <tr class="table-group-row"><td colspan="3">N 台分の USD Prim パス・インデックス変換・コライダー再読込</td></tr>
+        <tr><td><span class="code-chip">dof_paths</span></td><td><span class="code-chip">list[list[str | None]]</span></td><td><span class="code-chip">N</span> 台それぞれの各 DOF に対応する USD Joint Prim パス列です。</td></tr>
+        <tr><td><span class="code-chip">joint_paths</span></td><td><span class="code-chip">list[list[str | None]]</span></td><td><span class="code-chip">N</span> 台それぞれの全関節に対応する USD Joint Prim パス列です。</td></tr>
+        <tr><td><span class="code-chip">link_paths</span></td><td><span class="code-chip">list[list[str]]</span></td><td><span class="code-chip">N</span> 台それぞれの全リンクに対応する USD Prim パス列です。</td></tr>
+        <tr><td><span class="code-chip">get_dof_indices(names)</span></td><td><span class="code-chip">wp.array</span>（<span class="code-chip">int32</span>, <span class="code-chip">device="cpu"</span>）</td><td>DOF 名を 1 台内の共通 DOF インデックスへ変換します。</td></tr>
+        <tr><td><span class="code-chip">get_joint_indices(names)</span></td><td><span class="code-chip">wp.array</span>（<span class="code-chip">int32</span>, <span class="code-chip">device="cpu"</span>）</td><td>関節名を 1 台内の共通関節インデックスへ変換します。</td></tr>
+        <tr><td><span class="code-chip">get_link_indices(names)</span></td><td><span class="code-chip">wp.array</span>（<span class="code-chip">int32</span>, <span class="code-chip">device="cpu"</span>）</td><td>リンク名を 1 台内の共通リンクインデックスへ変換します。</td></tr>
+        <tr><td><span class="code-chip">reload_colliders()</span></td><td><span class="code-chip">None</span></td><td>全ロボットのコライダーを再収集し <span class="code-chip">BatchedNewtonScene</span> を再構築します。</td></tr>
       </tbody>
     </table>
   </div>
@@ -433,7 +493,7 @@ hits_per_env = view.check_collisions_batch(scope="all")</div></article>
   <h2>バッチ関節操作・姿勢取得・干渉判定</h2>
   <div class="callout warn">
     <strong>取得系メソッドの戻り値型（Isaac Sim Experimental Articulation 互換）：</strong>
-    <span class="code-chip">get_dof_positions</span>・<span class="code-chip">get_dof_position_targets</span>・<span class="code-chip">get_dof_limits</span>・<span class="code-chip">get_world_poses</span>・<span class="code-chip">get_link_world_poses</span> は <strong><span class="code-chip">wp.array</span>（<span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）</strong> を返します（NumPy 配列が必要な場合は <span class="code-chip">.numpy()</span> を呼ぶ）。<span class="code-chip">get_dof_indices</span>・<span class="code-chip">get_joint_indices</span>・<span class="code-chip">get_link_indices</span> は <strong><span class="code-chip">wp.array</span>（<span class="code-chip">int32</span>）</strong> です。NumPy <span class="code-chip">float64</span> を直接返すのは <span class="code-chip">get_link_world_matrices()</span> のみです。
+    <span class="code-chip">get_dof_positions</span>・<span class="code-chip">get_dof_position_targets</span>・<span class="code-chip">get_dof_limits</span>・<span class="code-chip">get_world_poses</span>・<span class="code-chip">get_link_world_poses</span> は <strong><span class="code-chip">wp.array</span>（<span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）</strong> を返します（NumPy 配列が必要な場合は <span class="code-chip">.numpy()</span> を呼んでください）。<span class="code-chip">get_dof_indices</span>・<span class="code-chip">get_joint_indices</span>・<span class="code-chip">get_link_indices</span> は <strong><span class="code-chip">wp.array</span>（<span class="code-chip">int32</span>）</strong> です。NumPy <span class="code-chip">float64</span> を直接返すのは <span class="code-chip">get_link_world_matrices()</span> のみです。
   </div>
   <div class="table-wrap">
     <table class="ergo-table">
@@ -441,50 +501,79 @@ hits_per_env = view.check_collisions_batch(scope="all")</div></article>
         <tr><th>メソッド</th><th>シグネチャ</th><th>入出力形状・戻り値型・動作</th></tr>
       </thead>
       <tbody>
+        <tr class="table-group-row"><td colspan="3">関節値・可動範囲の操作</td></tr>
         <tr>
-          <td><span class="code-chip">set_dof_positions</span> / <span class="code-chip">set_dof_position_targets</span></td>
+          <td><span class="code-chip">set_dof_positions</span></td>
           <td><span class="code-chip">(positions, *, indices=None, dof_indices=None, unit=None)</span></td>
-          <td>入力は <span class="code-chip">(K, M)</span> または 1 行 <span class="code-chip">(M,)</span>（全対象台へブロードキャスト）の NumPy 配列（<span class="code-chip">float32/float64</span>）または <span class="code-chip">wp.array</span>（内部で <span class="code-chip">float64</span> NumPy へ変換）。<strong><span class="code-chip">limit_policy</span> に関わらず可動範囲で切り詰める</strong>。</td>
+          <td>入力は <span class="code-chip">(K, M)</span> または 1 行 <span class="code-chip">(M,)</span>（全対象台へブロードキャスト）の NumPy 配列（<span class="code-chip">float32/float64</span>）または <span class="code-chip">wp.array</span>（内部で <span class="code-chip">float64</span> NumPy へ変換します）。<strong><span class="code-chip">limit_policy</span> に関わらず可動範囲で切り詰めます</strong>。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">get_dof_positions</span> / <span class="code-chip">get_dof_position_targets</span></td>
+          <td><span class="code-chip">set_dof_position_targets</span></td>
+          <td><span class="code-chip">(positions, *, indices=None, dof_indices=None, unit=None)</span></td>
+          <td>Isaac Sim <span class="code-chip">Articulation</span> 互換エイリアスです。幾何モードでは目標位置＝即座の到達位置のため <span class="code-chip">set_dof_positions()</span> と同一の動作を行います。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">get_dof_positions</span></td>
           <td><span class="code-chip">(*, indices=None, dof_indices=None, unit=None)</span></td>
-          <td><span class="code-chip">wp.array</span>（形状 <span class="code-chip">(K, M)</span>, <span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）。</td>
+          <td>現在の関節位置を <span class="code-chip">wp.array</span>（形状 <span class="code-chip">(K, M)</span>, <span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）で返します。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">get_dof_position_targets</span></td>
+          <td><span class="code-chip">(*, indices=None, dof_indices=None, unit=None)</span></td>
+          <td><span class="code-chip">get_dof_positions()</span> の互換エイリアスです（形状 <span class="code-chip">(K, M)</span>, <span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）。</td>
         </tr>
         <tr>
           <td><span class="code-chip">get_dof_limits</span></td>
           <td><span class="code-chip">(*, indices=None, dof_indices=None, unit=None)</span></td>
-          <td><span class="code-chip">(lower, upper)</span>。各 <span class="code-chip">wp.array</span>（形状 <span class="code-chip">(K, M)</span>, <span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）。</td>
+          <td><span class="code-chip">(lower, upper)</span> を返します。各要素は <span class="code-chip">wp.array</span>（形状 <span class="code-chip">(K, M)</span>, <span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）です。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">ベース姿勢・リンク姿勢の操作</td></tr>
+        <tr>
+          <td><span class="code-chip">get_world_poses</span></td>
+          <td><span class="code-chip">(*, indices=None)</span></td>
+          <td>各ロボットベースのワールド位置 <span class="code-chip">(K, 3)</span>（m、<span class="code-chip">metersPerUnit=1</span> のステージ専用）と四元数 <span class="code-chip">(K, 4)</span>（<span class="code-chip">(w, x, y, z)</span>）を <span class="code-chip">(wp.array, wp.array)</span>（<span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）で返します。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">get_world_poses</span> / <span class="code-chip">set_world_poses</span></td>
-          <td><span class="code-chip">get_world_poses(*, indices=None)</span><br><span class="code-chip">set_world_poses(positions=None, orientations=None, *, indices=None)</span></td>
-          <td>各ロボットベースのワールド位置 <span class="code-chip">(K, 3)</span>（m、<span class="code-chip">metersPerUnit=1</span> のステージ専用）と四元数 <span class="code-chip">(K, 4)</span>（<strong><span class="code-chip">(w, x, y, z)</span></strong>）。<span class="code-chip">get_world_poses()</span> の戻り値は <span class="code-chip">(wp.array, wp.array)</span>（<span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）。</td>
+          <td><span class="code-chip">set_world_poses</span></td>
+          <td><span class="code-chip">(positions=None, orientations=None, *, indices=None)</span></td>
+          <td>各ロボットベースのワールド位置 <span class="code-chip">(K, 3)</span> と四元数 <span class="code-chip">(K, 4)</span>（<span class="code-chip">(w, x, y, z)</span>）を設定し、順運動学と書き込みを実行します。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">get_link_world_poses</span> / <span class="code-chip">get_link_world_matrices</span></td>
-          <td><span class="code-chip">get_link_world_poses(*, indices=None, link_indices=None)</span><br><span class="code-chip">get_link_world_matrices()</span></td>
-          <td><span class="code-chip">get_link_world_poses()</span> は <span class="code-chip">(wp.array (K, L_sub, 3), wp.array (K, L_sub, 4))</span>（<span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）。<span class="code-chip">get_link_world_matrices()</span> は <strong>NumPy <span class="code-chip">(N, num_links, 4, 4) float64</span></strong>。</td>
+          <td><span class="code-chip">get_link_world_poses</span></td>
+          <td><span class="code-chip">(*, indices=None, link_indices=None)</span></td>
+          <td>指定リンクのワールド位置・姿勢を <span class="code-chip">(wp.array (K, L_sub, 3), wp.array (K, L_sub, 4))</span>（<span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）で返します。</td>
         </tr>
+        <tr>
+          <td><span class="code-chip">get_link_world_matrices</span></td>
+          <td><span class="code-chip">()</span></td>
+          <td>全 <span class="code-chip">N</span> 台・全リンクのワールド同次変換行列を <strong>NumPy <span class="code-chip">(N, num_links, 4, 4) float64</span></strong> で返します。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">バッチ干渉判定・クリアランス・環境同期</td></tr>
         <tr>
           <td><span class="code-chip">sync_environment</span></td>
           <td><span class="code-chip">(*, use_fabric="auto")</span></td>
-          <td>共通環境障害物の最新姿勢を <span class="code-chip">BatchedNewtonScene</span> へ同期。</td>
+          <td>共通環境障害物の最新姿勢を <span class="code-chip">BatchedNewtonScene</span> へ同期します。</td>
         </tr>
         <tr>
           <td><span class="code-chip">check_collisions_batch</span></td>
           <td><span class="code-chip">(scope="all", *, clearance=0.0, extra_filter=None, ignore_prim_paths=(), sync_env=True)</span></td>
-          <td>長さ <span class="code-chip">N</span> の <span class="code-chip">list[list[GeometricCollisionPair]]</span>。<strong><span class="code-chip">collision_backend</span> が何であっても常に Newton で判定</strong>する。ロボット同士の干渉は判定せず、各ロボット自身のリンク同士と共通障害物のみを評価。</td>
+          <td>長さ <span class="code-chip">N</span> の <span class="code-chip">list[list[GeometricCollisionPair]]</span> を返します。<strong><span class="code-chip">collision_backend</span> が何であっても常に Newton で判定</strong>します。ロボット同士の干渉は判定せず、各ロボット自身のリンク同士（<span class="code-chip">"within"</span>）と共通障害物（<span class="code-chip">"environment"</span>）を評価します。<span class="code-chip">clearance</span> より離れているペアは Broad Phase で除外され Narrow Phase 計算自体を走らせません。</td>
         </tr>
         <tr>
           <td><span class="code-chip">compute_clearances_batch</span></td>
           <td><span class="code-chip">(scope="all", *, max_distance=0.05, extra_filter=None, ignore_prim_paths=(), sync_env=True)</span></td>
-          <td>長さ <span class="code-chip">N</span> の <span class="code-chip">list[list[GeometricCollisionPair]]</span>。常に Newton で判定。ロボット同士の距離は評価しない。</td>
+          <td>長さ <span class="code-chip">N</span> の <span class="code-chip">list[list[GeometricCollisionPair]]</span> を返します。常に Newton で判定し、ロボット同士の距離は評価しません。<span class="code-chip">max_distance</span> より遠いペアは Broad Phase の AABB 判定で除外されるため、Narrow Phase で距離を計算しません。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="3">USD 書き戻し・解放</td></tr>
+        <tr>
+          <td><span class="code-chip">flush_to_usd</span></td>
+          <td><span class="code-chip">() -> bool</span></td>
+          <td>全 <span class="code-chip">N</span> 台分の姿勢を USD Sublayer へ 1 回の <span class="code-chip">Sdf.ChangeBlock</span> で書き戻します（実際に書き込んだら <span class="code-chip">True</span>）。</td>
         </tr>
         <tr>
-          <td><span class="code-chip">flush_to_usd</span> / <span class="code-chip">close</span></td>
-          <td><span class="code-chip">flush_to_usd() -> bool</span> / <span class="code-chip">close(*, remove_layer=True) -> None</span></td>
-          <td>全 <span class="code-chip">N</span> 台分の姿勢を USD Sublayer へ一括書き戻し / 全リソース解放。</td>
+          <td><span class="code-chip">close</span></td>
+          <td><span class="code-chip">(*, remove_layer=True) -> None</span></td>
+          <td>ビューと配下リソース（<span class="code-chip">BatchedNewtonScene</span>・GPU Fabric Writer・必要に応じ <span class="code-chip">GeometricLayer</span>）を解放します。</td>
         </tr>
       </tbody>
     </table>
@@ -496,7 +585,7 @@ hits_per_env = view.check_collisions_batch(scope="all")</div></article>
   <div class="callout good">
     <strong>View と単体ロボットの状態共有・大規模バッチ最速設定：</strong><br>
     ・<span class="code-chip">GeometricRobotView</span> と配下の単体ロボット（<span class="code-chip">view.robots[i]</span>）は状態を共有するため、<span class="code-chip">view.robots[i].set_dof_positions(...)</span> と View 側のバッチ操作を混在させても整合が保たれます。<br>
-    ・16 台以上の大規模バッチでは <span class="code-chip">fk_backend="newton"</span>（または <span class="code-chip">"auto"</span>）+ <span class="code-chip">write_target="fabric"</span> + <span class="code-chip">use_cuda_graph=True</span> + <span class="code-chip">use_gpu_fabric_writer=True</span> で GPU ゼロコピー経路が有効になります。
+    ・多数台のロボットに対して毎フレーム干渉判定を行う場合は <span class="code-chip">execution_mode="gpu_batch"</span>（<span class="code-chip">fk_backend="newton"</span> ＋ <span class="code-chip">use_gpu_fabric_writer=True</span>）＋ <span class="code-chip">write_target="fabric"</span> ＋ <span class="code-chip">use_cuda_graph=True</span> により GPU ゼロコピー経路が有効になります。
   </div>
   <div class="callout warn">
     <strong>配下ロボットでの VariantSet 切替について：</strong>
@@ -537,8 +626,8 @@ hits_per_env = view.check_collisions_batch(scope="all")</div></article>
     </li>
     <li>
       <span class="source-tag empirical">実機検証</span>
-      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（5 組＋U 字凹メッシュ）</strong>：<br>
-      <span class="code-chip">tests_pure/</span>（77 本全通過）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>（ちらつき防止・Broad Phase 登録・<span class="code-chip">collision_mode="none"</span>・Fabric 書込・54 DOF <span class="code-chip">batch_update()</span>・U 字凹メッシュの実測ログ）。
+      <strong>Isaac Sim 6.2.0（RTX 3060）での全テスト・Red → Green 実測（6 組＋U 字凹メッシュ＋GPU バッチ定常 FPS 実測）</strong>：<br>
+      <span class="code-chip">tests_pure/</span>（82 本通過・任意依存 4 本スキップ）・<span class="code-chip">tests_kit/run_kit_tests.py</span>（34 本全通過）・<span class="code-chip">tests_red_green/BENCHMARKS_AND_FINDINGS.md</span>・<span class="code-chip">docs/empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md</span>。
     </li>
   </ul>
 </section>

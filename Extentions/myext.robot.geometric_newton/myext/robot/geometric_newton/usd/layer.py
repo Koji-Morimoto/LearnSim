@@ -514,6 +514,9 @@ class GeometricLayer:
                 # UR10e 等では `collisions` が instanceable になっているため、CollisionAPI を内包する
                 # instance ルートのみ Session Sublayer 上で一時的に `instanceable=False` に展開してから
                 # `physics:collisionEnabled=False` を上書きする (`remove()` で元の instanceable 状態に完全復帰する)。
+                # `attempted_inst` で展開試行済みパスを記録し、万一 instance proxy 等で
+                # `SetInstanceable(False)` が解除不能な prim があっても無限ループしないよう保証する。
+                attempted_inst: set[str] = set()
                 while True:
                     inst_to_expand: list[str] = []
                     it_inst = iter(Usd.PrimRange(prim, Usd.TraverseInstanceProxies()))
@@ -523,27 +526,33 @@ class GeometricLayer:
                             it_inst.PruneChildren()
                             continue
                         if sub.IsInstance():
-                            has_col = False
-                            sub_it = iter(Usd.PrimRange(sub, Usd.TraverseInstanceProxies()))
-                            for desc in sub_it:
-                                dp = str(desc.GetPath())
-                                if dp != path and dp in all_links_set:
-                                    sub_it.PruneChildren()
-                                    continue
-                                if desc.HasAPI(UsdPhysics.CollisionAPI):
-                                    has_col = True
-                                    break
-                            if has_col:
-                                inst_to_expand.append(sub_path)
+                            if sub_path not in attempted_inst and not sub.IsInstanceProxy():
+                                has_col = False
+                                sub_it = iter(Usd.PrimRange(sub, Usd.TraverseInstanceProxies()))
+                                for desc in sub_it:
+                                    dp = str(desc.GetPath())
+                                    if dp != path and dp in all_links_set:
+                                        sub_it.PruneChildren()
+                                        continue
+                                    if desc.HasAPI(UsdPhysics.CollisionAPI):
+                                        has_col = True
+                                        break
+                                if has_col:
+                                    inst_to_expand.append(sub_path)
                             it_inst.PruneChildren()
                     if not inst_to_expand:
                         break
+                    expanded_any = False
                     for inst_path in inst_to_expand:
+                        attempted_inst.add(inst_path)
                         inst_prim = stage.GetPrimAtPath(inst_path)
-                        if inst_prim and inst_prim.IsValid() and inst_prim.IsInstance():
+                        if inst_prim and inst_prim.IsValid() and inst_prim.IsInstance() and not inst_prim.IsInstanceProxy():
                             inst_prim.SetInstanceable(False)
                             self._report.changes.append((inst_path, "instanceable", True, False))
                             disabled_owners.append(inst_path)
+                            expanded_any = True
+                    if not expanded_any:
+                        break
                 it = iter(Usd.PrimRange(prim))
                 for sub in it:
                     sub_path = str(sub.GetPath())

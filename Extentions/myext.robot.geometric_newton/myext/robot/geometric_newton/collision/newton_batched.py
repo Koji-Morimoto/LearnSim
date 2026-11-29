@@ -12,8 +12,7 @@ from ..model import transforms as tf
 from ..usd.reader import _np, split_scale
 from .newton_scene import GeometricScene, _EnvShapeEntry
 from .newton_shapes import (
-    _AUTO_FK_MIN_BATCH,
-    _AUTO_FK_MIN_DOFS,
+    _COLLIDER_ATTRS,
     CollisionBackend,
     FkBackend,
     _add_usd_collider_shape,

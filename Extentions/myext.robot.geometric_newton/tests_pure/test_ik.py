@@ -8,10 +8,12 @@ import numpy as np
 from helpers import FRANKA_URDF, six_axis_mdh
 
 from myext.robot.geometric_newton.model import (
+    ChainIKSolver,
     GeometricJointSpec,
     GeometricLinkSpec,
     GeometricMimicSpec,
     GeometricRobotModel,
+    IKResult,
     IKSolver,
     IKSolverConfig,
     JacobianIKSolver,
@@ -126,7 +128,7 @@ class JacobianSolverTest(unittest.TestCase):
         chain = six_axis_mdh().to_model().get_kinematic_chain("link0", "tool")
         self.assertIsInstance(create_ik_solver("jacobian", chain), JacobianIKSolver)
 
-        class Dummy(IKSolver):
+        class Dummy(ChainIKSolver):
             def solve(self, target_position, target_orientation=None, *, seed=None):
                 return self._result(self._seed(seed), self._target_matrix(target_position, target_orientation), 0, False)
 
@@ -163,6 +165,146 @@ class IKPySolverTest(unittest.TestCase):
     def test_rejects_mimic_inside_chain(self) -> None:
         with self.assertRaises(ValueError):
             create_ik_solver("ikpy", mimic_arm().get_kinematic_chain("l0", "l5"))
+
+
+class CustomNonChainIKAdapterTest(unittest.TestCase):
+    """`KinematicChain` を一切使わない自前 IK アダプタ (外部 DLL 風 / SciPy / NVIDIA Lula) の汎用 IF 検証。"""
+
+    def _import_demo(self):
+        import sys
+        from pathlib import Path
+
+        demo_dir = Path(__file__).resolve().parents[1] / "demo"
+        if demo_dir.as_posix() not in sys.path:
+            sys.path.insert(0, demo_dir.as_posix())
+        import demo_07_custom_ik_adapters as mod
+
+        return mod
+
+    def test_external_dll_analytic_adapter_without_kinematic_chain(self) -> None:
+        mod = self._import_demo()
+        model = mod.build_demo_3r_model()
+        ee_idx = model.get_link_index("ee")
+        q_truth = np.array([0.45, -0.55, 0.90])
+        target_pos = model.forward_kinematics(q_truth)[ee_idx][:3, 3]
+
+        solver = mod.ExternalDllAnalyticIKSolver(
+            mod._make_simulated_vendor_dll_func(),
+            base_link="base",
+            dof_names=("j1", "j2", "j3"),
+            elbow_up=False,
+        )
+        self.assertIsInstance(solver, IKSolver)
+        self.assertFalse(hasattr(solver, "chain"))
+        self.assertIsNone(solver.dof_indices)
+        self.assertIsNone(solver.structure_source)
+        res = solver.solve(target_pos)
+        self.assertTrue(res.success)
+        reached = model.forward_kinematics(res.dof_positions)[ee_idx][:3, 3]
+        np.testing.assert_allclose(reached, target_pos, atol=1e-10)
+
+        # 到達不能点は failure を返す
+        fail = solver.solve(np.array([5.0, 0.0, 0.0]), seed=np.array([0.1, 0.2, 0.3]))
+        self.assertFalse(fail.success)
+        np.testing.assert_allclose(fail.dof_positions, [0.1, 0.2, 0.3])
+
+    def test_scipy_least_squares_adapter_without_kinematic_chain(self) -> None:
+        try:
+            import scipy.optimize  # noqa: F401
+        except ImportError:
+            self.skipTest("scipy が入っていない")
+        mod = self._import_demo()
+        model = mod.build_demo_3r_model()
+        ee_idx = model.get_link_index("ee")
+        q_truth = np.array([-0.6, -0.35, 0.8])
+        target_pos = model.forward_kinematics(q_truth)[ee_idx][:3, 3]
+
+        solver = mod.SciPyLeastSquaresIKSolver(
+            fk_fn=lambda q: model.forward_kinematics(q)[ee_idx],
+            base_link="base",
+            dof_names=("j1", "j2", "j3"),
+            lower_limits=model.dof_lower_limits,
+            upper_limits=model.dof_upper_limits,
+        )
+        self.assertIsInstance(solver, IKSolver)
+        res = solver.solve(target_pos, seed=np.zeros(3))
+        self.assertTrue(res.success, res.message)
+        self.assertLess(res.position_error, 1e-4)
+
+    def test_lula_adapter_without_kinematic_chain(self) -> None:
+        try:
+            import lula  # noqa: F401
+        except ImportError:
+            self.skipTest("lula が入っていない")
+        mod = self._import_demo()
+        model = mod.build_demo_3r_model()
+        ee_idx = model.get_link_index("ee")
+        q_truth = np.array([0.45, -0.55, 0.90])
+        target_pos = model.forward_kinematics(q_truth)[ee_idx][:3, 3]
+
+        solver = mod.LulaIKSolver(
+            urdf_xml=model.to_urdf(),
+            robot_description_yaml=mod.build_lula_yaml_for_3r(),
+            target_frame="ee",
+            ignore_orientation=True,
+        )
+        self.assertIsInstance(solver, IKSolver)
+        self.assertEqual(solver.base_link, "base")
+        self.assertEqual(solver.dof_names, ("j1", "j2", "j3"))
+        res = solver.solve(target_pos, seed=np.zeros(3))
+        self.assertTrue(res.success, res.message)
+        reached = model.forward_kinematics(res.dof_positions)[ee_idx][:3, 3]
+        np.testing.assert_allclose(reached, target_pos, atol=1e-3)
+
+    def test_robot_solve_ik_accepts_non_chain_adapters_with_base_and_world_frames(self) -> None:
+        try:
+            from pxr import Usd
+        except ImportError:
+            self.skipTest("pxr が入っていない")
+        from myext.robot.geometric_newton.runtime.robot import GeometricRobot
+
+        mod = self._import_demo()
+        model = mod.build_demo_3r_model()
+        stage = Usd.Stage.CreateInMemory()
+        base_tf = tf.make_transform(tf.rotation_about_axis((0, 0, 1), 0.5), np.array([1.2, -0.4, 0.3]))
+        robot = GeometricRobot.from_model(stage, model, "/World/Arm", base_transform=base_tf, write_target="usd")
+        try:
+            q_truth = np.array([0.4, -0.5, 0.85])
+            ee_idx = model.get_link_index("ee")
+            target_world = (base_tf @ model.forward_kinematics(q_truth)[ee_idx])[:3, 3]
+
+            # base_link="base": GeometricRobot.solve_ik がワールド→base 変換と dof_names 解決を自動実行
+            dll_solver = mod.ExternalDllAnalyticIKSolver(
+                mod._make_simulated_vendor_dll_func(),
+                base_link="base",
+                dof_names=("j1", "j2", "j3"),
+                elbow_up=False,
+            )
+            res = robot.solve_ik(dll_solver, target_world, apply=True)
+            self.assertTrue(res.success)
+            actual_ee, _ = robot.links["ee"].get_world_pose()
+            np.testing.assert_allclose(actual_ee, target_world, atol=1e-6)
+
+            # base_link=None: ワールド座標そのまま受け取る外部ソルバーもそのまま動作
+            class WorldFrameStub(IKSolver):
+                @property
+                def base_link(self):
+                    return None
+
+                @property
+                def dof_names(self):
+                    return ("j3", "j1", "j2")  # あえてロボットと異なる順で返しても名前で正しく割り当てられる
+
+                def solve(self, target_position, target_orientation=None, *, seed=None):
+                    # ワールド座標が未変換のまま届くことを確認
+                    np.testing.assert_allclose(target_position, target_world, atol=1e-12)
+                    return IKResult(np.array([q_truth[2], q_truth[0], q_truth[1]]), True, 0.0, 0.0)
+
+            res_w = robot.solve_ik(WorldFrameStub(), target_world, apply=True)
+            self.assertTrue(res_w.success)
+            np.testing.assert_allclose(robot.get_dof_positions(), q_truth, atol=1e-12)
+        finally:
+            robot.close()
 
 
 if __name__ == "__main__":

@@ -85,10 +85,10 @@ HAS_NEWTON, _IMPORT_ERR = _ensure_isaac_newton_imports()
 if HAS_NEWTON:
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
 
-    from myext.robot.geometric_newton.newton_backend import GeometricScene
-    from myext.robot.geometric_newton.robot import GeometricRobot
-    from myext.robot.geometric_newton.robot_view import GeometricRobotView
-    from myext.robot.geometric_newton.usd_reader import read_articulation
+    from myext.robot.geometric_newton.collision.newton_scene import GeometricScene
+    from myext.robot.geometric_newton.runtime.robot import GeometricRobot
+    from myext.robot.geometric_newton.runtime.robot_view import GeometricRobotView
+    from myext.robot.geometric_newton.usd.reader import read_articulation
 
 
 # ==============================================================================

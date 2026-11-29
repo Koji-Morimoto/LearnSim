@@ -81,7 +81,7 @@ if HAS_NEWTON:
     import warp as wp
     from pxr import Gf, Usd, UsdGeom, UsdPhysics
 
-    from myext.robot.geometric_newton.builder import GeometricVisualStyle, build_robot_prims
+    from myext.robot.geometric_newton.usd.builder import GeometricVisualStyle, build_robot_prims
     from myext.robot.geometric_newton.model import (
         DHParameters,
         DHRow,
@@ -95,12 +95,10 @@ if HAS_NEWTON:
         UrdfSource,
     )
     from myext.robot.geometric_newton.model import transforms as tf
-    from myext.robot.geometric_newton.newton_backend import (
-        BatchedNewtonScene,
-        GeometricScene,
-        resolve_newton_device,
-    )
-    from myext.robot.geometric_newton.usd_reader import UsdArticulationSource, read_articulation
+    from myext.robot.geometric_newton.collision.newton_batched import BatchedNewtonScene
+    from myext.robot.geometric_newton.collision.newton_scene import GeometricScene
+    from myext.robot.geometric_newton.collision.newton_shapes import resolve_newton_device
+    from myext.robot.geometric_newton.usd.reader import UsdArticulationSource, read_articulation
 
 
 def _set_xform(prim, pos=(0.0, 0.0, 0.0), rot_xyz_deg=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)) -> None:
@@ -858,6 +856,30 @@ class BatchedNewtonSceneTest(unittest.TestCase):
             self.assertEqual(len(res[3]), 1)
         finally:
             bscene.close()
+
+
+class TestExecutionModeResolution(unittest.TestCase):
+    """execution_mode の分解と fk_backend / use_gpu_fabric_writer 直接指定の優先順位を検証する。"""
+
+    def test_presets_and_overrides(self) -> None:
+        from myext.robot.geometric_newton.collision.newton_shapes import resolve_execution_options
+
+        # 既定 / "safe" / "gpu_batch" の展開
+        self.assertEqual(resolve_execution_options(None, None, None), ("safe", "numpy", False))
+        self.assertEqual(resolve_execution_options("safe", None, None), ("safe", "numpy", False))
+        self.assertEqual(resolve_execution_options("gpu_batch", None, None), ("gpu_batch", "newton", True))
+
+        # 個別引数を直接指定した場合は execution_mode の展開結果を上書きする
+        self.assertEqual(resolve_execution_options("safe", "newton", True), ("safe", "newton", True))
+        self.assertEqual(resolve_execution_options("gpu_batch", "numpy", False), ("gpu_batch", "numpy", False))
+        self.assertEqual(resolve_execution_options("gpu_batch", None, False), ("gpu_batch", "newton", False))
+        self.assertEqual(resolve_execution_options("safe", "newton", None), ("safe", "newton", False))
+
+        # 不正な execution_mode / 旧 "auto" は ValueError
+        with self.assertRaises(ValueError):
+            resolve_execution_options("unknown", None, None)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            resolve_execution_options("safe", "auto", None)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

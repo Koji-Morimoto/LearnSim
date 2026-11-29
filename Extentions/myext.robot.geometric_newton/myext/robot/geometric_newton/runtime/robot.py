@@ -57,7 +57,7 @@ from ..model import (
 from ..model import transforms as tf
 from ..model.command import check_angle_unit
 from ..collision.newton_scene import GeometricScene
-from ..collision.newton_shapes import _AUTO_FK_MIN_DOFS, CollisionBackend, FkBackend
+from ..collision.newton_shapes import CollisionBackend, ExecutionMode, FkBackend, resolve_execution_options
 from ..usd.reader import UsdArticulationSource, UsdRobotInfo, _np, component_patterns, prim_matches, read_articulation, split_scale
 from ..usd.writer import GeometricFabricWriter, GeometricGpuFabricWriter, GeometricUsdWriter, LocalPoseSolver, WriteTarget
 from .handles import (
@@ -110,12 +110,12 @@ class GeometricRobot:
         angle_unit: AngleUnit | None = None,
         apply_layer: bool = True,
         collision_backend: CollisionBackend | None = None,
+        execution_mode: ExecutionMode | None = None,
         fk_backend: FkBackend | None = None,
         scene: GeometricScene | None = None,
         newton_device: str | None = None,
         convex_meshes: bool | None = None,
-        debug_draw_colliders: bool | None = None,
-        use_gpu_fabric_writer: bool = False,
+        use_gpu_fabric_writer: bool | None = None,
     ) -> None:
         """通常は `from_articulation` / `from_model` / `from_dh` / `from_mdh` / `from_screw` / `from_urdf` 経由で生成する。
 
@@ -130,16 +130,20 @@ class GeometricRobot:
             apply_layer           : `True` なら生成直後に `GeometricLayer.apply()` を呼んで幾何モードを有効化する。
             collision_backend     : `"newton"` (既定: `GeometricScene` で 0 フレーム遅延・めり込み量・クリアランス対応) /
                                     `"physx"` (`GeometricCollisionChecker`, チェック前に `flush_to_usd()` が必要)。
-            fk_backend            : `"auto"` (既定: 単体は NumPy、View バッチは Newton GPU) / `"numpy"` / `"newton"`。
+            execution_mode        : 普段使いの実行モード (`"safe"` 既定 / `"gpu_batch"`)。
+                                    内部で `(fk_backend, use_gpu_fabric_writer)` へ展開する:
+                                    - `"safe"`      → `("numpy", False)` : 単体ロボット・姿勢更新中心・外部ツール共存 (`omni:fabric:localMatrix` 保持) 向け。
+                                    - `"gpu_batch"` → `("newton", True)` : GPU 順運動学の結果を CPU へ戻さず直接 Fabric へ書く高速モード (`omni:fabric:localMatrix` を除去)。
+                                    注意: どちらが速くなるかはロボットのリンク数・コライダー形状・CPU/GPU 構成により変わるため、
+                                    最終的には対象ロボットと実環境で処理時間を実測して判断すること。
+            fk_backend            : 低レベル上書き (`"numpy"` / `"newton"`)。直接指定すると `execution_mode` の展開結果より優先する。
             scene                 : 複数ロボットで共有する `GeometricScene`。省略時は必要時に専用 `GeometricScene` を遅延生成する。
             newton_device         : Newton バックエンドのデバイス (`"auto"` / `"cuda:0"` / `"cpu"`)。
             convex_meshes         : Newton へ `UsdGeom.Mesh` を登録する際の扱い。
                                     `True` (既定) = 単一凸包 (`GeoType.CONVEX_MESH`) へ変換して高速判定、
-                                    `False` = STL 等の元の三角形メッシュそのまま (`GeoType.MESH`) で判定。
-            debug_draw_colliders  : `True` にすると Newton 内部コライダー形状 (通常=シアン・干渉中=赤) と
-                                    接触点 (オレンジ) を `DebugDraw` で自動可視化する (既定 `False` = 負荷ゼロ)。
-                                    生成後も `robot.debug_draw_colliders = True / False` で随時切り替え可能。
-            use_gpu_fabric_writer : `True` かつ `fk_backend="newton"` のとき、`state.body_q` を直接 GPU Fabric (`wp.fabricarray`) へ書く。
+                                    `False` = 元の三角形メッシュそのまま (`GeoType.MESH`) で判定。
+            use_gpu_fabric_writer : 低レベル上書き (`True` / `False`)。直接指定すると `execution_mode` の展開結果より優先する。
+                                    `True` かつ `fk_backend="newton"` のとき、`state.body_q` を直接 GPU Fabric (`wp.fabricarray`) へ書く。
         """
         lim_pol = limit_policy if limit_policy is not None else _setting("limit_policy", "clip")
         if lim_pol not in get_args(LimitPolicy):
@@ -150,14 +154,14 @@ class GeometricRobot:
         col_be = collision_backend if collision_backend is not None else _setting("collision_backend", "newton")
         if col_be not in get_args(CollisionBackend):
             raise ValueError(f"collision_backend は {get_args(CollisionBackend)} のどれか: {col_be!r}")
-        fk_be = fk_backend if fk_backend is not None else _setting("fk_backend", "auto")
-        if fk_be not in get_args(FkBackend):
-            raise ValueError(f"fk_backend は {get_args(FkBackend)} のどれか: {fk_be!r}")
+        raw_mode = execution_mode if execution_mode is not None else _setting("execution_mode", "safe")
+        exec_mode, fk_be, gpu_fw = resolve_execution_options(raw_mode, fk_backend, use_gpu_fabric_writer)
         self._stage = stage
         self._source = source
         self._limit_policy: LimitPolicy = lim_pol
         self._write_target: WriteTarget = target
         self._collision_backend: CollisionBackend = col_be
+        self._execution_mode: ExecutionMode = exec_mode
         self._fk_backend: FkBackend = fk_be
         self._newton_device: str = newton_device if newton_device is not None else _setting("newton_device", "auto")
         self._convex_meshes: bool = (
@@ -165,13 +169,10 @@ class GeometricRobot:
             if convex_meshes is not None
             else (bool(scene.convex_meshes) if scene is not None else bool(_setting("convex_meshes", True)))
         )
-        self._debug_draw_colliders: bool = (
-            bool(debug_draw_colliders) if debug_draw_colliders is not None else bool(_setting("debug_draw_colliders", False))
-        )
         self._last_collision_pairs: list | None = None
         self._batch_depth: int = 0
         self._batch_dirty: bool = False
-        self._use_gpu_fabric_writer: bool = bool(use_gpu_fabric_writer)
+        self._use_gpu_fabric_writer: bool = gpu_fw
         self._scene: GeometricScene | None = scene
         self._owns_scene: bool = False
         self._gpu_fabric_writer: GeometricGpuFabricWriter | None = None
@@ -332,7 +333,7 @@ class GeometricRobot:
                                        `GeometricRobotComponent` を自動生成する (`source.components` 明示時はそちらを優先)。
             merge_variant_components : `True` のとき、VariantSet 経由でぶら下がる子 `IsaacRobotAPI` を
                                        独立コンポーネントにせず親コンポーネントへ統合する (既定 `False`)。
-            kwargs                   : `__init__` のキーワード引数 (`convex_meshes`, `debug_draw_colliders`,
+            kwargs                   : `__init__` のキーワード引数 (`convex_meshes`, `execution_mode`,
                                        `write_target`, `angle_unit`, `limit_policy`, `collision_backend`, `fk_backend` 等)。
         """
         auto_flag = bool(_setting("auto_components", True)) if auto_components is None else bool(auto_components)
@@ -897,9 +898,10 @@ class GeometricRobot:
                 "write_target": self._write_target,
                 "collision_backend": self._collision_backend,
                 "collision_mode": self._layer.options.collision_mode,
+                "execution_mode": self._execution_mode,
                 "fk_backend": self._fk_backend,
+                "use_gpu_fabric_writer": self._use_gpu_fabric_writer,
                 "convex_meshes": self._convex_meshes,
-                "debug_draw_colliders": self._debug_draw_colliders,
                 "angle_unit": unit_label,
                 "limit_policy": self._limit_policy,
                 "merge_variant_components": (
@@ -1112,18 +1114,38 @@ class GeometricRobot:
     def solve_ik(self, solver: IKSolver, target_position, target_orientation=None, *, apply: bool = True):
         """ワールド座標の目標へ手先を合わせる。初期値 (`seed`) は現在の関節値、`apply=True` で成功時に反映する。
 
-        `IKResult.dof_positions` は常にラジアン (`angle_unit` に依存しない)。
+        `KinematicChain` ベースの `ChainIKSolver` (`JacobianIKSolver` / `IKPySolver`) だけでなく、
+        `IKSolver` を直接継承した外部 DLL・NVIDIA Lula・SciPy・解析解などの自前アダプタもそのまま渡せる。
+        - `solver.base_link` がリンク名ならワールド目標をそのリンク座標系へ変換し、`None` ならワールド座標のまま渡す。
+        - `solver.dof_indices` が `None` の外部ソルバーは `solver.dof_names` からロボットの DOF 番号を自動解決する。
+        - `IKResult.dof_positions` は常にラジアン (`angle_unit` に依存しない)。
         """
         self._ensure_current()
-        chain = solver.chain
-        if chain.source is not None and chain.source != (id(self), self._structure_version):
+        src = solver.structure_source
+        if src is not None and src != (id(self), self._structure_version):
             raise GeometricStructureChangedError(
                 "この IK ソルバーの鎖は、ロボットを作り直す前に作ったもの(DOF の並びが変わっている)。create_ik_solver で作り直す"
             )
-        pos, quat = self.world_to_link_frame(chain.base_link, target_position, target_orientation)
-        result = solver.solve(pos, quat, seed=self._q[chain.dof_indices])
+        cached_idx = solver.dof_indices
+        if cached_idx is not None:
+            dof_idx = np.asarray(cached_idx, dtype=int)
+        else:
+            name_to_idx = self._dof_name_to_idx
+            names = solver.dof_names
+            missing = [n for n in names if n not in name_to_idx]
+            if missing:
+                raise KeyError(f"IK ソルバーの dof_names にロボットへ存在しない名前がある: {missing} (利用可能: {self._model.dof_names})")
+            dof_idx = np.fromiter((name_to_idx[n] for n in names), dtype=int, count=len(names))
+
+        if solver.base_link is not None:
+            pos, ori = self.world_to_link_frame(solver.base_link, target_position, target_orientation)
+        else:
+            pos = np.asarray(target_position, dtype=float).reshape(3)
+            ori = None if target_orientation is None else np.asarray(target_orientation, dtype=float)
+
+        result = solver.solve(pos, ori, seed=self._q[dof_idx])
         if apply and result.success:
-            self._set_positions_rad(np.asarray(result.dof_positions, dtype=float), np.asarray(chain.dof_indices, dtype=int))
+            self._set_positions_rad(np.asarray(result.dof_positions, dtype=float), dof_idx)
         return result
 
     # ==========================================================================
@@ -1206,18 +1228,30 @@ class GeometricRobot:
         """複数の VariantSet をまとめて切り替え、作り直しは 1 回だけ行う。selections = {(prim, VariantSet 名): Variant 名}。
 
         すべて確かめてから書く(1 つでも不正なら何も変えずに ValueError)。
+
+        なぜ同一値チェックを Python 側で明示的に行うのか (実測確認済み):
+            OpenUSD は「現在の EditTarget (Session Layer) に既に同じ値がある」場合のみ no-op にするが、
+            元の選択が Root Layer や参照アセット由来の場合、同じ値を Session Layer へ SetVariantSelection するだけで
+            `Usd.Notice.ObjectsChanged` (`ResyncedPaths`) が発火し、USD コンポジション再評価・
+            コライダーキャッシュ破棄 (`collider_version` 増加)・Newton シーン再構築 (`_dirty=True`)・
+            USD -> Fabric 再展開が発生する。そのため変更がある項目だけを書き込み、全項目が現在値と一致する場合は
+            Session Layer へ一切触れずに即リターンする。
         """
         self._require_source("set_variants")
         self._ensure_current()
-        resolved = []
+        changed = []
         for (prim, variant_set), variant in selections.items():
             target = self._resolve_variant_prim(prim, variant_set, _patterns)
-            names = list(target.GetVariantSets().GetVariantSet(variant_set).GetVariantNames())
+            vset = target.GetVariantSets().GetVariantSet(variant_set)
+            names = list(vset.GetVariantNames())
             if variant not in names:
                 raise ValueError(f"prim {target.GetPath()} の VariantSet {variant_set!r} に Variant {variant!r} は無い。選べるもの: {names}")
-            resolved.append((target, variant_set, variant))
+            if vset.GetVariantSelection() != variant:
+                changed.append((target, variant_set, variant))
+        if not changed:
+            return
         with Usd.EditContext(self._stage, self._stage.GetSessionLayer()):
-            for target, variant_set, variant in resolved:
+            for target, variant_set, variant in changed:
                 target.GetVariantSets().GetVariantSet(variant_set).SetVariantSelection(variant)
         self._maybe_changed = True
         self._ensure_current(reason="set_variants")
@@ -1461,8 +1495,13 @@ class GeometricRobot:
         self._collision_backend = value
 
     @property
+    def execution_mode(self) -> ExecutionMode:
+        """構築時に適用された実行モード (`"safe"` / `"gpu_batch"`)。"""
+        return self._execution_mode
+
+    @property
     def fk_backend(self) -> FkBackend:
-        """順運動学のバックエンド (`"auto"` / `"numpy"` / `"newton"`)。"""
+        """順運動学のバックエンド (`"numpy"` / `"newton"`)。"""
         return self._fk_backend
 
     @fk_backend.setter
@@ -1470,6 +1509,11 @@ class GeometricRobot:
         if value not in get_args(FkBackend):
             raise ValueError(f"fk_backend は {get_args(FkBackend)} のどれか: {value!r}")
         self._fk_backend = value
+
+    @property
+    def use_gpu_fabric_writer(self) -> bool:
+        """Newton の GPU 順運動学結果を直接 Fabric へ書き込むか。"""
+        return self._use_gpu_fabric_writer
 
     @property
     def convex_meshes(self) -> bool:
@@ -1485,22 +1529,6 @@ class GeometricRobot:
         if self._scene is not None:
             self._scene.convex_meshes = flag
 
-    @property
-    def debug_draw_colliders(self) -> bool:
-        """デバッグ用 `DebugDraw` コライダー可視化 (通常=シアン / 干渉中=赤 / 接触点=オレンジ) の有効スイッチ。"""
-        return self._debug_draw_colliders
-
-    @debug_draw_colliders.setter
-    def debug_draw_colliders(self, value: bool) -> None:
-        flag = bool(value)
-        if flag == self._debug_draw_colliders:
-            return
-        self._debug_draw_colliders = flag
-        if flag:
-            self.draw_colliders(self._last_collision_pairs)
-        else:
-            self.clear_collider_debug_draw()
-
     def draw_colliders(
         self,
         pairs: Sequence | None = None,
@@ -1510,7 +1538,12 @@ class GeometricRobot:
         sync_robots: bool = True,
         sync_env: bool = True,
     ) -> int:
-        """現在の Newton 内部コライダー形状と接触点を `DebugDraw` で 1 回描画する (デバッグ用途)。
+        """現在の Newton 内部コライダー形状と接触点を `DebugDraw` で 1 回だけ明示的に描画する (デバッグ用途)。
+
+        設計上の意図:
+            姿勢更新 (`set_dof_positions`) や干渉判定 (`check_collisions`) の内部へ自動フックを
+            混ぜると、純粋な計算時間に重い線分転送コストが混入し、1 フレーム内で二重描画も起きるため、
+            確認したいフレームでのみ明示的に呼び出す API に一本化している。
 
         配色: 通常=シアン / 干渉中=赤 / 接触点とめり込み線分=オレンジ。
         `pairs` 省略時は直近の `check_collisions()` / `compute_clearances()` の結果を再利用する。
@@ -1758,8 +1791,6 @@ class GeometricRobot:
         """
         pairs = _check(self, self.link_set, scope, extra_filter, ignore_prim_paths, clearance=clearance, backend=backend)
         self._last_collision_pairs = pairs
-        if self._debug_draw_colliders:
-            self.scene.draw_colliders(pairs, robot=self, sync_robots=False, sync_env=False)
         return pairs
 
     def is_in_collision(self, scope=None, **kwargs) -> bool:
@@ -1794,8 +1825,6 @@ class GeometricRobot:
             ignore_prim_paths=ignore_prim_paths,
         )
         self._last_collision_pairs = pairs
-        if self._debug_draw_colliders:
-            self.scene.draw_colliders(pairs, robot=self, sync_robots=False, sync_env=False)
         return pairs
 
     def ignore_touching_pairs(
@@ -1960,17 +1989,11 @@ class GeometricRobot:
         return self._gpu_fabric_writer
 
     def _use_newton_fk(self) -> bool:
-        """現在の `fk_backend`・DOF 数・CUDA 可否から、FK に `GeometricScene` (Newton) を使うか判定する。"""
-        if self._fk_backend == "newton":
-            return True
-        if self._fk_backend == "auto" and self._model.num_dofs >= _AUTO_FK_MIN_DOFS:
-            try:
-                import warp as wp
+        """現在の `fk_backend` 設定から、順運動学に `GeometricScene` (Newton) を使うか判定する。
 
-                return bool(wp.is_cuda_available())
-            except Exception:
-                return False
-        return False
+        DOF 数による暗黙の切り替えは行わず、`fk_backend == "newton"` が明示された場合のみ使用する。
+        """
+        return self._fk_backend == "newton"
 
     def _compute_world(self) -> np.ndarray:
         """現在の `self._q` (mimic 解決済み) と `self._base` から全リンクのワールド行列 `(L, 4, 4)` を計算する。"""
@@ -2006,9 +2029,6 @@ class GeometricRobot:
             gpu_fab.write_body_q(sc.newton_state.body_q, int(sc.newton_model.body_count))
         elif fabric is not None:
             fabric.write(self._solver, world)
-        # Debug モードが OFF (既定) のときはこの 1 回の bool 判定だけで抜け、性能影響はゼロ
-        if self._debug_draw_colliders:
-            self.scene.draw_colliders(self._last_collision_pairs, robot=self, sync_robots=True, sync_env=False)
 
     def flush_to_usd(self) -> bool:
         """Fabric にのみ書いてある姿勢を USD (無名 Sublayer) へ書き出す。実際に書いたら `True`。
@@ -2149,10 +2169,6 @@ class GeometricRobot:
         if self._gpu_fabric_writer is not None:
             self._gpu_fabric_writer.close()
             self._gpu_fabric_writer = None
-        if self._debug_draw_colliders:
-            self._debug_draw_colliders = False
-            if self._scene is not None:
-                self._scene.clear_debug_draw()
         if self._scene is not None:
             if self._owns_scene:
                 self._scene.close()

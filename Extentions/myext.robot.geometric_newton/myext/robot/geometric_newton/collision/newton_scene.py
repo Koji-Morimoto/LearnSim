@@ -14,8 +14,6 @@ from ..model import transforms as tf
 from ..usd.layer import is_authoring
 from ..usd.reader import _np, split_scale
 from .newton_shapes import (
-    _AUTO_FK_MIN_BATCH,
-    _AUTO_FK_MIN_DOFS,
     _COLLIDER_ATTRS,
     CollisionBackend,
     FkBackend,
@@ -1269,7 +1267,7 @@ class GeometricScene:
     _COLOR_CONTACT = (1.0, 0.55, 0.0, 1.0)
 
     @staticmethod
-    def _build_local_wireframe(vis_spec: tuple, *, max_mesh_edges: int = 24000) -> tuple[np.ndarray, np.ndarray]:
+    def _build_local_wireframe(vis_spec: tuple, *, max_mesh_edges: int = 4000) -> tuple[np.ndarray, np.ndarray]:
         """Newton 登録済み形状仕様から形状ローカル座標系の線分 `(starts (E, 3), ends (E, 3))` を生成する。"""
         kind, params = vis_spec
         if kind == "box":
@@ -1369,9 +1367,11 @@ class GeometricScene:
             edges = np.sort(edges, axis=1)
             edges = np.unique(edges, axis=0)
             if len(edges) > max_mesh_edges:
-                # 巨大生メッシュで Viewport が固まらないよう等間隔間引き
-                step = max(1, len(edges) // max_mesh_edges)
-                edges = edges[::step]
+                # 巨大生 STL メッシュ等で DebugDraw 線分が数十万本へ膨らみ描画が固まるのを防ぐ。
+                # 整数除算 `len // max` だと `max < len < 2*max` で step=1 になり間引きが効かないため
+                # `linspace` で確実に `max_mesh_edges` 本へ均等サンプリングする。
+                sample_idx = np.linspace(0, len(edges) - 1, max_mesh_edges, dtype=int)
+                edges = edges[sample_idx]
             return verts[edges[:, 0]], verts[edges[:, 1]]
 
         empty = np.zeros((0, 3), dtype=np.float32)

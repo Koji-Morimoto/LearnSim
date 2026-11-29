@@ -13,11 +13,11 @@
 | 取得できる干渉情報 | 重なりの有無（2 値） | 符号付き距離 `separation`（めり込み量・クリアランス）、接触点 `point_a` / `point_b`、法線 `normal` |
 | 動的環境コライダーの追従 | USD 反映・再同期が必要 | `sync_environment()` / `set_obstacle_pose()` によるモデル再構築なし・0 フレーム遅延のその場更新 |
 | カスタムコライダー Sublayer 切替 | 手動再読込が必要 | `attach_collider_layer()` / `set_collider_layer_enabled()` / `detach_collider_layer()` と `Usd.Notice.ObjectsChanged` 自動検知で 0 フレーム遅延切替 |
-| 複数台並列評価 | NumPy バッチ順運動学 + CPU Fabric 書き込み | `BatchedNewtonScene`（multi-world + CUDA Graph）+ `GeometricGpuFabricWriter`（GPU 直接 Fabric 書き込み） |
+| 複数台並列評価 | NumPy バッチ順運動学 + CPU Fabric 書き込み | `execution_mode="gpu_batch"` により `BatchedNewtonScene`（multi-world + CUDA Graph）+ `GeometricGpuFabricWriter`（GPU 直接 Fabric 書き込み）を一括有効化 |
 | PhysX コライダーの既定扱い | `collision_mode="static"`（PhysX に静的コライダーが残る） | **`collision_mode="none"`（既定）**で PhysX ロボットコライダーを完全無効化し、Newton のみで判定（`layer.remove()` で完全復元） |
 | 除外ペアの Broad Phase 反映 | Python 側での後処理 | `robot.collision_filter` 全体を Newton Broad Phase へ自動登録し、Narrow Phase の無駄計算をゼロ化 |
-| 軸リミット・Variant 異軸数対応 | クランプのみ | `limit_policy="clip"` / `"reject"`＋超過リンク取得、`describe()` の JSON 出力、`merge_variant_components`、`ignore_unknown` / `bind_dofs()` |
-| 後方互換性 | — | `collision_backend="physx"`（`collision_mode="static"` 併用） / `fk_backend="numpy"` で従来挙動へ切替可能 |
+| 軸リミット・Variant・IK 拡張 | クランプのみ・`KinematicChain` 固定 | `limit_policy="clip"` / `"reject"`＋超過リンク取得、`describe()` の JSON 出力、VariantSet 同一値ガード、`merge_variant_components`、`bind_dofs()`、`KinematicChain` 非依存の独自 `IKSolver` アダプタ対応 |
+| 実行モードと互換切替 | — | `execution_mode="safe"`（CPU NumPy 順運動学＋通常 Fabric 書込・既定） / `"gpu_batch"`。PhysX 互換が必要な場合は `collision_backend="physx"`（`collision_mode="static"` 併用）へ切替可能 |
 
 ## クイックスタート
 
@@ -67,7 +67,7 @@ asyncio.ensure_future(quickstart())
 
 ## Demo カタログ（事前準備不要・Script Editor / CLI 両対応）
 
-`demo/demo_01_*.py`〜`demo/demo_06_*.py` は、すべて**ステージ自動構築・照明・カメラ・ローカル同梱アセット参照を完結させた自己完結デモ**です。
+`demo/demo_01_*.py`〜`demo/demo_07_*.py` は、すべて**ステージ自動構築・照明・カメラ・ローカル同梱アセット参照を完結させた自己完結デモ**です。
 
 - **Script Editor 実行**：ファイル全体を Script Editor に貼り付けて実行（開いているステージは新規ステージに置き換わります）。
 - **コマンドライン単独起動**：`C:\isaacsim-6.2.0\tools\myext\run_sim.bat demo\<ファイル名>`（`--headless --frames 120` オプション対応）。`tools\myext\sim_app_launcher.py` の `create_simulation_app()` 経由で HUD FPS 表示・必須拡張・UTF-8 コンソールを有効化して起動します。
@@ -79,8 +79,9 @@ asyncio.ensure_future(quickstart())
 | `demo/demo_02_geometric_scene_moving_env.py` | `UsdPhysics.Scene` なしの動的環境・双腕干渉 | `GeometricScene`, `add_environment`, `sync_environment`, `set_obstacle_pose`, `check_between` |
 | `demo/demo_03_collider_sublayer_toggle.py` | カスタムコライダー `.usda` Sublayer の実行時 ON/OFF | `attach_collider_layer`, `set_collider_layer_enabled`, `detach_collider_layer`, `collider_paths`, `collider_version` |
 | `demo/demo_04_dh_mdh_screw_ik_dual_arm.py` | DH / 修正 DH / スクリュー軸 / URDF + 双腕 `attach()` + IK | `from_dh`, `from_mdh`, `from_screw`, `from_urdf`, `attach()`, `get_component`, `create_ik_solver`, `solve_ik`, `set_active_dofs` |
-| `demo/demo_05_gpu_batch_view.py` | 16 台 UR10e の GPU バッチ FK・干渉・GPU 直接 Fabric | `GeometricRobotView.from_articulations`, `BatchedNewtonScene` (`use_cuda_graph=True`), `use_gpu_fabric_writer=True`, `check_collisions_batch`, `compute_clearances_batch` |
+| `demo/demo_05_gpu_batch_view.py` | 16 台 UR10e の GPU バッチ FK・干渉・GPU 直接 Fabric | `GeometricRobotView.from_articulations`, `execution_mode="gpu_batch"`, `BatchedNewtonScene` (`use_cuda_graph=True`), `check_collisions_batch`, `compute_clearances_batch` |
 | `demo/demo_06_variant_deg_converter.py` | VariantSet 切替・角度単位 `"deg"`・`CommandConverter` | `set_variant`, `get_variant_choices`, `add_structure_listener`, `angle_unit="deg"`, `LinearCommandConverter(..., when=...)`, `apply_command`, `read_command` |
+| `demo/demo_07_custom_ik_adapters.py` | `KinematicChain` を使わない独自 IK アダプタ（外部 DLL / 解析解 / SciPy 想定） | `IKSolver` 直接継承、ライブラリ固有事情のカプセル化、`robot.solve_ik()` との統一連携 |
 | `demo/demo_all_api_inspector.py` | 任意ロボットの全公開 API 実機確認・デバッガ検査 | `--usd` / `--prim` で任意ロボットを受け取り、`[1, 2, 3, ...]` [deg] を設定して全 API 結果をフラット変数へ格納・一覧出力 |
 
 従来のデモ、Red → Green 実測比較スクリプト、およびテスト実行コマンドの一覧です。
@@ -91,7 +92,8 @@ asyncio.ensure_future(quickstart())
 | IK + Articulation 切替デモ（従来互換） | `try_geometric_robot_newton.bat` または `C:\isaacsim-6.2.0\tools\myext\run_sim.bat demo\demo_geometric_robot.py` |
 | Script Editor 簡易デモ（従来互換） | `demo\demo_script_editor.py` を Script Editor に貼って実行 |
 | 任意ロボット全 API インスペクタ | `C:\isaacsim-6.2.0\tools\myext\run_sim.bat demo\demo_all_api_inspector.py --headless` |
-| Red → Green 実測知見ログ（5 組比較） | [../tests_red_green/BENCHMARKS_AND_FINDINGS.md](../tests_red_green/BENCHMARKS_AND_FINDINGS.md)（WinMerge 比較用 `*_Red.py` / `*_Green.py`） |
+| Red → Green 実測知見ログ（6 組比較） | [../tests_red_green/BENCHMARKS_AND_FINDINGS.md](../tests_red_green/BENCHMARKS_AND_FINDINGS.md)（WinMerge 比較用 `*_Red.py` / `*_Green.py`） |
+| CPU / GPU 順運動学・メモリ・GUI 定常 FPS・干渉ペア数別実測ログ | [empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md](empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md) |
 | 全テスト実行（pure + Kit） | `powershell -ExecutionPolicy Bypass -File run_tests.ps1` |
 | pure テストのみ実行 | `powershell -ExecutionPolicy Bypass -File run_tests.ps1 -Pure` |
 | Kit テスト（Newton 項目のみ） | `powershell -ExecutionPolicy Bypass -File run_tests.ps1 -Kit -Only newton` |
@@ -103,9 +105,9 @@ asyncio.ensure_future(quickstart())
 | ドキュメント | 類型 | 読む対象・内容 |
 |---|---|---|
 | [index.html](index.html) | ポータル | 全ドキュメントへの入口、クイックスタート、目的別ガイド、実測ベンチマーク一覧 |
-| [benchmarks_findings.html](benchmarks_findings.html) | 実測知見（HTML / SVG グラフ） | Isaac Sim 6.2.0 での Red → Green 検証 5 組、時間内訳バー、Variant 再構築内訳、凹メッシュ精度をインライン SVG グラフで視覚化 |
-| [explanation_architecture.html](explanation_architecture.html) | 解説（Explanation） | コード編集者向け。4 層モジュール依存関係（`model/`・`usd/`・`collision/`・`runtime/`）、データフロー図、座標系・四元数・行列規約、`collision_mode="none"`・Broad Phase 除外登録・`_usd_sync_pending` ちらつき防止の実測知見、機能別の編集箇所ガイド |
-| [howto_recipes.html](howto_recipes.html) | ハウツー / レシピ（How-to） | 実装者向け。`Play=ON` 0 フレーム遅延駆動、`IsaacRobotAPI` 自動コンポーネント＋`batch_update()`、`convex_meshes=False` 凹メッシュ、DebugDraw コライダー可視化、`GeometricScene`、`GeometricRobotView` GPU バッチ、カスタムコライダー Sublayer 切替、軸リミット超過リンク取得・異軸数 Variant 対応（`bind_dofs()`）までの全 12 レシピ |
-| [api/index.html](api/index.html) | リファレンス（Reference） | API 目次・逆引き表・性能ティアガイド・`config/extension.toml` 全 13 設定キー・型エイリアス一覧。個別仕様書：[robot_api.html](api/robot_api.html) / [collision_newton_api.html](api/collision_newton_api.html) / [view_batch_api.html](api/view_batch_api.html) / [model_ik_command_api.html](api/model_ik_command_api.html) / [layer_writer_internals.html](api/layer_writer_internals.html) |
+| [benchmarks_findings.html](benchmarks_findings.html) | 実測知見（HTML / SVG グラフ） | Isaac Sim 6.2.0 での Red → Green 検証 6 組、CPU / GPU 順運動学・メモリ比較、GUI 定常 FPS・`app.update()` 内訳、干渉ペア数別コスト、Variant 再構築内訳、凹メッシュ精度をインライン SVG グラフで視覚化 |
+| [explanation_architecture.html](explanation_architecture.html) | 解説（Explanation） | コード編集者向け。4 層一方向依存図（`runtime/` → `collision/` → `usd/` → `model/`）、データフロー図、座標系・四元数・行列規約、`execution_mode`・`IKSolver` 分離・VariantSet 同一値ガード・明示 `draw_colliders()` の設計理由、編集箇所ガイド |
+| [howto_recipes.html](howto_recipes.html) | ハウツー / レシピ（How-to） | 実装者向け。`Play=ON` 0 フレーム遅延駆動、`IsaacRobotAPI` 自動コンポーネント＋`batch_update()`、`convex_meshes=False` 凹メッシュ、明示 `draw_colliders()` 可視化、`GeometricScene`、`GeometricRobotView` GPU バッチ、独自 IK アダプタ、軸リミット超過リンク取得・異軸数 Variant 対応（`bind_dofs()`）までの全 12 レシピ |
+| [api/index.html](api/index.html) | リファレンス（Reference） | API 目次・逆引き表・性能ティアガイド・`config/extension.toml` 全 12 設定キー・カテゴリ別型エイリアス一覧。個別仕様書：[robot_api.html](api/robot_api.html) / [collision_newton_api.html](api/collision_newton_api.html) / [view_batch_api.html](api/view_batch_api.html) / [model_ik_command_api.html](api/model_ik_command_api.html) / [layer_writer_internals.html](api/layer_writer_internals.html) |
 
 従来の Markdown 版（[old/explanation_architecture.md](old/explanation_architecture.md)・[old/howto_recipes.md](old/howto_recipes.md)・[old/reference_api.md](old/reference_api.md)）も参照用に残していますが、最新の完全仕様は HTML 版を参照してください。

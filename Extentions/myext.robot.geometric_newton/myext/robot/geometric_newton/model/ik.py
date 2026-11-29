@@ -1,14 +1,29 @@
-"""IK ソルバー共通インターフェース・レジストリ・標準実装 (`JacobianIKSolver`: 減衰最小二乗法 / Levenberg-Marquardt)。
+"""IK ソルバー共通インターフェース (Strategy / Adapter パターン)・レジストリ・標準実装 (`JacobianIKSolver`)。
 
-すべてのソルバーは `KinematicChain` のみを対象とし、USD / Kit / Play 状態には一切依存しない。
+設計上の意図 (`KinematicChain` 非依存の汎用インターフェース):
+    - 基底クラス `IKSolver` は `KinematicChain` に一切依存しない。
+      必要な契約は「`base_link` (目標姿勢の基準リンク名、`None` ならワールド基準)」「`dof_names` (出力の DOF 名順)」
+      「`solve(target_position, target_orientation, *, seed=None) -> IKResult`」の 3 点のみ。
+    - これにより、ロボット構造が既に内部へ埋め込まれた外部 DLL (`ctypes.CDLL`)・NVIDIA Lula・SciPy・解析解など、
+      `KinematicChain` を全く使わない自前ソルバーでも各クラス内部へライブラリ固有の事情 (設定・座標系・単位・
+      関節順序・分岐選択) をカプセル化したまま `robot.solve_ik(solver, pos, quat)` へ差し替えて使える。
+    - `KinematicChain` を使う汎用ソルバー (`JacobianIKSolver` / `IKPySolver` 等) は `ChainIKSolver(IKSolver)` を継承し、
+      アクティブ軸マスク・`seed` 検証・`pose_error` 評価・構造バージョン検知 (`structure_source`) を共有する。
 
 基本の使い方:
+    # 1) 標準の KinematicChain ベースソルバー
     chain = model.get_kinematic_chain("base", "tool")
     solver = create_ik_solver("jacobian", chain, IKSolverConfig(active_dof_mask=[True, True, True, False]))
     result = solver.solve(target_position, target_orientation, seed=current)
-    solver.set_active_dofs(["joint1", "joint2"])  # 後から動かす軸を名前または bool マスクで変更可能
 
-自作ソルバーを追加したい場合は `IKSolver` を継承して `register_ik_solver("my_solver", MySolver)` を呼ぶ。
+    # 2) KinematicChain を使わない外部 DLL / 独自ライブラリ用アダプタ
+    class MyDllIKSolver(IKSolver):
+        @property
+        def base_link(self) -> str | None: return "base_link"
+        @property
+        def dof_names(self) -> tuple[str, ...]: return ("j1", "j2", "j3", "j4", "j5", "j6")
+        def solve(self, target_position, target_orientation=None, *, seed=None) -> IKResult: ...
+    robot.solve_ik(MyDllIKSolver(dll_path), target_pos, target_quat)
 """
 
 from __future__ import annotations
@@ -28,6 +43,7 @@ __all__ = [
     "IKSolverConfig",
     "IKResult",
     "IKSolver",
+    "ChainIKSolver",
     "JacobianIKSolver",
     "register_ik_solver",
     "create_ik_solver",
@@ -95,12 +111,67 @@ def pose_error(chain: KinematicChain, variables: np.ndarray, target: np.ndarray)
 
 
 # ==============================================================================
-# IKSolver 抽象基底クラス
+# IKSolver 抽象基底クラス (Strategy インターフェース: KinematicChain 非依存)
 # ==============================================================================
 
 
 class IKSolver(ABC):
-    """全 IK ソルバーの共通基底クラス (アクティブ軸管理・seed 検証・結果組み立てを共通化)。"""
+    """全 IK ソルバーの最小共通インターフェース (`KinematicChain` 非依存)。
+
+    設計上の意図 (Strategy + Adapter パターン):
+        - `GeometricRobot.solve_ik()` はこの抽象クラスだけを知っており、具体的な IK ライブラリや
+          外部 DLL の存在を一切意識しない。
+        - ライブラリ固有の初期化引数・座標/単位変換・URDF/YAML 読込・分岐選択 (elbow-up 等) は
+          各サブクラス内部へカプセル化する。
+        - `KinematicChain` を使わない外部 DLL や Lula / 解析解ソルバーは本クラスを直接継承する。
+        - `KinematicChain` を使う汎用ソルバーは下の `ChainIKSolver` を継承するとアクティブ軸管理や
+          誤差計算を再利用できる。
+    """
+
+    @property
+    @abstractmethod
+    def base_link(self) -> str | None:
+        """目標姿勢の基準リンク名。`GeometricRobot.solve_ik()` はワールド目標をこのリンク座標系へ変換して渡す。
+        `None` を返した場合はワールド座標系の目標をそのまま受け取る。
+        """
+
+    @property
+    @abstractmethod
+    def dof_names(self) -> tuple[str, ...]:
+        """`IKResult.dof_positions` および `seed` の各要素が対応するロボットの DOF 名順。"""
+
+    @property
+    def dof_indices(self) -> np.ndarray | None:
+        """事前解決済みのロボット DOF インデックス配列 (任意)。`None` なら `solve_ik()` が `dof_names` から自動解決する。"""
+        return None
+
+    @property
+    def structure_source(self) -> object:
+        """ロボット構造バージョン検査用の刻印 (任意)。`None` なら名前ベースで解決し構造バージョン検査をスキップする。"""
+        return None
+
+    @staticmethod
+    def _target_matrix(target_position: np.ndarray, target_orientation: np.ndarray | None) -> np.ndarray:
+        """目標位置 `(3,)` と目標姿勢 (四元数 `(w, x, y, z)` または 3x3 回転行列、`None` 可) を 4x4 行列へ整形する。"""
+        target = np.eye(4)
+        target[:3, 3] = np.asarray(target_position, dtype=float).reshape(3)
+        if target_orientation is not None:
+            ori = np.asarray(target_orientation, dtype=float)
+            target[:3, :3] = ori if ori.shape == (3, 3) else tf.quat_to_matrix(ori.reshape(4))
+        return target
+
+    @abstractmethod
+    def solve(self, target_position: np.ndarray, target_orientation: np.ndarray | None = None, *, seed: np.ndarray | None = None) -> IKResult:
+        """`base_link` 座標系 (`base_link is None` ならワールド座標系) の目標姿勢から関節値 (`rad` / `m`) を求める。"""
+
+
+# ==============================================================================
+# ChainIKSolver (`KinematicChain` ベースソルバーの共通基底)
+# ==============================================================================
+
+
+class ChainIKSolver(IKSolver):
+    """`KinematicChain` を使う IK ソルバー向けの共通基底クラス (アクティブ軸管理・seed 検証・結果組み立てを共通化)。"""
 
     def __init__(self, chain: KinematicChain, config: IKSolverConfig | None = None) -> None:
         self._chain = chain
@@ -112,6 +183,22 @@ class IKSolver(ABC):
     @property
     def chain(self) -> KinematicChain:
         return self._chain
+
+    @property
+    def base_link(self) -> str | None:
+        return self._chain.base_link
+
+    @property
+    def dof_names(self) -> tuple[str, ...]:
+        return self._chain.variable_names
+
+    @property
+    def dof_indices(self) -> np.ndarray | None:
+        return self._chain.dof_indices
+
+    @property
+    def structure_source(self) -> object:
+        return self._chain.source
 
     @property
     def config(self) -> IKSolverConfig:
@@ -145,15 +232,6 @@ class IKSolver(ABC):
     def _on_active_changed(self) -> None:
         """アクティブ軸マスクが変更された際に派生ソルバーが内部キャッシュを再構築するためのフック。"""
 
-    def _target_matrix(self, target_position: np.ndarray, target_orientation: np.ndarray | None) -> np.ndarray:
-        """目標位置 `(3,)` と目標姿勢 (四元数 `(w, x, y, z)` または 3x3 回転行列、`None` 可) を 4x4 行列へ整形する。"""
-        target = np.eye(4)
-        target[:3, 3] = np.asarray(target_position, dtype=float).reshape(3)
-        if target_orientation is not None:
-            ori = np.asarray(target_orientation, dtype=float)
-            target[:3, :3] = ori if ori.shape == (3, 3) else tf.quat_to_matrix(ori.reshape(4))
-        return target
-
     def _seed(self, seed: np.ndarray | None) -> np.ndarray:
         chain = self._chain
         if seed is not None:
@@ -175,21 +253,13 @@ class IKSolver(ABC):
         ok = pos_err <= cfg.position_tolerance and rot_err <= cfg.orientation_tolerance
         return IKResult(np.array(variables, dtype=float), ok, pos_err, rot_err, iterations, message)
 
-    @abstractmethod
-    def solve(self, target_position: np.ndarray, target_orientation: np.ndarray | None = None, *, seed: np.ndarray | None = None) -> IKResult:
-        """`chain.base_link` 座標系の目標姿勢に手先を一致させる最適化変数 `x` を求める。
-
-        `target_orientation is None` または `orientation_mode="none"` のときは位置のみ一致させる。
-        `active_dof_mask` が `False` の軸は `seed` の値のまま固定される。
-        """
-
 
 # ==============================================================================
 # JacobianIKSolver (Levenberg-Marquardt / 減衰最小二乗法 + 可動範囲アクティブセット)
 # ==============================================================================
 
 
-class JacobianIKSolver(IKSolver):
+class JacobianIKSolver(ChainIKSolver):
     """減衰最小二乗法 (DLS / Levenberg-Marquardt) による汎用 IK ソルバー。
 
     特徴と設計上の意図:
