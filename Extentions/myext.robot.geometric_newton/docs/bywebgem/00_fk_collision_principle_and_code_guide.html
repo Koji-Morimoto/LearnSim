@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[総覧] FK & 干渉判定 原理・3フェーズ完全コード・最新実測ベンチマーク (2026-11-29更新)</title>
+<style>
+:root {
+  --bg: #0b1120; --surface: #111a2e; --card: #162238; --card-alt: #1a2842;
+  --border: #2a3a57; --text: #e2e8f0; --muted: #94a3b8;
+  --accent: #38bdf8; --accent2: #fb923c; --ok: #4ade80; --purple: #c084fc; --danger: #f87171;
+  --code-bg: #080d1a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 26px 20px 56px; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+  line-height: 1.65;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+header {
+  background: linear-gradient(135deg, #13213c 0%, #0f172a 100%);
+  border: 1px solid var(--border); border-radius: 14px; padding: 22px 26px; margin-bottom: 20px;
+}
+.eyebrow {
+  display: inline-block; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+}
+.eyebrow.guide { background: rgba(192,132,252,.16); color: var(--purple); border: 1px solid rgba(192,132,252,.35); }
+.eyebrow.myext { background: rgba(56,189,248,.16); color: var(--accent); border: 1px solid rgba(56,189,248,.35); }
+.eyebrow.indep { background: rgba(74,222,128,.16); color: var(--ok); border: 1px solid rgba(74,222,128,.35); }
+h1 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.3; }
+.lead { margin: 0; color: var(--muted); font-size: 0.93rem; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pill {
+  background: rgba(148,163,184,.10); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 11px; font-size: 0.79rem; color: #cbd5e1;
+}
+.pill.new { background: rgba(74,222,128,.14); border-color: rgba(74,222,128,.4); color: var(--ok); font-weight: 600; }
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+  position: sticky; top: 8px; z-index: 20; background: rgba(11,17,32,.93);
+  padding: 8px 0; backdrop-filter: blur(8px);
+}
+.tab {
+  background: var(--card); color: var(--muted); border: 1px solid var(--border);
+  padding: 9px 15px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 0.87rem;
+  transition: all .15s ease;
+}
+.tab:hover { border-color: var(--accent); color: var(--text); }
+.tab.active { background: var(--accent); color: #08101f; border-color: var(--accent); }
+.tab.active.ok-tab { background: var(--ok); border-color: var(--ok); }
+.tab.active.col-tab { background: var(--accent2); border-color: var(--accent2); }
+.tab.active.purp-tab { background: var(--purple); border-color: var(--purple); }
+.panel { display: none; }
+.panel.active { display: block; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 22px; margin-bottom: 18px;
+}
+.card h2 { margin: 0 0 10px; font-size: 1.12rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card h3 { margin: 14px 0 6px; font-size: 0.94rem; color: #cbd5e1; }
+.badge {
+  font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+.b-fk { background: rgba(56,189,248,.16); color: var(--accent); }
+.b-col { background: rgba(251,146,60,.16); color: var(--accent2); }
+.b-ok { background: rgba(74,222,128,.16); color: var(--ok); }
+.b-purp { background: rgba(192,132,252,.16); color: var(--purple); }
+.b-warn { background: rgba(248,113,113,.16); color: var(--danger); }
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 12px 0; }
+.meta-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  font-size: 0.85rem;
+}
+.meta-box .k { color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 3px; }
+ul, ol { margin: 6px 0 10px; padding-left: 20px; }
+li { margin-bottom: 5px; font-size: 0.91rem; }
+.formula {
+  background: var(--surface); border-left: 3px solid var(--accent); border-radius: 6px;
+  padding: 10px 14px; font-family: "Consolas", "Cascadia Code", monospace; font-size: 0.85rem;
+  margin: 10px 0; overflow-x: auto;
+}
+.formula.col { border-left-color: var(--accent2); }
+.code-wrap {
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 12px;
+  background: var(--code-bg);
+}
+.code-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 14px; background: #121c30; border-bottom: 1px solid var(--border);
+  font-size: 0.82rem; color: var(--muted);
+}
+.code-title { font-weight: 600; color: #cbd5e1; font-family: "Consolas", monospace; }
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.phase-btn {
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+  padding: 3px 9px; border-radius: 6px; cursor: pointer; font-size: 0.76rem; font-weight: 600;
+}
+.phase-btn.active { background: rgba(56,189,248,.22); color: var(--accent); border-color: var(--accent); }
+.copy-btn {
+  background: rgba(56,189,248,.16); color: var(--accent); border: 1px solid rgba(56,189,248,.4);
+  padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.79rem;
+}
+.copy-btn:hover { background: var(--accent); color: #08101f; }
+.copy-btn.copied { background: var(--ok); color: #08101f; border-color: var(--ok); }
+pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 0.81rem; line-height: 1.54;
+  max-height: 620px; overflow-y: auto;
+}
+code { font-family: "Consolas", "Cascadia Code", "Courier New", monospace; color: #dbeafe; }
+p code, li code, td code, .meta-box code {
+  background: rgba(148,163,184,.15); padding: 1px 5px; border-radius: 4px; font-size: 0.86em; color: #f8fafc;
+}
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--surface); color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.out-box {
+  background: #07131a; border: 1px solid #1e3a4c; border-radius: 8px; padding: 10px 14px;
+  font-family: "Consolas", monospace; font-size: 0.81rem; color: #86efac; margin-top: 10px;
+  white-space: pre-wrap;
+}
+.callout {
+  background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.3);
+  border-radius: 9px; padding: 11px 14px; font-size: 0.87rem; margin: 12px 0;
+}
+.callout.warn { background: rgba(251,146,60,.09); border-color: rgba(251,146,60,.35); }
+.callout.ok { background: rgba(74,222,128,.08); border-color: rgba(74,222,128,.35); }
+.bar-row { display: grid; grid-template-columns: 220px 1fr 110px; gap: 10px; align-items: center; margin: 7px 0; font-size: 0.84rem; }
+.bar-track { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; height: 20px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; transition: width .25s ease; }
+.phase-sec.hidden { display: none; }
+.phase-hdr {
+  display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 4px;
+  margin-bottom: 4px; letter-spacing: .04em;
+}
+.p1 { background: rgba(192,132,252,.18); color: #d8b4fe; }
+.p2 { background: rgba(56,189,248,.18); color: #7dd3fc; }
+.p3 { background: rgba(74,222,128,.18); color: #86efac; }
+.ctrl-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 10px 0; background: var(--surface); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.85rem; }
+.ctrl-row label { display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow guide">Updated 2026-11-29 — 最新ノートブック同期済み（execution_mode 統一 &amp; 最新実測反映）</span>
+    <h1>FK（順運動学）&amp; 干渉判定：原理・完全コード・実測ガイド</h1>
+    <p class="lead"><code>myext.robot.geometric_newton</code> の最新設計（4層一方向構成・<code>fk_backend="auto"</code> 廃止＆<code>execution_mode="safe" | "gpu_batch"</code> 統一・明示 <code>draw_colliders()</code>・2026-11-29 実測ベンチマーク）を反映した総覧ガイドです。</p>
+    <div class="pill-row">
+      <span class="pill new">NEW: execution_mode="safe" / "gpu_batch"</span>
+      <span class="pill new">NEW: CPU方法1 vs 方法3 vs GPU (N=1〜2,000)</span>
+      <span class="pill new">NEW: GUI定常FPS内訳 &amp; 干渉ペア数K別実測</span>
+      <span class="pill">4層一方向: runtime → collision → usd → model</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="t1">1. 全体マップ &amp; execution_mode</button>
+    <button class="tab" data-tab="t2">2. FK 原理 &amp; 3フェーズコード</button>
+    <button class="tab col-tab" data-tab="t3">3. 干渉判定 原理 &amp; 3フェーズコード</button>
+    <button class="tab ok-tab" data-tab="t4">4. 最新実測ベンチマーク (2026-11-29)</button>
+  </div>
+
+  <!-- TAB 1 -->
+  <section id="t1" class="panel active">
+    <div class="card">
+      <h2><span class="badge b-ok">最新設計</span> なぜ <code>fk_backend="auto"</code> を廃し、<code>execution_mode</code> 2択へ整理したか</h2>
+      <p>順運動学バックエンド（<code>"numpy"</code> / <code>"newton"</code>）と GPU 直接 Fabric 書込（<code>False</code> / <code>True</code>）の全 4 通りの組み合わせを実測した結果、パレート最適となる実用解は次の 2 通りに絞られました。台数・軸数による暗黙の内部切替（<code>fk_backend="auto"</code>）は性能予測を難しくするため廃止し、<code>resolve_execution_options()</code> による明示選択へ統一しています。</p>
+      <table>
+        <thead>
+          <tr><th><code>execution_mode</code></th><th>展開される内部設定</th><th>推奨用途</th><th>設計上の注意点</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>"safe"</code>（既定）</strong></td>
+            <td><code>fk_backend="numpy"</code><br><code>use_gpu_fabric_writer=False</code></td>
+            <td>単体ロボット、姿勢更新中心、外部ツールとの共存</td>
+            <td><code>N=1</code> では 55 軸でも <code>0.242 ms</code> で GPU より高速。<code>omni:fabric:localMatrix</code> を保持するため外部ツールと安全に共存。</td>
+          </tr>
+          <tr>
+            <td><strong><code>"gpu_batch"</code></strong></td>
+            <td><code>fk_backend="newton"</code><br><code>use_gpu_fabric_writer=True</code></td>
+            <td>多数台（<code>N=16〜256+</code>）× 毎フレーム干渉判定</td>
+            <td><code>256 台（1,792 prim）</code> でも拡張本体 <code>5.03 ms</code>（GUI 53.2 FPS）。リンクから <code>omni:fabric:localMatrix</code> を除去して <code>worldMatrix</code> 直書込。</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout">
+        <strong>4 層一方向パッケージ構成（旧ルートシムは全削除済み）</strong>：<code>runtime/</code> → <code>collision/</code> → <code>usd/</code> → <code>model/</code>（Pure NumPy）。利用者はトップレベル <code>myext.robot.geometric_newton</code>（<code>__getattr__</code> 遅延 import）または各サブパッケージから直接 import します。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="badge b-fk">一覧</span> 実行場所・メモリ移動・Dispatch 元（最新仕様）</h2>
+      <table>
+        <thead>
+          <tr><th>処理 / モード</th><th>実行場所</th><th>メモリ・データ移動</th><th>呼び出し起点（Dispatch 元）</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>FK（NumPy CPU）</strong><br><code>execution_mode="safe"</code>（既定）</td>
+            <td>CPU</td>
+            <td>CPU メモリ完結（<code>_q, _base</code> → <code>(L, 4, 4)</code>）。静的キャッシュは <code>N</code> 不変（6軸 3.7 KB / 55軸 59.4 KB）。</td>
+            <td><code>GeometricRobotModel.forward_kinematics()</code> (<code>model/spec.py</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>FK（Newton 単体 GPU）</strong><br><code>fk_backend="newton"</code> / 衝突前同期</td>
+            <td>GPU</td>
+            <td>CPU <code>_joint_q_np</code> → <code>wp.copy()</code> 1回転送 → GPU <code>_state.body_q</code>。</td>
+            <td><code>GeometricScene.sync_robots()</code> → <code>newton.eval_fk()</code> (<code>collision/newton_scene.py</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>FK（Newton バッチ GPU）</strong><br><code>execution_mode="gpu_batch"</code></td>
+            <td>GPU</td>
+            <td>GPU <code>_joint_q_wp</code> → <code>_state.body_q</code> → Warp カーネルで Fabric GPU <code>worldMatrix</code> へ直書込（CPU 戻しなし）。</td>
+            <td><code>BatchedNewtonScene</code> → <code>wp.capture_launch()</code> (<code>collision/newton_batched.py</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>干渉（Newton 0F・既定）</strong><br><code>collision_backend="newton"</code></td>
+            <td>GPU (+CPU集約)</td>
+            <td>GPU で <code>collide</code> + <code>eval_rigid_contact_kinematics</code> → <code>.numpy()[:n]</code> で CPU へコピーし最小 <code>separation</code> へ集約。</td>
+            <td><code>GeometricScene._run_collide()</code> / <code>BatchedNewtonScene</code></td>
+          </tr>
+          <tr>
+            <td><strong>干渉（PhysX 任意）</strong><br><code>collision_backend="physx"</code></td>
+            <td>CPU</td>
+            <td><code>collision_mode="static"</code> 以上必須。<code>flush_to_usd()</code> → PhysX BVH <code>overlap_shape()</code>。</td>
+            <td><code>GeometricCollisionChecker</code> (<code>collision/physx.py</code>)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="t2" class="panel">
+    <div class="card">
+      <h2><span class="badge b-fk">FK 原理</span> 2 段階パイプライン（CPU 方法 1）vs GPU バッチの使い分け</h2>
+      <div class="formula">
+        # 単一関節の変換式（列ベクトル規約: v' = M @ v、並進は M[:3, 3]）<br>
+        X_world[child] = X_world[parent] @ parent_frame @ Motion(axis, q) @ inv(child_frame)<br><br>
+        # Stage 1 (Rodrigues一括): R(q) = I + sin(q) * K + (1 - cos(q)) * K²<br>
+        # Stage 2 (深さ一括積):    out[..., child, :, :] = out[..., parent, :, :] @ local[..., joint, :, :]
+      </div>
+      <ul>
+        <li><strong>なぜ単体（<code>N=1</code>）は CPU 方法 1 が最速か</strong>：55 軸 4 本腕でも <code>0.242 ms</code>（一時メモリ <code>0.036 MB</code>）。GPU のホスト転送オーバーヘッド（<code>0.282 ms</code>）より速く、L3 キャッシュに完全に収まります。</li>
+        <li><strong>なぜ大バッチ（<code>N >= 256</code>）では CPU 方法 1 の一時メモリに注意か</strong>：方法 1 は全関節分の作業配列を一括確保するため、55 軸 <code>N=2,000</code> では一時メモリが <code>56.13 MB</code> に達し Core i7-13700K の L3 キャッシュ（30 MB）を溢れさせます。多数台は迷わず <code>execution_mode="gpu_batch"</code>（<code>2.354 ms</code>＝<strong>45.0 倍高速</strong>、CPU 一時メモリ <code>1.74 MB</code>）へ切り替えます。</li>
+        <li><strong>Mimic の事前解決</strong>：<code>newton.eval_fk()</code> は <code>constraint_mimic</code> を評価しないため、CPU / GPU 問わず計算前に <code>resolve_mimic(q)</code> を済ませます。</li>
+      </ul>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">model/spec.py — NumPy 深さレベル一括 FK (CPU 方法 1)</span>
+        <div class="btn-group">
+          <button class="phase-btn active" data-phase="all" type="button">すべて表示</button>
+          <button class="phase-btn" data-phase="1" type="button">① Import</button>
+          <button class="phase-btn" data-phase="2" type="button">② 変数構築</button>
+          <button class="phase-btn" data-phase="3" type="button">③ 計算本体</button>
+          <button class="copy-btn" type="button">コピー</button>
+        </div>
+      </div>
+      <div class="phase-sec" data-phase="1" style="border-bottom:1px dashed #24334d;">
+        <pre><span class="phase-hdr p1">① IMPORT</span>
+<code># myext/robot/geometric_newton/model/spec.py (Pure NumPy 層: Layer 0)
+from __future__ import annotations
+import numpy as np
+from . import transforms as tf  # invert(), rotation_about_axis() 等</code></pre>
+      </div>
+      <div class="phase-sec" data-phase="2" style="border-bottom:1px dashed #24334d;">
+        <pre><span class="phase-hdr p2">② 変数・データ構造の構築（初期化 / finalize 時）</span>
+<code># GeometricRobotModel._precompute_fk() — モデル構築時に 1 回だけ実行
+# 静的キャッシュサイズ実測: 6軸=3.7 KB / 55軸=59.4 KB（台数 N に無関係で一定）
+axes = cache[&quot;axes&quot;]                              # (J, 3) 単位軸ベクトル
+parent_frames = cache[&quot;parent_frames&quot;]            # (J, 4, 4) 親リンク基準の関節座標系
+child_inv = cache[&quot;child_frames_inv&quot;]             # (J, 4, 4) inv(child_frame)
+
+# 1) 全回転関節の歪対称行列 K (R_cnt, 3, 3) と K^2 を事前構築
+rev = [(d, j) for d, j in enumerate(dof_joints) if self.joints[j].joint_type == &quot;revolute&quot;]
+pri = [(d, j) for d, j in enumerate(dof_joints) if self.joints[j].joint_type == &quot;prismatic&quot;]
+rev_axes = axes[[j for _, j in rev]] if rev else np.zeros((0, 3))
+skew = np.zeros((len(rev), 3, 3))
+skew[:, 0, 1], skew[:, 0, 2], skew[:, 1, 2] = -rev_axes[:, 2],  rev_axes[:, 1], -rev_axes[:, 0]
+skew[:, 1, 0], skew[:, 2, 0], skew[:, 2, 1] =  rev_axes[:, 2], -rev_axes[:, 1],  rev_axes[:, 0]
+
+# 2) ルートからの深さ（ホップ数）ごとに (子リンク配列, 親リンク配列, 関節配列) を束ねる
+depth = {order[0]: 0}
+groups: dict[int, list[tuple[int, int, int]]] = {}
+for li in order[1:]:
+    j = parent_joint[li]
+    pi = link_index[self.joints[j].parent_link]
+    depth[li] = depth[pi] + 1
+    groups.setdefault(depth[li], []).append((li, pi, j))
+fk_levels = [tuple(np.array(col, dtype=int) for col in zip(*groups[k])) for k in sorted(groups)]
+
+# 3) fixed 関節（motion=I）の既定局所変換 parent_frame @ inv(child_frame)
+fk_fixed_local = parent_frames @ child_inv</code></pre>
+      </div>
+      <div class="phase-sec" data-phase="3">
+        <pre><span class="phase-hdr p3">③ 毎フレームの計算本体（ホットパス）</span>
+<code># GeometricRobotModel.forward_kinematics(dof_positions) — 毎フレーム（CPU）
+# 1) Mimic 従動軸を線形写像で一括解決
+q = q[..., c[&quot;independent&quot;]] @ c[&quot;mimic_matrix&quot;].T + c[&quot;mimic_offset&quot;]
+
+# 2) Stage 1: 全関節の局所変換 (..., J, 4, 4) を種類別に一括計算
+batch = q.shape[:-1]
+local = np.broadcast_to(c[&quot;fk_fixed_local&quot;], batch + c[&quot;fk_fixed_local&quot;].shape).copy()
+rj = c[&quot;fk_rev_joints&quot;]
+if len(rj):
+    angle = q[..., c[&quot;fk_rev_dofs&quot;]]
+    motion = np.zeros(angle.shape + (4, 4))
+    motion[..., :3, :3] = (
+        np.eye(3)
+        + np.sin(angle)[..., None, None] * c[&quot;fk_rev_skew&quot;]
+        + (1.0 - np.cos(angle))[..., None, None] * c[&quot;fk_rev_skew2&quot;]
+    )
+    motion[..., 3, 3] = 1.0
+    local[..., rj, :, :] = c[&quot;parent_frames&quot;][rj] @ motion @ c[&quot;child_frames_inv&quot;][rj]
+
+# 3) Stage 2: 深さレベルごとに M リンクを (..., M, 4, 4) で同時伝播
+out = np.empty(batch + (self.num_links, 4, 4))
+out[..., c[&quot;order&quot;][0], :, :] = np.eye(4)
+for child, parent, joint in c[&quot;fk_levels&quot;]:
+    out[..., child, :, :] = out[..., parent, :, :] @ local[..., joint, :, :]
+return out</code></pre>
+      </div>
+    </div>
+    
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="t3" class="panel">
+    <div class="card">
+      <h2><span class="badge b-col">干渉原理</span> Newton 0F 遅延干渉・クリアランス判定（単体 &amp; GPU バッチ）</h2>
+      <div class="formula col">
+        # クリアランス閾値 d に応じた shape_gap 設定（ペア合計 = gap0 + gap1 = d + 2e-4）<br>
+        shape_gap = 0.0  (d &lt;= 0)   /   0.5 * d + 1e-4  (d &gt; 0)<br><br>
+        # バッファ上限クランプ（必須） &amp; マージン差し引き後コア点からの表面復元<br>
+        n = min(int(contacts.rigid_contact_count.numpy()[0]), int(contacts.rigid_contact_max))<br>
+        pt0_surf = p0_core + m0 * normal_0_to_1  /  pt1_surf = p1_core - m1 * normal_0_to_1
+      </div>
+      <ul>
+        <li><strong>Broad Phase 除外焼き込み</strong>：<code>robot.collision_filter</code> の全除外ペアを <code>add_shape_collision_filter_pair()</code> へ登録（UR10e 実測：Narrow Phase 無駄接触 <code>42 → 0 件</code>）。</li>
+        <li><strong>明示デバッグ描画への一本化</strong>：<code>debug_draw_colliders=True</code> は毎フレーム二重にワイヤフレーム再構築が走り <code>+26 ms</code>（27.2 FPS）落ちるため、確認フレームのみ <code>robot.draw_colliders(pairs)</code> を明示呼び出しする設計に統一されました。</li>
+        <li><strong>形状種別のスケーリング差</strong>：同時干渉ペア数 <code>K=0→64</code> で、プリミティブは <code>7.91 → 10.43 ms</code> とほぼ一定ですが、生三角形メッシュ（<code>convex_meshes=False</code>, 480 三角形）は <code>9.59 → 44.94 ms</code> と <code>K</code> に比例増加します。</li>
+      </ul>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">collision/newton_scene.py — 単体・共有 Newton 0F 干渉判定</span>
+        <div class="btn-group">
+          <button class="phase-btn active" data-phase="all" type="button">すべて表示</button>
+          <button class="phase-btn" data-phase="1" type="button">① Import</button>
+          <button class="phase-btn" data-phase="2" type="button">② 変数構築</button>
+          <button class="phase-btn" data-phase="3" type="button">③ 計算本体</button>
+          <button class="copy-btn" type="button">コピー</button>
+        </div>
+      </div>
+      <div class="phase-sec" data-phase="1" style="border-bottom:1px dashed #24334d;">
+        <pre><span class="phase-hdr p1">① IMPORT</span>
+<code># myext/robot/geometric_newton/collision/newton_scene.py (Layer 2)
+# ※旧ルートシム newton_backend.py は削除済み。4層一方向依存: runtime -&gt; collision -&gt; usd -&gt; model
+import numpy as np
+import warp as wp
+import newton
+import newton.usd
+from pxr import Usd, UsdGeom, UsdPhysics
+from ..model import transforms as tf
+from .newton_shapes import ExecutionMode, FkBackend, resolve_execution_options, _mat4_to_wp_transform</code></pre>
+      </div>
+      <div class="phase-sec" data-phase="2" style="border-bottom:1px dashed #24334d;">
+        <pre><span class="phase-hdr p2">② 変数・データ構造の構築（初期化 / finalize 時）</span>
+<code># GeometricScene.finalize() — 初回判定時・構造/コライダー/フィルタ変化時のみ実行
+builder = newton.ModelBuilder(up_axis=newton.Axis.Z, gravity=wp.vec3(0.0, 0.0, 0.0))
+builder.rigid_gap = 0.0
+shape_cfg = newton.ModelBuilder.ShapeConfig(margin=0.0, gap=0.0, collision_filter_parent=False)
+unit_inertia = wp.mat33(1, 0, 0, 0, 1, 0, 0, 0, 1)
+
+# 1) BFS 順でリンク剛体 (lock_inertia=True) と USD コライダーを登録
+# 2) robot.collision_filter の全除外ペアを Broad Phase へ焼き込み
+builder.add_shape_collision_filter_pair(sa, sb)
+# 3) 根に 6-DOF FREE 関節 (7座標: [px,py,pz,qx,qy,qz,qw]) + 各可動関節を登録
+root_jid = builder.add_joint_free(parent=-1, child=root_body, collision_filter_parent=False)
+# 4) 環境コライダーを body=-1 の静的シェイプとして追加 -&gt; finalize()
+self._model = builder.finalize(device=dev)
+self._model.shape_gap.zero_()
+self._state = self._model.state()
+
+bp = &quot;explicit&quot; if int(self._model.shape_count) &lt;= 512 else &quot;sap&quot;
+self._pipeline = newton.CollisionPipeline(
+    self._model, broad_phase=bp, include_static_kinematic_pairs=True, verify_buffers=False
+)
+self._contacts = self._pipeline.contacts()
+cmax = int(self._contacts.rigid_contact_max)
+self._dist_buf = wp.zeros(cmax, dtype=wp.float32, device=dev)
+self._p0_buf   = wp.zeros(cmax, dtype=wp.vec3,    device=dev)
+self._p1_buf   = wp.zeros(cmax, dtype=wp.vec3,    device=dev)
+
+# GeometricRobotModel DOF 番号 -&gt; Newton joint_q 配列インデックス写像 &amp; 転送バッファ
+q_starts = self._model.joint_q_start.numpy()
+self._joint_q_np = self._model.joint_q.numpy().astype(np.float32)
+self._joint_q_wp = wp.array(self._joint_q_np, dtype=wp.float32, device=dev)
+self._joint_qd_wp = wp.zeros(self._model.joint_dof_count, dtype=wp.float32, device=dev)</code></pre>
+      </div>
+      <div class="phase-sec" data-phase="3">
+        <pre><span class="phase-hdr p3">③ 毎フレームの計算本体（ホットパス）</span>
+<code># GeometricScene.sync_robots() + _run_collide() — 毎フレーム（GPU + CPU集約）
+# 1) Mimic解決済み q とベース姿勢 (w,x,y,z -&gt; x,y,z,w) を転送し GPU 上で FK 評価
+wp.copy(self._joint_q_wp, wp.array(self._joint_q_np, dtype=wp.float32, device=&quot;cpu&quot;))
+newton.eval_fk(self._model, self._joint_q_wp, self._joint_qd_wp, self._state)
+
+# 2) 環境同期 (Play=ON 動的剛体のみ Fabric / 静的障害物・Stop時は USD XformCache)
+# 3) クリアランス閾値に合わせて shape_gap を設定 (両側合計 = max_distance + 2e-4)
+target = 0.0 if max_distance &lt;= 0.0 else (0.5 * float(max_distance) + 1e-4)
+self._model.shape_gap.fill_(target) if target &gt; 0.0 else self._model.shape_gap.zero_()
+
+# 4) Broad + Narrow Phase -&gt; 上限クランプ -&gt; 接触キネマティクス評価
+pipeline.collide(self._state, contacts)
+n = min(int(contacts.rigid_contact_count.numpy()[0]), int(contacts.rigid_contact_max))
+if n &gt; 0:
+    newton.eval_rigid_contact_kinematics(
+        self._model, self._state, contacts,
+        out_distance=dist_buf, out_point0_world=p0_buf, out_point1_world=p1_buf,
+    )
+    # マージン差し引き後のコア点からコライダー表面座標を復元し、リンク組ごとに最小 sep へ集約
+    pt0 = p0_core[i] + float(m0[i]) * nrm
+    pt1 = p1_core[i] - float(m1[i]) * nrm</code></pre>
+      </div>
+    </div>
+    
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">collision/newton_batched.py — Multi-World GPU バッチ + CUDA Graph</span>
+        <div class="btn-group">
+          <button class="phase-btn active" data-phase="all" type="button">すべて表示</button>
+          <button class="phase-btn" data-phase="1" type="button">① Import</button>
+          <button class="phase-btn" data-phase="2" type="button">② 変数構築</button>
+          <button class="phase-btn" data-phase="3" type="button">③ 計算本体</button>
+          <button class="copy-btn" type="button">コピー</button>
+        </div>
+      </div>
+      <div class="phase-sec" data-phase="1" style="border-bottom:1px dashed #24334d;">
+        <pre><span class="phase-hdr p1">① IMPORT</span>
+<code># myext/robot/geometric_newton/collision/newton_batched.py (Layer 2)
+# execution_mode=&quot;gpu_batch&quot; -&gt; (fk_backend=&quot;newton&quot;, use_gpu_fabric_writer=True)
+import numpy as np
+import warp as wp
+import newton</code></pre>
+      </div>
+      <div class="phase-sec" data-phase="2" style="border-bottom:1px dashed #24334d;">
+        <pre><span class="phase-hdr p2">② 変数・データ構造の構築（初期化 / finalize 時）</span>
+<code># BatchedNewtonScene.__init__() — Multi-World (world 0..B-1) + 共有環境 (world=-1) + CUDA Graph
+wb = newton.ModelBuilder(up_axis=newton.Axis.Z, gravity=wp.vec3(0.0, 0.0, 0.0))
+wb.rigid_gap = 0.0
+# 共有環境障害物を body=-1 (world=-1) へ登録した後、1台テンプレート tmpl を B ワールドへ複製
+wb.replicate(tmpl, world_count=self._num_envs, spacing=(0.0, 0.0, 0.0))
+self._model = wb.finalize(device=self._device)
+self._state = self._model.state()
+self._pipeline = newton.CollisionPipeline(
+    self._model, broad_phase=&quot;explicit&quot;, include_static_kinematic_pairs=True, verify_buffers=False
+)
+self._contacts = self._pipeline.contacts()
+
+# ウォームアップ + wp.synchronize_device() 完了後に CUDA Graph キャプチャ
+newton.eval_fk(self._model, self._joint_q_wp, self._joint_qd_wp, self._state)
+self._pipeline.collide(self._state, self._contacts)
+newton.eval_rigid_contact_kinematics(
+    self._model, self._state, self._contacts,
+    out_distance=self._dist_buf, out_point0_world=self._p0_buf, out_point1_world=self._p1_buf,
+)
+wp.synchronize_device(self._device)
+with wp.ScopedCapture(device=self._device) as cap_fc:
+    newton.eval_fk(self._model, self._joint_q_wp, self._joint_qd_wp, self._state)
+    self._pipeline.collide(self._state, self._contacts)
+    newton.eval_rigid_contact_kinematics(
+        self._model, self._state, self._contacts,
+        out_distance=self._dist_buf, out_point0_world=self._p0_buf, out_point1_world=self._p1_buf,
+    )
+self._fk_col_graph = cap_fc.graph</code></pre>
+      </div>
+      <div class="phase-sec" data-phase="3">
+        <pre><span class="phase-hdr p3">③ 毎フレームの計算本体（ホットパス）</span>
+<code># BatchedNewtonScene.check_collisions_batch() — 毎フレーム 1 発 GPU 起動
+# 1) B台分 q_batch (B, D) と base_batch (B, 4, 4) を 1 回の wp.copy() で GPU 転送
+wp.copy(self._joint_q_wp, wp.array(self._joint_q_np.reshape(-1), dtype=wp.float32, device=&quot;cpu&quot;))
+# 2) CUDA Graph で eval_fk + collide + eval_rigid_contact_kinematics を 1 発起動
+wp.capture_launch(self._fk_col_graph)
+# 3) 描画時は GeometricGpuFabricWriter が GPU 上の state.body_q -&gt; Fabric worldMatrix へ直接書込
+# 4) 剛体番号 b から (ワールド番号 w, リンク名) を O(1) 復号して各ロボット別に集約
+w = b // self._bodies_per_world
+local_b = b % self._bodies_per_world</code></pre>
+      </div>
+    </div>
+    
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section id="t4" class="panel">
+    <div class="card">
+      <h2><span class="badge b-ok">実験 2</span> FK 処理時間・メモリ実測：CPU 方法 1 vs 方法 3 vs GPU バッチ（55軸・59リンク）</h2>
+      <p style="font-size:0.86rem;color:var(--muted);">計測環境: Windows 11 Pro / Intel Core i7-13700K (L3 30 MB) / RTX 3060 (12 GiB) / Isaac Sim 6.2.0 / Newton 1.6.1 / Warp 1.17.0（2026-11-29 実測）</p>
+      <table>
+        <thead>
+          <tr>
+            <th class="num">台数 N</th>
+            <th class="num">CPU 方法 1 [ms]</th>
+            <th class="num">CPU 方法 3 [ms]</th>
+            <th class="num">GPU バッチ [ms]</th>
+            <th class="num">方法 1 メモリ [MB]</th>
+            <th class="num">方法 3 メモリ [MB]</th>
+            <th class="num">GPU側 CPUメモリ [MB]</th>
+            <th class="num">GPU VRAM増分 [MB]</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="num">1</td><td class="num"><strong>0.242</strong></td><td class="num">3.181</td><td class="num">0.282</td><td class="num">0.036</td><td class="num">0.020</td><td class="num">0.005</td><td class="num">0.00</td></tr>
+          <tr><td class="num">16</td><td class="num">0.750</td><td class="num">3.827</td><td class="num"><strong>0.290</strong></td><td class="num">0.485</td><td class="num">0.131</td><td class="num">0.021</td><td class="num">6.93</td></tr>
+          <tr><td class="num">64</td><td class="num">3.269</td><td class="num">5.645</td><td class="num"><strong>0.212</strong></td><td class="num">1.804</td><td class="num">0.497</td><td class="num">0.082</td><td class="num">26.75</td></tr>
+          <tr><td class="num">256</td><td class="num">12.353</td><td class="num">12.706</td><td class="num"><strong>0.509</strong></td><td class="num">7.192</td><td class="num">1.960</td><td class="num">0.278</td><td class="num">107.00</td></tr>
+          <tr><td class="num">512</td><td class="num">24.330</td><td class="num">22.031</td><td class="num"><strong>0.833</strong></td><td class="num">14.375</td><td class="num">3.912</td><td class="num">0.493</td><td class="num">205.46</td></tr>
+          <tr><td class="num">1,000</td><td class="num">48.568</td><td class="num">40.310</td><td class="num"><strong>2.232</strong></td><td class="num">28.069</td><td class="num">7.619</td><td class="num">0.902</td><td class="num">400.35</td></tr>
+          <tr><td class="num">2,000</td><td class="num">105.955</td><td class="num">75.004</td><td class="num"><strong>2.354</strong></td><td class="num">56.130</td><td class="num">15.145</td><td class="num">1.742</td><td class="num">802.59</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="badge b-purp">実験 3 &amp; 5</span> GUI 定常 1 フレーム内訳（<code>headless=False</code>・1280×720 RTX・安定後 120f 中央値）</h2>
+      <h3>A. <code>multi_arm</code> 1 台（54 軸・59 リンク・<code>execution_mode="safe"</code>）</h3>
+      <table>
+        <thead>
+          <tr><th>条件</th><th class="num">合計 [ms]</th><th class="num">実効 FPS</th><th class="num">set_dof [ms]</th><th class="num">check_col [ms]</th><th class="num">draw_col [ms]</th><th class="num">app.update [ms]</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1. 待機状態（Play=OFF）</td><td class="num">3.54</td><td class="num">282.6</td><td class="num">0.00</td><td class="num">0.00</td><td class="num">0.00</td><td class="num">3.54</td></tr>
+          <tr><td>2. 姿勢更新のみ（Play=OFF）</td><td class="num">6.77</td><td class="num">147.7</td><td class="num">0.86</td><td class="num">0.00</td><td class="num">0.00</td><td class="num">5.90</td></tr>
+          <tr><td>3. 姿勢更新＋干渉（Play=OFF・描画OFF）</td><td class="num"><strong>9.72</strong></td><td class="num"><strong>102.8</strong></td><td class="num">0.83</td><td class="num">3.33</td><td class="num">0.00</td><td class="num">5.57</td></tr>
+          <tr><td>4. 姿勢更新＋干渉（Play=ON・描画OFF）</td><td class="num"><strong>10.04</strong></td><td class="num"><strong>99.6</strong></td><td class="num">0.83</td><td class="num">3.29</td><td class="num">0.00</td><td class="num">5.92</td></tr>
+          <tr><td>5. ＋明示 <code>draw_colliders()</code> 1 回</td><td class="num">22.92</td><td class="num">43.6</td><td class="num">0.84</td><td class="num">3.65</td><td class="num">12.39</td><td class="num">6.01</td></tr>
+        </tbody>
+      </table>
+
+      <h3>B. <code>execution_mode="gpu_batch"</code> における UR10e × N 台同時制御＋干渉判定（Play=OFF）</h3>
+      <table>
+        <thead>
+          <tr><th class="num">台数 N</th><th class="num">総 prim 数</th><th class="num">合計 [ms]</th><th class="num">実効 FPS</th><th class="num">set_dof [ms]</th><th class="num">check_col_batch [ms]</th><th class="num">app.update [ms]</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="num">1</td><td class="num">7</td><td class="num">10.55</td><td class="num">94.8</td><td class="num">3.31</td><td class="num">0.91</td><td class="num">6.25</td></tr>
+          <tr><td class="num">16</td><td class="num">112</td><td class="num">11.36</td><td class="num">88.0</td><td class="num">3.25</td><td class="num">1.15</td><td class="num">6.73</td></tr>
+          <tr><td class="num">64</td><td class="num">448</td><td class="num">13.39</td><td class="num">74.7</td><td class="num">4.00</td><td class="num">0.78</td><td class="num">8.60</td></tr>
+          <tr><td class="num"><strong>256</strong></td><td class="num"><strong>1,792</strong></td><td class="num"><strong>18.79</strong></td><td class="num"><strong>53.2</strong></td><td class="num">4.04</td><td class="num">0.99</td><td class="num">13.49</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="badge b-col">実験 6</span> 同時干渉ペア数 <code>K</code> による干渉計算時間の差（コライダー総数 80 固定）</h2>
+      <table>
+        <thead>
+          <tr><th class="num">同時干渉ペア数 K</th><th class="num">プリミティブ（カプセル vs 箱）[ms]</th><th class="num">生三角形メッシュ（<code>convex_meshes=False</code>, 480三角形）[ms]</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="num">0</td><td class="num">7.913</td><td class="num">9.589</td></tr>
+          <tr><td class="num">1</td><td class="num">9.362</td><td class="num">11.410</td></tr>
+          <tr><td class="num">4</td><td class="num">9.589</td><td class="num">12.240</td></tr>
+          <tr><td class="num">16</td><td class="num">9.221</td><td class="num">17.871</td></tr>
+          <tr><td class="num">32</td><td class="num">10.103</td><td class="num">26.055</td></tr>
+          <tr><td class="num">64</td><td class="num"><strong>10.430</strong></td><td class="num"><strong>44.943</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const wrap = btn.closest('.code-wrap');
+    const visibleCodes = Array.from(wrap.querySelectorAll('pre code')).filter(el => {
+      const sec = el.closest('.phase-sec');
+      return !sec || !sec.classList.contains('hidden');
+    });
+    const text = visibleCodes.map(el => el.innerText).join('\n\n');
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    }
+    const orig = btn.textContent;
+    btn.textContent = 'コピー完了!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+  });
+});
+document.querySelectorAll('.phase-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const wrap = btn.closest('.code-wrap');
+    const target = btn.dataset.phase;
+    wrap.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    wrap.querySelectorAll('.phase-sec').forEach(sec => {
+      if (target === 'all' || sec.dataset.phase === target) sec.classList.remove('hidden');
+      else sec.classList.add('hidden');
+    });
+  });
+});
+</script>
+</body>
+</html>

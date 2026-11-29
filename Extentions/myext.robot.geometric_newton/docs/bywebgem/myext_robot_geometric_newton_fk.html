@@ -1,0 +1,2877 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>myext.robot.geometric_newton — FK &amp; 干渉計算 原理とコードのエッセンス</title>
+<style>
+  /* =========================================================================
+     Design Tokens & Base Styles (外部CDN非依存・自己完結CSS)
+     ========================================================================= */
+  :root {
+    --bg-page: #f1f5f9;
+    --bg-card: #ffffff;
+    --bg-subtle: #f8fafc;
+    --bg-header: #0f172a;
+    --bg-header-2: #1e293b;
+    --bg-code: #0d1117;
+    --bg-code-bar: #161b22;
+
+    --text-main: #0f172a;
+    --text-body: #334155;
+    --text-muted: #64748b;
+    --text-invert: #f8fafc;
+
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+
+    --accent-fk: #2563eb;
+    --accent-fk-soft: #eff6ff;
+    --accent-fk-border: #bfdbfe;
+
+    --accent-gpu: #7c3aed;
+    --accent-gpu-soft: #f5f3ff;
+    --accent-gpu-border: #ddd6fe;
+
+    --accent-col: #0d9488;
+    --accent-col-soft: #f0fdfa;
+    --accent-col-border: #99f6e4;
+
+    --accent-warn: #d97706;
+    --accent-warn-soft: #fffbeb;
+    --accent-warn-border: #fde68a;
+
+    --accent-danger: #dc2626;
+    --accent-danger-soft: #fef2f2;
+    --accent-danger-border: #fecaca;
+
+    --accent-ok: #16a34a;
+    --accent-ok-soft: #f0fdf4;
+    --accent-ok-border: #bbf7d0;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+
+    --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", "Consolas", "SFMono-Regular", monospace;
+    --font-math: "Cambria Math", "Times New Roman", "Georgia", serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg-page);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    line-height: 1.7;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* =========================================================================
+     Sticky Header & Navigation Tabs
+     ========================================================================= */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: linear-gradient(135deg, var(--bg-header) 0%, var(--bg-header-2) 100%);
+    color: var(--text-invert);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+  }
+
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 14px 20px 0;
+  }
+
+  .header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6, #14b8a6);
+    color: #ffffff;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #ffffff;
+  }
+
+  .brand-sub {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: #94a3b8;
+    font-family: var(--font-mono);
+  }
+
+  .header-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    background: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 11px 18px;
+    border-radius: 10px 10px 0 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    position: relative;
+    transition: background 0.18s ease, color 0.18s ease;
+    min-height: 44px;
+  }
+
+  .tab-btn:hover {
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .tab-btn.active {
+    color: #0f172a;
+    background: var(--bg-page);
+  }
+
+  .tab-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-family: var(--font-mono);
+    background: rgba(148, 163, 184, 0.22);
+    color: inherit;
+  }
+
+  .tab-btn.active .tab-num {
+    background: var(--accent-fk);
+    color: #ffffff;
+  }
+
+  .tab-btn[data-tab="collision"].active .tab-num {
+    background: var(--accent-col);
+  }
+
+  .tab-btn[data-tab="overview"].active .tab-num {
+    background: #334155;
+  }
+
+  /* =========================================================================
+     Main Container & Tab Panels
+     ========================================================================= */
+  .main-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 20px 64px;
+  }
+
+  .tab-panel {
+    display: none;
+    animation: fadeIn 0.22s ease;
+  }
+
+  .tab-panel.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* =========================================================================
+     Section Headers, Cards & Grids
+     ========================================================================= */
+  .hero-banner {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .hero-banner h2 {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+    color: var(--text-main);
+  }
+
+  .hero-banner p {
+    margin: 0;
+    color: var(--text-body);
+    font-size: 0.94rem;
+    max-width: 820px;
+  }
+
+  .section-block {
+    margin-bottom: 28px;
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .tag-principle { background: var(--accent-fk-soft); color: var(--accent-fk); border: 1px solid var(--accent-fk-border); }
+  .tag-code      { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; font-family: var(--font-mono); }
+  .tag-col       { background: var(--accent-col-soft); color: var(--accent-col); border: 1px solid var(--accent-col-border); }
+  .tag-gpu       { background: var(--accent-gpu-soft); color: var(--accent-gpu); border: 1px solid var(--accent-gpu-border); }
+  .tag-warn      { background: var(--accent-warn-soft); color: var(--accent-warn); border: 1px solid var(--accent-warn-border); }
+  .tag-danger    { background: var(--accent-danger-soft); color: var(--accent-danger); border: 1px solid var(--accent-danger-border); }
+  .tag-ok        { background: var(--accent-ok-soft); color: var(--accent-ok); border: 1px solid var(--accent-ok-border); }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .card + .card {
+    margin-top: 16px;
+  }
+
+  .card h3 {
+    margin: 0 0 10px;
+    font-size: 1.03rem;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card h4 {
+    margin: 14px 0 8px;
+    font-size: 0.94rem;
+    color: var(--text-main);
+  }
+
+  .card p {
+    margin: 0 0 10px;
+    color: var(--text-body);
+  }
+
+  .card p:last-child {
+    margin-bottom: 0;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 960px) {
+    .grid-2, .grid-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* =========================================================================
+     Callouts & Lists
+     ========================================================================= */
+  .callout {
+    border-radius: var(--radius-md);
+    padding: 13px 16px;
+    margin: 12px 0;
+    font-size: 0.91rem;
+    border-left: 4px solid var(--accent-fk);
+    background: var(--accent-fk-soft);
+    color: #1e3a8a;
+  }
+
+  .callout.col {
+    border-left-color: var(--accent-col);
+    background: var(--accent-col-soft);
+    color: #134e4a;
+  }
+
+  .callout.warn {
+    border-left-color: var(--accent-warn);
+    background: var(--accent-warn-soft);
+    color: #78350f;
+  }
+
+  .callout.gpu {
+    border-left-color: var(--accent-gpu);
+    background: var(--accent-gpu-soft);
+    color: #4c1d95;
+  }
+
+  .callout strong {
+    display: inline;
+  }
+
+  .clean-list {
+    margin: 8px 0;
+    padding-left: 20px;
+    color: var(--text-body);
+  }
+
+  .clean-list li {
+    margin-bottom: 6px;
+  }
+
+  .clean-list li:last-child {
+    margin-bottom: 0;
+  }
+
+  /* =========================================================================
+     Math Typography (Pure HTML/CSS)
+     ========================================================================= */
+  .math-block {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    margin: 12px 0;
+    overflow-x: auto;
+    text-align: center;
+    font-family: var(--font-math);
+    font-size: 1.12rem;
+    color: var(--text-main);
+    line-height: 1.6;
+  }
+
+  .math-inline {
+    font-family: var(--font-math);
+    font-style: italic;
+    font-size: 1.03em;
+    color: var(--text-main);
+  }
+
+  .math-op {
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-weight: 700;
+    color: var(--accent-fk);
+    margin: 0 5px;
+    font-size: 0.92em;
+  }
+
+  .math-fn {
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-size: 0.88em;
+    background: #eef2ff;
+    color: #3730a3;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+
+  .math-vec {
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 4px;
+    font-size: 0.9em;
+    line-height: 1.15;
+  }
+
+  .frac-num {
+    border-bottom: 1.5px solid var(--text-main);
+    padding: 0 5px 2px;
+  }
+
+  .frac-den {
+    padding: 2px 5px 0;
+  }
+
+  .matrix-wrap {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin: 4px 6px;
+  }
+
+  .matrix-bracket {
+    display: inline-grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 4px 14px;
+    padding: 6px 12px;
+    border-left: 2px solid var(--text-main);
+    border-right: 2px solid var(--text-main);
+    border-radius: 6px;
+    font-family: var(--font-math);
+    font-size: 0.98rem;
+    text-align: center;
+    background: #ffffff;
+  }
+
+  /* =========================================================================
+     Inline Code & Code Blocks with Copy Button
+     ========================================================================= */
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: #eef2f6;
+    color: #0f172a;
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .code-box {
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid #30363d;
+    background: var(--bg-code);
+    margin: 12px 0;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  }
+
+  .code-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--bg-code-bar);
+    border-bottom: 1px solid #30363d;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: #94a3b8;
+  }
+
+  .code-filename {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .code-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #38bdf8;
+    flex-shrink: 0;
+  }
+
+  .code-dot.col { background: #2dd4bf; }
+  .code-dot.gpu { background: #a78bfa; }
+
+  .copy-btn {
+    appearance: none;
+    border: 1px solid #30363d;
+    background: #21262d;
+    color: #e2e8f0;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    flex-shrink: 0;
+    min-height: 30px;
+  }
+
+  .copy-btn:hover {
+    background: #30363d;
+    border-color: #484f58;
+  }
+
+  .copy-btn.copied {
+    background: #14532d;
+    border-color: #22c55e;
+    color: #dcfce7;
+  }
+
+  .code-box pre {
+    margin: 0;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.83rem;
+    line-height: 1.62;
+    color: #e6edf3;
+    tab-size: 4;
+  }
+
+  .code-box pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  /* Syntax Highlighting Spans */
+  .kw  { color: #ff7b72; font-weight: 600; }
+  .fn  { color: #d2a8ff; }
+  .str { color: #a5d6ff; }
+  .num { color: #79c0ff; }
+  .cm  { color: #8b949e; font-style: italic; }
+  .cls { color: #ffa657; }
+  .op  { color: #79c0ff; }
+  .hl-line {
+    display: inline-block;
+    width: 100%;
+    background: rgba(56, 189, 248, 0.12);
+    border-left: 3px solid #38bdf8;
+    margin-left: -16px;
+    padding-left: 13px;
+    margin-right: -16px;
+    padding-right: 16px;
+  }
+
+  /* =========================================================================
+     Tables & Symbol Glossaries
+     ========================================================================= */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin: 12px 0;
+    background: #ffffff;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    min-width: 560px;
+  }
+
+  thead th {
+    background: #f8fafc;
+    color: var(--text-main);
+    font-weight: 700;
+    text-align: left;
+    padding: 10px 13px;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 10px 13px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text-body);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background: #f8fafc;
+  }
+
+  .glossary-box {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-top: 10px;
+  }
+
+  .glossary-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+
+  .glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px 14px;
+    font-size: 0.84rem;
+  }
+
+  .glossary-item {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  .glossary-item code {
+    flex-shrink: 0;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
+
+  /* =========================================================================
+     Pipeline Diagram (Tab 1)
+     ========================================================================= */
+  .pipe-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .pipe-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .pipe-node {
+    background: #ffffff;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    min-width: 170px;
+  }
+
+  .pipe-node.primary {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .pipe-node.primary .pipe-sub {
+    color: #94a3b8;
+  }
+
+  .pipe-title {
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+
+  .pipe-sub {
+    font-size: 0.77rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+
+  .pipe-arrow {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+
+  .pipe-branches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 860px) {
+    .pipe-branches {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .branch-box {
+    border-radius: var(--radius-md);
+    padding: 15px;
+    background: #ffffff;
+    border: 1.5px solid var(--accent-fk-border);
+  }
+
+  .branch-box.col-branch {
+    border-color: var(--accent-col-border);
+  }
+
+  .branch-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border-strong);
+  }
+
+  .branch-head strong {
+    font-size: 0.96rem;
+    color: var(--accent-fk);
+  }
+
+  .branch-box.col-branch .branch-head strong {
+    color: var(--accent-col);
+  }
+
+  .sub-route {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: var(--bg-subtle);
+  }
+
+  .sub-route:last-child {
+    margin-bottom: 0;
+  }
+
+  .sub-route.gpu {
+    background: var(--accent-gpu-soft);
+    border-color: var(--accent-gpu-border);
+  }
+
+  .sub-route.col {
+    background: var(--accent-col-soft);
+    border-color: var(--accent-col-border);
+  }
+
+  .sub-route.warn {
+    background: var(--accent-warn-soft);
+    border-color: var(--accent-warn-border);
+  }
+
+  /* =========================================================================
+     Interactive Components (FK 4-step, Depth Simulator, Collision 5-Stage & Gap Viz)
+     ========================================================================= */
+  .interactive-panel {
+    background: #ffffff;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    margin: 14px 0;
+    box-shadow: var(--shadow-md);
+  }
+
+  .interactive-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .interactive-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .step-btn {
+    appearance: none;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--text-body);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 8px 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    min-height: 40px;
+  }
+
+  .step-btn:hover {
+    border-color: var(--accent-fk);
+    color: var(--accent-fk);
+    background: var(--accent-fk-soft);
+  }
+
+  .step-btn.active {
+    background: var(--accent-fk);
+    border-color: var(--accent-fk);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+  }
+
+  .step-btn.col-style:hover {
+    border-color: var(--accent-col);
+    color: var(--accent-col);
+    background: var(--accent-col-soft);
+  }
+
+  .step-btn.col-style.active {
+    background: var(--accent-col);
+    border-color: var(--accent-col);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(13, 148, 136, 0.28);
+  }
+
+  /* Formula Interactive Tokens */
+  .formula-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 14px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.94rem;
+    margin-bottom: 14px;
+  }
+
+  .ftoken {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1.5px solid transparent;
+    transition: all 0.18s ease;
+    cursor: pointer;
+  }
+
+  .ftoken.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #93c5fd;
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
+  }
+
+  .ftoken.dim {
+    opacity: 0.55;
+  }
+
+  .svg-stage {
+    width: 100%;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .svg-stage svg {
+    width: 100%;
+    height: auto;
+    max-width: 680px;
+    display: block;
+  }
+
+  .explain-box {
+    background: var(--accent-fk-soft);
+    border: 1px solid var(--accent-fk-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 12px;
+  }
+
+  .explain-box.col-theme {
+    background: var(--accent-col-soft);
+    border-color: var(--accent-col-border);
+  }
+
+  .explain-box h4 {
+    margin: 0 0 6px;
+    font-size: 0.96rem;
+    color: var(--text-main);
+  }
+
+  /* Array Stack Visual */
+  .shape-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+
+  .shape-card {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+
+  .shape-code {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: var(--accent-fk);
+    margin-bottom: 4px;
+  }
+
+  .shape-desc {
+    font-size: 0.82rem;
+    color: var(--text-body);
+    line-height: 1.5;
+  }
+
+  /* Speed Comparison Bar */
+  .bench-wrap {
+    margin: 12px 0;
+    padding: 12px 14px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .bench-row {
+    display: grid;
+    grid-template-columns: 165px 1fr 90px;
+    align-items: center;
+    gap: 10px;
+    margin: 7px 0;
+    font-size: 0.84rem;
+  }
+
+  @media (max-width: 640px) {
+    .bench-row {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+
+  .bar-track {
+    height: 16px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  /* Sliders for Gap Visualizer */
+  .control-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 12px 0;
+  }
+
+  @media (max-width: 720px) {
+    .control-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .slider-card {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .slider-val {
+    font-family: var(--font-mono);
+    color: var(--accent-col);
+    background: #ffffff;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    cursor: pointer;
+    accent-color: var(--accent-col);
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .metric-card {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .metric-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
+
+  .status-danger { background: var(--accent-danger-soft); color: var(--accent-danger); border: 1px solid var(--accent-danger-border); }
+  .status-warn   { background: var(--accent-warn-soft); color: var(--accent-warn); border: 1px solid var(--accent-warn-border); }
+  .status-ok     { background: var(--accent-ok-soft); color: var(--accent-ok); border: 1px solid var(--accent-ok-border); }
+  .status-muted  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+  /* 5-Stage Stepper */
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 820px) {
+    .stepper {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .stage-btn {
+    appearance: none;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-subtle);
+    border-radius: 10px;
+    padding: 10px 10px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    font-family: var(--font-sans);
+    min-height: 62px;
+  }
+
+  .stage-btn:hover {
+    border-color: var(--accent-col);
+    background: var(--accent-col-soft);
+  }
+
+  .stage-btn.active {
+    background: var(--accent-col);
+    border-color: var(--accent-col);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+  }
+
+  .stage-num {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+    opacity: 0.8;
+    margin-bottom: 2px;
+  }
+
+  .stage-name {
+    display: block;
+    font-size: 0.83rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  /* Footer */
+  .site-footer {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    padding: 20px;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<!-- =========================================================================
+     STICKY HEADER & FIXED NAVIGATION TABS
+     ========================================================================= -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-badge">GN</div>
+        <div>
+          <h1 class="brand-title">FK &amp; 干渉判定 原理とコードのエッセンス</h1>
+          <div class="brand-sub">myext.robot.geometric_newton — Technical Reference</div>
+        </div>
+      </div>
+      <div class="header-pills">
+        <span class="pill">Column-Vector A @ B</span>
+        <span class="pill">NumPy Level-Batch FK</span>
+        <span class="pill">Newton 0-Frame GPU Collision</span>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="メインセクション">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">
+        <span class="tab-num">1</span>全体マップ（比較）
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="fk">
+        <span class="tab-num">2</span>FK（順運動学）
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="collision">
+        <span class="tab-num">3</span>干渉判定（Collision）
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="main-container">
+
+  <!-- =======================================================================
+       TAB 1: 全体マップ（比較）
+       ======================================================================= -->
+  <section id="tab-overview" class="tab-panel active" role="tabpanel">
+    <div class="hero-banner">
+      <div>
+        <h2>全体マップ：FK と 干渉判定の実行経路・メモリ・規約</h2>
+        <p>
+          <code>GeometricRobotModel</code> を単一の正本（Single Source of Truth）とし、
+          <strong>Mimic 解決後の関節値 <code>q</code></strong> から「順運動学（FK → 描画書込）」と
+          「0フレーム遅延の干渉・クリアランス判定」へ並列に分岐するアーキテクチャの全体像です。
+        </p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="tag tag-principle">Pure NumPy 核 (model/)</span>
+        <span class="tag tag-col">Newton 1.6.1 / Warp</span>
+        <span class="tag tag-gpu">CUDA Graph / Fabric</span>
+      </div>
+    </div>
+
+    <!-- 1. 全体パイプライン図 -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-principle">全体構造</span>
+        1. エンドツーエンド計算パイプライン
+      </h2>
+      <div class="card">
+        <div class="pipe-flow">
+          <div class="pipe-top">
+            <div class="pipe-node primary">
+              <div class="pipe-title">① 入力関節値 q</div>
+              <div class="pipe-sub">rad または deg / shape: (D,) or (N, D)</div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node">
+              <div class="pipe-title">② 単位変換・リミット処理</div>
+              <div class="pipe-sub">limit_policy: clip / reject / warn / error</div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node" style="border-color:#2563eb; background:#eff6ff;">
+              <div class="pipe-title" style="color:#1d4ed8;">③ resolve_mimic(q)</div>
+              <div class="pipe-sub">従動軸 = multiplier × 参照軸 + offset</div>
+            </div>
+          </div>
+
+          <div style="text-align:center; font-size:0.84rem; color:#475569; font-weight:700;">
+            ▼ Mimic 解決済み配列を共有して「FK・描画」と「干渉判定」へ並列分岐 ▼
+          </div>
+
+          <div class="pipe-branches">
+            <!-- FK経路 -->
+            <div class="branch-box">
+              <div class="branch-head">
+                <strong>FK 経路（fk_backend="auto" 既定）</strong>
+                <span class="tag tag-principle">姿勢算出 → 描画</span>
+              </div>
+              <div class="sub-route">
+                <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <strong>CPU：NumPy レベル別バッチ FK</strong>
+                  <span class="tag tag-principle">単体 &lt; 32 DOF / バッチ &lt; 16 台</span>
+                </div>
+                <div style="font-size:0.84rem; color:#334155;">
+                  <code>model/spec.py</code> の <code>forward_kinematics()</code>。Rodrigues 一括算出 ＋ 深さレベル別 <code>@</code> で CPU メモリ上で全リンク行列 <code>(..., L, 4, 4)</code> を生成。
+                </div>
+              </div>
+              <div class="sub-route gpu">
+                <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <strong>GPU：Newton / Warp FK</strong>
+                  <span class="tag tag-gpu">単体 ≥ 32 DOF or バッチ ≥ 16 台 (+CUDA)</span>
+                </div>
+                <div style="font-size:0.84rem; color:#334155;">
+                  <code>newton.eval_fk()</code> を GPU 上で実行（バッチ時は CUDA Graph 化）。<code>state.body_q</code> へ直接出力。
+                </div>
+              </div>
+              <div style="margin-top:10px; padding:9px 12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem;">
+                <strong>→ 描画出力（<code>write_target</code>）：</strong><br>
+                <code>"fabric"</code>（既定：<code>omni:fabric:worldMatrix</code> へ転置書込）／
+                <code>use_gpu_fabric_writer=True</code>（GPU ゼロコピー直書き）／
+                <code>"usd"</code>（Session Sublayer 書込）
+              </div>
+            </div>
+
+            <!-- 干渉経路 -->
+            <div class="branch-box col-branch">
+              <div class="branch-head">
+                <strong>干渉判定経路（collision_backend="newton" 既定）</strong>
+                <span class="tag tag-col">0フレーム遅延</span>
+              </div>
+              <div class="sub-route col">
+                <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <strong>GPU：Newton 自前コリジョン空間（既定）</strong>
+                  <span class="tag tag-col">USD flush 不要・距離あり</span>
+                </div>
+                <div style="font-size:0.84rem; color:#334155;">
+                  <code>CollisionPipeline.collide()</code> ＋ <code>eval_rigid_contact_kinematics()</code>。
+                  Stop / Play=ON 両対応。符号付き距離 <code>separation</code>、接触点 <code>point_a/b</code>、法線 <code>normal</code> を 0F 遅延で取得。
+                </div>
+              </div>
+              <div class="sub-route warn">
+                <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                  <strong>CPU：PhysX フォールバック（任意指定）</strong>
+                  <span class="tag tag-warn">flush_to_usd() 必須</span>
+                </div>
+                <div style="font-size:0.84rem; color:#334155;">
+                  <code>overlap_shape()</code> による CPU シーンクエリ。<code>collision_mode="static"</code> 以上が必要。
+                  <code>separation = None</code>（距離取得不可）・凸包近似。
+                </div>
+              </div>
+              <div style="margin-top:10px; padding:9px 12px; background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; font-size:0.83rem; color:#115e59;">
+                <strong>高速化Tips：</strong>干渉とクリアランスの両方が必要な場合は <code>compute_clearances(max_distance=d)</code> を <strong>1回だけ</strong> 呼び、<code>sep &lt;= 0</code> と <code>sep &gt; 0</code> で分類する（約2倍高速）。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 実行場所・メモリ・Dispatch元の比較表 -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-code">Runtime Mapping</span>
+        2. 実行場所・メモリ移動・Dispatch 元の比較
+      </h2>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>処理・バックエンド</th>
+                <th>実行場所</th>
+                <th>使用メモリとデータ移動</th>
+                <th>Dispatch 元（呼び出し起点）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>FK（NumPy）</strong><br><code>fk_backend="numpy"</code><br><small>auto: 単体&lt;32DOF / View&lt;16台</small></td>
+                <td><span class="tag tag-principle">CPU</span></td>
+                <td><strong>CPU メモリ</strong>内で完結（NumPy <code>_q, _base</code> → <code>(..., L, 4, 4)</code>）。ホスト転送オーバーヘッド 0。</td>
+                <td><code>GeometricRobot.set_dof_positions()</code> → <code>GeometricRobotModel.forward_kinematics()</code> (<code>model/spec.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>FK（Newton 単体）</strong><br><code>fk_backend="newton"</code> または干渉前同期</td>
+                <td><span class="tag tag-gpu">GPU</span></td>
+                <td>CPU <code>_joint_q_np</code> → <code>wp.copy()</code> で <strong>GPU</strong> <code>_joint_q_wp</code> へ転送 → GPU <code>_state.body_q</code> 出力。</td>
+                <td><code>GeometricScene.sync_robots()</code> / <code>eval_fk()</code> → <code>newton.eval_fk()</code> (Warp CUDAカーネル)</td>
+              </tr>
+              <tr>
+                <td><strong>FK（Newton バッチ）</strong><br><code>GeometricRobotView</code> + <code>BatchedNewtonScene</code></td>
+                <td><span class="tag tag-gpu">GPU</span></td>
+                <td>GPU <code>_joint_q_wp</code> → <code>_state.body_q</code>。<code>use_gpu_fabric_writer=True</code> 時は CPU へ戻さず GPU Fabric バッファへ直書き。</td>
+                <td><code>BatchedNewtonScene</code> → <code>wp.capture_launch()</code>（CUDA Graph）または <code>newton.eval_fk()</code></td>
+              </tr>
+              <tr>
+                <td><strong>干渉判定（Newton）</strong><br><code>collision_backend="newton"</code>（既定）</td>
+                <td><span class="tag tag-col">GPU</span></td>
+                <td><strong>GPU メモリ</strong>上で衝突＆距離計算 → 検出 <code>n</code> 件のみ <code>.numpy()[:n]</code> で GPU→CPU 転送し Python 側でペア集約。</td>
+                <td><code>GeometricScene._run_collide()</code> / <code>BatchedNewtonScene</code> → <code>pipeline.collide()</code> + <code>eval_rigid_contact_kinematics()</code></td>
+              </tr>
+              <tr>
+                <td><strong>干渉判定（PhysX）</strong><br><code>collision_backend="physx"</code></td>
+                <td><span class="tag tag-warn">CPU</span></td>
+                <td><code>robot.flush_to_usd()</code> で USD Sublayer に書き出した姿勢を PhysX 空間構造（BVH）経由で参照。</td>
+                <td><code>GeometricCollisionChecker</code> (<code>collision/physx.py</code>) → <code>self._query.overlap_shape()</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 座標・行列・四元数の統一規約 -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-warn">Conventions</span>
+        3. 座標・行列・四元数・距離の統一規約
+      </h2>
+      <div class="card">
+        <p>
+          運動学内部（<code>model/</code>）と外部境界（OpenUSD / Fabric / Newton）の間で規約の混在を防ぐため、変換はすべて境界ファイルに閉じ込めています。
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>対象層</th>
+                <th>4×4 同次変換行列</th>
+                <th>四元数（Quaternion）</th>
+                <th>単位・軸・境界変換ルール</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>拡張内部</strong><br><code>model/</code>, <code>GeometricRobot</code></td>
+                <td><strong>列ベクトル規約</strong><br>並進は第4列 <code>M[:3, 3]</code><br>右掛け内因性合成 <code>A @ B</code></td>
+                <td><strong>スカラー先頭</strong><br><code>(w, x, y, z)</code></td>
+                <td>内部は常に回転 <code>rad</code>・長さ <code>m</code>（<code>metersPerUnit = 1.0</code> ステージ前提）。<code>angle_unit="deg"</code> 指定時も入力・出力境界で変換。</td>
+              </tr>
+              <tr>
+                <td><strong>OpenUSD / Fabric</strong><br><code>pxr.Gf</code> / <code>usdrt</code></td>
+                <td><strong>行ベクトル規約</strong><br>並進は第4行 <code>M[3, :3]</code><br>（拡張内部と転置関係）</td>
+                <td><code>Gf.Quatd(w, (x, y, z))</code></td>
+                <td>境界ファイル（<code>usd/reader.py</code> 読込時・<code>usd/writer.py</code> 書込時）でのみ <code>.T</code> / <code>wp.transpose()</code> により転置。</td>
+              </tr>
+              <tr>
+                <td><strong>Newton / Warp</strong><br><code>newton</code> / <code>wp</code></td>
+                <td><code>wp.mat44d</code> は列ベクトル規約。<br>姿勢は 7要素 <code>wp.transform</code>：<br><code>[px, py, pz, qx, qy, qz, qw]</code></td>
+                <td><strong>スカラー末尾</strong><br><code>(x, y, z, w)</code></td>
+                <td>相互変換は <code>_mat4_to_wp_transform</code> / <code>_wp_body_q_to_mat4</code> に集約。Capsule / Cylinder / Cone は常に <strong>Z 軸基準</strong> のため、USD の X/Y 軸指定は <code>_axis_rot_to_z()</code> で補正。</td>
+              </tr>
+              <tr>
+                <td><strong>符号付き距離</strong><br><code>separation</code></td>
+                <td colspan="2">
+                  <span class="status-pill status-danger">負 (&lt; 0) = めり込み</span>
+                  <span class="status-pill status-warn">0 = 表面接触</span>
+                  <span class="status-pill status-ok">正 (&gt; 0) = クリアランス [m]</span>
+                </td>
+                <td>法線 <code>normal</code> は <strong>A → B 向き</strong>（Newton <code>shape0 → shape1</code> 準拠）。<code>link_a &lt; link_b</code> へ正規化時は <code>point_a/b</code> 交換と同時に法線も反転。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       TAB 2: FK（順運動学）— 原理とコードのエッセンス
+       ======================================================================= -->
+  <section id="tab-fk" class="tab-panel" role="tabpanel">
+    <div class="hero-banner">
+      <div>
+        <h2>FK（順運動学）：原理と計算コードのエッセンス</h2>
+        <p>
+          すべてのロボット定義（USD / URDF / DH / MDH / Screw）を<strong>列ベクトル・右掛けの 1 本の変換式</strong>へ統一し、
+          事前計算済みの <strong>Rodrigues 歪対称行列</strong> と <strong>深さレベル別バッチ行列積</strong> により Python ループを最小化しています。
+        </p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="tag tag-principle">model/spec.py</span>
+        <span class="tag tag-gpu">newton.eval_fk()</span>
+      </div>
+    </div>
+
+    <!-- 原理①：単一関節の変換式（インタラクティブ4ステップ） -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-principle">原理 ①</span>
+        単一関節の変換式（列ベクトル・右掛け内因性変換）
+      </h2>
+      <div class="card">
+        <p>
+          親リンクのワールド姿勢 <span class="math-inline">X<sub>wp</sub></span> から子リンクのワールド姿勢 <span class="math-inline">X<sub>wc</sub></span> へ進む変換は、
+          自分の現在座標系を基準に<strong>右から順番に 4 ステップ</strong>を積み上げる内因性変換です。
+        </p>
+
+        <div class="interactive-panel">
+          <div class="interactive-head">
+            <div class="interactive-title">インタラクティブ 4 ステップ解説（クリックで切替）</div>
+            <div class="btn-group" id="fk-step-buttons">
+              <button class="step-btn active" data-step="0">① X_wp</button>
+              <button class="step-btn" data-step="1">② @ parent_frame</button>
+              <button class="step-btn" data-step="2">③ @ motion(q)</button>
+              <button class="step-btn" data-step="3">④ @ inv(child_frame)</button>
+            </div>
+          </div>
+
+          <!-- クリック可能な数式バー -->
+          <div class="formula-bar" id="fk-formula-bar">
+            <span style="color:#94a3b8;">X_wc =</span>
+            <span class="ftoken active" data-step="0">X_wp</span>
+            <span style="color:#64748b;">@</span>
+            <span class="ftoken" data-step="1">parent_frame</span>
+            <span style="color:#64748b;">@</span>
+            <span class="ftoken" data-step="2">motion(axis, q)</span>
+            <span style="color:#64748b;">@</span>
+            <span class="ftoken" data-step="3">inv(child_frame)</span>
+          </div>
+
+          <div class="grid-2">
+            <!-- SVG図解 -->
+            <div class="svg-stage">
+              <svg viewBox="0 0 600 285" role="img" aria-label="単一関節の4ステップ座標変換図">
+                <defs>
+                  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                  </marker>
+                  <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+                  </marker>
+                  <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+                  </marker>
+                </defs>
+
+                <!-- World Origin -->
+                <circle cx="48" cy="235" r="5" fill="#475569"/>
+                <line x1="48" y1="235" x2="88" y2="235" stroke="#ef4444" stroke-width="2"/>
+                <line x1="48" y1="235" x2="48" y2="195" stroke="#22c55e" stroke-width="2"/>
+                <text x="20" y="258" font-size="12" fill="#475569" font-family="monospace" font-weight="700">World</text>
+
+                <!-- Parent Link Shape (Upper Arm) -->
+                <rect x="115" y="135" width="165" height="44" rx="22" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+                <text x="150" y="124" font-size="12" fill="#475569" font-weight="700">親リンク（例: 上腕）</text>
+
+                <!-- Child Link Shape (Forearm, rotated -32 deg around joint (268, 157)) -->
+                <g transform="translate(268, 157) rotate(-32)">
+                  <rect x="-12" y="-22" width="195" height="44" rx="22" fill="#dbeafe" stroke="#60a5fa" stroke-width="2" opacity="0.9"/>
+                  <text x="58" y="-32" font-size="12" fill="#1d4ed8" font-weight="700">子リンク（例: 前腕）</text>
+                </g>
+
+                <!-- Step 1: World -> Parent Origin (X_wp) -->
+                <g id="svg-fk-step0">
+                  <path d="M 55 228 Q 95 190 135 162" fill="none" stroke="#2563eb" stroke-width="3" marker-end="url(#arr-blue)"/>
+                  <circle cx="145" cy="157" r="9" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+                  <text x="115" y="198" font-size="12" fill="#1d4ed8" font-weight="700" font-family="monospace">① X_wp</text>
+                  <text x="108" y="213" font-size="11" fill="#475569">親リンク原点</text>
+                </g>
+
+                <!-- Step 2: Parent Origin -> Joint (parent_frame) -->
+                <g id="svg-fk-step1" opacity="0.35">
+                  <line x1="156" y1="157" x2="253" y2="157" stroke="#2563eb" stroke-width="3.2" marker-end="url(#arr-blue)"/>
+                  <circle cx="268" cy="157" r="10" fill="#ffffff" stroke="#2563eb" stroke-width="3"/>
+                  <text x="168" y="148" font-size="12" fill="#1d4ed8" font-weight="700" font-family="monospace">② parent_frame</text>
+                </g>
+
+                <!-- Step 3: Rotate at Joint (motion(q)) -->
+                <g id="svg-fk-step2" opacity="0.35">
+                  <circle cx="268" cy="157" r="24" fill="none" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="5 3"/>
+                  <path d="M 302 157 A 34 34 0 0 0 296 135" fill="none" stroke="#ea580c" stroke-width="3.2" marker-end="url(#arr-orange)"/>
+                  <text x="305" y="156" font-size="12" fill="#c2410c" font-weight="800" font-family="monospace">③ motion(q)</text>
+                  <text x="305" y="171" font-size="11" fill="#9a3412">肘軸で角度 q 回転</text>
+                </g>
+
+                <!-- Step 4: Joint -> Child Origin (inv(child_frame)) -->
+                <g id="svg-fk-step3" opacity="0.35">
+                  <!-- Forward arrow from Joint (268,157) to Child Origin (365, 96) -->
+                  <line x1="278" y1="150" x2="357" y2="101" stroke="#2563eb" stroke-width="3.2" marker-end="url(#arr-blue)"/>
+                  <!-- Dashed reverse arrow showing original child_frame definition -->
+                  <path d="M 358 84 Q 315 95 276 136" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-gray)"/>
+                  <text x="242" y="80" font-size="11" fill="#64748b" font-family="monospace">child_frame (子原点→肘)</text>
+                  <circle cx="368" cy="94" r="9" fill="#0d9488" stroke="#ffffff" stroke-width="2.5"/>
+                  <text x="378" y="88" font-size="12" fill="#0f766e" font-weight="800" font-family="monospace">④ inv(child_frame)</text>
+                  <text x="378" y="104" font-size="11" fill="#115e59">肘 → 子リンク原点 (X_wc)</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- ステップ説明テキスト -->
+            <div>
+              <div class="explain-box" id="fk-step-explain" style="margin-top:0;">
+                <h4>① X_wp：まず親リンクの座標系に立つ</h4>
+                <p>
+                  すでに計算が終わっている親リンク（上腕など）のワールド姿勢 <code>X_wp</code> (4×4行列) を出発点にします。
+                  以降の変換はすべて「現在のローカル座標系を基準に右から掛ける」内因性変換です。
+                </p>
+              </div>
+
+              <div class="callout warn" style="margin-top:12px;">
+                <strong>USD / URDF の違いと正規化ルール：</strong>
+                <ul class="clean-list" style="margin-top:4px;">
+                  <li><strong>なぜ <code>inv(child_frame)</code> を一律掛けるのか？</strong><br>
+                    URDF では「子リンク原点＝関節位置」のため <code>child_frame = I</code> ですが、USD の Joint は親子両方に独立したオフセット（<code>localPos0/1</code>, <code>localRot0/1</code>）を持ちます。あえて URDF 専用分岐を入れず 1 式に統一することで、USD / URDF / DH / MDH / Screw の全ソースを単一 FK エンジンでバグなく動かします（例外：IK 用の直列鎖 <code>KinematicChain</code> では隣接する <code>inv(child_frame)</code> と次関節の <code>parent_frame</code>・固定関節を 1 枚の <code>origin</code> 行列へ事前合体）。
+                  </li>
+                  <li><strong>USD 上で <code>body0 / body1</code> が逆転した Joint：</strong><br>
+                    読み込み時（<code>usd/reader.py</code>）に <code>parent_frame</code> と <code>child_frame</code> を入れ替え、関節軸 <code>axis</code> の符号を反転させて正規化するため、FK 計算式は 100% 同じままで一致します。
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 原理②：Rodriguesの公式 -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-principle">原理 ②</span>
+        なぜ Rodrigues（ロドリゲス）の公式を使うのか
+      </h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>回転行列の一括生成式</h3>
+          <div class="math-block">
+            <span class="math-vec">R</span>(<span class="math-inline">q</span>) =
+            <span class="math-vec">I</span> +
+            sin(<span class="math-inline">q</span>)<span class="math-vec">K</span> +
+            (1 &minus; cos(<span class="math-inline">q</span>))<span class="math-vec">K</span><sup>2</sup>
+          </div>
+          <p style="font-size:0.88rem;">
+            任意の単位回転軸ベクトル <span class="math-vec">a</span> = (<span class="math-inline">a<sub>x</sub></span>, <span class="math-inline">a<sub>y</sub></span>, <span class="math-inline">a<sub>z</sub></span>) に対応する <strong>3×3 歪対称行列 <span class="math-vec">K</span></strong>：
+          </p>
+          <div class="math-block" style="padding:10px;">
+            <span class="math-vec">K</span> =
+            <span class="matrix-wrap">
+              <span class="matrix-bracket">
+                <span>0</span><span>&minus;a<sub>z</sub></span><span>a<sub>y</sub></span>
+                <span>a<sub>z</sub></span><span>0</span><span>&minus;a<sub>x</sub></span>
+                <span>&minus;a<sub>y</sub></span><span>a<sub>x</sub></span><span>0</span>
+              </span>
+            </span>
+          </div>
+          <p style="font-size:0.85rem; color:var(--text-muted);">
+            ※ 回転関節が <span class="math-inline">R</span> 個ある場合、初期化時に <code>fk_rev_skew</code> (<span class="math-vec">K</span>) と <code>fk_rev_skew2</code> (<span class="math-vec">K</span><sup>2</sup>) を形 <code>(R, 3, 3)</code> で事前計算してキャッシュします。
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>採用する 3 つの決定的な理由</h3>
+          <ul class="clean-list">
+            <li>
+              <strong>① 任意の斜め軸でも分岐なしで 1 本の式に統一できる</strong><br>
+              関節軸が X/Y/Z に揃っていなくても（例: <code>(0.707, 0.707, 0)</code>）、<code>if axis == X: ...</code> のような分岐が不要になり、全回転関節を 1 回の NumPy 配列演算で一括処理できます。
+            </li>
+            <li>
+              <strong>②「不変な軸成分」を完全に事前計算でき、実行時が超高速</strong><br>
+              構造で固定の <span class="math-vec">K</span> と <span class="math-vec">K</span><sup>2</sup> は初期化時に 1 回だけ計算。毎フレームは角度 <code>q</code> から <code>sin(q)</code> と <code>1 - cos(q)</code> を掛けて足すだけで全軸分の 3×3 回転行列 <code>(R, 3, 3)</code> が一発で求まります。
+            </li>
+            <li>
+              <strong>③ ジンバルロックがなく、4×4 行列 FK へ直接的</strong><br>
+              オイラー角のジンバルロックが起きず、「軸・角度 → 四元数 → 3×3 行列」の 2 段階変換も省いて直接 <code>motion[..., :3, :3]</code> へ書き込めます。
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 原理③：深さレベル別バッチ行列積 & インタラクティブシミュレータ -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-principle">原理 ③</span>
+        深さレベル別バッチ行列積 &amp; NumPy 多次元配列のイメージ
+      </h2>
+      <div class="card">
+        <p>
+          大きな 1 枚のブロック対角行列に詰めるのではなく、<strong>「4×4 同次変換行列が書かれたカードを重ねた束」</strong>として
+          多次元配列 <code>(..., M, 4, 4)</code> に並べ、C/BLAS レベルのバッチ行列積 <code>@</code> に丸投げします。
+        </p>
+
+        <div class="shape-cards">
+          <div class="shape-card">
+            <div class="shape-code">(6,)</div>
+            <div class="shape-desc"><strong>1 台・6 軸</strong>の関節角度ベクトル。</div>
+          </div>
+          <div class="shape-card">
+            <div class="shape-code">(N, D)</div>
+            <div class="shape-desc"><strong>バッチ入力</strong>：同じロボット N 台（または N パターン）× D 軸の表。</div>
+          </div>
+          <div class="shape-card">
+            <div class="shape-code">(L, 4, 4)</div>
+            <div class="shape-desc"><strong>4×4 カードが L 枚重なった束</strong>（1 台の全 L リンクの姿勢）。右の <code>4, 4</code> が 1 枚のカード。</div>
+          </div>
+          <div class="shape-card">
+            <div class="shape-code">(..., M, 4, 4)</div>
+            <div class="shape-desc"><code>...</code> は先頭バッチ次元（単体なら 0 個、N 台なら <code>N</code>）をそのまま引き継ぐ万能ワイルドカード。</div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>同じ「ルートからの深さ（ホップ数）」なら構造が違っても同時計算可能：</strong>
+          同じ深さのリンク同士は互いに親子依存がないため、アームごとの関節種別（回転・直動・fixed）や軸構成がバラバラでも無条件で同じ <code>fk_levels</code> に束ねられます。
+          これにより Python ループ回数が「リンク総数」から「木の最大深さ」へ激減します。
+        </div>
+
+        <div class="bench-wrap">
+          <div style="font-weight:800; font-size:0.86rem; margin-bottom:6px; color:var(--text-main);">
+            実測ベンチマーク（da Vinci 型：4 本アーム・54 DOF モデル）
+          </div>
+          <div class="bench-row">
+            <div>逐次参照実装 (54回ループ)</div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%; background:#94a3b8;"></div></div>
+            <div style="font-family:var(--font-mono); font-weight:700; text-align:right;">0.841 ms</div>
+          </div>
+          <div class="bench-row">
+            <div><strong>レベル別 NumPy FK</strong></div>
+            <div class="bar-track"><div class="bar-fill" style="width:11.7%; background:linear-gradient(90deg, #2563eb, #3b82f6);"></div></div>
+            <div style="font-family:var(--font-mono); font-weight:800; color:#2563eb; text-align:right;">0.098 ms (8.6×)</div>
+          </div>
+        </div>
+
+        <!-- インタラクティブ：深さレベル伝播シミュレータ -->
+        <div class="interactive-panel">
+          <div class="interactive-head">
+            <div class="interactive-title">インタラクティブ「深さレベル伝播シミュレータ」</div>
+            <div class="btn-group" id="depth-sim-buttons">
+              <button class="step-btn active" data-depth="0">初期状態 (深さ 0)</button>
+              <button class="step-btn" data-depth="1">1 周目 (深さ 1：左右肩)</button>
+              <button class="step-btn" data-depth="2">2 周目 (深さ 2：左右肘)</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- 木構造 SVG -->
+            <div class="svg-stage">
+              <svg viewBox="0 0 540 270" role="img" aria-label="双腕ロボットの木構造と深さレベル伝播">
+                <!-- Depth guides -->
+                <line x1="18" y1="48" x2="522" y2="48" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+                <line x1="18" y1="138" x2="522" y2="138" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+                <line x1="18" y1="226" x2="522" y2="226" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+                <text x="16" y="42" font-size="11" fill="#64748b" font-family="monospace" font-weight="700">Depth 0</text>
+                <text x="16" y="132" font-size="11" fill="#64748b" font-family="monospace" font-weight="700">Depth 1</text>
+                <text x="16" y="220" font-size="11" fill="#64748b" font-family="monospace" font-weight="700">Depth 2</text>
+
+                <!-- Edges -->
+                <g id="edge-j0">
+                  <line x1="270" y1="68" x2="155" y2="118" stroke="#cbd5e1" stroke-width="3"/>
+                  <rect x="172" y="79" width="60" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+                  <text x="202" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#475569">joint 0</text>
+                </g>
+                <g id="edge-j2">
+                  <line x1="270" y1="68" x2="385" y2="118" stroke="#cbd5e1" stroke-width="3"/>
+                  <rect x="308" y="79" width="60" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+                  <text x="338" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#475569">joint 2</text>
+                </g>
+                <g id="edge-j1">
+                  <line x1="155" y1="158" x2="155" y2="206" stroke="#cbd5e1" stroke-width="3"/>
+                  <rect x="125" y="172" width="60" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+                  <text x="155" y="186" text-anchor="middle" font-size="11" font-family="monospace" fill="#475569">joint 1</text>
+                </g>
+                <g id="edge-j3">
+                  <line x1="385" y1="158" x2="385" y2="206" stroke="#cbd5e1" stroke-width="3"/>
+                  <rect x="355" y="172" width="60" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+                  <text x="385" y="186" text-anchor="middle" font-size="11" font-family="monospace" fill="#475569">joint 3</text>
+                </g>
+
+                <!-- Nodes -->
+                <g id="node-l0">
+                  <rect x="195" y="28" width="150" height="40" rx="10" fill="#2563eb" stroke="#1d4ed8" stroke-width="2"/>
+                  <text x="270" y="53" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Link 0: ベース</text>
+                </g>
+                <g id="node-l1">
+                  <rect x="85" y="118" width="140" height="40" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                  <text x="155" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b">Link 1: 左肩</text>
+                </g>
+                <g id="node-l3">
+                  <rect x="315" y="118" width="140" height="40" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                  <text x="385" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b">Link 3: 右肩</text>
+                </g>
+                <g id="node-l2">
+                  <rect x="85" y="206" width="140" height="40" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                  <text x="155" y="231" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b">Link 2: 左肘</text>
+                </g>
+                <g id="node-l4">
+                  <rect x="315" y="206" width="140" height="40" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+                  <text x="385" y="231" text-anchor="middle" font-size="13" font-weight="700" fill="#64748b">Link 4: 右肘</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- 計算内容表示パネル -->
+            <div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; font-size:0.78rem; font-weight:700;">
+                <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:12px; height:12px; border-radius:3px; background:#16a34a;"></span>計算済みの親 (参照元)</span>
+                <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:12px; height:12px; border-radius:3px; background:#2563eb;"></span>今回 1 回の @ で同時計算</span>
+                <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:12px; height:12px; border-radius:3px; background:#cbd5e1;"></span>未計算</span>
+              </div>
+              <div class="explain-box" id="depth-sim-info" style="margin-top:0;">
+                <!-- JSで動的生成 -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- コードのエッセンス：NumPy CPU版 & Newton GPU版 -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-code">コードのエッセンス</span>
+        NumPy CPU 版（model/spec.py）と Newton GPU 版の核心実装
+      </h2>
+
+      <!-- NumPy CPU版 -->
+      <div class="card">
+        <h3>
+          <span class="tag tag-principle">CPU</span>
+          NumPy 版 FK：事前計算 + 2 段階パイプライン（<code>model/spec.py</code>）
+        </h3>
+        <div class="grid-2">
+          <div>
+            <h4>(a) 初期化時の事前計算 <code>_precompute_fk()</code></h4>
+            <p style="font-size:0.88rem;">
+              モデル構築時（および VariantSet 切替時のモデル再生成時）に 1 回だけ実行。
+              54 DOF モデルの Variant 切替合計約 22 ms のうち、この前計算を含むモデル生成は <strong>約 2.1 ms</strong> のみ（残りは USD 読取と描画同期）。
+            </p>
+            <div class="code-box">
+              <div class="code-bar">
+                <span class="code-filename"><span class="code-dot"></span>model/spec.py — _precompute_fk()</span>
+                <button class="copy-btn" type="button">コピー</button>
+              </div>
+              <pre><code><span class="cm"># 1) 全回転関節の歪対称行列 K (R, 3, 3) と K^2 を構築</span>
+skew = np.zeros((<span class="fn">len</span>(rev), <span class="num">3</span>, <span class="num">3</span>))
+skew[:, <span class="num">0</span>, <span class="num">1</span>], skew[:, <span class="num">0</span>, <span class="num">2</span>], skew[:, <span class="num">1</span>, <span class="num">2</span>] = -rev_axes[:, <span class="num">2</span>], rev_axes[:, <span class="num">1</span>], -rev_axes[:, <span class="num">0</span>]
+skew[:, <span class="num">1</span>, <span class="num">0</span>], skew[:, <span class="num">2</span>, <span class="num">0</span>], skew[:, <span class="num">2</span>, <span class="num">1</span>] =  rev_axes[:, <span class="num">2</span>], -rev_axes[:, <span class="num">1</span>],  rev_axes[:, <span class="num">0</span>]
+
+<span class="cm"># 2) ルートからの深さ(ホップ数)ごとに (child, parent, joint) を束ねる</span>
+depth = {order[<span class="num">0</span>]: <span class="num">0</span>}
+groups = {}
+<span class="kw">for</span> li <span class="kw">in</span> order[<span class="num">1</span>:]:
+    j  = parent_joint[li]
+    pi = link_index[self.joints[j].parent_link]
+    depth[li] = depth[pi] + <span class="num">1</span>
+    groups.setdefault(depth[li], []).append((li, pi, j))
+
+levels = [<span class="fn">tuple</span>(np.array(col, dtype=<span class="cls">int</span>) <span class="kw">for</span> col <span class="kw">in</span> <span class="fn">zip</span>(*groups[k]))
+          <span class="kw">for</span> k <span class="kw">in</span> <span class="fn">sorted</span>(groups)]
+
+<span class="kw">return</span> {
+    <span class="str">"fk_fixed_local"</span>: parent_frames <span class="op">@</span> child_inv, <span class="cm"># fixed / q=0 の既定局所変換</span>
+    <span class="str">"fk_rev_skew"</span>:    skew,
+    <span class="str">"fk_rev_skew2"</span>:   skew <span class="op">@</span> skew,
+    <span class="str">"fk_levels"</span>:      levels,
+}</code></pre>
+            </div>
+          </div>
+
+          <div>
+            <h4>(b) 実行時パイプライン（Step 0 → Step 1 → Step 2）</h4>
+            <p style="font-size:0.88rem;">
+              まず Mimic 従動軸を確定し、次に全関節のローカル変換を一括計算、最後に深さレベルループでルートから末端へ累積します。
+            </p>
+            <div class="code-box">
+              <div class="code-bar">
+                <span class="code-filename"><span class="code-dot"></span>model/spec.py — resolve_mimic / joint_local_transforms / forward_kinematics</span>
+                <button class="copy-btn" type="button">コピー</button>
+              </div>
+              <pre><code><span class="cm"># Step 0: Mimic 従動軸の解決 (..., num_dofs)</span>
+q = q[..., c[<span class="str">"independent"</span>]] <span class="op">@</span> c[<span class="str">"mimic_matrix"</span>].T + c[<span class="str">"mimic_offset"</span>]
+
+<span class="cm"># Step 1: 全回転関節の Rodrigues 回転と局所変換を一括計算</span>
+local = np.broadcast_to(c[<span class="str">"fk_fixed_local"</span>], batch + c[<span class="str">"fk_fixed_local"</span>].shape).copy()
+angle = q[..., c[<span class="str">"fk_rev_dofs"</span>]]
+motion = np.zeros(angle.shape + (<span class="num">4</span>, <span class="num">4</span>))
+<span class="hl-line">motion[..., :<span class="num">3</span>, :<span class="num">3</span>] = (np.eye(<span class="num">3</span>)</span>
+<span class="hl-line">    + np.sin(angle)[..., <span class="kw">None</span>, <span class="kw">None</span>] * c[<span class="str">"fk_rev_skew"</span>]</span>
+<span class="hl-line">    + (<span class="num">1.0</span> - np.cos(angle))[..., <span class="kw">None</span>, <span class="kw">None</span>] * c[<span class="str">"fk_rev_skew2"</span>])</span>
+motion[..., <span class="num">3</span>, <span class="num">3</span>] = <span class="num">1.0</span>
+local[..., rj, :, :] = c[<span class="str">"parent_frames"</span>][rj] <span class="op">@</span> motion <span class="op">@</span> c[<span class="str">"child_frames_inv"</span>][rj]
+
+<span class="cm"># Step 2: 深さレベル別の累積バッチ行列積 (ループ回数 = 木の最大深さ)</span>
+out = np.empty(q.shape[:-<span class="num">1</span>] + (self.num_links, <span class="num">4</span>, <span class="num">4</span>))
+out[..., c[<span class="str">"order"</span>][<span class="num">0</span>], :, :] = np.eye(<span class="num">4</span>)
+<span class="hl-line"><span class="kw">for</span> child, parent, joint <span class="kw">in</span> c[<span class="str">"fk_levels"</span>]:</span>
+<span class="hl-line">    out[..., child, :, :] = out[..., parent, :, :] <span class="op">@</span> local[..., joint, :, :]</span></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- コード直下の記号対応表 -->
+        <div class="glossary-box">
+          <div class="glossary-title">記号・変数対応表（迷子防止ガイド）</div>
+          <div class="glossary-grid">
+            <div class="glossary-item"><code>out</code><span>出力配列 <code>(..., num_links, 4, 4)</code>。ルート基準の全リンク姿勢カード束。</span></div>
+            <div class="glossary-item"><code>local</code><span>全関節の局所変換 <code>(..., num_joints, 4, 4)</code>（<code>parent_frame @ motion @ child_inv</code>）。</span></div>
+            <div class="glossary-item"><code>child</code><span>今の深さで同時計算する子リンク番号配列（例: <code>[1, 3]</code>）。</span></div>
+            <div class="glossary-item"><code>parent</code><span>各子リンクに対応する計算済み親リンク番号配列（例: <code>[0, 0]</code>）。</span></div>
+            <div class="glossary-item"><code>joint</code><span>親→子を繋ぐ関節番号配列（例: <code>[0, 2]</code>）。</span></div>
+            <div class="glossary-item"><code>...</code><span>先頭の任意バッチ次元（単体なら無し、N台なら <code>N</code>）をそのまま引き継ぐ。</span></div>
+            <div class="glossary-item"><code>:, :</code><span>末尾 2 次元＝「4×4 行列カードの縦・横すべて」を丸ごと取り出す指定。</span></div>
+            <div class="glossary-item"><code>[..., None, None]</code><span>形 <code>(..., R)</code> を <code>(..., R, 1, 1)</code> へ拡張し <code>(R, 3, 3)</code> へブロードキャスト乗算。</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Newton GPU版 -->
+      <div class="card">
+        <h3>
+          <span class="tag tag-gpu">GPU</span>
+          Newton GPU 版 FK（32 DOF 以上単体 / 16 台以上バッチ）
+        </h3>
+        <div class="grid-2">
+          <div>
+            <p>
+              <code>fk_backend="auto"</code> では、CUDA が利用可能かつ <strong>単体 ≥ 32 DOF</strong> または <strong>バッチ ≥ 16 台</strong> で自動的に GPU 側へ切り替わります。
+            </p>
+            <ul class="clean-list">
+              <li><strong>CPU での <code>resolve_mimic()</code> が必須：</strong>Newton 自身の <code>eval_fk()</code> は mimic 拘束を評価しないため、GPU へ送る直前に必ず CPU 側で従動軸を確定させます。</li>
+              <li><strong>Warp カーネル実行：</strong><code>eval_articulation_fk_tile_*</code> カーネルが各ロボットを GPU スレッド／タイルへ割り当て、トポロジカル順に <code>wp.transform</code>（位置3＋四元数4）を累積し <code>state.body_q</code> へ書き出します。</li>
+              <li><strong>CUDA Graph ＋ GPU Fabric 直書き：</strong>バッチ時は <code>wp.capture_launch()</code> で 1 回起動し、<code>use_gpu_fabric_writer=True</code> で CPU を経由せず Fabric の GPU バッファへ直接変換・書込します。</li>
+              <li><strong>カーネルキャッシュ再利用：</strong>Warp カーネルは AST・型・GPU アーキテクチャのハッシュでディスクキャッシュされ、再起動時は <strong>1〜3 ms</strong> で即ロードされます。</li>
+            </ul>
+          </div>
+          <div>
+            <div class="code-box" style="margin-top:0;">
+              <div class="code-bar">
+                <span class="code-filename"><span class="code-dot gpu"></span>collision/newton_scene.py — eval_fk()</span>
+                <button class="copy-btn" type="button">コピー</button>
+              </div>
+              <pre><code><span class="cm"># 1) CPU 側で mimic 解決し、ホスト配列 _joint_q_np へ格納</span>
+self._write_robot_q_to_buffer(
+    rec, q=q, base_matrix=base_matrix, resolve_mimic=<span class="kw">True</span>
+)
+
+<span class="cm"># 2) CPU -> GPU メモリへ 1 回コピー</span>
+wp.copy(
+    self._joint_q_wp,
+    wp.array(self._joint_q_np, dtype=wp.float32, device=<span class="str">"cpu"</span>),
+)
+
+<span class="cm"># 3) GPU 上で Warp カーネル実行 -> state.body_q に直接出力</span>
+<span class="hl-line">newton.eval_fk(self._model, self._joint_q_wp, self._joint_qd_wp, self._state)</span>
+
+<span class="cm"># 4) 必要に応じて (px,py,pz,qx,qy,qz,qw) -> 4x4 列ベクトル行列へ変換</span>
+body_q_np = self._state.body_q.numpy()
+<span class="kw">return</span> _wp_body_q_to_mat4(body_q_np[rec.link_idx_to_body])</code></pre>
+            </div>
+            <div class="glossary-box">
+              <div class="glossary-title">記号・変数対応表</div>
+              <div class="glossary-grid">
+                <div class="glossary-item"><code>_joint_q_wp</code><span>GPU 上の一般化座標配列（ルート FREE 6軸＋各可動関節）。</span></div>
+                <div class="glossary-item"><code>state.body_q</code><span>GPU 上の全リンク姿勢（7要素 <code>wp.transform</code> 配列）。</span></div>
+                <div class="glossary-item"><code>link_idx_to_body</code><span>モデル内リンク番号 → Newton 剛体番号の対応表。</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       TAB 3: 干渉判定（Collision / クリアランス）— 原理とコードのエッセンス
+       ======================================================================= -->
+  <section id="tab-collision" class="tab-panel" role="tabpanel">
+    <div class="hero-banner">
+      <div>
+        <h2>干渉判定（Collision / クリアランス）：原理とコードのエッセンス</h2>
+        <p>
+          PhysX の物理ステップを介さず、GPU 上の自前 <strong>Newton コリジョン空間</strong> で
+          <strong>0 フレーム遅延の干渉検知・めり込み量・クリアランス計測</strong> と <strong>Multi-World 超並列バッチ判定</strong> を実現しています。
+        </p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="tag tag-col">GeometricScene</span>
+        <span class="tag tag-gpu">BatchedNewtonScene</span>
+        <span class="tag tag-warn">PhysX Fallback</span>
+      </div>
+    </div>
+
+    <!-- 原理①：なぜ0フレーム遅延と符号付き距離が可能なのか -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-col">原理 ①</span>
+        なぜ「0 フレーム遅延」と「符号付き距離」が可能なのか
+      </h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>① PhysX 非依存の自前 GPU 空間</h3>
+          <p style="font-size:0.88rem;">
+            <code>UsdPhysics.Scene</code> や <code>solver.step()</code> を一切使わず、<code>GeometricRobotModel</code>（正本）＋ USD コライダー形状から直接 <code>newton.ModelBuilder</code> と <code>newton.CollisionPipeline</code> を GPU 上に構築します。
+          </p>
+        </div>
+        <div class="card">
+          <h3>② PhysX 無効化と Newton 検知の両立</h3>
+          <p style="font-size:0.88rem;">
+            既定の <code>collision_mode="none"</code> では <code>GeometricLayer</code> が Session Sublayer 上で PhysX コライダーを無効化（必要に応じ <code>instanceable=False</code> 展開）しますが、Newton 側は <code>is_collision_enabled_ignoring_geometric_layer()</code> で元の有効形状だけを読むため、<strong>PhysX 負荷ゼロ＋正確な検知</strong>を両立します。
+          </p>
+        </div>
+        <div class="card">
+          <h3>③ USD 書戻し不要の即時評価</h3>
+          <p style="font-size:0.88rem;">
+            <code>write_target="fabric"</code> のまま <code>flush_to_usd()</code> を呼ばず、<code>set_dof_positions()</code> 直後の姿勢を GPU へ送って即時判定。Stop 中も Play=ON 中も 0 フレーム遅延で符号付き距離 <code>separation</code> を得られます。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 原理②：5段階の衝突計算パイプライン（クリック可能） -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-col">原理 ②</span>
+        5 段階の衝突・クリアランス計算パイプライン
+      </h2>
+      <div class="card">
+        <div class="interactive-panel" style="margin:0;">
+          <div class="interactive-head">
+            <div class="interactive-title">インタラクティブ 5 段階パイプライン（各ステージをクリックして詳細確認）</div>
+            <span class="tag tag-col" id="stage-badge">Stage 1 / 5</span>
+          </div>
+
+          <div class="stepper" id="col-stepper">
+            <button class="stage-btn active" data-stage="0">
+              <span class="stage-num">STAGE 1</span>
+              <span class="stage-name">姿勢同期 &amp; shape_gap 拡張</span>
+            </button>
+            <button class="stage-btn" data-stage="1">
+              <span class="stage-num">STAGE 2</span>
+              <span class="stage-name">Broad Phase &amp; フィルタ焼き込み</span>
+            </button>
+            <button class="stage-btn" data-stage="2">
+              <span class="stage-num">STAGE 3</span>
+              <span class="stage-name">Narrow Phase 形状・接触生成</span>
+            </button>
+            <button class="stage-btn" data-stage="3">
+              <span class="stage-num">STAGE 4</span>
+              <span class="stage-name">クランプ &amp; 距離・マージン復元</span>
+            </button>
+            <button class="stage-btn" data-stage="4">
+              <span class="stage-num">STAGE 5</span>
+              <span class="stage-name">CPU転送・集約・辞書順正規化</span>
+            </button>
+          </div>
+
+          <div class="explain-box col-theme" id="col-stage-detail" style="margin-top:0;">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- インタラクティブ体験：shape_gap と separation ビジュアライザ -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-col">インタラクティブ体験</span>
+        <code>shape_gap</code>（探索オーラ）と <code>separation</code>（符号付き距離）の仕組み
+      </h2>
+      <div class="card">
+        <p style="font-size:0.9rem;">
+          Newton は 2 つの形状に設定された <code>shape_gap</code> の和（<code>gap_A + gap_B</code>）以内のペアだけを Narrow Phase へ通します。
+          そのため探索距離 <code>max_distance</code> を指定すると、片側に <strong><code>0.5 * max_distance + 1e-4</code></strong> を設定し、狭域判定後に <code>sep &lt;= max_distance</code> で厳密カットします。スライダーを動かして動作を確かめてください。
+        </p>
+
+        <div class="interactive-panel">
+          <div class="interactive-head">
+            <div class="interactive-title">リアルタイム 2 リンク接触・クリアランス ビジュアライザ</div>
+            <div class="btn-group" id="gap-presets">
+              <button class="step-btn col-style" data-dist="0.135" data-maxd="0.050">めり込み</button>
+              <button class="step-btn col-style" data-dist="0.160" data-maxd="0.050">ちょうど接触</button>
+              <button class="step-btn col-style active" data-dist="0.195" data-maxd="0.050">クリアランス内</button>
+              <button class="step-btn col-style" data-dist="0.245" data-maxd="0.050">探索範囲外</button>
+            </div>
+          </div>
+
+          <div class="control-grid">
+            <div class="slider-card">
+              <div class="slider-label">
+                <span>リンク中心間距離 (Link A ↔ Link B)</span>
+                <span class="slider-val" id="val-center-dist">0.195 m</span>
+              </div>
+              <input type="range" id="slider-dist" min="0.110" max="0.300" step="0.001" value="0.195">
+              <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:#64748b; margin-top:4px;">
+                <span>深いめり込み (0.11m)</span>
+                <span>接触点 (0.16m)</span>
+                <span>離れる (0.30m)</span>
+              </div>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-label">
+                <span>探索距離 <code>max_distance</code> / <code>clearance</code></span>
+                <span class="slider-val" id="val-max-dist">0.050 m</span>
+              </div>
+              <input type="range" id="slider-maxd" min="0.000" max="0.150" step="0.005" value="0.050">
+              <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:#64748b; margin-top:4px;">
+                <span>0.000 m (純粋干渉のみ)</span>
+                <span>0.050 m (既定)</span>
+                <span>0.150 m</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ビジュアライザ SVG -->
+          <div class="svg-stage">
+            <svg id="gap-svg" viewBox="0 0 680 235" role="img" aria-label="shape_gapとseparationの可視化">
+              <defs>
+                <marker id="arr-nrm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+                </marker>
+              </defs>
+              <!-- Grid line -->
+              <line x1="20" y1="120" x2="660" y2="120" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+              <!-- Gap Auras (dashed outer rings) -->
+              <circle id="viz-gap-a" cx="240" cy="120" r="105" fill="rgba(13, 148, 136, 0.08)" stroke="#0d9488" stroke-width="2" stroke-dasharray="6 4"/>
+              <circle id="viz-gap-b" cx="440" cy="120" r="105" fill="rgba(13, 148, 136, 0.08)" stroke="#0d9488" stroke-width="2" stroke-dasharray="6 4"/>
+
+              <!-- Actual Surface Shapes (radius = 0.08m -> 80px) -->
+              <circle id="viz-surf-a" cx="240" cy="120" r="80" fill="rgba(37, 99, 235, 0.14)" stroke="#2563eb" stroke-width="3"/>
+              <circle id="viz-surf-b" cx="440" cy="120" r="80" fill="rgba(99, 102, 241, 0.14)" stroke="#4f46e5" stroke-width="3"/>
+
+              <!-- Core Shapes (showing margin m0, m1 conceptually, r = 68px) -->
+              <circle id="viz-core-a" cx="240" cy="120" r="66" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="3 3"/>
+              <circle id="viz-core-b" cx="440" cy="120" r="66" fill="none" stroke="#a5b4fc" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+              <!-- Labels for Link A / B -->
+              <text id="viz-lbl-a" x="240" y="114" text-anchor="middle" font-size="14" font-weight="800" fill="#1e3a8a">Link A</text>
+              <text id="viz-sub-a" x="240" y="132" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace">r=0.08m (m0込み)</text>
+
+              <text id="viz-lbl-b" x="440" y="114" text-anchor="middle" font-size="14" font-weight="800" fill="#312e81">Link B</text>
+              <text id="viz-sub-b" x="440" y="132" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace">r=0.08m (m1込み)</text>
+
+              <!-- Separation line & Contact Points pt0, pt1 -->
+              <line id="viz-sep-line" x1="320" y1="120" x2="360" y2="120" stroke="#16a34a" stroke-width="4"/>
+              <circle id="viz-pt0" cx="320" cy="120" r="6" fill="#ea580c" stroke="#ffffff" stroke-width="2"/>
+              <circle id="viz-pt1" cx="360" cy="120" r="6" fill="#ea580c" stroke="#ffffff" stroke-width="2"/>
+
+              <!-- Normal vector arrow (A -> B) -->
+              <g id="viz-nrm-group">
+                <line id="viz-nrm-line" x1="320" y1="78" x2="375" y2="78" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arr-nrm)"/>
+                <text id="viz-nrm-txt" x="347" y="69" text-anchor="middle" font-size="11" font-weight="800" fill="#c2410c" font-family="monospace">nrm (A→B)</text>
+              </g>
+
+              <!-- pt0 / pt1 labels -->
+              <text id="viz-pt0-txt" x="315" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c" font-family="monospace">pt0</text>
+              <text id="viz-pt1-txt" x="365" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c" font-family="monospace">pt1</text>
+
+              <!-- Top banner text inside SVG -->
+              <text id="viz-top-msg" x="340" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e"></text>
+              <text x="340" y="220" text-anchor="middle" font-size="11" fill="#64748b">
+                破線外側 = shape_gap (片側 0.5×max_distance + 1e-4) ／ 実線 = 復元表面 (pt0 = p0_core + m0·nrm, pt1 = p1_core − m1·nrm)
+              </text>
+            </svg>
+          </div>
+
+          <!-- リアルタイム数値指標 -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-label">片側 shape_gap</div>
+              <div class="metric-val" id="m-gap">0.0251 m</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Broad 通過閾値 (gap_A + gap_B)</div>
+              <div class="metric-val" id="m-gap-sum">0.0502 m</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">符号付き距離 separation</div>
+              <div class="metric-val" id="m-sep">+0.0350 m (+35.0 mm)</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Broad Phase / 最終返却</div>
+              <div class="metric-val" id="m-pass" style="font-size:0.84rem;"></div>
+            </div>
+          </div>
+          <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div id="m-status-pill"></div>
+            <div style="font-size:0.82rem; color:var(--text-muted); font-family:var(--font-mono);">
+              pt0 = p0_core + m0 * nrm &nbsp;|&nbsp; pt1 = p1_core - m1 * nrm
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 原理③：Multi-World バッチ判定 & CUDA Graph -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-gpu">原理 ③</span>
+        Multi-World バッチ判定（<code>BatchedNewtonScene</code>）と CUDA Graph
+      </h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>独立ワールド複製による並列干渉判定</h3>
+          <ul class="clean-list">
+            <li>
+              <strong>1 台テンプレートを B 個の独立ワールドへ複製：</strong><br>
+              1 台分の <code>ModelBuilder</code> を <code>wb.replicate(tmpl, world_count=B, spacing=(0, 0, 0))</code> で展開。
+            </li>
+            <li>
+              <strong>互いに干渉しない独立ワールド <code>0 .. B-1</code>：</strong><br>
+              同じ座標 <code>(0, 0, 0)</code> に重ねても別ワールド間は判定されず、各ロボットは<strong>「自ロボット内リンク同士」</strong>と<strong>「共有環境障害物 (<code>world = -1</code>)」</strong>のみを 1 回の GPU 起動で並列評価します。
+            </li>
+            <li>
+              <strong>O(1) の高速剛体復号：</strong><br>
+              剛体インデックス <code>b</code> から単純な整数除算で「何台目のどのリンクか」を即座に復元します。
+              <div class="math-block" style="padding:8px 12px; font-size:0.98rem; margin:8px 0 2px;">
+                <code>w = b // bodies_per_world</code> &nbsp;,&nbsp; <code>local_b = b % bodies_per_world</code>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>CUDA Graph 化による起動オーバーヘッド最小化</h3>
+          <ul class="clean-list">
+            <li>
+              <strong>3 工程を 1 本の Graph へ記録：</strong><br>
+              <code>wp.ScopedCapture</code> で <code>eval_fk</code> → <code>pipeline.collide</code> → <code>eval_rigid_contact_kinematics</code> を丸ごと CUDA Graph（<code>_fk_col_graph</code>）としてキャプチャ。
+            </li>
+            <li>
+              <strong>ウォームアップ＋同期で JIT 混入防止：</strong><br>
+              キャプチャ直前に必ずウォームアップ実行と <code>wp.synchronize_device()</code> を行い、Warp カーネルの初回コンパイルが Graph 記録に混ざるのを防ぎます。
+            </li>
+            <li>
+              <strong>毎ステップ 1 回起動：</strong><br>
+              実行時は <code>wp.capture_launch(self._fk_col_graph)</code> 1 発で全 B 台の FK＋衝突＋距離計算が完了します（Broad Phase 除外焼き込みにより、1024 台バッチでも 42 × 1024 = 43,008 件/step の無駄接触を丸ごと消滅）。
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- コードのエッセンス：Newton単体 / Newtonバッチ / PhysX比較 -->
+    <div class="section-block">
+      <h2 class="section-title">
+        <span class="tag tag-code">コードのエッセンス</span>
+        Newton 単体・バッチの核心コード &amp; PhysX フォールバック対比
+      </h2>
+
+      <!-- Newton 単体 -->
+      <div class="card">
+        <h3>
+          <span class="tag tag-col">単体 GPU</span>
+          <code>GeometricScene._set_gap</code> &amp; <code>_run_collide</code>（<code>collision/newton_scene.py</code>）
+        </h3>
+        <div class="code-box">
+          <div class="code-bar">
+            <span class="code-filename"><span class="code-dot col"></span>collision/newton_scene.py — gap拡張・collide・クランプ・距離評価・マージン復元</span>
+            <button class="copy-btn" type="button">コピー</button>
+          </div>
+          <pre><code><span class="cm"># 1) max_distance に応じて全シェイプの shape_gap を設定 (両側合計 max_distance + 2e-4)</span>
+gap = (<span class="num">0.5</span> * max_distance + <span class="num">1e-4</span>) <span class="kw">if</span> max_distance &gt; <span class="num">0.0</span> <span class="kw">else</span> <span class="num">1e-4</span>
+self._set_gap(gap)  <span class="cm"># model.shape_gap 配列を書き換え（値が変わった時のみ）</span>
+
+<span class="cm"># 2) 姿勢同期 (ロボット eval_fk / 環境 shape_transform) → Broad + Narrow 実行</span>
+pipeline = self._get_unbaked_pipeline() <span class="kw">if</span> bypass_baked_filter <span class="kw">else</span> self._pipeline
+<span class="hl-line">pipeline.collide(self._state, self._contacts)</span>
+
+<span class="cm"># 3) 接触バッファ上限で必ずクランプ (count は上限超過後もアトミック加算されるため必須)</span>
+raw_n = <span class="cls">int</span>(self._contacts.rigid_contact_count.numpy()[<span class="num">0</span>])
+<span class="hl-line">n = <span class="fn">min</span>(raw_n, <span class="cls">int</span>(self._contacts.rigid_contact_max))</span>
+<span class="kw">if</span> n == <span class="num">0</span>:
+    <span class="kw">return</span> []
+
+<span class="cm"># 4) GPU 上で符号付き距離とコア接触点を評価し、検出 n 件だけ CPU へ転送</span>
+<span class="hl-line">newton.eval_rigid_contact_kinematics(</span>
+<span class="hl-line">    self._model, self._state, self._contacts,</span>
+<span class="hl-line">    out_distance=self._dist_buf, out_point0_world=self._p0_buf, out_point1_world=self._p1_buf,</span>
+<span class="hl-line">)</span>
+s0   = self._contacts.rigid_contact_shape0.numpy()[:n]
+s1   = self._contacts.rigid_contact_shape1.numpy()[:n]
+dist = self._dist_buf.numpy()[:n]
+p0c  = self._p0_buf.numpy()[:n]
+p1c  = self._p1_buf.numpy()[:n]
+nrm  = self._contacts.rigid_contact_normal.numpy()[:n]  <span class="cm"># 向き: shape0 (A) -> shape1 (B)</span>
+m0   = self._contacts.rigid_contact_margin0.numpy()[:n]
+m1   = self._contacts.rigid_contact_margin1.numpy()[:n]
+
+<span class="cm"># 5) 厳密カット (sep <= max_distance) と、法線方向への表面マージン復元</span>
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(n):
+    sep = <span class="cls">float</span>(dist[i])
+    <span class="kw">if</span> sep &gt; max_distance:
+        <span class="kw">continue</span>
+    <span class="hl-line">pt0 = p0c[i] + m0[i] * nrm[i]   <span class="cm"># A 側の実表面接触点</span></span>
+    <span class="hl-line">pt1 = p1c[i] - m1[i] * nrm[i]   <span class="cm"># B 側の実表面接触点</span></span></code></pre>
+        </div>
+
+        <div class="glossary-box">
+          <div class="glossary-title">記号・変数対応表</div>
+          <div class="glossary-grid">
+            <div class="glossary-item"><code>gap</code><span>片側 <code>shape_gap</code>。<code>gap_A + gap_B = max_distance + 2e-4</code> で狭域取りこぼしを防止。</span></div>
+            <div class="glossary-item"><code>_unbaked_pipeline</code><span><code>touching_pairs()</code> やカスタムフィルタ時のみ使う除外未焼込パイプライン。</span></div>
+            <div class="glossary-item"><code>n = min(raw_n, max)</code><span>GPU バッファ溢れ時の <code>IndexError</code> を防ぐ必須クランプ。</span></div>
+            <div class="glossary-item"><code>dist[i]</code><span>符号付き距離 <code>separation</code> [m]。負＝めり込み、0＝接触、正＝クリアランス。</span></div>
+            <div class="glossary-item"><code>p0c, p1c</code><span>マージン差し引き後のコア接触点。<code>m0, m1</code> を法線 <code>nrm</code> に沿って戻し実表面座標を得る。</span></div>
+            <div class="glossary-item"><code>nrm[i]</code><span>単位接触法線ベクトル（常に shape0 → shape1 向き）。</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Newton バッチ -->
+      <div class="card">
+        <h3>
+          <span class="tag tag-gpu">バッチ GPU</span>
+          <code>BatchedNewtonScene</code>：CUDA Graph 起動・Multi-World 復号・辞書順正規化（<code>collision/newton_batched.py</code>）
+        </h3>
+        <div class="code-box">
+          <div class="code-bar">
+            <span class="code-filename"><span class="code-dot gpu"></span>collision/newton_batched.py — Graph起動・ペア集約・辞書順正規化</span>
+            <button class="copy-btn" type="button">コピー</button>
+          </div>
+          <pre><code><span class="cm"># 1) CUDA Graph 一発起動 (eval_fk + collide + eval_rigid_contact_kinematics)</span>
+<span class="kw">if</span> self._fk_col_graph <span class="kw">is not None</span>:
+    <span class="hl-line">wp.capture_launch(self._fk_col_graph)</span>
+<span class="kw">else</span>:
+    newton.eval_fk(self._model, self._joint_q_wp, self._joint_qd_wp, self._state)
+    self._pipeline.collide(self._state, self._contacts)
+    newton.eval_rigid_contact_kinematics(self._model, self._state, self._contacts, ...)
+
+<span class="cm"># 2) 検出された各接触点を (world_idx, link_name) へ引き当て、最小 separation 1 点へ集約</span>
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(n):
+    a, b, sep = <span class="cls">int</span>(s0[i]), <span class="cls">int</span>(s1[i]), <span class="cls">float</span>(dist[i])
+    <span class="kw">if</span> sep &gt; clearance:
+        <span class="kw">continue</span>
+    info_a, info_b = self._shape_to_world_link.get(a), self._shape_to_world_link.get(b)
+    <span class="kw">if</span> info_a <span class="kw">is not None</span> <span class="kw">and</span> info_b <span class="kw">is not None</span>:  <span class="cm"># 自ロボット内 (within)</span>
+        w_idx, la = info_a
+        _,     lb = info_b
+        <span class="cm"># 辞書順 link_a < link_b に揃え、入替え時は点と法線も同時に反転</span>
+        <span class="hl-line"><span class="kw">if</span> la &lt; lb:</span>
+            key, pt_a, pt_b, n_ab = (la, lb), pt0, pt1,  nrm
+        <span class="hl-line"><span class="kw">else</span>:</span>
+            key, pt_a, pt_b, n_ab = (lb, la), pt1, pt0, -nrm
+        prev = per_robot_within[w_idx].get(key)
+        <span class="hl-line"><span class="kw">if</span> prev <span class="kw">is None or</span> sep &lt; prev.separation:  <span class="cm"># 最も深くめり込む / 最も近い 1 点だけ残す</span></span>
+            per_robot_within[w_idx][key] = make_pair(robot, key[<span class="num">0</span>], key[<span class="num">1</span>], sep, pt_a, pt_b, n_ab)</code></pre>
+        </div>
+
+        <div class="glossary-box">
+          <div class="glossary-title">記号・変数対応表</div>
+          <div class="glossary-grid">
+            <div class="glossary-item"><code>_fk_col_graph</code><span>FK＋衝突＋距離評価をまとめた CUDA Graph ハンドル。</span></div>
+            <div class="glossary-item"><code>_shape_to_world_link</code><span>シェイプ ID → <code>(world番号 w_idx, リンク名)</code> の O(1) 辞書（内部で <code>b // bodies_per_world</code> から事前構築）。</span></div>
+            <div class="glossary-item"><code>la &lt; lb</code><span>同一リンク組の重複排除と出力決定性のための辞書順正規化。入替え時は法線も <code>-nrm</code> へ反転。</span></div>
+            <div class="glossary-item"><code>sep &lt; prev.separation</code><span>複数接触点から最小 <code>separation</code>（最深貫通 or 最近接）の 1 点へ集約。</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PhysX フォールバックとの対比表 -->
+      <div class="card">
+        <h3>
+          <span class="tag tag-warn">比較</span>
+          Newton バックエンド（既定） vs PhysX フォールバック（<code>collision/physx.py</code>）
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>比較項目</th>
+                <th>Newton（既定：<code>collision_backend="newton"</code>）</th>
+                <th>PhysX（フォールバック：<code>collision_backend="physx"</code>）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>判定エンジン</strong></td>
+                <td>GPU 上の <code>CollisionPipeline</code> + <code>eval_rigid_contact_kinematics</code></td>
+                <td>CPU シーンクエリ <code>overlap_shape()</code>（イベント監視は <code>GeometricContactMonitor</code>）</td>
+              </tr>
+              <tr>
+                <td><strong>遅延と USD 書出</strong></td>
+                <td><strong>0 フレーム遅延</strong>。<code>write_target="fabric"</code> のまま <code>flush_to_usd()</code> 不要。</td>
+                <td>クエリ直前に <code>robot.flush_to_usd()</code> が<strong>必須</strong>（<code>kinematic</code> モードは Play=ON 中のみ＆1 update 遅延）。</td>
+              </tr>
+              <tr>
+                <td><strong>距離・接触点</strong></td>
+                <td><code>separation</code>（符号付き距離）・<code>point_a</code>・<code>point_b</code>・<code>normal</code> すべて取得可能。</td>
+                <td><code>overlap_shape</code> ではすべて <strong><code>None</code></strong>（重なり有無の真偽のみ）。</td>
+              </tr>
+              <tr>
+                <td><strong>必要な <code>collision_mode</code></strong></td>
+                <td><strong><code>"none"</code>（既定）で動作</strong>。PhysX コライダー負荷ゼロで共存可能。</td>
+                <td><code>"none"</code> では <strong><code>RuntimeError</code></strong>。<code>"static"</code> または <code>"kinematic"</code> が必須。</td>
+              </tr>
+              <tr>
+                <td><strong>凹メッシュ対応</strong></td>
+                <td><code>convex_meshes=False</code> で閉じた三角形メッシュを厳密判定可能（誤差 4 nm 実測）。</td>
+                <td>入力メッシュは PhysX 側で凸包近似される。</td>
+              </tr>
+              <tr>
+                <td><strong>デバッグ可視化</strong></td>
+                <td><code>debug_draw_colliders=True</code>（通常シアン／干渉赤／接触オレンジ、OFF時 0 ms）。</td>
+                <td>Isaac Sim 標準 Physics Colliders 表示（Fabric 運転中は追従しない点に注意）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  myext.robot.geometric_newton — FK &amp; 干渉計算 技術リファレンス（単体完結HTML・オフライン閲覧対応）
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================================
+     1. Top Navigation Tabs
+     ========================================================================= */
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const tabPanels = document.querySelectorAll(".tab-panel");
+
+  function switchTab(tabId) {
+    tabBtns.forEach((btn) => {
+      const active = btn.dataset.tab === tabId;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    tabPanels.forEach((panel) => {
+      panel.classList.toggle("active", panel.id === "tab-" + tabId);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  /* =========================================================================
+     2. Copy Code Buttons (iframe安全な document.execCommand('copy') 採用)
+     ========================================================================= */
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const codeEl = btn.closest(".code-box").querySelector("pre code");
+      if (!codeEl) return;
+      const text = codeEl.textContent || "";
+
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        btn.textContent = "コピー済み";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "コピー";
+          btn.classList.remove("copied");
+        }, 1600);
+      } catch (e) {
+        btn.textContent = "失敗";
+        setTimeout(() => {
+          btn.textContent = "コピー";
+        }, 1600);
+      } finally {
+        document.body.removeChild(ta);
+      }
+    });
+  });
+
+  /* =========================================================================
+     3. Tab 2: FK 4-Step Interactive Explainer
+     ========================================================================= */
+  const fkSteps = [
+    {
+      title: "① X_wp：まず親リンクの座標系に立つ",
+      body: "すでに計算が終わっている親リンク（例：上腕の中心）のワールド姿勢 <code>X_wp</code> (4×4行列) を出発点にします。以降は「今立っているローカル座標系基準で右から掛ける」内因性変換で進みます。"
+    },
+    {
+      title: "② @ parent_frame：親原点 → 関節位置へ移動・回転",
+      body: "親リンク原点から関節（例：肘）までの相対変換 <code>parent_frame</code>（USD の <code>localPos0 / localRot0</code>）を右から掛け、座標系の原点を関節の中心へ移します。"
+    },
+    {
+      title: "③ @ motion(axis, q)：関節軸まわりに角度 q 回転（または並進）",
+      body: "肘の座標系に立った状態で、回転関節なら Rodrigues の公式による回転行列 <code>R(axis, q)</code>、直動関節なら並進ベクトル <code>q * axis</code> を右から掛けます。ここで関節の変位が反映されます。"
+    },
+    {
+      title: "④ @ inv(child_frame)：関節 → 子リンク原点へ「逆戻り」",
+      body: "USD の <code>child_frame</code>（<code>localPos1 / localRot1</code>）は「<strong>子リンク原点 → 関節</strong>」という向きで定義されています。いま進みたいのは「<strong>関節 → 子リンク原点</strong>」の逆向きなので、逆変換 <code>inv(child_frame)</code> を右から掛けて子リンク姿勢 <code>X_wc</code> に到達します（URDFでは <code>I</code> ですが 1 式に統一）。"
+    }
+  ];
+
+  const fkStepBtns = document.querySelectorAll("#fk-step-buttons .step-btn");
+  const fkTokens = document.querySelectorAll("#fk-formula-bar .ftoken");
+  const fkExplain = document.getElementById("fk-step-explain");
+
+  function setFkStep(idx) {
+    fkStepBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.step) === idx));
+    fkTokens.forEach((t) => {
+      const match = Number(t.dataset.step) === idx;
+      t.classList.toggle("active", match);
+      t.classList.toggle("dim", !match);
+    });
+    for (let i = 0; i < 4; i++) {
+      const g = document.getElementById("svg-fk-step" + i);
+      if (g) {
+        g.setAttribute("opacity", i === idx ? "1.0" : (i < idx ? "0.65" : "0.22"));
+      }
+    }
+    const info = fkSteps[idx];
+    fkExplain.innerHTML = "<h4>" + info.title + "</h4><p>" + info.body + "</p>";
+  }
+
+  fkStepBtns.forEach((btn) => btn.addEventListener("click", () => setFkStep(Number(btn.dataset.step))));
+  fkTokens.forEach((tok) => tok.addEventListener("click", () => setFkStep(Number(tok.dataset.step))));
+  setFkStep(0);
+
+  /* =========================================================================
+     4. Tab 2: Depth-Level FK Propagation Simulator
+     ========================================================================= */
+  const depthStates = [
+    {
+      nodes: { l0: "active", l1: "idle", l2: "idle", l3: "idle", l4: "idle" },
+      edges: { j0: false, j1: false, j2: false, j3: false },
+      html: `
+        <h4>初期状態（深さ 0）：ルートリンクを単位行列で初期化</h4>
+        <p style="font-size:0.88rem; margin-bottom:8px;">
+          計算の起点として、ベース（<code>Link 0</code>）の姿勢だけを単位行列 <code>I</code> にセットします。
+        </p>
+        <div class="code-box" style="margin:8px 0 0;">
+          <pre style="padding:10px 12px; font-size:0.8rem;"><code>out[..., 0, :, :] = np.eye(4)   <span class="cm"># Link 0 (ベース) 確定</span></code></pre>
+        </div>
+      `
+    },
+    {
+      nodes: { l0: "parent", l1: "active", l2: "idle", l3: "active", l4: "idle" },
+      edges: { j0: true, j1: false, j2: true, j3: false },
+      html: `
+        <h4>1 周目（深さ 1）：左右の肩 (Link 1, Link 3) を 1 回の <code>@</code> で同時計算</h4>
+        <div style="font-family:var(--font-mono); font-size:0.82rem; background:#ffffff; padding:8px 10px; border-radius:7px; border:1px solid #bfdbfe; margin-bottom:8px;">
+          child  = <strong>[1, 3]</strong> &nbsp;(左肩, 右肩)<br>
+          parent = <strong>[0, 0]</strong> &nbsp;(どちらも計算済みのベース)<br>
+          joint  = <strong>[0, 2]</strong> &nbsp;(関節 0, 関節 2)
+        </div>
+        <div class="code-box" style="margin:0;">
+          <pre style="padding:10px 12px; font-size:0.79rem;"><code><span class="cm"># 1 回のバッチ行列積 (..., 2, 4, 4) @ (..., 2, 4, 4)</span>
+out[..., [1, 3], :, :] = out[..., [0, 0], :, :] @ local[..., [0, 2], :, :]
+<span class="cm"># 内部で同時実行される 2 組:</span>
+<span class="cm">#   out[1] (左肩) = out[0] (ベース) @ local[0] (関節0)</span>
+<span class="cm">#   out[3] (右肩) = out[0] (ベース) @ local[2] (関節2)</span></code></pre>
+        </div>
+      `
+    },
+    {
+      nodes: { l0: "done", l1: "parent", l2: "active", l3: "parent", l4: "active" },
+      edges: { j0: false, j1: true, j2: false, j3: true },
+      html: `
+        <h4>2 周目（深さ 2）：左右の肘 (Link 2, Link 4) を 1 回の <code>@</code> で同時計算</h4>
+        <div style="font-family:var(--font-mono); font-size:0.82rem; background:#ffffff; padding:8px 10px; border-radius:7px; border:1px solid #bfdbfe; margin-bottom:8px;">
+          child  = <strong>[2, 4]</strong> &nbsp;(左肘, 右肘)<br>
+          parent = <strong>[1, 3]</strong> &nbsp;(1 周目で計算済みの左肩・右肩)<br>
+          joint  = <strong>[1, 3]</strong> &nbsp;(関節 1, 関節 3)
+        </div>
+        <div class="code-box" style="margin:0;">
+          <pre style="padding:10px 12px; font-size:0.79rem;"><code><span class="cm"># 1 回のバッチ行列積 (..., 2, 4, 4) @ (..., 2, 4, 4)</span>
+out[..., [2, 4], :, :] = out[..., [1, 3], :, :] @ local[..., [1, 3], :, :]
+<span class="cm"># 内部で同時実行される 2 組:</span>
+<span class="cm">#   out[2] (左肘) = out[1] (左肩) @ local[1] (関節1)</span>
+<span class="cm">#   out[4] (右肘) = out[3] (右肩) @ local[3] (関節3)</span></code></pre>
+        </div>
+      `
+    }
+  ];
+
+  const nodeStyleMap = {
+    idle:   { fill: "#f1f5f9", stroke: "#cbd5e1", text: "#64748b" },
+    done:   { fill: "#ecfdf5", stroke: "#86efac", text: "#166534" },
+    parent: { fill: "#16a34a", stroke: "#15803d", text: "#ffffff" },
+    active: { fill: "#2563eb", stroke: "#1d4ed8", text: "#ffffff" }
+  };
+
+  const depthBtns = document.querySelectorAll("#depth-sim-buttons .step-btn");
+  const depthInfo = document.getElementById("depth-sim-info");
+
+  function setDepthState(idx) {
+    depthBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.depth) === idx));
+    const st = depthStates[idx];
+    Object.keys(st.nodes).forEach((id) => {
+      const g = document.getElementById("node-" + id);
+      if (!g) return;
+      const style = nodeStyleMap[st.nodes[id]];
+      g.querySelector("rect").setAttribute("fill", style.fill);
+      g.querySelector("rect").setAttribute("stroke", style.stroke);
+      g.querySelector("text").setAttribute("fill", style.text);
+    });
+    Object.keys(st.edges).forEach((id) => {
+      const g = document.getElementById("edge-" + id);
+      if (!g) return;
+      const active = st.edges[id];
+      g.querySelector("line").setAttribute("stroke", active ? "#2563eb" : "#cbd5e1");
+      g.querySelector("line").setAttribute("stroke-width", active ? "4" : "2.5");
+      g.querySelector("rect").setAttribute("stroke", active ? "#2563eb" : "#cbd5e1");
+      g.querySelector("text").setAttribute("fill", active ? "#1d4ed8" : "#64748b");
+    });
+    depthInfo.innerHTML = st.html;
+  }
+
+  depthBtns.forEach((btn) => btn.addEventListener("click", () => setDepthState(Number(btn.dataset.depth))));
+  setDepthState(1);
+
+  /* =========================================================================
+     5. Tab 3: 5-Stage Collision Pipeline Stepper
+     ========================================================================= */
+  const colStages = [
+    {
+      badge: "Stage 1 / 5 — 同期と探索マージン",
+      title: "Stage 1：姿勢同期 & shape_gap 拡張",
+      points: [
+        "<strong>ロボット姿勢同期：</strong><code>sync_robots()</code> で <code>eval_fk</code> を実行し、GPU 上の <code>state.body_q</code> を最新化（<code>resolve_mimic()</code> 済み）。",
+        "<strong>環境障害物の 0F 同期（<code>use_fabric=\"auto\"</code>）：</strong>Play=ON 中の有効な <code>RigidBodyAPI</code> 動的剛体は Fabric から、静的障害物や Stop 中は USD <code>XformCache</code> から読み込み、<code>body=-1</code> 静的シェイプの <code>model.shape_transform</code> をモデル再構築なしでその場更新（<code>set_obstacle_pose()</code> 手動上書きは <code>manual_override</code> で保護）。",
+        "<strong>クリアランス探索の仕掛け：</strong>Newton は <code>gap_A + gap_B</code> 以内の組を狭域判定へ通すため、<code>max_distance &gt; 0</code> 時は各シェイプに <code>0.5 * max_distance + 1e-4</code> を設定（合計 <code>max_distance + 2e-4</code>）し、後段で <code>sep &lt;= max_distance</code> に厳密カットします。"
+      ]
+    },
+    {
+      badge: "Stage 2 / 5 — 最重要高速化",
+      title: "Stage 2：Broad Phase & フィルタ事前焼き込み",
+      points: [
+        "<strong><code>broad_phase=\"auto\"</code> 自動選択：</strong>単体シーンは総コライダー数 <strong>512 以下</strong>（バッチは <strong>16,384 以下</strong>）で <code>\"explicit\"</code>（事前有効ペア表のみ判定・除外ペアは AABB 判定すら 0 回）、超過時は <code>\"sap\"</code>（Sweep and Prune）を選択。",
+        "<strong><code>collision_filter</code> の事前焼き込み：</strong>隣接ペアだけでなく <code>ignore_touching_pairs()</code> や <code>add_pair()</code> も <code>builder.add_shape_collision_filter_pair()</code> へ事前登録（<code>collision_filter.version</code> 監視で自動追従）。UR10e+Robotiq 実測で無駄な狭域接触 <strong>42 件 → 0 件（100%削減、単体 -0.521 ms）</strong>。1024 台バッチでは 43,008 件/step の削減に相当。",
+        "<strong>バイパス経路：</strong>診断用 <code>touching_pairs()</code> やカスタムフィルタ指定時のみ、<code>shape_pairs_excluded=None</code> の <code>_unbaked_pipeline</code> を遅延生成して使用します。"
+      ]
+    },
+    {
+      badge: "Stage 3 / 5 — 形状近似と狭域判定",
+      title: "Stage 3：Narrow Phase（形状近似と接触生成）",
+      points: [
+        "<strong><code>convex_meshes=True</code>（既定）：</strong><code>UsdGeom.Mesh</code> を <code>compute_convex_hull()</code> で単一凸包化し、高速な GJK/MPR 狭域判定へ乗せます。",
+        "<strong><code>convex_meshes=False</code>（厳密凹メッシュ）：</strong>元の三角形メッシュをそのまま登録。凹みや U 字溝での誤検知 0 件、5 cm 貫通時の実測誤差 <strong>4 nm</strong> を達成（ただし穴や隙間のない閉じた watertight 形状が必須）。",
+        "GPU 上で <code>pipeline.collide(self._state, self._contacts)</code> を実行し、接触ペア・法線・マージン情報を <code>_contacts</code> へ出力します。"
+      ]
+    },
+    {
+      badge: "Stage 4 / 5 — 安全性と幾何精度",
+      title: "Stage 4：バッファ上限クランプ・運動学評価・マージン復元",
+      points: [
+        "<strong>必須のバッファクランプ：</strong>Newton の <code>rigid_contact_count</code> は上限 <code>rigid_contact_max</code> を超えてもアトミック加算され続けるため、必ず <code>n = min(count, max)</code> でクランプして範囲外参照（<code>IndexError</code>）を防ぎます。",
+        "<strong>符号付き距離とコア点算出：</strong><code>newton.eval_rigid_contact_kinematics()</code> で符号付き距離 <code>out_distance</code> とコア点 <code>p0_core, p1_core</code> を GPU 上で計算します。",
+        "<strong>実表面座標への復元：</strong>法線 <code>nrm</code>（A→B 向き）に沿って各形状マージン <code>m0, m1</code> を戻します：<code>pt0 = p0_core + m0 * nrm</code>、<code>pt1 = p1_core - m1 * nrm</code>。"
+      ]
+    },
+    {
+      badge: "Stage 5 / 5 — 決定的な出力整形",
+      title: "Stage 5：CPU 転送・ペア集約・辞書順正規化",
+      points: [
+        "<strong>最小限の GPU→CPU 転送：</strong>最大バッファ全体ではなく、検出された <code>n</code> 件のみを <code>.numpy()[:n]</code> でスライス転送します。",
+        "<strong>最小 <code>separation</code> 集約：</strong>同一リンク組（環境相手はリンク×環境 Prim 組）に複数接触点があっても、<code>separation</code> が最小（最も深くめり込んでいる／最も近い）の 1 点に集約します。",
+        "<strong>辞書順正規化と幾何整合性：</strong>自己干渉は常に <code>link_a &lt; link_b</code> へ揃え、入れ替えた場合は <code>point_a / point_b</code> の交換と法線 <code>-nrm</code> の反転も同時に行います。返却順は <code>check_collisions</code> が <code>(kind, link_a, link_b)</code> 昇順、<code>compute_clearances</code> が <code>separation</code> 昇順（負＝めり込みが先頭）。"
+      ]
+    }
+  ];
+
+  const stageBtns = document.querySelectorAll("#col-stepper .stage-btn");
+  const stageBadge = document.getElementById("stage-badge");
+  const stageDetail = document.getElementById("col-stage-detail");
+
+  function setColStage(idx) {
+    stageBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.stage) === idx));
+    const st = colStages[idx];
+    stageBadge.textContent = st.badge;
+    stageDetail.innerHTML =
+      "<h4>" + st.title + "</h4><ul class='clean-list'>" +
+      st.points.map((p) => "<li>" + p + "</li>").join("") +
+      "</ul>";
+  }
+
+  stageBtns.forEach((btn) => btn.addEventListener("click", () => setColStage(Number(btn.dataset.stage))));
+  setColStage(0);
+
+  /* =========================================================================
+     6. Tab 3: shape_gap & separation Interactive Visualizer
+     ========================================================================= */
+  const sliderDist = document.getElementById("slider-dist");
+  const sliderMaxd = document.getElementById("slider-maxd");
+  const valCenterDist = document.getElementById("val-center-dist");
+  const valMaxDist = document.getElementById("val-max-dist");
+  const presetBtns = document.querySelectorAll("#gap-presets .step-btn");
+
+  const vizGapA = document.getElementById("viz-gap-a");
+  const vizGapB = document.getElementById("viz-gap-b");
+  const vizSurfA = document.getElementById("viz-surf-a");
+  const vizSurfB = document.getElementById("viz-surf-b");
+  const vizCoreA = document.getElementById("viz-core-a");
+  const vizCoreB = document.getElementById("viz-core-b");
+  const vizLblA = document.getElementById("viz-lbl-a");
+  const vizSubA = document.getElementById("viz-sub-a");
+  const vizLblB = document.getElementById("viz-lbl-b");
+  const vizSubB = document.getElementById("viz-sub-b");
+  const vizSepLine = document.getElementById("viz-sep-line");
+  const vizPt0 = document.getElementById("viz-pt0");
+  const vizPt1 = document.getElementById("viz-pt1");
+  const vizPt0Txt = document.getElementById("viz-pt0-txt");
+  const vizPt1Txt = document.getElementById("viz-pt1-txt");
+  const vizNrmGroup = document.getElementById("viz-nrm-group");
+  const vizNrmLine = document.getElementById("viz-nrm-line");
+  const vizNrmTxt = document.getElementById("viz-nrm-txt");
+  const vizTopMsg = document.getElementById("viz-top-msg");
+
+  const mGap = document.getElementById("m-gap");
+  const mGapSum = document.getElementById("m-gap-sum");
+  const mSep = document.getElementById("m-sep");
+  const mPass = document.getElementById("m-pass");
+  const mStatusPill = document.getElementById("m-status-pill");
+
+  const RADIUS_M = 0.08; // 各リンク半径 0.08 m（接触時中心距離 = 0.16 m）
+  const PX_PER_M = 1000; // 1 m = 1000 px（0.08 m = 80 px）
+  const CENTER_X = 340;
+
+  function updateGapViz() {
+    const d = parseFloat(sliderDist.value);
+    const maxd = parseFloat(sliderMaxd.value);
+
+    valCenterDist.textContent = d.toFixed(3) + " m";
+    valMaxDist.textContent = maxd.toFixed(3) + " m";
+
+    const gap = maxd > 0.0 ? (0.5 * maxd + 0.0001) : 0.0001;
+    const gapSum = gap * 2.0;
+    const sep = d - 2.0 * RADIUS_M; // 負: めり込み, 0: 接触, 正: クリアランス
+
+    const halfPx = (d * PX_PER_M) / 2.0;
+    const cxA = CENTER_X - halfPx;
+    const cxB = CENTER_X + halfPx;
+    const rPx = RADIUS_M * PX_PER_M;
+    const gapRPx = (RADIUS_M + gap) * PX_PER_M;
+
+    // 位置更新
+    [vizGapA, vizSurfA, vizCoreA].forEach((el) => el.setAttribute("cx", cxA.toFixed(1)));
+    [vizGapB, vizSurfB, vizCoreB].forEach((el) => el.setAttribute("cx", cxB.toFixed(1)));
+    vizGapA.setAttribute("r", gapRPx.toFixed(1));
+    vizGapB.setAttribute("r", gapRPx.toFixed(1));
+
+    vizLblA.setAttribute("x", cxA.toFixed(1));
+    vizSubA.setAttribute("x", cxA.toFixed(1));
+    vizLblB.setAttribute("x", cxB.toFixed(1));
+    vizSubB.setAttribute("x", cxB.toFixed(1));
+
+    // 表面上の最接近点 pt0 (A側右端), pt1 (B側左端)
+    const pt0X = cxA + rPx;
+    const pt1X = cxB - rPx;
+
+    const passBroad = sep <= gapSum + 1e-9;
+    const passFinal = sep <= maxd + 1e-9;
+
+    // 色と状態判定
+    let statusHtml = "";
+    let strokeA = "#2563eb", strokeB = "#4f46e5", sepColor = "#16a34a";
+    let topText = "";
+    let topColor = "#0f766e";
+
+    if (sep < -0.0005) {
+      // めり込み
+      strokeA = "#dc2626";
+      strokeB = "#dc2626";
+      sepColor = "#dc2626";
+      topText = "めり込み検出 (separation < 0) — 干渉ペアとして返却";
+      topColor = "#dc2626";
+      statusHtml = '<span class="status-pill status-danger">● めり込み（干渉中 / sep &lt; 0）</span>';
+    } else if (Math.abs(sep) <= 0.0005) {
+      // ちょうど接触
+      strokeA = "#d97706";
+      strokeB = "#d97706";
+      sepColor = "#d97706";
+      topText = "表面接触 (separation ≈ 0) — 干渉ペアとして返却";
+      topColor = "#b45309";
+      statusHtml = '<span class="status-pill status-warn">● ちょうど接触（sep ≈ 0）</span>';
+    } else if (passFinal) {
+      // クリアランス内
+      sepColor = "#16a34a";
+      topText = "クリアランス範囲内 (0 < separation ≤ max_distance) — 近接ペアとして返却";
+      topColor = "#15803d";
+      statusHtml = '<span class="status-pill status-ok">● クリアランス内（検出対象）</span>';
+    } else if (passBroad) {
+      // 0.0002m の安全余裕帯（Broadは通るが最終カット）
+      sepColor = "#94a3b8";
+      topText = "安全余裕帯 (+2e-4) で Broad 通過 → 最終フィルタ sep ≤ max_distance で厳密カット";
+      topColor = "#475569";
+      statusHtml = '<span class="status-pill status-muted">○ Broad 通過・最終カット除外</span>';
+    } else {
+      // 範囲外
+      sepColor = "#cbd5e1";
+      topText = "shape_gap オーラ非交差 — Broad Phase で早期除外（Narrow Phase 0 回）";
+      topColor = "#64748b";
+      statusHtml = '<span class="status-pill status-muted">○ 探索範囲外（Broad Phase で除外）</span>';
+    }
+
+    vizSurfA.setAttribute("stroke", strokeA);
+    vizSurfB.setAttribute("stroke", strokeB);
+    vizSurfA.setAttribute("fill", sep < -0.0005 ? "rgba(220, 38, 38, 0.14)" : "rgba(37, 99, 235, 0.14)");
+    vizSurfB.setAttribute("fill", sep < -0.0005 ? "rgba(220, 38, 38, 0.14)" : "rgba(99, 102, 241, 0.14)");
+
+    vizGapA.setAttribute("stroke", passBroad ? "#0d9488" : "#94a3b8");
+    vizGapB.setAttribute("stroke", passBroad ? "#0d9488" : "#94a3b8");
+    vizGapA.setAttribute("fill", passBroad ? "rgba(13, 148, 136, 0.09)" : "rgba(148, 163, 184, 0.05)");
+    vizGapB.setAttribute("fill", passBroad ? "rgba(13, 148, 136, 0.09)" : "rgba(148, 163, 184, 0.05)");
+
+    // 接触点と線分
+    vizSepLine.setAttribute("x1", pt0X.toFixed(1));
+    vizSepLine.setAttribute("x2", pt1X.toFixed(1));
+    vizSepLine.setAttribute("stroke", sepColor);
+    vizSepLine.setAttribute("opacity", passBroad ? "1" : "0.35");
+
+    vizPt0.setAttribute("cx", pt0X.toFixed(1));
+    vizPt1.setAttribute("cx", pt1X.toFixed(1));
+    vizPt0.setAttribute("opacity", passBroad ? "1" : "0.25");
+    vizPt1.setAttribute("opacity", passBroad ? "1" : "0.25");
+
+    const labelOffset = Math.abs(pt1X - pt0X) < 28 ? 16 : 0;
+    vizPt0Txt.setAttribute("x", (pt0X - (pt0X <= pt1X ? labelOffset : -labelOffset)).toFixed(1));
+    vizPt1Txt.setAttribute("x", (pt1X + (pt0X <= pt1X ? labelOffset : -labelOffset)).toFixed(1));
+    vizPt0Txt.setAttribute("opacity", passBroad ? "1" : "0.3");
+    vizPt1Txt.setAttribute("opacity", passBroad ? "1" : "0.3");
+
+    // 法線矢印 (A -> B 向き: 左から右)
+    vizNrmGroup.setAttribute("opacity", passBroad ? "1" : "0.2");
+    vizNrmLine.setAttribute("x1", (CENTER_X - 28).toFixed(1));
+    vizNrmLine.setAttribute("x2", (CENTER_X + 28).toFixed(1));
+    vizNrmTxt.setAttribute("x", CENTER_X.toFixed(1));
+
+    vizTopMsg.textContent = topText;
+    vizTopMsg.setAttribute("fill", topColor);
+
+    // 指標テキスト更新
+    mGap.textContent = gap.toFixed(4) + " m";
+    mGapSum.textContent = gapSum.toFixed(4) + " m";
+    const sign = sep > 0 ? "+" : "";
+    mSep.textContent = sign + sep.toFixed(4) + " m (" + sign + (sep * 1000).toFixed(1) + " mm)";
+    mSep.style.color = sep < -0.0005 ? "#dc2626" : (Math.abs(sep) <= 0.0005 ? "#d97706" : (passFinal ? "#16a34a" : "#475569"));
+    mPass.innerHTML =
+      "Broad: <strong>" + (passBroad ? "通過" : "除外") + "</strong> ／ 返却: <strong>" + (passFinal ? "あり" : "なし") + "</strong>";
+    mStatusPill.innerHTML = statusHtml;
+  }
+
+  sliderDist.addEventListener("input", () => {
+    presetBtns.forEach((b) => b.classList.remove("active"));
+    updateGapViz();
+  });
+  sliderMaxd.addEventListener("input", () => {
+    presetBtns.forEach((b) => b.classList.remove("active"));
+    updateGapViz();
+  });
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      presetBtns.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      sliderDist.value = btn.dataset.dist;
+      sliderMaxd.value = btn.dataset.maxd;
+      updateGapViz();
+    });
+  });
+
+  updateGapViz();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPU / CUDA / Warp / Tensor / Isaac Sim 技術理解ロードマップ &amp; インタラクティブ図解 (v6)</title>
+<style>
+  :root {
+    --bg: #0b101b;
+    --bg-card: #121a2b;
+    --bg-panel: #182238;
+    --bg-hover: #1f2c47;
+    --border: #2a3a5c;
+    --border-bright: #3d5485;
+    --text: #e6edf7;
+    --text-muted: #98a9c7;
+    --text-dim: #677896;
+    --cyan: #38bdf8;
+    --cyan-bg: rgba(56, 189, 248, 0.14);
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, 0.14);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.14);
+    --rose: #fb7185;
+    --rose-bg: rgba(251, 113, 133, 0.14);
+    --blue: #60a5fa;
+    --mono: ui-monospace, "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+    --sans: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.68;
+    font-size: 14px;
+  }
+
+  /* Sticky Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 16, 27, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+  }
+  .topbar-inner {
+    max-width: 1480px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+  }
+  .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nav-links a {
+    color: var(--text-muted); text-decoration: none; font-size: 12.5px;
+    padding: 5px 10px; border-radius: 6px; border: 1px solid transparent; transition: all 0.15s;
+  }
+  .nav-links a:hover { color: var(--text); background: var(--bg-panel); border-color: var(--border); }
+
+  .container { max-width: 1480px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  .hero {
+    background: linear-gradient(135deg, #131d33 0%, #0f172a 60%, #11242b 100%);
+    border: 1px solid var(--border); border-radius: 14px; padding: 22px 26px; margin-bottom: 26px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 22px; font-weight: 800; color: #fff; }
+  .hero p { margin: 0; color: var(--text-muted); font-size: 13.5px; max-width: 1040px; }
+
+  section.card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px 24px; margin-bottom: 28px; scroll-margin-top: 66px;
+  }
+  .sec-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .sec-title-wrap h2 {
+    margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #fff;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .sec-badge {
+    font-size: 11px; font-family: var(--mono); font-weight: 700; padding: 2px 9px;
+    border-radius: 999px; background: var(--cyan-bg); color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  .sec-sub { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .btn-group {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 3px; gap: 3px; flex-wrap: wrap;
+  }
+  button.ctrl-btn {
+    background: transparent; color: var(--text-muted); border: 1px solid transparent;
+    padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans); transition: all 0.15s;
+  }
+  button.ctrl-btn:hover { color: var(--text); background: var(--bg-panel); }
+  button.ctrl-btn.active { background: var(--cyan-bg); color: var(--cyan); border-color: rgba(56, 189, 248, 0.45); }
+  button.ctrl-btn.active-green { background: var(--green-bg); color: var(--green); border-color: rgba(52, 211, 153, 0.45); }
+  button.ctrl-btn.active-amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(251, 191, 36, 0.45); }
+  button.ctrl-btn.active-rose { background: var(--rose-bg); color: var(--rose); border-color: rgba(251, 113, 133, 0.45); }
+  button.action-btn {
+    background: var(--bg-panel); color: var(--text); border: 1px solid var(--border-bright);
+    padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans); transition: all 0.15s;
+  }
+  button.action-btn:hover { background: var(--bg-hover); border-color: var(--cyan); }
+
+  .inspector {
+    margin-top: 14px; background: var(--bg-panel); border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan); border-radius: 8px; padding: 13px 16px;
+  }
+  .inspector-title {
+    font-weight: 700; font-size: 14px; color: #fff; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .inspector-body { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+  .tag {
+    display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 1px 7px; border-radius: 4px; background: rgba(255,255,255,0.08); color: var(--text);
+  }
+  .tag-cyan { background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(56,189,248,0.35); }
+  .tag-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+  .tag-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(251,191,36,0.35); }
+  .tag-rose { background: var(--rose-bg); color: var(--rose); border: 1px solid rgba(251,113,133,0.35); }
+  .tag-slate { background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+
+  .svg-wrap {
+    width: 100%; overflow-x: auto; background: #090e18;
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+  }
+  .svg-wrap svg { display: block; width: 100%; height: auto; }
+
+  .legend-box {
+    display: flex; flex-wrap: wrap; gap: 10px 20px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px;
+    margin-bottom: 12px; font-size: 12px; color: var(--text-muted);
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-swatch { width: 24px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+  /* Progress Bar & Roadmap Table */
+  .progress-wrap { display: flex; align-items: center; gap: 12px; min-width: 260px; }
+  .progress-track {
+    flex: 1; height: 10px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.25s ease;
+  }
+  .progress-label { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--green); white-space: nowrap; }
+
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.data-table th, table.data-table td {
+    border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top;
+  }
+  table.data-table th { background: var(--bg-panel); color: #fff; font-weight: 700; font-size: 12.5px; }
+  table.data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  table.data-table a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+  table.data-table a:hover { text-decoration: underline; }
+  .chk-cell { text-align: center !important; width: 44px; }
+  .chk-cell input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+  tr.watched td { opacity: 0.6; }
+  .tip-callout {
+    margin-top: 12px; background: rgba(52, 211, 153, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.3); border-radius: 8px;
+    padding: 10px 14px; font-size: 12.5px; color: var(--text);
+  }
+  .deep-dive-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 10px; margin-top: 14px;
+  }
+  .dd-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; font-size: 12.5px;
+  }
+  .dd-card a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+  .dd-card a:hover { text-decoration: underline; }
+
+  /* Fig 2 Tensor Layout */
+  .tensor-top-grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; margin-bottom: 14px; }
+  @media (max-width: 900px) { .tensor-top-grid { grid-template-columns: 1fr; } }
+  .header-card {
+    background: #090e18; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; font-family: var(--mono); font-size: 12.5px;
+  }
+  .kv-row {
+    display: flex; justify-content: space-between; padding: 5px 0;
+    border-bottom: 1px dashed rgba(255,255,255,0.08); gap: 8px;
+  }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-key { color: var(--text-muted); }
+  .kv-val { color: #fff; font-weight: 700; text-align: right; }
+
+  .logic-grid-panel {
+    background: #090e18; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .matrix-grid { display: grid; gap: 6px; margin: 8px 0; }
+  .m-cell {
+    width: 62px; height: 46px; border-radius: 7px; border: 1.5px solid var(--border-bright);
+    background: var(--bg-panel); color: var(--text);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; font-family: var(--mono); transition: all 0.15s; user-select: none;
+  }
+  .m-cell:hover { border-color: var(--cyan); background: var(--bg-hover); }
+  .m-cell.selected { background: var(--cyan-bg); border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56,189,248,0.28); }
+  .m-cell.next-col { background: var(--green-bg); border-color: var(--green); }
+  .m-cell.next-row { background: var(--amber-bg); border-color: var(--amber); }
+  .m-cell .coord { font-size: 10px; color: var(--text-muted); }
+  .m-cell .val { font-size: 14px; font-weight: 700; color: #fff; }
+
+  /* Fig 3 Bandwidth Race */
+  .sim-panel {
+    margin-top: 14px; background: #090e18; border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .slider-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .slider-row input[type="range"] { flex: 1; min-width: 200px; accent-color: var(--cyan); }
+  .race-row { display: grid; grid-template-columns: 295px 1fr 110px; align-items: center; gap: 12px; margin-bottom: 10px; }
+  @media (max-width: 760px) { .race-row { grid-template-columns: 1fr; gap: 4px; } }
+  .race-label { font-size: 12.5px; font-weight: 600; }
+  .race-track { height: 22px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .race-bar { height: 100%; border-radius: 5px; transition: width 0.25s ease; }
+  .race-val { font-family: var(--mono); font-size: 12.5px; font-weight: 700; text-align: right; }
+
+  /* Table 4 Slot Choice Board */
+  .mini-flow-strip {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: #090e18; border: 1px solid var(--border); border-radius: 9px;
+    padding: 10px 14px; margin-bottom: 14px; font-size: 12px;
+  }
+  .mf-node {
+    padding: 4px 10px; border-radius: 6px; font-weight: 700; font-family: var(--mono);
+    border: 1.5px solid var(--border-bright); background: var(--bg-panel); color: #fff;
+  }
+  .mf-node.hot { border-color: var(--green); background: var(--green-bg); color: #d1fae5; }
+  .mf-node.init { border-color: var(--amber); background: var(--amber-bg); color: #fef3c7; }
+  .mf-node.off { border-color: #475569; border-style: dashed; background: #0d1320; color: #94a3b8; text-decoration: line-through; }
+  .mf-arrow { color: var(--text-dim); font-weight: 800; }
+
+  .slot-board { display: flex; flex-direction: column; gap: 8px; }
+  .slot-row {
+    display: grid;
+    grid-template-columns: 245px 1fr;
+    gap: 12px;
+    align-items: stretch;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    transition: border-color 0.15s;
+  }
+  .slot-row:hover { border-color: var(--border-bright); }
+  @media (max-width: 820px) { .slot-row { grid-template-columns: 1fr; gap: 8px; } }
+  .slot-label-box {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 6px 10px;
+    border-right: 1px solid var(--border);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+  .slot-label-box:hover { background: rgba(255,255,255,0.03); }
+  @media (max-width: 820px) {
+    .slot-label-box { border-right: none; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  }
+  .slot-label-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .slot-name { font-weight: 800; font-size: 13px; color: #fff; }
+  .slot-count {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 999px;
+    background: rgba(148,163,184,0.14); color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .slot-desc { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.45; }
+
+  .slot-options { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+  .opt-card {
+    flex: 0 1 auto;
+    min-width: 195px;
+    max-width: 330px;
+    padding: 9px 13px;
+    border-radius: 8px;
+    border: 1.5px solid #22304c;
+    background: #0f1626;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex; flex-direction: column; justify-content: center;
+    opacity: 0.45;
+  }
+  .opt-card:hover { opacity: 0.9; border-color: var(--border-bright); background: #152038; }
+  .opt-card.opt-selected-hot {
+    opacity: 1;
+    background: rgba(52, 211, 153, 0.15);
+    border-color: var(--green);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+  }
+  .opt-card.opt-selected-init {
+    opacity: 1;
+    background: rgba(251, 191, 36, 0.15);
+    border-color: var(--amber);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+  }
+  .opt-card.opt-selected-off {
+    opacity: 0.92;
+    background: rgba(148, 163, 184, 0.10);
+    border-color: #64748b;
+    border-style: dashed;
+    color: #cbd5e1;
+  }
+  .opt-card.opt-inspected {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  .opt-top-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px;
+  }
+  .opt-title { font-weight: 800; font-size: 13px; color: inherit; }
+  .opt-sub { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+  .opt-card.opt-selected-hot .opt-sub { color: #a7f3d0; }
+  .opt-card.opt-selected-init .opt-sub { color: #fde68a; }
+  .opt-badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  }
+  .ob-hot { background: rgba(52,211,153,0.22); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.4); }
+  .ob-init { background: rgba(251,191,36,0.22); color: #fde68a; border: 1px solid rgba(251,191,36,0.4); }
+  .ob-off { background: rgba(148,163,184,0.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.45); }
+  .ob-idle { background: rgba(148,163,184,0.10); color: #64748b; }
+
+  /* Fig 5 Diagnostic Banner */
+  .diag-banner {
+    border-radius: 9px; padding: 11px 15px; margin-bottom: 12px; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    border: 1px solid var(--border);
+  }
+  .diag-ok { background: var(--green-bg); border-color: rgba(52,211,153,0.45); color: #d1fae5; }
+  .diag-slow { background: var(--amber-bg); border-color: rgba(251,191,36,0.45); color: #fef3c7; }
+  .diag-err { background: var(--rose-bg); border-color: rgba(251,113,133,0.55); color: #ffe4e6; }
+  .diag-rl { background: var(--cyan-bg); border-color: rgba(56,189,248,0.45); color: #e0f2fe; }
+
+  @keyframes dashFlow {
+    from { stroke-dashoffset: 32; }
+    to   { stroke-dashoffset: 0; }
+  }
+  .flow-anim { stroke-dasharray: 9 7; animation: dashFlow 0.72s linear infinite; }
+  .flow-anim-ultra { stroke-dasharray: 12 4; animation: dashFlow 0.16s linear infinite; }
+  .flow-anim-fast { stroke-dasharray: 10 6; animation: dashFlow 0.30s linear infinite; }
+  .flow-anim-med { stroke-dasharray: 8 8; animation: dashFlow 0.85s linear infinite; }
+  .flow-anim-slow { stroke-dasharray: 5 11; animation: dashFlow 2.4s linear infinite; }
+  .svg-clickable { cursor: pointer; }
+  .svg-clickable:hover { filter: brightness(1.12); }
+
+  details.code-box {
+    margin-top: 12px; background: #090e18; border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px;
+  }
+  details.code-box summary { cursor: pointer; font-weight: 700; color: var(--cyan); font-size: 13px; }
+  pre.code-pre {
+    margin: 10px 0 0; overflow-x: auto; font-family: var(--mono);
+    font-size: 12px; line-height: 1.55; color: #dbeafe;
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brand-dot"></span>GPU / CUDA / Warp / Tensor / Isaac Sim 技術リファレンス</div>
+    <div class="nav-links">
+      <a href="#sec-roadmap">動画ロードマップ</a>
+      <a href="#sec-fig1">図1: CUDA vs Warp</a>
+      <a href="#sec-fig2">図2: Tensor と Stride</a>
+      <a href="#sec-fig3">図3: Host と Device の帯域</a>
+      <a href="#sec-fig4">表4: 構成要素の選択肢ボード</a>
+      <a href="#sec-fig5">図5: Isaac Sim 配線図</a>
+      <a href="#sec-glossary">用語早見表</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container">
+
+  <header class="hero">
+    <h1>GPU ハードウェアから Isaac Sim / Warp までを一本に繋ぐ学習ガイド</h1>
+    <p>このガイドは、GPU ハードウェアの物理制約（VRAM 帯域・キャッシュ階層・メモリコアレッシング）、メモリ配置の仕組み（Tensor の Stride・データ指向設計・ECS）、および実行パイプライン（CUDA / NVIDIA Warp・Fabric・Hydra・物理同期スイッチ）を下層から順に理解するための単一 HTML リファレンスです。外部 CDN を使用しないため、オフライン環境でも動作します。</p>
+  </header>
+
+  <!-- ==================== SECTION 0: ROADMAP ==================== -->
+  <section id="sec-roadmap" class="card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <h2><span class="sec-badge">ROADMAP</span> 動画だけで土台から一本に繋ぐ視聴ロードマップ</h2>
+        <p class="sec-sub">下のレイヤー（GPU ハードウェア）から上のレイヤー（Isaac Sim / Hydra）へ順番に視聴すると、前の動画で得た知識が次の動画で扱う設計理由の根拠として繋がります。</p>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div id="rm-progress-fill" class="progress-fill"></div></div>
+        <div id="rm-progress-text" class="progress-label">0 / 7 完了</div>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="roadmap-table">
+        <thead>
+          <tr>
+            <th class="chk-cell">済</th>
+            <th style="width:42px;">順</th>
+            <th style="width:205px;">フェーズ（理解する疑問）</th>
+            <th>視聴する動画（推奨視聴順・合計 約90分）</th>
+            <th style="width:76px;">時間</th>
+            <th>この動画で理解できる内容</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-vid="v1">
+            <td class="chk-cell"><input type="checkbox" class="rm-chk" data-id="v1"></td>
+            <td><strong>1</strong></td>
+            <td><strong>GPU ハードウェアの構造</strong><br><span style="color:var(--text-muted);font-size:12px;">なぜ CPU と設計が異なるのか</span></td>
+            <td><a href="http://www.youtube.com/watch?v=h9Z4oGN89MU" target="_blank" rel="noopener">How do Graphics Cards Work? Exploring GPU Architecture — Branch Education</a></td>
+            <td>28分</td>
+            <td>3D 図解を通して、CPU と GPU の設計思想の違い、VRAM（ビデオメモリ）、メモリ帯域、および SIMT（単一命令で複数スレッドを並列実行する方式）の全体像を理解できる。</td>
+          </tr>
+          <tr data-vid="v2">
+            <td class="chk-cell"><input type="checkbox" class="rm-chk" data-id="v2"></td>
+            <td><strong>2</strong></td>
+            <td><strong>GPU メモリ階層</strong><br><span style="color:var(--text-muted);font-size:12px;">レジスタ・Shared Memory・L1/L2・VRAM</span></td>
+            <td><a href="http://www.youtube.com/watch?v=Zrbw0zajhJM" target="_blank" rel="noopener">Memory Hierarchy | GPU Programming | Episode 6 — Simon Oz</a></td>
+            <td>8分</td>
+            <td>GPU 内部のオンチップキャッシュと外部 VRAM の速度差を学び、VRAM へのアクセス回数が増えるほど計算が遅くなる理由を理解できる。</td>
+          </tr>
+          <tr data-vid="v3">
+            <td class="chk-cell"><input type="checkbox" class="rm-chk" data-id="v3"></td>
+            <td><strong>3</strong></td>
+            <td><strong>メモリコアレッシング</strong><br><span style="color:var(--text-muted);font-size:12px;">なぜデータの並び順で速度が数倍変わるのか</span></td>
+            <td>
+              <a href="http://www.youtube.com/watch?v=zdzg0m279zA" target="_blank" rel="noopener">GPU Memory Coalescing Explained — Parallel Routines</a><br>
+              <span style="font-size:12px;color:var(--text-muted);">実測コード例: </span><a href="http://www.youtube.com/watch?v=QmKNE3viwIE" target="_blank" rel="noopener" style="font-size:12px;">4.5x Faster CUDA C — Tushar Gautam (6分)</a>
+            </td>
+            <td>3分<br>(+6分)</td>
+            <td>32 個のスレッドが連続アドレスへ同時アクセスしたときに 1 回の転送へ合体される仕組みを学ぶ。データを連続配置することが高速化の前提になる理由が確定する。</td>
+          </tr>
+          <tr data-vid="v4">
+            <td class="chk-cell"><input type="checkbox" class="rm-chk" data-id="v4"></td>
+            <td><strong>4</strong></td>
+            <td><strong>Tensor の内部構造</strong><br><span style="color:var(--text-muted);font-size:12px;">Storage・Stride・.contiguous()</span></td>
+            <td><a href="http://www.youtube.com/watch?v=g0bJvrN2j-E" target="_blank" rel="noopener">Memory Layout: Strides, Views, and .contiguous() — Glass Box Computing</a></td>
+            <td>9分</td>
+            <td>1 次元 VRAM 上の実データ領域（Storage）と各軸の歩幅（Stride）の関係を学ぶ。転置操作がメモリコピーを伴わない理由と、<code>.contiguous()</code> が必要になる条件が分かる。</td>
+          </tr>
+          <tr data-vid="v5">
+            <td class="chk-cell"><input type="checkbox" class="rm-chk" data-id="v5"></td>
+            <td><strong>5</strong></td>
+            <td><strong>データ指向設計（DOD）と ECS</strong><br><span style="color:var(--text-muted);font-size:12px;">なぜ USD は遅く Fabric は速いのか</span></td>
+            <td><a href="http://www.youtube.com/watch?v=wG2Y42qArHY" target="_blank" rel="noopener">Data-Oriented Design: The Future of Game Development — VisualDecomplicator</a></td>
+            <td>6分</td>
+            <td>オブジェクト指向の階層ツリー構造と、Entity Component System（ECS）や Structure of Arrays（SoA：属性ごとの連続配列）の違いを比較し、手順 2〜3 で学んだキャッシュ効率の話と結びつける。</td>
+          </tr>
+          <tr data-vid="v6">
+            <td class="chk-cell"><input type="checkbox" class="rm-chk" data-id="v6"></td>
+            <td><strong>6</strong></td>
+            <td><strong>NVIDIA Warp の仕組み</strong><br><span style="color:var(--text-muted);font-size:12px;">CUDA 4 要素と実行時コンパイル</span></td>
+            <td>
+              <a href="http://www.youtube.com/watch?v=jDOekvNddFo" target="_blank" rel="noopener">Eric Heiden - Warp: Advancing Simulation AI in Python (SciPy 2024)</a><br>
+              <span style="font-size:12px;color:var(--text-muted);">前提ショート: </span><a href="http://www.youtube.com/watch?v=Dsnv3Qa9rJg" target="_blank" rel="noopener" style="font-size:12px;">What Is CUDA? — KodeKloud (3分)</a>
+            </td>
+            <td>31分</td>
+            <td>Python で記述した物理計算コードが、実行時コンパイル（JIT）によって専用の CUDA カーネルへ変換され、ディスクにキャッシュされたうえで GPU で実行される過程を開発者本人の解説で理解できる。</td>
+          </tr>
+          <tr data-vid="v7">
+            <td class="chk-cell"><input type="checkbox" class="rm-chk" data-id="v7"></td>
+            <td><strong>7</strong></td>
+            <td><strong>OpenUSD と Hydra</strong><br><span style="color:var(--text-muted);font-size:12px;">レンダリング仲介機構と Physical AI 統合</span></td>
+            <td><a href="http://www.youtube.com/watch?v=BfWvZ0w4yMM" target="_blank" rel="noopener">Learn OpenUSD: What Is Hydra? — NVIDIA Omniverse</a></td>
+            <td>3分</td>
+            <td>Scene Delegate（シーン入力アダプタ）、Hydra（描画仲介レイヤー）、Render Delegate（レンダラ出力アダプタ）の役割分担を 3 分で整理できる。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tip-callout">
+      <strong>視聴のポイント：</strong> 手順 <strong>3（メモリコアレッシング）→ 4（Tensor と Stride）→ 5（データ指向設計と ECS）</strong> を続けて視聴すると効果的です。別分野に見える 3 つの仕組みが、いずれも「キャッシュ効率を高めながら連続メモリを読み取るための設計」という共通原理に基づいていると分かると、Isaac Sim 公式ドキュメントの意図が読み取りやすくなります。
+    </div>
+
+    <div class="deep-dive-grid">
+      <div class="dd-card">
+        <span class="tag tag-slate">深掘り講演</span> <strong>データ指向設計と ECS の厳密な違い（1時間21分）</strong><br>
+        <a href="http://www.youtube.com/watch?v=xm4AQj5PHT4" target="_blank" rel="noopener">Data Oriented Design and ECS Explained — ACCU 2024</a>
+      </div>
+      <div class="dd-card">
+        <span class="tag tag-slate">原典講演</span> <strong>データ指向設計の代表講演（1時間28分）</strong><br>
+        <a href="http://www.youtube.com/watch?v=rX0ItVEVjHc" target="_blank" rel="noopener">CppCon 2014: Mike Acton "Data-Oriented Design and C++"</a>
+      </div>
+      <div class="dd-card">
+        <span class="tag tag-cyan">NVIDIA 公式</span> <strong>Physical AI 文脈における OpenUSD 解説（45分）</strong><br>
+        <a href="http://www.youtube.com/watch?v=6FMUIzHF8-0" target="_blank" rel="noopener">Introduction to OpenUSD for Physical AI</a>
+      </div>
+      <div class="dd-card">
+        <span class="tag tag-cyan">NVIDIA 公式</span> <strong>ロボティクス分野での NVIDIA Warp 活用事例（1時間31分）</strong><br>
+        <a href="http://www.youtube.com/watch?v=W9Z0uae0YNk" target="_blank" rel="noopener">Accelerate Computational Engineering and Robotics With NVIDIA Warp</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FIG 1: CUDA vs WARP (2-LANE CPU / GPU) ==================== -->
+  <section id="sec-fig1" class="card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <h2><span class="sec-badge">図 1</span> CUDA 4 要素パイプライン：PyTorch（事前ビルド済みライブラリ経路）と NVIDIA Warp（実行時コンパイル経路）</h2>
+        <p class="sec-sub">上段の<strong>HOST / CPU 側レーン</strong>と下段の<strong>DEVICE / GPU 側レーン</strong>を PCIe 境界で分けています。ステップ 3（CUDA Runtime）とステップ 4（NVIDIA Driver）より下流は両者で共通しており、GPU カーネルを入手するステップ 2 の仕組みだけが異なります。</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#0f172a;border:2px solid #3b82f6;"></span>
+        <span><strong>青枠</strong>＝Host（CPU 側）で実行される処理ステップ</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#0b1a1e;border:2px solid #10b981;"></span>
+        <span><strong>緑枠</strong>＝Device（GPU 側）で実行される処理ステップ・VRAM</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#1f1220;border:2px dashed #fb7185;"></span>
+        <span><strong>赤破線</strong>＝PCIe 境界および CPU 側への同期コピー経路</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#182742;border:2px solid #ffffff;box-shadow:0 0 0 2px #38bdf8;"></span>
+        <span><strong>白の二重強調枠</strong>＝現在選択中のステップ（下部に詳細を表示）</span>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="ctrl-btn active" id="f1-mode-pytorch" onclick="setF1Mode('pytorch')">PyTorch（事前ビルド済みライブラリ経路）</button>
+        <button class="ctrl-btn" id="f1-mode-warp" onclick="setF1Mode('warp')">NVIDIA Warp（実行時コンパイル経路）</button>
+      </div>
+      <div class="btn-group">
+        <button class="action-btn" onclick="stepF1(-1)">◀ 前へ</button>
+        <button class="action-btn" onclick="stepF1(1)">次へ ▶</button>
+        <button class="action-btn" id="f1-auto-btn" onclick="toggleF1Auto()">▶ 自動再生</button>
+        <button class="action-btn" onclick="resetF1()">リセット</button>
+      </div>
+      <span id="f1-step-indicator" class="tag tag-cyan">Step 1 / 6</span>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="svg-fig1" viewBox="0 0 1380 480" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div id="f1-inspector" class="inspector"></div>
+  </section>
+
+  <!-- ==================== FIG 2: TENSOR STORAGE / SHAPE / STRIDE ==================== -->
+  <section id="sec-fig2" class="card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <h2><span class="sec-badge">図 2</span> Tensor の内部構造（Storage・Shape・Stride）と PyTorch ⇄ Warp 間のゼロコピー共有</h2>
+        <p class="sec-sub">VRAM 上の実データは常に 1 本の 1 次元配列として配置されています。スライス・転置・Reshape・ブロードキャスト・バックエンド切り替えを実行しても、実メモリは 1 バイトも移動せず、CPU 側が保持するメタデータ（ヘッダ情報）だけが切り替わります。</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:var(--cyan-bg);border:2px solid var(--cyan);"></span>
+        <span><strong>青（シアン）</strong>＝選択中のセル座標 <code>(r, c)</code> と算出先の VRAM インデックス <code>[idx]</code></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:var(--amber-bg);border:2px solid var(--amber);"></span>
+        <span><strong>黄（アンバー）</strong>＝<code>stride</code> の値（算出式内の歩幅）および下隣セル <code>+stride[0]</code></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:var(--green-bg);border:2px solid var(--green);"></span>
+        <span><strong>緑</strong>＝右隣セル <code>+stride[1]</code></span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#0d121d;border:1.5px dashed #475569;"></span>
+        <span><strong>暗グレー破線</strong>＝現在のビューから参照されないスキップ要素</span>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="ctrl-btn active" id="f2-be-torch" onclick="setF2Backend('torch')">ビュー型: PyTorch (torch.Tensor)</button>
+        <button class="ctrl-btn" id="f2-be-warp" onclick="setF2Backend('warp')">ビュー型: NVIDIA Warp (wp.array)</button>
+      </div>
+      <div class="btn-group">
+        <button class="ctrl-btn" id="f2-m-normal" onclick="setF2Mode('normal')">通常 (4, 3)</button>
+        <button class="ctrl-btn active-amber" id="f2-m-slice" onclick="setF2Mode('slice')">左2列スライス (4, 2)</button>
+        <button class="ctrl-btn" id="f2-m-transpose" onclick="setF2Mode('transpose')">転置 t.T (3, 4)</button>
+        <button class="ctrl-btn" id="f2-m-reshape" onclick="setF2Mode('reshape')">Reshape (3, 4)</button>
+        <button class="ctrl-btn" id="f2-m-broadcast" onclick="setF2Mode('broadcast')">ブロードキャスト (4, 3)</button>
+      </div>
+    </div>
+
+    <div class="tensor-top-grid">
+      <div class="header-card" id="f2-header-card"></div>
+      <div class="logic-grid-panel">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">論理ビュー（セルをクリックすると、対応する VRAM 上の参照位置が強調表示されます）</div>
+        <div id="f2-matrix-grid" class="matrix-grid"></div>
+        <div style="display:flex;gap:12px;font-size:11.5px;color:var(--text-muted);margin-top:6px;flex-wrap:wrap;justify-content:center;">
+          <span><span class="tag tag-cyan">青</span> 選択セル (r, c)</span>
+          <span><span class="tag tag-green">緑</span> 右隣 (+stride[1])</span>
+          <span><span class="tag tag-amber">黄</span> 下隣 (+stride[0])</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="svg-fig2" viewBox="0 0 1180 222" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div id="f2-inspector" class="inspector"></div>
+
+    <details class="code-box">
+      <summary>Python クラスで見る UntypedStorage と Tensor の関係（クリックで展開）</summary>
+      <pre class="code-pre">from dataclasses import dataclass
+
+@dataclass
+class UntypedStorage:
+    """VRAM 上に確保された型を持たない 1 次元の生バイト配列（PyTorch 2.0 以降の torch.UntypedStorage）"""
+    data_ptr: int           # VRAM 上の先頭メモリアドレス（例: 0x7F4A0010）
+    nbytes: int             # 確保した総バイト数（12 要素 × 4 バイト = 48 バイト）
+    device: str             # 配置先デバイス（例: "cuda:0" や "cpu"）
+
+@dataclass
+class Tensor:
+    """UntypedStorage のどこをどの歩幅で読み取るかを定義する CPU 側のメタデータ構造体"""
+    storage: UntypedStorage # tensor.untyped_storage() で取得し、複数の Tensor や Warp 配列間で共有する
+    storage_offset: int     # 読み取り開始位置の要素オフセット
+    shape: tuple[int, ...]  # 各軸の論理サイズ（要素数の上限）
+    stride: tuple[int, ...] # 各軸でインデックスを 1 進めたときの 1 次元配列上の歩幅
+    dtype: str              # 各要素のデータ型（例: "float32"）
+
+    def memory_index(self, *coords: int) -> int:
+        return self.storage_offset + sum(c * s for c, s in zip(coords, self.stride))
+
+    def transpose_2d(self) -> "Tensor":
+        # VRAM 上の実データは 1 バイトもコピーせず、shape と stride を入れ替えた新しいビューを返す
+        return Tensor(self.storage, self.storage_offset,
+                      (self.shape[1], self.shape[0]),
+                      (self.stride[1], self.stride[0]), self.dtype)</pre>
+    </details>
+  </section>
+
+  <!-- ==================== FIG 3: HOST vs DEVICE GRAPHICAL BANDWIDTH ==================== -->
+  <section id="sec-fig3" class="card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <h2><span class="sec-badge">図 3</span> Host（CPU とメインメモリ）対 Device（GPU と VRAM）のメモリ階層および転送帯域の比較</h2>
+        <p class="sec-sub">各メモリ階層間の転送帯域を、接続パイプの太さ・本数・アニメーション速度・インラインゲージ、および下段の対数スケール棒グラフで可視化しています。<span class="tag tag-cyan">公称仕様値</span>（RTX 5090 の VRAM 帯域と PCIe 規格値）と<span class="tag tag-amber">概算オーダー</span>（チップ内部キャッシュ等）を明示的に区別しています。</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#111c33;border:2px solid #3b82f6;"></span>
+        <span><strong>青枠</strong>＝Host 側（CPU コア・キャッシュ・DDR5 メインメモリ）</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#0b2420;border:2px solid #10b981;"></span>
+        <span><strong>緑枠</strong>＝Device 側（GPU 演算器・Shared Memory・L2 キャッシュ・VRAM）</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#1c111b;border:2px solid #fb7185;"></span>
+        <span><strong>赤枠</strong>＝PCIe バス（Host と Device を接続する帯域ボトルネック）</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#14223d;border:2px solid #ffffff;box-shadow:0 0 0 2px #38bdf8;"></span>
+        <span><strong>白の二重強調枠</strong>＝クリック選択中のハードウェア階層（下部に詳細を表示）</span>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="ctrl-btn active" id="f3-pcie5" onclick="setF3Pcie('pcie5')">PCIe 5.0 x16 (片方向 64 GB/s)</button>
+        <button class="ctrl-btn" id="f3-pcie4" onclick="setF3Pcie('pcie4')">PCIe 4.0 x16 (片方向 32 GB/s)</button>
+      </div>
+      <span style="font-size:12px;color:var(--text-muted);">図中の各ハードウェア階層をクリックすると、ソフトウェア側の対応概念を下部に表示します。</span>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="svg-fig3" viewBox="0 0 1340 704" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div class="sim-panel">
+      <div class="slider-row">
+        <strong style="font-size:13px;">転送データ量シミュレータ：</strong>
+        <input type="range" id="f3-size-slider" min="16" max="2048" step="16" value="256" oninput="updateF3Sim()">
+        <span id="f3-size-val" class="tag tag-cyan" style="font-size:13px;">256 MB</span>
+        <span style="font-size:12px;color:var(--text-muted);">（想定例：並列環境におけるカメラ画像と物理状態バッファの合計サイズ）</span>
+      </div>
+
+      <div class="race-row">
+        <div class="race-label" style="color:var(--green);">GPU 内部 VRAM 読み書き（1,792 GB/s）</div>
+        <div class="race-track"><div id="f3-bar-vram" class="race-bar" style="background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+        <div id="f3-val-vram" class="race-val" style="color:var(--green);">0.14 ms</div>
+      </div>
+      <div class="race-row">
+        <div class="race-label" style="color:var(--blue);">CPU 内部 DDR5 RAM 読み書き（80 GB/s）</div>
+        <div class="race-track"><div id="f3-bar-ram" class="race-bar" style="background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div></div>
+        <div id="f3-val-ram" class="race-val" style="color:var(--blue);">3.20 ms</div>
+      </div>
+      <div class="race-row">
+        <div class="race-label" style="color:var(--rose);">PCIe 往復コピー（USD 書き戻し / .cpu()）</div>
+        <div class="race-track"><div id="f3-bar-pcie" class="race-bar" style="background:linear-gradient(90deg,#e11d48,#fb7185);"></div></div>
+        <div id="f3-val-pcie" class="race-val" style="color:var(--rose);">8.00 ms</div>
+      </div>
+      <div id="f3-ratio-note" style="font-size:12.5px;color:var(--amber);margin-top:6px;font-weight:600;"></div>
+    </div>
+
+    <div id="f3-inspector" class="inspector"></div>
+  </section>
+
+  <!-- ==================== TABLE 4: VARIABLE-COLUMN SLOT CHOICE BOARD ==================== -->
+  <section id="sec-fig4" class="card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <h2><span class="sec-badge">表 4</span> Isaac Sim 構成要素の選択肢ボード（プリセット連動ハイライト）</h2>
+        <p class="sec-sub">縦に並ぶ 7 つの役割スロットに対して、選択しうるモジュール候補を重複なしで横方向に並べています。上部の構成プリセット（A〜E）とフェーズ（開始時・実行中）を切り替えると、各スロットで実際に割り当てられるモジュールだけが強調表示されます。</p>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="ctrl-btn active" id="f4-p-fast" onclick="setF4Preset('fast')">A: 標準高速構成 (PhysX GPU + Fabric)</button>
+        <button class="ctrl-btn" id="f4-p-legacy" onclick="setF4Preset('legacy')">B: USD 書き戻しデバッグ構成</button>
+        <button class="ctrl-btn" id="f4-p-newton_kit" onclick="setF4Preset('newton_kit')">C: Newton + Fabric (Omniverse Kit 統合)</button>
+        <button class="ctrl-btn" id="f4-p-newton_standalone" onclick="setF4Preset('newton_standalone')">D: Newton 独立実行 (Kit 非依存)</button>
+        <button class="ctrl-btn" id="f4-p-headless" onclick="setF4Preset('headless')">E: カメラ無効ヘッドレス強化学習</button>
+      </div>
+      <div class="btn-group">
+        <button class="ctrl-btn" id="f4-ph-init" onclick="setF4Phase('init')">フェーズ: シミュレーション開始時</button>
+        <button class="ctrl-btn active-green" id="f4-ph-runtime" onclick="setF4Phase('runtime')">フェーズ: 実行中（毎フレーム）</button>
+      </div>
+      <div class="btn-group">
+        <button class="ctrl-btn active" id="f4-rd-rt" onclick="setF4Render('rt')">RTX Real-Time</button>
+        <button class="ctrl-btn" id="f4-rd-pt" onclick="setF4Render('pt')">RTX Path-Traced</button>
+        <button class="ctrl-btn" id="f4-rd-storm" onclick="setF4Render('storm')">Hydra Storm</button>
+      </div>
+    </div>
+
+    <div class="legend-box" style="margin-bottom:10px;">
+      <div class="legend-item"><span class="opt-badge ob-hot">緑実線枠</span><span>現在の構成およびフェーズで<strong>処理を実行中</strong>の候補</span></div>
+      <div class="legend-item"><span class="opt-badge ob-init">黄実線枠</span><span>シミュレーション開始時に<strong>初期化・構築処理を実行中</strong>の候補</span></div>
+      <div class="legend-item"><span class="opt-badge ob-off">灰破線枠</span><span>構成上の割当だが、現在のフェーズまたは設定で<strong>バイパス・停止中</strong>の候補</span></div>
+      <div class="legend-item"><span class="opt-badge ob-idle">暗表示</span><span>現在の構成プリセットでは使用されない別候補</span></div>
+      <div class="legend-item"><span class="tag tag-cyan">青外枠</span><span>クリックして下部の解説パネルに表示中の候補</span></div>
+    </div>
+
+    <div id="f4-miniflow" class="mini-flow-strip"></div>
+
+    <div id="f4-slot-board" class="slot-board"></div>
+
+    <div id="f4-inspector" class="inspector"></div>
+  </section>
+
+  <!-- ==================== FIG 5: ISAAC SIM WIRING & PHYSICAL SWITCHES ==================== -->
+  <section id="sec-fig5" class="card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <h2><span class="sec-badge">図 5</span> Isaac Sim 全体配線図：主役 4 コンポーネント・窓口アダプタ・設定スイッチ</h2>
+        <p class="sec-sub">左側の物理エンジンから始まり、上レーン（USD 経路）と下レーン（Fabric 経路）に分岐し、切替レバー（SW-C）を経由して Hydra とレンダラへ至るデータ経路を示しています。図上の各スイッチをクリックすると、対応する Isaac Sim の設定フラグを切り替えて通電状態の変化を確認できます。</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#122633;border:3.5px solid #cbd5e1;"></span>
+        <span><strong>太い実線枠</strong>＝主役コンポーネント（データまたは計算の実体を持つ 4 つの箱）</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#101d30;border:2px dashed #cbd5e1;"></span>
+        <span><strong>細い破線枠</strong>＝窓口・仲介モジュール（箱同士を接続・変換するアダプタ）</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:rgba(52,211,153,0.2);border:2px solid #34d399;"></span>
+        <span><strong>緑色（枠・配線）</strong>＝高速経路（GPU / Fabric / Tensor API）で通電中</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:rgba(251,191,36,0.2);border:2px solid #fbbf24;"></span>
+        <span><strong>黄色（枠・配線）</strong>＝低速経路（CPU / USD Stage）で通電中</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:rgba(251,113,133,0.2);border:2px solid #fb7185;"></span>
+        <span><strong>赤色（枠・レバー）</strong>＝断線・遮断状態（画面更新停止またはヘッドレス停止）</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#0f1522;border:2px solid #475569;"></span>
+        <span><strong>暗グレー（枠・配線）</strong>＝無通電（データが届いていない状態）</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-swatch" style="background:#122633;border:2px solid #ffffff;box-shadow:0 0 0 2px #38bdf8;"></span>
+        <span><strong>白の二重強調枠</strong>＝クリック選択中のコンポーネント（下部に詳細を表示）</span>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="ctrl-btn active-green" onclick="applyF5Preset('lab')">Isaac Lab 標準（高速）</button>
+        <button class="ctrl-btn" onclick="applyF5Preset('usd')">USD 書き戻しデバッグ（低速）</button>
+        <button class="ctrl-btn" onclick="applyF5Preset('trap')">画面フリーズの設定ミス例</button>
+        <button class="ctrl-btn" onclick="applyF5Preset('headless')">ヘッドレス強化学習（カメラ無効）</button>
+      </div>
+      <div class="btn-group">
+        <button class="ctrl-btn" id="f5-btn-usd" onclick="toggleF5('updateToUsd')"></button>
+        <button class="ctrl-btn" id="f5-btn-fab" onclick="toggleF5('physxFabric')"></button>
+        <button class="ctrl-btn" id="f5-btn-fsd" onclick="toggleF5('useFSD')"></button>
+        <button class="ctrl-btn" id="f5-btn-hd" onclick="toggleF5('headless')"></button>
+      </div>
+    </div>
+
+    <div id="f5-diag" class="diag-banner diag-ok"></div>
+
+    <div class="svg-wrap">
+      <svg id="svg-fig5" viewBox="0 0 1660 618" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div id="f5-inspector" class="inspector"></div>
+  </section>
+
+  <!-- ==================== GLOSSARY ==================== -->
+  <section id="sec-glossary" class="card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <h2><span class="sec-badge">CHEAT SHEET</span> 混同しやすい用語の整理表</h2>
+        <p class="sec-sub">名称が似ているために混同しやすい概念を、対象レイヤーと物理的な実体ごとに整理しています。</p>
+      </div>
+    </div>
+
+    <h3 style="margin:0 0 8px;font-size:14.5px;color:var(--cyan);">1. 2 種類の「データ指向」の違い</h3>
+    <div style="overflow-x:auto;margin-bottom:18px;">
+      <table class="data-table">
+        <thead>
+          <tr><th>日本語の名称</th><th>英語の原題</th><th>対象レイヤーと扱う内容</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>データ指向設計（DOD）</strong><br><span class="tag tag-green">本ガイドで扱う分野</span></td>
+            <td><em>Data-Oriented Design</em></td>
+            <td>単一の CPU や GPU とメモリの物理特性を対象とする設計思想です。キャッシュライン、属性ごとの連続配列（SoA）、ECS、メモリコアレッシングを活用し、メモリアクセス効率を最大化します。</td>
+          </tr>
+          <tr>
+            <td><strong>データ指向アプリケーションデザイン（DDIA）</strong><br><span class="tag tag-rose">別分野</span></td>
+            <td><em>Designing Data-Intensive Applications</em></td>
+            <td>Web バックエンドや分散システムを対象とする設計分野です。データベース、レプリケーション、分散トランザクション、ストリーム処理（Kafka など）の信頼性と拡張性を扱います。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:0 0 8px;font-size:14.5px;color:var(--cyan);">2. 3 種類の「専用／共有メモリ」の違い</h3>
+    <div style="overflow-x:auto;margin-bottom:18px;">
+      <table class="data-table">
+        <thead>
+          <tr><th>名称</th><th>登場する文脈</th><th>物理的な実体</th><th>速度と実務上の意味</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>専用 GPU メモリ</strong></td>
+            <td>Windows タスクマネージャー</td>
+            <td>グラフィックボードに搭載された <strong>VRAM</strong> そのもの（RTX 5090 では 32 GB）</td>
+            <td>RTX 5090 の公称帯域は 1,792 GB/s と非常に高速であり、Tensor の <code>UntypedStorage</code> を本来配置すべき領域です。</td>
+          </tr>
+          <tr>
+            <td><strong>共有 GPU メモリ</strong></td>
+            <td>Windows タスクマネージャー</td>
+            <td><strong>CPU 側のメインメモリ（RAM）</strong>の一部（<em>main memory shared with GPU</em>）</td>
+            <td>PCIe 経由（片方向 32〜64 GB/s）でアクセスするため非常に低速です。使用量が増え始めた場合は、VRAM 容量が不足してメインメモリへ退避が起きている警告とみなします。</td>
+          </tr>
+          <tr>
+            <td><strong>Shared Memory</strong></td>
+            <td>CUDA / GPU アーキテクチャ</td>
+            <td><strong>GPU チップ内部（各 SM 内）</strong>のオンチップ SRAM（数十〜200 KB）</td>
+            <td>概算で数十 TB/s 級と極めて高速であり、同一スレッドブロック内のスレッド同士がデータを共有するための一時作業領域として使われます（RTX 5090 では 1 SM あたり 128 KB）。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:0 0 8px;font-size:14.5px;color:var(--cyan);">3. Isaac Sim における主要コンポーネントの役割一覧</h3>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr><th>区分</th><th>コンポーネント名</th><th>役割の説明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="tag tag-green">主役 ①</span></td><td><strong>USD Stage</strong></td><td>シーンの階層構造、コンポジション、質量、関節定義、初期配置を保持する CPU 側の設計図データベースです。</td></tr>
+          <tr><td><span class="tag tag-green">主役 ②</span></td><td><strong>物理エンジン本体</strong></td><td>PhysX や Newton などの物理計算コアです。開始時に USD Stage から物理構造を構築し、実行中は毎ステップ衝突判定と運動方程式を計算します。</td></tr>
+          <tr><td><span class="tag tag-green">主役 ③</span></td><td><strong>Fabric</strong></td><td>実行時の姿勢（Transform）などを属性ごとの連続配列で保持し、変更箇所を追跡する高速インメモリデータベースです。GPU 内で同期を完結させるには <code>/physics/fabricUseGPUInterop=true</code> の指定が必要です。</td></tr>
+          <tr><td><span class="tag tag-green">主役 ④</span></td><td><strong>レンダラ本体</strong></td><td>Omniverse RTX Real-Time、RTX Path-Traced、Hydra Storm など、実際に画面のピクセルを描画するエンジン本体です。</td></tr>
+          <tr><td><span class="tag tag-cyan">窓口アダプタ</span></td><td><strong>物理ブリッジ</strong>（<code>omni.physx</code> / <code>isaacsim.physics.newton</code>）</td><td>物理エンジン本体のコードを変更せずに USD Stage や Fabric と連携させる接続層です。Isaac Lab の最新バックエンド切り替えは <code>backend_manager</code> が管理します。</td></tr>
+          <tr><td><span class="tag tag-cyan">窓口アダプタ</span></td><td><strong>Tensor API</strong>（<code>omni.physics.tensors</code>）</td><td>物理エンジン内部の VRAM 配列を、PyTorch や NVIDIA Warp からゼロコピーで直接読み書きするためのインターフェースです。</td></tr>
+          <tr><td><span class="tag tag-cyan">窓口アダプタ</span></td><td><strong>USDRT</strong>（USD RunTime）</td><td>Python スクリプトなどから、USD と似た API 構文のまま Fabric 上のデータを高速に読み書きするためのインターフェースです。</td></tr>
+          <tr><td><span class="tag tag-cyan">窓口アダプタ</span></td><td><strong>UsdImaging / FSD</strong>（Scene Delegate）</td><td>USD Stage または Fabric のデータを読み取り、Hydra が扱う共通シーンデータ構造へ変換して渡す入力アダプタです。</td></tr>
+          <tr><td><span class="tag tag-cyan">仲介レイヤー</span></td><td><strong>Hydra</strong></td><td>レンダラ本体ではなく、シーン入力とレンダラ出力の間を仲介する共通基盤です。M 種類のシーン入力形式と N 種類のレンダラを個別に接続する代わりに、M + N 個のアダプタで接続できるようにします。</td></tr>
+          <tr><td><span class="tag tag-cyan">窓口アダプタ</span></td><td><strong>Render Delegate</strong></td><td>Hydra から受け取った共通シーンデータ構造を、各レンダラ固有の描画命令へ変換する出力アダプタです。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// =========================================================================
+// ROADMAP CHECKLIST (localStorage)
+// =========================================================================
+const RM_KEY = 'gpu_isaac_roadmap_v6_checks';
+function initRoadmap() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(RM_KEY) || '{}'); } catch(e) {}
+  const chks = document.querySelectorAll('.rm-chk');
+  const updateBar = () => {
+    let done = 0;
+    chks.forEach(c => {
+      const tr = c.closest('tr');
+      if (c.checked) { done++; tr.classList.add('watched'); }
+      else { tr.classList.remove('watched'); }
+    });
+    const pct = Math.round((done / chks.length) * 100);
+    document.getElementById('rm-progress-fill').style.width = pct + '%';
+    document.getElementById('rm-progress-text').textContent = `${done} / ${chks.length} 完了 (${pct}%)`;
+  };
+  chks.forEach(c => {
+    c.checked = !!saved[c.dataset.id];
+    c.addEventListener('change', () => {
+      saved[c.dataset.id] = c.checked;
+      try { localStorage.setItem(RM_KEY, JSON.stringify(saved)); } catch(e) {}
+      updateBar();
+    });
+  });
+  updateBar();
+}
+
+// =========================================================================
+// FIG 1: CUDA 4 ELEMENTS (2-LANE CPU / GPU, CONSISTENT BORDERS & TOP LABELS)
+// =========================================================================
+const f1Data = {
+  pytorch: [
+    {
+      id: 0, lane: 'cpu', x: 36, y: 80, w: 206, h: 104,
+      title: '1. Python コード実行', sub: 'output = model(input)',
+      badge: '起点（CPU 側）',
+      detail: 'Python インタプリタ自体は CPU 上で動作します。事前に model.to("cuda") で VRAM へ転送しておいた Tensor に対して、行列積などの高水準演算を指示します。',
+      cost: 'CPU 側の処理負荷: 極小（演算の指示のみ）'
+    },
+    {
+      id: 1, lane: 'cpu', x: 312, y: 80, w: 234, h: 104,
+      title: '2. 事前ビルド済みライブラリ選択', sub: 'cuBLAS / cuDNN などを呼出',
+      badge: 'CUDA 要素 ② Libraries',
+      detail: 'PyTorch が内部で NVIDIA 製の事前コンパイル済みライブラリ（行列積であれば cuBLAS など）を呼び出し、入力テンソルの次元数やサイズ（shape）およびデータ型に最も適した既存カーネルを選択します。実行時のコンパイル待ち時間は発生しません。',
+      cost: '初回コンパイル待ち時間: 0 ms'
+    },
+    {
+      id: 2, lane: 'cpu', x: 616, y: 80, w: 214, h: 104,
+      title: '3. CUDA Runtime', sub: '非同期カーネル起動を要求',
+      badge: 'CUDA 要素 ③ Runtime',
+      detail: 'CUDA Runtime が「指定された VRAM アドレスに対して、選択済みのカーネルを起動する」という要求を受け取り、ドライバへ渡します。起動要求は非同期で発行されるため、CPU は GPU の計算完了を待たずに次の命令へ進めます。',
+      cost: '起動要求コスト: 数マイクロ秒（非同期登録）'
+    },
+    {
+      id: 3, lane: 'cpu', x: 900, y: 80, w: 210, h: 104,
+      title: '4. NVIDIA Driver', sub: 'OS 経由でキューへ投入',
+      badge: 'CUDA 要素 ④ Driver',
+      detail: 'GPU ハードウェアへ直接アクセスできるのは、OS カーネル経由で動作する NVIDIA Driver だけです。ドライバは実行要求を GPU が監視するコマンドキューへ積み込みます。',
+      cost: '役割: OS と GPU ハードウェア間の唯一の窓口'
+    },
+    {
+      id: 4, lane: 'gpu', x: 780, y: 304, w: 280, h: 118,
+      title: '5. 既存カーネルの並列実行', sub: 'CUDA 要素 ① Kernel (cubin)\n× 21,760 CUDA コア (SIMT)',
+      badge: 'CUDA 要素 ① Kernel',
+      detail: 'GPU がコマンドキューから実行命令を取り出し、ライブラリ内の事前コンパイル済みカーネル（cubin）を数千個の CUDA コアで並列実行します。計算結果はそのまま VRAM 上へ書き込まれます。',
+      cost: '計算帯域: RTX 5090 公称 1,792 GB/s で高速処理'
+    },
+    {
+      id: 5, lane: 'gpu', x: 1140, y: 304, w: 210, h: 118,
+      title: '6. VRAM 上への結果保持', sub: '基本は VRAM に留まる\nprint() 実行時のみ CPU へ',
+      badge: 'VRAM 保持 / 必要時同期',
+      detail: '計算結果は VRAM 上に保持されたまま、次の GPU 演算へそのまま引き渡せます。print(output) や .cpu() を呼び出したときだけ GPU との完了待ち（同期）と PCIe 経由のコピーが発生します。',
+      cost: '注意点: 毎ステップ同期すると PCIe 転送がボトルネックになる'
+    }
+  ],
+  warp: [
+    {
+      id: 0, lane: 'cpu', x: 36, y: 80, w: 206, h: 104,
+      title: '1. Python カーネル記述', sub: '@wp.kernel / wp.launch()',
+      badge: '起点（CPU 側）',
+      detail: '衝突判定や順運動学など、事前ビルド済みライブラリでは表現しにくい独自の並列ループを Python 構文で記述し、wp.launch() で起動を指示します。',
+      cost: '利点: C++ を書かずに独自の GPU カーネルを定義できる'
+    },
+    {
+      id: 1, lane: 'cpu', x: 312, y: 80, w: 234, h: 104,
+      title: '2. コード生成と NVRTC 実行時コンパイル', sub: 'AST → CUDA C++ → PTX/cubin\n(ハッシュ値で SSD にキャッシュ)',
+      badge: 'コンパイル層（JIT）',
+      detail: 'NVIDIA Warp は既製ライブラリを経由せず、Python の抽象構文木（AST）から CUDA C++ コードを自動生成し、同梱された NVRTC で実行時コンパイル（JIT）を行います。生成されたバイナリはハッシュ名でディスクに保存されるため、2 回目以降の起動ではキャッシュから即座に読み込まれます。',
+      cost: '初回のみ数秒のコンパイル / 2 回目以降はキャッシュから即読み込み'
+    },
+    {
+      id: 2, lane: 'cpu', x: 616, y: 80, w: 214, h: 104,
+      title: '3. CUDA Runtime / API', sub: 'wp.launch() → 非同期起動',
+      badge: 'CUDA 要素 ③ Runtime（共通）',
+      detail: 'この段階から PyTorch と同じ実行基盤に合流します。スレッドグリッド構成と VRAM 上の wp.array ポインタを引数として渡し、非同期でカーネル起動を要求します。',
+      cost: '起動要求コスト: 数マイクロ秒（PyTorch と共通の基盤）'
+    },
+    {
+      id: 3, lane: 'cpu', x: 900, y: 80, w: 210, h: 104,
+      title: '4. NVIDIA Driver', sub: 'OS 経由でキューへ投入',
+      badge: 'CUDA 要素 ④ Driver（共通）',
+      detail: 'warp-lang パッケージ自体に NVRTC とランタイム部品が同梱されているため、OS 側に CUDA Toolkit を別途インストールしていなくても、互換性のある NVIDIA Driver があればコマンドキューへ投入できます。',
+      cost: '必要環境: 互換性のある NVIDIA Driver のみ'
+    },
+    {
+      id: 4, lane: 'gpu', x: 780, y: 304, w: 280, h: 118,
+      title: '5. 専用カーネルの並列実行', sub: 'CUDA 要素 ① Kernel (JIT 生成)\n× 数千コアで直接実行',
+      badge: 'CUDA 要素 ① Kernel（動的生成）',
+      detail: 'GPU が実行時コンパイルで生成された専用カーネルを数千コアで直接実行します。複数の細かな演算を 1 つのカーネルへ融合できるため、VRAM への読み書き回数を大幅に削減できます。',
+      cost: '利点: 融合カーネルにより VRAM 往復回数を抑制できる'
+    },
+    {
+      id: 5, lane: 'gpu', x: 1140, y: 304, w: 210, h: 118,
+      title: '6. VRAM 保持とゼロコピー共有', sub: 'DLPack 等で PyTorch へ\nコピーなしで受け渡し',
+      badge: 'VRAM 内完結',
+      detail: '計算結果は VRAM 上に保持されます。DLPack インターフェースを通じて PyTorch の torch.Tensor ビューとしてラップすれば、メモリコピーなしでそのまま強化学習モデルへ渡せます。',
+      cost: 'PCIe 転送量: 0 バイト（VRAM 内で完結）'
+    }
+  ]
+};
+
+let f1State = { mode: 'pytorch', step: 0, timer: null };
+
+function setF1Mode(m) {
+  f1State.mode = m;
+  document.getElementById('f1-mode-pytorch').className = 'ctrl-btn' + (m === 'pytorch' ? ' active' : '');
+  document.getElementById('f1-mode-warp').className = 'ctrl-btn' + (m === 'warp' ? ' active-green' : '');
+  renderFig1();
+}
+function stepF1(delta) { f1State.step = (f1State.step + delta + 6) % 6; renderFig1(); }
+function resetF1() { stopF1Auto(); f1State.step = 0; renderFig1(); }
+function stopF1Auto() {
+  if (f1State.timer) { clearInterval(f1State.timer); f1State.timer = null; }
+  document.getElementById('f1-auto-btn').textContent = '▶ 自動再生';
+}
+function toggleF1Auto() {
+  if (f1State.timer) { stopF1Auto(); return; }
+  document.getElementById('f1-auto-btn').textContent = '⏸ 停止';
+  f1State.timer = setInterval(() => { f1State.step = (f1State.step + 1) % 6; renderFig1(); }, 1600);
+}
+
+function renderFig1() {
+  const nodes = f1Data[f1State.mode];
+  const s = f1State.step;
+  document.getElementById('f1-step-indicator').textContent = `Step ${s + 1} / 6`;
+
+  const svg = document.getElementById('svg-fig1');
+
+  // Helper: pill label rendered strictly in the top-most layer so no box or line ever covers text
+  const topPill = (cx, cy, text, strokeCol, textCol, bgCol = '#0d1424') => {
+    const w = Math.max(72, text.length * 10.5 + 18);
+    return `
+      <rect x="${cx - w/2}" y="${cy - 12}" width="${w}" height="24" rx="5" fill="${bgCol}" stroke="${strokeCol}" stroke-width="1.2"/>
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${textCol}" font-size="11" font-weight="700" font-family="monospace">${text}</text>
+    `;
+  };
+
+  let out = `
+    <defs>
+      <marker id="f1-arr-off" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#475569"/></marker>
+      <marker id="f1-arr-cpu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#60a5fa"/></marker>
+      <marker id="f1-arr-gpu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#34d399"/></marker>
+      <marker id="f1-arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#fb7185"/></marker>
+    </defs>
+
+    <!-- LAYER 1: LANE BACKGROUNDS -->
+    <rect x="14" y="14" width="1352" height="202" rx="12" fill="#0f172a" stroke="#2c4470" stroke-width="1.8"/>
+    <text x="30" y="38" fill="#60a5fa" font-size="13.5" font-weight="800" font-family="monospace">HOST / CPU 側レーン（Python 実行・ライブラリ選択または実行時コンパイル・ランタイム・OS ドライバ）</text>
+
+    <!-- PCIe Boundary Line -->
+    <line x1="14" y1="244" x2="1366" y2="244" stroke="#fb7185" stroke-width="2.2" stroke-dasharray="8 6" opacity="0.75"/>
+    <rect x="28" y="230" width="466" height="28" rx="6" fill="#1f1220" stroke="#fb7185" stroke-width="1.3"/>
+    <text x="42" y="248" fill="#fda4af" font-size="11.5" font-weight="700" font-family="monospace">PCIe 境界（CPU → GPU へのコマンド投入 ／ 必要時のみ GPU → CPU 返却）</text>
+
+    <!-- GPU Lane Background -->
+    <rect x="14" y="270" width="1352" height="196" rx="12" fill="#0b1a1e" stroke="#1e555b" stroke-width="1.8"/>
+    <text x="30" y="294" fill="#34d399" font-size="13.5" font-weight="800" font-family="monospace">DEVICE / GPU 側レーン（VRAM・コマンドキュー読み出し・数千コアの並列実行）</text>
+
+    <!-- CPU Copy-back destination box -->
+    <rect x="1150" y="86" width="196" height="92" rx="9" fill="#14192a" stroke="${s === 5 ? '#fb7185' : '#475569'}" stroke-width="${s === 5 ? 2.2 : 1.5}" stroke-dasharray="6 4"/>
+    <text x="1248" y="112" text-anchor="middle" fill="${s === 5 ? '#fda4af' : '#cbd5e1'}" font-size="12" font-weight="700">CPU 側へコピーバック</text>
+    <text x="1248" y="133" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">print(output) / .cpu()</text>
+    <text x="1248" y="154" text-anchor="middle" fill="#94a3b8" font-size="10.5">必要なときだけ同期して転送</text>
+
+    <!-- VRAM Reference Box on GPU Left -->
+    <rect x="36" y="310" width="440" height="108" rx="9" fill="#0d2428" stroke="#10b981" stroke-width="1.6" stroke-dasharray="5 4"/>
+    <text x="54" y="336" fill="#6ee7b7" font-size="13" font-weight="700">GPU メモリ（VRAM）上の既存データ</text>
+    <text x="54" y="360" fill="#cbd5e1" font-size="11.5">事前に model.to("cuda") や wp.array(...) で VRAM へ転送済みです。</text>
+    <text x="54" y="382" fill="#cbd5e1" font-size="11.5">カーネル起動時は実データを運ばず、VRAM の先頭アドレスだけを渡します。</text>
+    <path d="M 476 364 L 772 364" fill="none" stroke="#34d399" stroke-width="2.6" stroke-dasharray="5 4" marker-end="url(#f1-arr-gpu)" opacity="${s >= 4 ? '1' : '0.45'}"/>
+  `;
+
+  // LAYER 2: ARROWS (EDGES)
+  const edges = [
+    { d: 'M 242 132 L 304 132', lane: 'cpu', label: '演算要求', lx: 277, ly: 61 },
+    { d: 'M 546 132 L 608 132', lane: 'cpu', label: f1State.mode === 'pytorch' ? '既存カーネル選択' : 'JIT バイナリ生成', lx: 581, ly: 61 },
+    { d: 'M 830 132 L 892 132', lane: 'cpu', label: '非同期起動要求', lx: 865, ly: 61 },
+    { d: 'M 1005 184 L 1005 296', lane: 'gpu', label: 'コマンドキューへ投入', lx: 1005, ly: 244 },
+    { d: 'M 1060 364 L 1132 364', lane: 'gpu', label: '計算結果', lx: 1100, ly: 290 }
+  ];
+
+  edges.forEach((e, idx) => {
+    const passed = s > idx;
+    const current = s === idx + 1;
+    const activeCol = e.lane === 'gpu' ? '#34d399' : '#60a5fa';
+    const col = (current || passed) ? activeCol : '#334155';
+    const mk = (current || passed) ? (e.lane === 'gpu' ? 'url(#f1-arr-gpu)' : 'url(#f1-arr-cpu)') : 'url(#f1-arr-off)';
+    out += `<path d="${e.d}" fill="none" stroke="${col}" stroke-width="${current ? 3.6 : (passed ? 2.6 : 2)}" marker-end="${mk}" class="${current ? 'flow-anim' : ''}"/>`;
+  });
+
+  // Upward copy-back arrow across PCIe
+  out += `<path d="M 1248 304 L 1248 186" fill="none" stroke="${s === 5 ? '#fb7185' : '#475569'}" stroke-width="${s === 5 ? 2.8 : 1.8}" stroke-dasharray="6 4" marker-end="${s === 5 ? 'url(#f1-arr-rose)' : 'url(#f1-arr-off)'}" opacity="${s === 5 ? 1 : 0.45}"/>`;
+
+  // LAYER 3: NODE BOXES (Consistent border color by lane: Blue=CPU, Green=GPU; Selection=White outer ring)
+  nodes.forEach((n, idx) => {
+    const isSel = idx === s;
+    const isPast = idx <= s;
+    const laneStroke = n.lane === 'cpu' ? (isPast ? '#3b82f6' : '#2c3e5e') : (isPast ? '#10b981' : '#1d4449');
+    const laneBadgeCol = n.lane === 'cpu' ? '#60a5fa' : '#34d399';
+    const fillCol = isSel ? (n.lane === 'cpu' ? '#182947' : '#113036') : (n.lane === 'cpu' ? '#131d33' : '#0f2228');
+    const lines = n.sub.split('\n');
+    out += `
+      <g class="svg-clickable" onclick="f1State.step=${idx};stopF1Auto();renderFig1();">
+        ${isSel ? `<rect x="${n.x - 4}" y="${n.y - 4}" width="${n.w + 8}" height="${n.h + 8}" rx="13" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.95"/>` : ''}
+        <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" fill="${fillCol}" stroke="${laneStroke}" stroke-width="${isSel ? 2.6 : 1.8}"/>
+        <rect x="${n.x + 10}" y="${n.y + 9}" width="${n.w - 20}" height="21" rx="4" fill="${laneBadgeCol}20" stroke="${laneBadgeCol}" stroke-width="0.9"/>
+        <text x="${n.x + n.w/2}" y="${n.y + 23.5}" text-anchor="middle" fill="${laneBadgeCol}" font-size="10.5" font-weight="700" font-family="monospace">${n.badge}</text>
+        <text x="${n.x + 12}" y="${n.y + 50}" fill="#ffffff" font-size="13" font-weight="700">${n.title}</text>
+        ${lines.map((ln, li) => `<text x="${n.x + 12}" y="${n.y + 70 + li * 17}" fill="#cbd5e1" font-size="11" font-family="monospace">${ln}</text>`).join('')}
+      </g>
+    `;
+  });
+
+  // LAYER 4: TOP-MOST LABELS (Guaranteed never hidden behind any box or line)
+  edges.forEach((e, idx) => {
+    const active = s >= idx + 1;
+    const strokeCol = active ? (e.lane === 'gpu' ? '#34d399' : '#60a5fa') : '#334155';
+    const textCol = active ? '#ffffff' : '#94a3b8';
+    out += topPill(e.lx, e.ly, e.label, strokeCol, textCol);
+  });
+  out += topPill(626, 364, 'VRAM アドレス参照 (1,792 GB/s)', s >= 4 ? '#34d399' : '#22575e', s >= 4 ? '#a7f3d0' : '#94a3b8', '#0b1a1e');
+  out += topPill(1248, 244, '必要時のみ同期・転送', s === 5 ? '#fb7185' : '#475569', s === 5 ? '#fda4af' : '#94a3b8', '#1a111a');
+
+  svg.innerHTML = out;
+
+  const cur = nodes[s];
+  const tagCls = cur.lane === 'cpu' ? 'tag-cyan' : 'tag-green';
+  document.getElementById('f1-inspector').innerHTML = `
+    <div class="inspector-title">
+      <span class="tag ${tagCls}">${cur.badge}</span>
+      <span>${cur.title}</span>
+      <span class="tag tag-slate">${cur.cost}</span>
+    </div>
+    <p class="inspector-body">${cur.detail}</p>
+  `;
+}
+
+// =========================================================================
+// FIG 2: TENSOR STORAGE / SHAPE / STRIDE + ZERO-COPY BACKEND
+// =========================================================================
+const f2Configs = {
+  normal: {
+    name: '通常ビュー t', shape: [4, 3], stride: [3, 1], offset: 0, contiguous: true,
+    why: '全要素が隙間なく連続配置された配列です。このような連続配列のときだけ、shape=(4, 3) の情報から stride=(3, 1) を一意に計算できます。'
+  },
+  slice: {
+    name: '左2列スライス t[:, :2]', shape: [4, 2], stride: [3, 1], offset: 0, contiguous: false,
+    why: '論理サイズ（shape）は (4, 2) ですが、VRAM 上には元の 3 列目（インデックス 2, 5, 8, 11）が残ったままスキップされます。次の行へ進む歩幅は 2 ではなく 3 になるため、shape だけでは正しい参照位置を表現できません。'
+  },
+  transpose: {
+    name: '転置ビュー t.T', shape: [3, 4], stride: [1, 3], offset: 0, contiguous: false,
+    why: 'Reshape と同じ shape=(3, 4) を持ちますが、stride を (1, 3) に設定することで、VRAM 上の実データを 1 バイトもコピーせずに行と列を入れ替えて読み取ります。'
+  },
+  reshape: {
+    name: '変形ビュー t.reshape(3, 4)', shape: [3, 4], stride: [4, 1], offset: 0, contiguous: true,
+    why: '転置と同じ shape=(3, 4) ですが、stride は (4, 1) です。同じ 1 次元 VRAM 配列を「4 要素ごとに区切り直す」のか「縦横を入れ替えて読む」のかは、stride の値によって決まります。'
+  },
+  broadcast: {
+    name: 'ブロードキャスト t[0:1, :].expand(4, 3)', shape: [4, 3], stride: [0, 1], offset: 0, contiguous: false,
+    why: '行方向の stride を 0 に設定することで、追加の VRAM を消費せずに先頭 3 要素 [0, 1, 2] を全 4 行で繰り返し参照します。論理上の shape は (4, 3) ですが、実メモリは 3 要素分しか使用しません。'
+  }
+};
+
+let f2State = { backend: 'torch', mode: 'slice', row: 1, col: 1 };
+
+function setF2Backend(be) {
+  f2State.backend = be;
+  document.getElementById('f2-be-torch').className = 'ctrl-btn' + (be === 'torch' ? ' active' : '');
+  document.getElementById('f2-be-warp').className = 'ctrl-btn' + (be === 'warp' ? ' active-green' : '');
+  renderFig2();
+}
+function setF2Mode(m) {
+  f2State.mode = m;
+  const cfg = f2Configs[m];
+  f2State.row = Math.min(f2State.row, cfg.shape[0] - 1);
+  f2State.col = Math.min(f2State.col, cfg.shape[1] - 1);
+  Object.keys(f2Configs).forEach(k => {
+    const btn = document.getElementById('f2-m-' + k);
+    btn.className = 'ctrl-btn' + (k === m ? (k === 'slice' ? ' active-amber' : ' active') : '');
+  });
+  renderFig2();
+}
+
+function renderFig2() {
+  const cfg = f2Configs[f2State.mode];
+  const [R, C] = cfg.shape;
+  const [s0, s1] = cfg.stride;
+  const r = f2State.row, c = f2State.col;
+  const idx = cfg.offset + r * s0 + c * s1;
+  const nextColIdx = (c + 1 < C) ? (cfg.offset + r * s0 + (c + 1) * s1) : null;
+  const nextRowIdx = (r + 1 < R) ? (cfg.offset + (r + 1) * s0 + c * s1) : null;
+
+  const usedSet = new Set();
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) usedSet.add(cfg.offset + i * s0 + j * s1);
+
+  const isTorch = f2State.backend === 'torch';
+  const typeLabel = isTorch ? 'torch.Tensor（PyTorch 強化学習用）' : 'wp.array（NVIDIA Warp 物理計算用）';
+  document.getElementById('f2-header-card').innerHTML = `
+    <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+      <span class="tag ${isTorch ? 'tag-cyan' : 'tag-green'}">${typeLabel}</span>
+      <span class="tag tag-slate">ゼロコピー共有</span>
+    </div>
+    <div class="kv-row"><span class="kv-key">ビュー種別</span><span class="kv-val">${cfg.name}</span></div>
+    <div class="kv-row"><span class="kv-key">UntypedStorage.data_ptr</span><span class="kv-val" style="color:var(--green);">0x7F4A0010（共通固定）</span></div>
+    <div class="kv-row"><span class="kv-key">storage_offset</span><span class="kv-val">${cfg.offset}</span></div>
+    <div class="kv-row"><span class="kv-key">shape（各軸のサイズ上限）</span><span class="kv-val">(${R}, ${C})</span></div>
+    <div class="kv-row"><span class="kv-key">選択中セル座標 (r, c)</span><span class="kv-val" style="color:var(--cyan);">(${r}, ${c})</span></div>
+    <div class="kv-row"><span class="kv-key">stride（行・列の歩幅）</span><span class="kv-val" style="color:var(--amber);">(${s0}, ${s1})</span></div>
+    <div class="kv-row"><span class="kv-key">is_contiguous()</span><span class="kv-val" style="color:${cfg.contiguous ? 'var(--green)' : 'var(--rose)'};">${cfg.contiguous ? 'True（連続配置）' : 'False（非連続配置）'}</span></div>
+    <div class="kv-row">
+      <span class="kv-key">算出インデックス</span>
+      <span class="kv-val">
+        <span style="color:var(--cyan);">${r}</span>×<span style="color:var(--amber);">${s0}</span>
+        + <span style="color:var(--cyan);">${c}</span>×<span style="color:var(--amber);">${s1}</span>
+        = <span style="color:var(--cyan);">[${idx}]</span> (+${idx*4} B)
+      </span>
+    </div>
+  `;
+
+  const grid = document.getElementById('f2-matrix-grid');
+  grid.style.gridTemplateColumns = `repeat(${C}, 62px)`;
+  let gHtml = '';
+  for (let i = 0; i < R; i++) {
+    for (let j = 0; j < C; j++) {
+      const mIdx = cfg.offset + i * s0 + j * s1;
+      let cls = 'm-cell';
+      if (i === r && j === c) cls += ' selected';
+      else if (i === r && j === c + 1) cls += ' next-col';
+      else if (i === r + 1 && j === c) cls += ' next-row';
+      gHtml += `<div class="${cls}" onclick="f2State.row=${i};f2State.col=${j};renderFig2();">
+        <span class="coord">(${i},${j})</span>
+        <span class="val">${mIdx}</span>
+      </div>`;
+    }
+  }
+  grid.innerHTML = gHtml;
+
+  const svg = document.getElementById('svg-fig2');
+  const startX = 44, cellW = 88, cellH = 58, baseY = 96;
+  let out = `
+    <defs>
+      <marker id="f2-ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#34d399"/></marker>
+      <marker id="f2-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#fbbf24"/></marker>
+    </defs>
+    <text x="44" y="24" fill="#cbd5e1" font-size="12" font-weight="700" font-family="monospace">GPU VRAM 上の 1 次元生バイト配列（torch.UntypedStorage: 0x7F4A0010 〜 +44 B ／ 物理的な並び順は不変）</text>
+  `;
+
+  for (let k = 0; k < 12; k++) {
+    const x = startX + k * (cellW + 4);
+    const used = usedSet.has(k);
+    const isCur = k === idx;
+    const isNC = k === nextColIdx;
+    const isNR = k === nextRowIdx;
+    let fill = used ? '#142038' : '#0d121d';
+    let stroke = used ? '#3b5280' : '#475569';
+    let dash = used ? '' : 'stroke-dasharray="4 3"';
+    let sw = 1.5;
+    if (isCur) { fill = '#13314a'; stroke = '#38bdf8'; sw = 2.8; dash = ''; }
+    else if (isNC) { fill = '#102e2a'; stroke = '#34d399'; sw = 2.4; dash = ''; }
+    else if (isNR) { fill = '#332812'; stroke = '#fbbf24'; sw = 2.4; dash = ''; }
+
+    out += `
+      <g>
+        <rect x="${x}" y="${baseY}" width="${cellW}" height="${cellH}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash} opacity="${used ? 1 : 0.45}"/>
+        <text x="${x + cellW/2}" y="${baseY + 18}" text-anchor="middle" fill="${used ? '#94a3b8' : '#64748b'}" font-size="10" font-family="monospace">[${k}] +${k*4}B</text>
+        <text x="${x + cellW/2}" y="${baseY + 42}" text-anchor="middle" fill="${used ? '#ffffff' : '#64748b'}" font-size="16" font-weight="700" font-family="monospace">${k}</text>
+        ${!used ? `<text x="${x + cellW/2}" y="${baseY + cellH + 16}" text-anchor="middle" fill="#64748b" font-size="10">未使用</text>` : ''}
+      </g>
+    `;
+  }
+
+  const cx = (k) => startX + k * (cellW + 4) + cellW / 2;
+  const pill = (px, py, txt, col) => {
+    const pw = txt.length * 8.2 + 20;
+    return `
+      <rect x="${px - pw/2}" y="${py - 11}" width="${pw}" height="21" rx="5" fill="#090e18" stroke="${col}" stroke-width="1"/>
+      <text x="${px}" y="${py + 3.5}" text-anchor="middle" fill="${col}" font-size="11" font-weight="700" font-family="monospace">${txt}</text>
+    `;
+  };
+
+  if (nextColIdx !== null) {
+    const x1 = cx(idx), x2 = cx(nextColIdx);
+    const mid = (x1 + x2) / 2;
+    out += `<path d="M ${x1} ${baseY} Q ${mid} ${baseY - 42} ${x2} ${baseY - 3}" fill="none" stroke="#34d399" stroke-width="2.4" marker-end="url(#f2-ag)"/>`;
+    out += pill(mid, baseY - 36, `右隣: +stride[1] (+${s1})`, '#34d399');
+  }
+  if (nextRowIdx !== null) {
+    const x1 = cx(idx), x2 = cx(nextRowIdx);
+    const mid = (x1 + x2) / 2;
+    if (x1 === x2) {
+      out += `<path d="M ${x1 - 16} ${baseY + cellH} C ${x1 - 38} ${baseY + cellH + 38}, ${x1 + 38} ${baseY + cellH + 38}, ${x1 + 16} ${baseY + cellH + 3}" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#f2-aa)"/>`;
+      out += pill(x1, baseY + cellH + 46, `下隣: +stride[0] (+0: 同じ要素を再利用)`, '#fbbf24');
+    } else {
+      out += `<path d="M ${x1} ${baseY + cellH} Q ${mid} ${baseY + cellH + 44} ${x2} ${baseY + cellH + 3}" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#f2-aa)"/>`;
+      out += pill(mid, baseY + cellH + 44, `下隣: +stride[0] (+${s0})`, '#fbbf24');
+    }
+  }
+
+  svg.innerHTML = out;
+
+  let wrongHint = '';
+  if (f2State.mode === 'slice') {
+    const fakeIdx = r * 2 + c;
+    wrongHint = ` 仮に shape=(4, 2) から機械的に stride=(2, 1) と計算してしまうと、セル (${r}, ${c}) で誤って VRAM[${fakeIdx}] を読み取ることになります（正しい参照先は VRAM[${idx}] です）。`;
+  }
+  document.getElementById('f2-inspector').innerHTML = `
+    <div class="inspector-title">
+      <span class="tag tag-amber">stride の役割</span>
+      <span>${cfg.name} — shape=(${R}, ${C}), stride=(${s0}, ${s1})</span>
+    </div>
+    <p class="inspector-body">${cfg.why}${wrongHint}</p>
+  `;
+}
+
+// =========================================================================
+// FIG 3: HOST vs DEVICE GRAPHICAL MEMORY HIERARCHY & TRANSFER RATE CHART
+// =========================================================================
+let f3State = { pcie: 'pcie5', selected: 'pcie', sizeMB: 256 };
+
+const f3Nodes = {
+  'cpu-core': {
+    title: 'CPU コアとレジスタ（8〜16 コア）',
+    tag: '低レイテンシ・逐次処理に特化',
+    body: 'CPU は大規模な分岐予測回路とアウトオブオーダー実行回路を備えており、複雑な逐次処理（Python の制御ロジック、USD ツリーの走査、OS 制御など）を短い遅延で実行します。レジスタ自体はチップ内部で非常に高速ですが、コア数が限られます。'
+  },
+  'cpu-cache': {
+    title: 'CPU L1 / L2 / L3 キャッシュ（数十 MB）',
+    tag: '概算オーダー: 約 500〜2,000 GB/s 級',
+    body: 'CPU キャッシュはメインメモリ（DDR5）の遅延を隠蔽するための大容量キャッシュ階層です（帯域はコア数や階層に依存する概算値）。64 バイト単位（キャッシュライン）で周辺メモリを先読みするため、USD のようなポインタ追跡が多い構造ではキャッシュミスが多発して処理速度が低下します。'
+  },
+  'cpu-ram': {
+    title: 'メインメモリ DDR5 RAM（32〜128 GB 超）',
+    tag: '目安: 約 80 GB/s（デュアルチャネル DDR5）',
+    body: 'メインメモリは容量が大きい反面、GPU の VRAM と比較すると帯域幅は約 22 分の 1 に留まります。Windows タスクマネージャーに表示される「共有 GPU メモリ」は、VRAM が不足したときの退避先としてこの CPU 側 RAM の一部を貸し出した領域を指します。'
+  },
+  'pcie': {
+    title: 'PCIe バス（Host ⇄ Device 間の接続経路）',
+    tag: '公称規格値: 片方向 64 GB/s (Gen5) / 32 GB/s (Gen4)',
+    body: 'PCIe バスは GPU 内部の VRAM 帯域（RTX 5090 公称 1,792 GB/s）に対して 28 分の 1〜56 分の 1 の細さしかありません。毎ステップ updateToUsd=True や .cpu()・print(tensor) を実行すると、この狭い経路でデータ転送が渋滞してシミュレーション全体が大幅に遅くなります。'
+  },
+  'gpu-sm': {
+    title: 'GPU SM 群とレジスタ（RTX 5090: 170 SM / 21,760 CUDA コア）',
+    tag: '概算オーダー: 約 100+ TB/s 級（オンチップ最速）',
+    body: 'GPU は制御回路を簡素化する代わりに、多数の演算器（CUDA コア）とレジスタを敷き詰めた並列計算装置です（帯域は SM 数・クロック・レジスタ幅から見積もった桁比較用の概算値）。32 スレッド単位の束（ハードウェアの Warp）で同一命令を並列実行（SIMT）し、大量のスレッドを切り替えることでメモリ待ち時間を隠蔽します。'
+  },
+  'gpu-shared': {
+    title: 'SM 内 Shared Memory / L1 キャッシュ（RTX 5090: 128 KB / SM）',
+    tag: '概算オーダー: 約 30〜50 TB/s 級（CUDA Shared Memory）',
+    body: 'Shared Memory は GPU チップ内部の各 SM（Streaming Multiprocessor）に配置された高速なオンチップ SRAM です。L1・L2 ともにキャッシュラインは 128 バイト（32 バイトセクタ×4 個）で構成され、VRAM との実転送の最小単位は 32 バイトセクタです。Windows の「共有 GPU メモリ（CPU 側 RAM）」とはまったく別のメモリです。'
+  },
+  'gpu-l2': {
+    title: 'GPU 共有 L2 キャッシュ（RTX 5090: 96 MB）',
+    tag: '概算オーダー: 約 5〜10 TB/s 級',
+    body: 'L2 キャッシュは GPU 内の全 SM で共有されるキャッシュです。キャッシュラインは 128 バイト（32 バイトセクタ×4 個）で管理され、VRAM からの実転送は最小 32 バイトセクタ単位で行われます。32 スレッドが連続アドレスへアクセスするメモリコアレッシングが成立すると、メモリ帯域を無駄なく使い切れます。'
+  },
+  'gpu-vram': {
+    title: 'GPU VRAM / Global Memory（RTX 5090 公称: GDDR7 32 GB / 512-bit）',
+    tag: '公称仕様値: 1,792 GB/s',
+    body: 'Windows タスクマネージャーで「専用 GPU メモリ」と呼ばれる実体です。Tensor の UntypedStorage、PhysX や Newton の物理状態配列、および GPU 連携有効時の Fabric バッファがここに配置されます。データを VRAM から出さずに計算を完結させることが高速化の原則です。'
+  }
+};
+
+function setF3Pcie(gen) {
+  f3State.pcie = gen;
+  document.getElementById('f3-pcie5').className = 'ctrl-btn' + (gen === 'pcie5' ? ' active' : '');
+  document.getElementById('f3-pcie4').className = 'ctrl-btn' + (gen === 'pcie4' ? ' active-amber' : '');
+  renderFig3();
+  updateF3Sim();
+}
+function selectF3(id) { f3State.selected = id; renderFig3(); }
+
+function renderFig3() {
+  const isG5 = f3State.pcie === 'pcie5';
+  const pcieBW = isG5 ? 64 : 32;
+  const pcieW = isG5 ? 8 : 5;
+  const sel = f3State.selected;
+
+  // Consistent selection rendering: white outer ring without changing region border color
+  const selRing = (id, x, y, w, h, rx = 9) => sel === id
+    ? `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="${rx + 3}" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.95"/>`
+    : '';
+
+  // Log-scale percentage (10 GB/s -> 0%, 100,000 GB/s -> 100%)
+  const logPct = (gbps) => {
+    const minL = 1.0, maxL = 5.0;
+    return Math.max(4, Math.min(100, ((Math.log10(gbps) - minL) / (maxL - minL)) * 100));
+  };
+
+  const pipeGauge = (x, y, gbps, label, col) => {
+    const w = 152;
+    const fillW = Math.round((logPct(gbps) / 100) * w);
+    return `
+      <text x="${x}" y="${y}" fill="${col}" font-size="11.2" font-weight="800" font-family="monospace">${label}</text>
+      <rect x="${x}" y="${y + 6}" width="${w}" height="8" rx="3" fill="#090e18" stroke="#24324d"/>
+      <rect x="${x}" y="${y + 6}" width="${fillW}" height="8" rx="3" fill="${col}"/>
+    `;
+  };
+
+  const ladder = [
+    { label: 'GPU レジスタ ⇄ SM 演算器',            gbps: 100000, text: '約 100+ TB/s (概算)',  col: '#10b981' },
+    { label: 'GPU Shared Memory / L1 ⇄ SM',         gbps: 40000,  text: '約 40 TB/s (概算)',    col: '#34d399' },
+    { label: 'GPU L2 キャッシュ ⇄ L1 / SM',         gbps: 7000,   text: '約 7 TB/s (概算)',     col: '#2dd4bf' },
+    { label: 'GPU VRAM (GDDR7) ⇄ L2',               gbps: 1792,   text: '1,792 GB/s [公称]',    col: '#34d399' },
+    { label: 'CPU L1/L2/L3 キャッシュ ⇄ コア',       gbps: 1000,   text: '約 1,000 GB/s (概算)', col: '#60a5fa' },
+    { label: 'CPU メインメモリ (DDR5) ⇄ キャッシュ', gbps: 80,     text: '約 80 GB/s (目安)',    col: '#3b82f6' },
+    { label: `PCIe ${isG5 ? '5.0' : '4.0'} x16 (Host ⇄ Device)`, gbps: pcieBW, text: `${pcieBW} GB/s [公称]`, col: '#fb7185' }
+  ];
+
+  // Properly proportioned chart so grid lines remain visible and labels never clip or hide
+  const barStartX = 334, barMaxW = 740, ladderY0 = 532;
+  let ladderSvg = `
+    <rect x="16" y="496" width="1308" height="194" rx="12" fill="#0d1424" stroke="#2a3a5c" stroke-width="1.6"/>
+    <text x="34" y="520" fill="#ffffff" font-size="13" font-weight="800">全階層 転送帯域の比較チャート（対数スケール：1 目盛 = 10 倍 ／ [公称]=仕様値・(概算)=桁比較オーダー）</text>
+  `;
+  // Draw bar track backgrounds first
+  ladder.forEach((row, i) => {
+    const ry = ladderY0 + i * 20;
+    ladderSvg += `<rect x="${barStartX}" y="${ry + 2}" width="${barMaxW}" height="13" rx="3" fill="#090e18"/>`;
+  });
+  // Draw vertical log grid lines ABOVE bar tracks so scale ticks are always visible
+  [10, 100, 1000, 10000, 100000].forEach(val => {
+    const gx = barStartX + (logPct(val) / 100) * barMaxW;
+    const lbl = val >= 1000 ? `${val/1000} TB/s` : `${val} GB/s`;
+    ladderSvg += `<line x1="${gx}" y1="528" x2="${gx}" y2="670" stroke="#2b3d5e" stroke-width="1" stroke-dasharray="3 3"/>`;
+    ladderSvg += `<text x="${gx}" y="684" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="monospace">${lbl}</text>`;
+  });
+  // Draw colored bars and labels on top-most layer
+  ladder.forEach((row, i) => {
+    const ry = ladderY0 + i * 20;
+    const bw = (logPct(row.gbps) / 100) * barMaxW;
+    ladderSvg += `
+      <text x="${barStartX - 12}" y="${ry + 12.5}" text-anchor="end" fill="#e2e8f0" font-size="11.5" font-weight="600">${row.label}</text>
+      <rect x="${barStartX}" y="${ry + 2}" width="${bw}" height="13" rx="3" fill="${row.col}"/>
+      <text x="${barStartX + bw + 10}" y="${ry + 12.5}" fill="${row.col}" font-size="11.2" font-weight="700" font-family="monospace">${row.text}</text>
+    `;
+  });
+
+  const svg = document.getElementById('svg-fig3');
+  svg.innerHTML = `
+    <!-- HOST CONTAINER -->
+    <rect x="16" y="14" width="478" height="466" rx="14" fill="#0d1526" stroke="#3b82f6" stroke-width="2"/>
+    <text x="34" y="40" fill="#60a5fa" font-size="15" font-weight="800">HOST 側コンピュータ（CPU とメインメモリ）</text>
+    <text x="34" y="59" fill="#94a3b8" font-size="11.5">少数の高性能コアで複雑な逐次処理を短い遅延で実行します</text>
+
+    <!-- CPU Core / Reg -->
+    <g class="svg-clickable" onclick="selectF3('cpu-core')">
+      ${selRing('cpu-core', 38, 74, 434, 66)}
+      <rect x="38" y="74" width="434" height="66" rx="9" fill="#14223d" stroke="#3b82f6" stroke-width="1.8"/>
+      <text x="52" y="98" fill="#fff" font-size="13" font-weight="700">CPU コアとレジスタ（8〜16 コア ＋ 大規模制御回路）</text>
+      <text x="52" y="119" fill="#93c5fd" font-size="11.2">分岐予測・OS 制御・Python 実行・USD ツリー走査</text>
+    </g>
+
+    <!-- Pipe: CPU Core <-> Cache -->
+    <rect x="108" y="140" width="44" height="54" fill="#1e3a5f" opacity="0.55"/>
+    <line x1="121" y1="142" x2="121" y2="192" stroke="#60a5fa" stroke-width="4.5" class="flow-anim-fast"/>
+    <line x1="139" y1="192" x2="139" y2="142" stroke="#60a5fa" stroke-width="4.5" class="flow-anim-fast"/>
+    ${pipeGauge(168, 161, 1000, 'L1/L2/L3: 約 1,000 GB/s (概算)', '#60a5fa')}
+
+    <!-- CPU Cache -->
+    <g class="svg-clickable" onclick="selectF3('cpu-cache')">
+      ${selRing('cpu-cache', 38, 194, 434, 64)}
+      <rect x="38" y="194" width="434" height="64" rx="9" fill="#132038" stroke="#3b82f6" stroke-width="1.8"/>
+      <text x="52" y="218" fill="#fff" font-size="13" font-weight="700">CPU L1 / L2 / L3 キャッシュ（数十 MB）</text>
+      <text x="52" y="238" fill="#cbd5e1" font-size="11.2">64 バイト単位（キャッシュライン）で周辺メモリを先読みします</text>
+    </g>
+
+    <!-- Pipe: CPU Cache <-> DDR5 RAM -->
+    <rect x="124" y="258" width="12" height="94" fill="#1e3a5f" opacity="0.65"/>
+    <line x1="130" y1="260" x2="130" y2="350" stroke="#60a5fa" stroke-width="3.5" class="flow-anim-med"/>
+    ${pipeGauge(168, 299, 80, 'DDR5 バス: 約 80 GB/s（目安）', '#60a5fa')}
+
+    <!-- CPU Main Memory -->
+    <g class="svg-clickable" onclick="selectF3('cpu-ram')">
+      ${selRing('cpu-ram', 38, 352, 434, 112)}
+      <rect x="38" y="352" width="434" height="112" rx="9" fill="#111c33" stroke="#3b82f6" stroke-width="1.8"/>
+      <text x="52" y="378" fill="#fff" font-size="13.5" font-weight="700">メインメモリ DDR5 RAM（32〜128 GB 超）</text>
+      <text x="52" y="400" fill="#cbd5e1" font-size="11.5">・Python オブジェクト / Tensor ヘッダ / USD Stage を配置</text>
+      <text x="52" y="421" fill="#fda4af" font-size="11.5">・Windows の「共有 GPU メモリ」はここの貸出領域を指す</text>
+      <text x="52" y="445" fill="#93c5fd" font-size="11" font-family="monospace">VRAM 帯域比: 約 4.5%（80 GB/s）</text>
+    </g>
+
+    <!-- ==================== CENTRAL PCIe BRIDGE ==================== -->
+    <!-- Wire behind PCIe card text, spanning RAM right edge (472) to VRAM left edge (784) -->
+    <line x1="472" y1="406" x2="784" y2="406" stroke="#4c1d28" stroke-width="${pcieW + 6}"/>
+    <line x1="472" y1="406" x2="784" y2="406" stroke="#fb7185" stroke-width="${pcieW}" class="flow-anim-slow"/>
+
+    <g class="svg-clickable" onclick="selectF3('pcie')">
+      ${selRing('pcie', 514, 326, 228, 144, 10)}
+      <rect x="514" y="326" width="228" height="144" rx="10" fill="#1c111b" stroke="#fb7185" stroke-width="1.8"/>
+      <text x="628" y="350" text-anchor="middle" fill="#fda4af" font-size="13" font-weight="800">PCIe バス（狭帯域の接続経路）</text>
+      <text x="628" y="372" text-anchor="middle" fill="#ffffff" font-size="12" font-family="monospace">${isG5 ? 'PCIe 5.0 x16' : 'PCIe 4.0 x16'} : ${pcieBW} GB/s</text>
+
+      <!-- Redraw animated bridge segment visibly inside its dedicated lane y=406 -->
+      <line x1="516" y1="406" x2="740" y2="406" stroke="#4c1d28" stroke-width="${pcieW + 6}"/>
+      <line x1="516" y1="406" x2="740" y2="406" stroke="#fb7185" stroke-width="${pcieW}" class="flow-anim-slow"/>
+
+      <text x="628" y="434" text-anchor="middle" fill="#fda4af" font-size="11.2" font-weight="700">片方向で VRAM 内部の約 1/${isG5 ? 28 : 56}</text>
+      <text x="628" y="454" text-anchor="middle" fill="#e2e8f0" font-size="10.8">往復転送では約 ${isG5 ? 56 : 112} 倍の帯域差</text>
+    </g>
+
+    <!-- ==================== DEVICE CONTAINER (GPU) ==================== -->
+    <rect x="762" y="14" width="562" height="466" rx="14" fill="#0a181c" stroke="#10b981" stroke-width="2"/>
+    <text x="780" y="40" fill="#34d399" font-size="15" font-weight="800">DEVICE 側コンピュータ（GPU チップと VRAM）</text>
+    <text x="780" y="59" fill="#94a3b8" font-size="11.5">数万コアと高帯域メモリにより並列処理の総スループットを最大化します</text>
+
+    <!-- GPU SM & Registers -->
+    <g class="svg-clickable" onclick="selectF3('gpu-sm')">
+      ${selRing('gpu-sm', 784, 74, 518, 56)}
+      <rect x="784" y="74" width="518" height="56" rx="9" fill="#0f292e" stroke="#10b981" stroke-width="1.8"/>
+      <text x="798" y="96" fill="#fff" font-size="13" font-weight="700">SM 群とレジスタ（RTX 5090: 21,760 CUDA コア）</text>
+      <text x="798" y="115" fill="#6ee7b7" font-size="11.2">170 SM・32 スレッド束（SIMT） ／ オンチップ最速: 約 100+ TB/s 級（概算）</text>
+    </g>
+
+    <!-- Pipe 1: SM <-> Shared/L1 -->
+    <rect x="808" y="130" width="148" height="38" fill="#065f46" opacity="0.6"/>
+    <line x1="824" y1="131" x2="824" y2="167" stroke="#34d399" stroke-width="5.5" class="flow-anim-ultra"/>
+    <line x1="853" y1="167" x2="853" y2="131" stroke="#34d399" stroke-width="5.5" class="flow-anim-ultra"/>
+    <line x1="882" y1="131" x2="882" y2="167" stroke="#34d399" stroke-width="5.5" class="flow-anim-ultra"/>
+    <line x1="911" y1="167" x2="911" y2="131" stroke="#34d399" stroke-width="5.5" class="flow-anim-ultra"/>
+    <line x1="940" y1="131" x2="940" y2="167" stroke="#34d399" stroke-width="5.5" class="flow-anim-ultra"/>
+    ${pipeGauge(974, 144, 40000, '約 40 TB/s (概算)', '#34d399')}
+
+    <!-- GPU Shared Memory / L1 -->
+    <g class="svg-clickable" onclick="selectF3('gpu-shared')">
+      ${selRing('gpu-shared', 784, 168, 518, 56)}
+      <rect x="784" y="168" width="518" height="56" rx="9" fill="#0d2329" stroke="#10b981" stroke-width="1.8"/>
+      <text x="798" y="190" fill="#fff" font-size="13" font-weight="700">CUDA Shared Memory / L1 キャッシュ（SM 内 SRAM）</text>
+      <text x="798" y="209" fill="#cbd5e1" font-size="11.2">128 KB/SM・128B ライン（32B セクタ×4） ／ ブロック内スレッド共有領域</text>
+    </g>
+
+    <!-- Pipe 2: Shared/L1 <-> L2 -->
+    <rect x="828" y="224" width="108" height="36" fill="#065f46" opacity="0.52"/>
+    <line x1="844" y1="225" x2="844" y2="259" stroke="#34d399" stroke-width="5" class="flow-anim-ultra"/>
+    <line x1="869" y1="259" x2="869" y2="225" stroke="#34d399" stroke-width="5" class="flow-anim-ultra"/>
+    <line x1="894" y1="225" x2="894" y2="259" stroke="#34d399" stroke-width="5" class="flow-anim-ultra"/>
+    <line x1="919" y1="259" x2="919" y2="225" stroke="#34d399" stroke-width="5" class="flow-anim-ultra"/>
+    ${pipeGauge(974, 237, 7000, '約 7 TB/s (概算)', '#34d399')}
+
+    <!-- GPU L2 Cache -->
+    <g class="svg-clickable" onclick="selectF3('gpu-l2')">
+      ${selRing('gpu-l2', 784, 260, 518, 54)}
+      <rect x="784" y="260" width="518" height="54" rx="9" fill="#0c1f26" stroke="#10b981" stroke-width="1.8"/>
+      <text x="798" y="282" fill="#fff" font-size="13" font-weight="700">GPU 共有 L2 キャッシュ（96 MB・128B ライン / 最小 32B セクタ転送）</text>
+      <text x="798" y="301" fill="#cbd5e1" font-size="11.2">32 スレッドの連続アクセスを合体させます（メモリコアレッシング）</text>
+    </g>
+
+    <!-- Pipe 3: L2 <-> VRAM -->
+    <rect x="844" y="314" width="76" height="38" fill="#065f46" opacity="0.55"/>
+    <line x1="858" y1="316" x2="858" y2="350" stroke="#34d399" stroke-width="5" class="flow-anim-fast"/>
+    <line x1="882" y1="350" x2="882" y2="316" stroke="#34d399" stroke-width="5" class="flow-anim-fast"/>
+    <line x1="906" y1="316" x2="906" y2="350" stroke="#34d399" stroke-width="5" class="flow-anim-fast"/>
+    ${pipeGauge(974, 328, 1792, 'GDDR7: 1,792 GB/s [公称]', '#34d399')}
+
+    <!-- GPU VRAM -->
+    <g class="svg-clickable" onclick="selectF3('gpu-vram')">
+      ${selRing('gpu-vram', 784, 352, 518, 112)}
+      <rect x="784" y="352" width="518" height="112" rx="9" fill="#0b2420" stroke="#10b981" stroke-width="1.8"/>
+      <text x="798" y="378" fill="#fff" font-size="13.5" font-weight="700">VRAM / Global Memory（GDDR7 32 GB・専用 GPU メモリ）</text>
+      <text x="798" y="400" fill="#a7f3d0" font-size="11.5">・Tensor Storage・PhysX / Newton 配列・Fabric GPU バッファを配置</text>
+      <text x="798" y="421" fill="#cbd5e1" font-size="11.5">・Tensor API や fabricUseGPUInterop=true により PCIe 転送を回避</text>
+      <text x="798" y="445" fill="#34d399" font-size="11" font-family="monospace">基準帯域 100%: 1,792 GB/s [公称仕様値]</text>
+    </g>
+
+    ${ladderSvg}
+  `;
+
+  const info = f3Nodes[sel];
+  document.getElementById('f3-inspector').innerHTML = `
+    <div class="inspector-title">
+      <span class="tag tag-cyan">${info.tag}</span>
+      <span>${info.title}</span>
+    </div>
+    <p class="inspector-body">${info.body}</p>
+  `;
+}
+
+function updateF3Sim() {
+  const S = parseInt(document.getElementById('f3-size-slider').value, 10);
+  f3State.sizeMB = S;
+  document.getElementById('f3-size-val').textContent = `${S} MB`;
+  const pcieBW = f3State.pcie === 'pcie5' ? 64 : 32;
+  const tVram = S / 1792;
+  const tRam = S / 80;
+  const tPcie = (2 * S) / pcieBW;
+  const maxT = tPcie;
+
+  document.getElementById('f3-bar-vram').style.width = Math.max(1.2, (tVram / maxT) * 100) + '%';
+  document.getElementById('f3-bar-ram').style.width = Math.max(2, (tRam / maxT) * 100) + '%';
+  document.getElementById('f3-bar-pcie').style.width = '100%';
+
+  document.getElementById('f3-val-vram').textContent = `${tVram.toFixed(2)} ms`;
+  document.getElementById('f3-val-ram').textContent = `${tRam.toFixed(2)} ms`;
+  document.getElementById('f3-val-pcie').textContent = `${tPcie.toFixed(2)} ms`;
+
+  const ratio = Math.round(tPcie / tVram);
+  document.getElementById('f3-ratio-note').textContent =
+    `同じ ${S} MB のデータを扱う場合、PCIe 往復コピーには GPU VRAM 内部読み書きの約 ${ratio} 倍（${tPcie.toFixed(2)} ms 対 ${tVram.toFixed(2)} ms）の転送時間がかかります。`;
+}
+
+// =========================================================================
+// TABLE 4: VARIABLE-COLUMN SLOT CHOICE BOARD
+// =========================================================================
+const f4Slots = [
+  {
+    key: 'usd',
+    name: '1. シーン設計図（永続データ）',
+    desc: 'アセット階層・コンポジション・質量・関節定義のマスターデータ',
+    options: [
+      {
+        id: 'usd_stage', label: 'USD Stage', short: 'USD Stage',
+        sub: '全構成に共通する起動時の読み込み元',
+        detail: 'USD Stage はシーンの階層構造、コンポジション規則（LIVRPS）、および物理パラメータ（質量・関節・衝突形状）を保持する永続マスターです。構成 A・C・D・E ではシミュレーション開始時のみ読み込まれて実行中はバイパスされ、構成 B でのみ毎フレーム書き戻しの対象になります。',
+        usedBy: ['A', 'B', 'C', 'D', 'E']
+      }
+    ]
+  },
+  {
+    key: 'physics',
+    name: '2. 物理エンジン本体',
+    desc: '衝突判定・拘束ソルバ・剛体と関節の計算コア',
+    options: [
+      {
+        id: 'physx_gpu', label: 'PhysX (GPU パイプライン)', short: 'PhysX GPU',
+        sub: 'omni.physx 経由で数千環境を並列計算',
+        detail: 'NVIDIA PhysX の GPU パイプラインです。VRAM 上に全環境の物理状態配列を展開し、大規模並列の強化学習や高速シミュレーションを実行します。Isaac Lab の最新バックエンド切り替えは backend_manager が管理します（旧 physics_manager は非推奨です）。',
+        usedBy: ['A', 'E']
+      },
+      {
+        id: 'physx_cpu', label: 'PhysX (CPU パイプライン)', short: 'PhysX CPU',
+        sub: '単体デバッグや USD 値の直接確認向け',
+        detail: 'CPU 側で物理ステップを計算する構成です。小規模シーンや、毎フレーム USD ツリーへ書き戻して GUI の Property パネルで数値を確認するデバッグ用途に使用します（GPU 計算との組み合わせも可能です）。',
+        usedBy: ['B']
+      },
+      {
+        id: 'newton_warp', label: 'Newton (NVIDIA Warp)', short: 'Newton (Warp)',
+        sub: 'Warp 実行時コンパイルカーネル / MuJoCo-Warp ソルバ',
+        detail: 'NVIDIA Warp を基盤とするオープンソース物理エンジンです。Omniverse Kit（Isaac Sim）に統合して RTX レンダラで描画する構成（C）と、Omniverse Kit や Fabric・Hydra を使わずに独立稼働させて Newton Visualizer で軽量表示する構成（D）の両方に対応しています。',
+        usedBy: ['C', 'D']
+      }
+    ]
+  },
+  {
+    key: 'control',
+    name: '3. 制御・強化学習の入出力窓口',
+    desc: 'Python から観測値を取得し、行動指令を入力するための窓口',
+    options: [
+      {
+        id: 'tensor_api', label: 'Physics Tensor API', short: 'Tensor API',
+        sub: 'PyTorch / Warp とのゼロコピー直結（VRAM 内で完結）',
+        detail: 'USD Stage を経由せず、物理エンジン内部の VRAM 配列を torch.Tensor または wp.array のビューとして一括読み書きする高速インターフェースです。CPU との PCIe 往復コピーを発生させずに強化学習ループを回せます。',
+        usedBy: ['A', 'C', 'D', 'E']
+      },
+      {
+        id: 'usd_prim_api', label: 'USD Prim API', short: 'USD Prim API',
+        sub: 'CPU 経由で 1 オブジェクトずつ読み書き（低速）',
+        detail: 'pxr.Usd などの標準 API を用いて Prim 属性を 1 件ずつ読み書きする方式です。単体ロボットの動作確認やシーン構築スクリプトには適していますが、大規模並列シミュレーションには不向きです。',
+        usedBy: ['B']
+      }
+    ]
+  },
+  {
+    key: 'store',
+    name: '4. 実行時の描画用データベース',
+    desc: '物理計算結果（主に剛体の姿勢など）を描画側へ渡す共有ストア',
+    options: [
+      {
+        id: 'fabric', label: 'Fabric（ECS 連続配列）', short: 'Fabric',
+        sub: 'use_fabric=True（GPU 完結には fabricUseGPUInterop=true が必要）',
+        detail: '同じ属性を持つ Prim 群を連続配列（Bucket）に束ねて保持する高速インメモリデータベースです。注意点として、/physics/fabricUseGPUInterop は既定で false のため、大量環境で GPU 内に同期を完結させるには明示的に true を指定する必要があります。また同期対象は主に剛体の姿勢（Transform）などであり、PBD パーティクル位置の描画には /physics/updateParticlesToUsd=true が別途必要です。',
+        usedBy: ['A', 'C']
+      },
+      {
+        id: 'usd_runtime', label: 'USD Stage（実行時も流用）', short: 'USD Stage',
+        sub: 'use_fabric=False かつ updateToUsd=True',
+        detail: 'Fabric を使わず、毎フレーム物理計算の結果を CPU 側の USD ツリーへ書き戻す方式です。GUI 上の数値監視は行いやすい一方で、PCIe 往復コピーとツリー更新の負荷が大きくなります。',
+        usedBy: ['B']
+      },
+      {
+        id: 'store_skip', label: '使用しない（スキップ）', short: 'Fabric なし',
+        sub: 'Newton 独立実行（D）またはカメラ無効ヘッドレス強化学習（E）',
+        detail: 'Newton を Omniverse Kit なしで独立実行する構成（D）や、カメラセンサーを使わないヘッドレス強化学習（E）では、Fabric を経由しません。',
+        usedBy: ['D', 'E']
+      }
+    ]
+  },
+  {
+    key: 'sd',
+    name: '5. Hydra 入力アダプタ',
+    desc: 'データベースの内容を Hydra の共通形式へ変換する Scene Delegate',
+    options: [
+      {
+        id: 'fsd', label: 'Fabric Scene Delegate (FSD)', short: 'FSD',
+        sub: '/app/useFabricSceneDelegate=True',
+        detail: 'Fabric の連続配列を直接読み取り、Hydra の共通シーンデータ構造へ流し込む NVIDIA 製の高速入力アダプタです。現在の Isaac Sim および Isaac Lab の標準構成で採用されています。',
+        usedBy: ['A', 'C']
+      },
+      {
+        id: 'usdimaging', label: 'UsdImaging', short: 'UsdImaging',
+        sub: 'UsdImagingDelegate / SceneIndex（OpenUSD 標準）',
+        detail: 'OpenUSD 標準の入力アダプタです。USD Stage を読み取って Hydra 形式へ変換します。/app/useFabricSceneDelegate=False かつ /physics/updateToUsd=True のデバッグ構成で稼働します。',
+        usedBy: ['B']
+      },
+      {
+        id: 'sd_skip', label: '使用しない（スキップ）', short: '入力アダプタなし',
+        sub: 'Newton 独立実行（D）またはカメラ無効ヘッドレス（E）',
+        detail: 'Omniverse Kit と Hydra を使わない Newton 独立構成（D）や、カメラセンサー無効のヘッドレス強化学習（E）では Scene Delegate を動作させません。',
+        usedBy: ['D', 'E']
+      }
+    ]
+  },
+  {
+    key: 'hydra',
+    name: '6. 描画仲介レイヤー',
+    desc: 'シーン入力とレンダラ出力を疎結合に接続する共通基盤',
+    options: [
+      {
+        id: 'hydra_on', label: 'Hydra', short: 'Hydra',
+        sub: '共通シーンデータ構造と変更差分通知を仲介',
+        detail: 'OpenUSD のレンダリング抽象化レイヤーです。入力側（FSD や UsdImaging）と出力側（RTX レンダラや Storm など）を疎結合に仲介し、M 種類の入力と N 種類のレンダラを M + N 個のアダプタで接続できるようにします。',
+        usedBy: ['A', 'B', 'C']
+      },
+      {
+        id: 'hydra_skip', label: '使用しない（スキップ）', short: 'Hydra なし',
+        sub: 'Newton 独立実行（D）またはカメラ無効ヘッドレス（E）',
+        detail: 'Newton 独立構成（D）やカメラ無効のヘッドレス実行（E）では Hydra を経由しません。ただし、--headless --enable_cameras を指定したカメラ付き強化学習では、ウィンドウを非表示にしたまま裏側で Hydra と RTX レンダラが稼働します。',
+        usedBy: ['D', 'E']
+      }
+    ]
+  },
+  {
+    key: 'render',
+    name: '7. 描画出力（レンダラ / 可視化ツール）',
+    desc: 'Render Delegate または独立ビジュアライザによる画面・画像出力',
+    options: [
+      {
+        id: 'rd_rt', label: 'Omniverse RTX Real-Time', short: 'RTX Real-Time',
+        sub: 'リアルタイム描画とカメラ学習の標準レンダラ',
+        detail: '高速なリアルタイムレイトレーシングおよびラスタライズ描画を行うレンダラです。Camera や TiledCamera を用いる強化学習では、--headless --enable_cameras の指定によって裏側でオフスクリーン描画として稼働します。',
+        usedBy: ['A', 'B', 'C'], renderKey: 'rt'
+      },
+      {
+        id: 'rd_pt', label: 'Omniverse RTX Path-Traced', short: 'RTX Path-Traced',
+        sub: '物理ベースの高精度パストレーシング描画',
+        detail: '光の反射・屈折・間接照明を物理的に厳密計算する高画質レンダラです。合成データ生成（Replicator）やフォトリアルな光学検証に適しています。',
+        usedBy: ['A', 'B', 'C'], renderKey: 'pt'
+      },
+      {
+        id: 'rd_storm', label: 'Hydra Storm', short: 'Hydra Storm',
+        sub: 'OpenUSD 標準の軽量ラスタライザ',
+        detail: 'OpenUSD に標準搭載されている軽量なオープンソース Render Delegate です。RTX レンダラを使わずに互換性を確認したい場合や、軽量なプレビュー表示に使います。',
+        usedBy: ['A', 'B', 'C'], renderKey: 'storm'
+      },
+      {
+        id: 'rd_newton_vis', label: 'Newton Visualizer', short: 'Newton Visualizer',
+        sub: 'Omniverse Kit 非依存の軽量 OpenGL 可視化（オプションで newton_rtx 対応）',
+        detail: 'Isaac Lab 3.x の Newton 独立バックエンド向け軽量ビジュアライザです。Omniverse Kit・Fabric・Hydra を起動せずに物理挙動を高速に確認できます。',
+        usedBy: ['D']
+      },
+      {
+        id: 'rd_off', label: '描画を完全停止（headless・カメラ無効）', short: '描画完全停止',
+        sub: '状態入力のみの強化学習に限定して GPU を物理演算と学習へ専念',
+        detail: 'headless=True かつカメラセンサー無効（--enable_cameras なし）の条件でのみ、描画パイプラインが完全に停止します。カメラセンサーを使う場合は --headless --enable_cameras により裏側レンダリングが稼働します。',
+        usedBy: ['E']
+      }
+    ]
+  }
+];
+
+const f4Presets = {
+  fast: {
+    code: 'A', label: 'A: 標準高速構成 (PhysX GPU + Fabric)',
+    picks: { usd: 'usd_stage', physics: 'physx_gpu', control: 'tensor_api', store: 'fabric', sd: 'fsd', hydra: 'hydra_on', render: '__RENDER__' },
+    status: {
+      init:    { usd: ['hot','起動時の読み込み元'], physics: ['init','VRAM 配列を構築'], control: ['off','ビュー初期化待機'], store: ['init','初期データを展開'], sd: ['init','接続を確立'], hydra: ['init','仲介基盤を初期化'], render: ['init','シェーダを準備'] },
+      runtime: { usd: ['off','バイパス（停止）'], physics: ['hot','GPU 並列ステップ'], control: ['hot','VRAM 直接読み書き'], store: ['hot','Fabric 同期稼働'], sd: ['hot','Fabric → Hydra 変換'], hydra: ['hot','変更差分を仲介'], render: ['hot','毎フレーム描画'] }
+    }
+  },
+  legacy: {
+    code: 'B', label: 'B: USD 書き戻しデバッグ構成',
+    picks: { usd: 'usd_stage', physics: 'physx_cpu', control: 'usd_prim_api', store: 'usd_runtime', sd: 'usdimaging', hydra: 'hydra_on', render: '__RENDER__' },
+    status: {
+      init:    { usd: ['hot','起動時の読み込み元'], physics: ['init','物理構造を構築'], control: ['off','待機中'], store: ['init','そのまま流用'], sd: ['init','接続を確立'], hydra: ['init','仲介基盤を初期化'], render: ['init','シェーダを準備'] },
+      runtime: { usd: ['hot','毎フレーム書き戻し（低速）'], physics: ['hot','計算と USD 書き戻し'], control: ['hot','CPU 逐次読み書き'], store: ['hot','ツリー全体を更新'], sd: ['hot','USD → Hydra 変換'], hydra: ['hot','変更差分を仲介'], render: ['hot','毎フレーム描画'] }
+    }
+  },
+  newton_kit: {
+    code: 'C', label: 'C: Newton + Fabric (Omniverse Kit 統合)',
+    picks: { usd: 'usd_stage', physics: 'newton_warp', control: 'tensor_api', store: 'fabric', sd: 'fsd', hydra: 'hydra_on', render: '__RENDER__' },
+    status: {
+      init:    { usd: ['hot','起動時の読み込み元'], physics: ['init','JIT キャッシュ読み込み'], control: ['off','ビュー初期化待機'], store: ['init','初期データを展開'], sd: ['init','接続を確立'], hydra: ['init','仲介基盤を初期化'], render: ['init','シェーダを準備'] },
+      runtime: { usd: ['off','バイパス（停止）'], physics: ['hot','Warp GPU 計算'], control: ['hot','VRAM 直接読み書き'], store: ['hot','姿勢データを同期'], sd: ['hot','Fabric → Hydra 変換'], hydra: ['hot','変更差分を仲介'], render: ['hot','毎フレーム描画'] }
+    }
+  },
+  newton_standalone: {
+    code: 'D', label: 'D: Newton 独立実行 (Kit 非依存)',
+    picks: { usd: 'usd_stage', physics: 'newton_warp', control: 'tensor_api', store: 'store_skip', sd: 'sd_skip', hydra: 'hydra_skip', render: 'rd_newton_vis' },
+    status: {
+      init:    { usd: ['hot','起動時の読み込み元'], physics: ['init','Warp カーネル構築'], control: ['off','ビュー初期化待機'], store: ['off','Kit を使わない'], sd: ['off','Kit を使わない'], hydra: ['off','Kit を使わない'], render: ['init','OpenGL 描画環境を初期化'] },
+      runtime: { usd: ['off','バイパス（停止）'], physics: ['hot','Warp GPU 計算'], control: ['hot','VRAM 直接読み書き'], store: ['off','使用しない'], sd: ['off','使用しない'], hydra: ['off','使用しない'], render: ['hot','軽量な直接描画'] }
+    }
+  },
+  headless: {
+    code: 'E', label: 'E: カメラ無効ヘッドレス強化学習',
+    picks: { usd: 'usd_stage', physics: 'physx_gpu', control: 'tensor_api', store: 'store_skip', sd: 'sd_skip', hydra: 'hydra_skip', render: 'rd_off' },
+    status: {
+      init:    { usd: ['hot','起動時の読み込み元'], physics: ['init','数千環境を複製構築'], control: ['off','ビュー初期化待機'], store: ['off','スキップ'], sd: ['off','スキップ'], hydra: ['off','スキップ'], render: ['off','起動しない'] },
+      runtime: { usd: ['off','バイパス（停止）'], physics: ['hot','高速 GPU 並列計算'], control: ['hot','VRAM 内完結ループ'], store: ['off','完全停止'], sd: ['off','完全停止'], hydra: ['off','完全停止'], render: ['off','描画停止（カメラなし）'] }
+    }
+  }
+};
+
+let f4State = {
+  preset: 'fast',
+  phase: 'runtime',
+  render: 'rt',
+  inspectedSlot: 'store',
+  inspectedOpt: 'fabric'
+};
+
+function setF4Preset(p) {
+  f4State.preset = p;
+  Object.keys(f4Presets).forEach(k => {
+    document.getElementById('f4-p-' + k).className = 'ctrl-btn' + (k === p ? ' active' : '');
+  });
+  const pick = getF4Pick(p, f4State.inspectedSlot);
+  f4State.inspectedOpt = pick;
+  renderFig4();
+}
+function setF4Phase(ph) {
+  f4State.phase = ph;
+  document.getElementById('f4-ph-init').className = 'ctrl-btn' + (ph === 'init' ? ' active-amber' : '');
+  document.getElementById('f4-ph-runtime').className = 'ctrl-btn' + (ph === 'runtime' ? ' active-green' : '');
+  renderFig4();
+}
+function setF4Render(rd) {
+  f4State.render = rd;
+  ['rt','pt','storm'].forEach(k => {
+    document.getElementById('f4-rd-' + k).className = 'ctrl-btn' + (k === rd ? ' active' : '');
+  });
+  renderFig4();
+}
+function getF4Pick(presetKey, slotKey) {
+  const raw = f4Presets[presetKey].picks[slotKey];
+  if (raw === '__RENDER__') return 'rd_' + f4State.render;
+  return raw;
+}
+function clickF4Option(slotKey, optId, renderKey) {
+  f4State.inspectedSlot = slotKey;
+  f4State.inspectedOpt = optId;
+  if (renderKey && f4State.preset !== 'headless' && f4State.preset !== 'newton_standalone') {
+    setF4Render(renderKey);
+    return;
+  }
+  renderFig4();
+}
+
+function renderFig4() {
+  const pr = f4Presets[f4State.preset];
+  const ph = f4State.phase;
+  const stMap = pr.status[ph];
+
+  const flowParts = f4Slots.map(sl => {
+    const pickId = getF4Pick(f4State.preset, sl.key);
+    const opt = sl.options.find(o => o.id === pickId);
+    const [stKind] = stMap[sl.key];
+    return `<span class="mf-node ${stKind}">${opt.short}</span>`;
+  });
+  document.getElementById('f4-miniflow').innerHTML =
+    `<span class="tag tag-cyan" style="margin-right:4px;">構成 ${pr.code} のデータ経路（${ph === 'init' ? '開始時' : '実行中'}）</span>` +
+    flowParts.join('<span class="mf-arrow">→</span>');
+
+  const board = document.getElementById('f4-slot-board');
+  board.innerHTML = f4Slots.map(sl => {
+    const pickId = getF4Pick(f4State.preset, sl.key);
+    const [stKind, stText] = stMap[sl.key];
+    const cardsHtml = sl.options.map(opt => {
+      const isPicked = opt.id === pickId;
+      const isInsp = f4State.inspectedSlot === sl.key && f4State.inspectedOpt === opt.id;
+      let cls = 'opt-card';
+      let badgeCls = 'ob-idle';
+      let badgeLabel = '対応構成: ' + opt.usedBy.join('/');
+      if (isPicked) {
+        cls += (stKind === 'hot' ? ' opt-selected-hot' : (stKind === 'init' ? ' opt-selected-init' : ' opt-selected-off'));
+        badgeCls = (stKind === 'hot' ? 'ob-hot' : (stKind === 'init' ? 'ob-init' : 'ob-off'));
+        badgeLabel = stText;
+      }
+      if (isInsp) cls += ' opt-inspected';
+      const rkArg = opt.renderKey ? `'${opt.renderKey}'` : 'null';
+      return `
+        <div class="${cls}" onclick="clickF4Option('${sl.key}', '${opt.id}', ${rkArg})">
+          <div class="opt-top-row">
+            <span class="opt-title">${opt.label}</span>
+            <span class="opt-badge ${badgeCls}">${badgeLabel}</span>
+          </div>
+          <div class="opt-sub">${opt.sub}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="slot-row">
+        <div class="slot-label-box" onclick="clickF4Option('${sl.key}', '${pickId}', null)">
+          <div class="slot-label-head">
+            <span class="slot-name">${sl.name}</span>
+            <span class="slot-count">${sl.options.length} 候補</span>
+          </div>
+          <div class="slot-desc">${sl.desc}</div>
+        </div>
+        <div class="slot-options">${cardsHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  const slotObj = f4Slots.find(s => s.key === f4State.inspectedSlot) || f4Slots[0];
+  const optObj = slotObj.options.find(o => o.id === f4State.inspectedOpt) || slotObj.options[0];
+  const activePickId = getF4Pick(f4State.preset, slotObj.key);
+  const isCurrentlyActive = activePickId === optObj.id;
+  document.getElementById('f4-inspector').innerHTML = `
+    <div class="inspector-title">
+      <span class="tag tag-cyan">${slotObj.name}</span>
+      <span>${optObj.label}</span>
+      <span class="tag ${isCurrentlyActive ? 'tag-green' : 'tag-slate'}">${isCurrentlyActive ? `現在の構成（${pr.code}）で採用中` : `別構成（${optObj.usedBy.join(' / ')}）で採用`}</span>
+    </div>
+    <p class="inspector-body">${optObj.detail}</p>
+  `;
+}
+
+// =========================================================================
+// FIG 5: ISAAC SIM WIRING & PHYSICAL SWITCHES (CLEAN SEMANTIC COLORS & ZERO OVERLAP)
+// =========================================================================
+let f5State = {
+  updateToUsd: false,
+  physxFabric: true,
+  useFSD: true,
+  headless: false,
+  selected: 'physics_bridge'
+};
+
+const f5Info = {
+  physics: {
+    kind: '主役 ②（太い実線）',
+    title: '物理エンジン本体（PhysX / Newton）',
+    body: '物理シミュレーションの計算コアです。シミュレーション開始時に USD Stage から質量・関節・衝突形状を読み込み、実行中は毎ステップ高速に計算を進めます。物理エンジン本体は Fabric の存在を直接知りません。'
+  },
+  physics_bridge: {
+    kind: '窓口アダプタ（細い破線）',
+    title: '物理ブリッジ（omni.physx / isaacsim.physics.newton）',
+    body: '物理エンジン本体のコードを変更せずに USD Stage や Fabric と接続する仲介モジュールです。SW-A（/physics/updateToUsd）と SW-B（omni.physx.fabric）の開閉に応じて計算結果を各レーンへ出力します。なお Fabric への同期を完全に止めるには、内部の論理和（OR）判定のため /physics/fabricUpdateTransformations=false と /physics/fabricUpdateVelocities=false の両方を無効にする必要があります。'
+  },
+  tensor_port: {
+    kind: '窓口アダプタ（細い破線）',
+    title: 'Tensor API（omni.physics.tensors）',
+    body: '物理エンジン内部の VRAM 配列を PyTorch（torch.Tensor）や NVIDIA Warp（wp.array）からゼロコピーで直接読み書きする窓口です。USD Stage も Fabric も経由しないため、カメラを使わないヘッドレス強化学習でも常時高速に稼働します。'
+  },
+  usd: {
+    kind: '主役 ①（太い実線）',
+    title: 'USD Stage（設計図ツリー・CPU 側）',
+    body: 'シーン構築（Authoring）のマスター設計図です。開始時に物理エンジンへ初期パラメータを渡します。実行中に毎フレームここへ書き戻す設定（SW-A を ON）にすると、CPU 側のツリー更新と PCIe 往復コピーによって処理速度が大きく低下します。'
+  },
+  fabric: {
+    kind: '主役 ③（太い実線）',
+    title: 'Fabric（実行時 ECS 連続配列・GPU/CPU）',
+    body: '同じ属性を持つオブジェクトを連続配列（Bucket）にまとめた高速インメモリデータベースです。/physics/fabricUseGPUInterop は既定で false のため、大量環境で GPU 内に同期を完結させるには明示的に true を指定する必要があります。また同期対象は主に剛体の姿勢（Transform）などであり、PBD パーティクル位置を描画へ反映するには /physics/updateParticlesToUsd=true が別途必要です。'
+  },
+  usdrt_port: {
+    kind: '窓口アダプタ（細い破線）',
+    title: 'USDRT（USD RunTime API）',
+    body: '外部の Python スクリプトなどから、USD と似た API 構文のまま Fabric 上のデータを直接高速に読み書きするためのインターフェースです。'
+  },
+  usdimaging: {
+    kind: '窓口アダプタ（細い破線）',
+    title: 'UsdImaging（Scene Delegate）',
+    body: 'OpenUSD 標準の入力変換アダプタです。USD Stage を読み取って Hydra の共通シーンデータ構造へ変換し、SW-C（切替レバー）の上接点（FSD=OFF）へ出力します。'
+  },
+  fsd: {
+    kind: '窓口アダプタ（細い破線）',
+    title: 'FSD（Fabric Scene Delegate）',
+    body: 'NVIDIA 製の高速入力変換アダプタです。Fabric の連続配列を読み取って Hydra の共通シーンデータ構造へ流し込み、SW-C（切替レバー）の下接点（FSD=ON）へ出力します。'
+  },
+  hydra: {
+    kind: '仲介レイヤー（細い破線）',
+    title: 'Hydra（レンダリング仲介レイヤー）',
+    body: 'レンダラ本体ではなく、シーン入力とレンダラ出力の間を疎結合に接続する共通レイヤーです。SW-C（切替レバー）の単一出力端子からデータを受け取り、共通シーンデータ構造と変更差分通知を管理します。'
+  },
+  render_delegate: {
+    kind: '窓口アダプタ（細い破線）',
+    title: 'Render Delegate（出力変換アダプタ）',
+    body: 'Hydra が保持する共通シーンデータ構造を受け取り、各レンダラ固有の描画命令へ変換する出力アダプタです。この構造により、RTX Real-Time・RTX Path-Traced・Hydra Storm などを差し替えられます。'
+  },
+  renderer: {
+    kind: '主役 ④（太い実線）',
+    title: 'レンダラ本体（Omniverse RTX / Hydra Storm）',
+    body: '実際に画面やカメラ画像のピクセルを生成する描画エンジン本体です。SW-D（headless=True かつカメラ無効）で完全に停止させると、GPU 計算資源を物理演算と強化学習へすべて割り当てられます。カメラセンサーを使用する場合は --headless --enable_cameras によりウィンドウ非表示のままオフスクリーン描画が稼働します。'
+  }
+};
+
+function applyF5Preset(p) {
+  if (p === 'lab')      { f5State.updateToUsd = false; f5State.physxFabric = true;  f5State.useFSD = true;  f5State.headless = false; }
+  if (p === 'usd')      { f5State.updateToUsd = true;  f5State.physxFabric = false; f5State.useFSD = false; f5State.headless = false; }
+  if (p === 'trap')     { f5State.updateToUsd = false; f5State.physxFabric = true;  f5State.useFSD = false; f5State.headless = false; }
+  if (p === 'headless') { f5State.updateToUsd = false; f5State.physxFabric = false; f5State.useFSD = true;  f5State.headless = true;  }
+  renderFig5();
+}
+function toggleF5(key) { f5State[key] = !f5State[key]; renderFig5(); }
+function selectF5(id)  { f5State.selected = id; renderFig5(); }
+
+function renderFig5() {
+  const { updateToUsd, physxFabric, useFSD, headless, selected } = f5State;
+
+  document.getElementById('f5-btn-usd').className = 'ctrl-btn' + (updateToUsd ? ' active-amber' : '');
+  document.getElementById('f5-btn-usd').textContent = `SW-A: /physics/updateToUsd = ${updateToUsd ? 'ON' : 'OFF'}`;
+  document.getElementById('f5-btn-fab').className = 'ctrl-btn' + (physxFabric ? ' active-green' : '');
+  document.getElementById('f5-btn-fab').textContent = `SW-B: omni.physx.fabric = ${physxFabric ? 'ON' : 'OFF'}`;
+  document.getElementById('f5-btn-fsd').className = 'ctrl-btn' + (useFSD ? ' active-green' : ' active-amber');
+  document.getElementById('f5-btn-fsd').textContent = `SW-C: /app/useFabricSceneDelegate = ${useFSD ? 'ON (FSD)' : 'OFF (UsdImaging)'}`;
+  document.getElementById('f5-btn-hd').className = 'ctrl-btn' + (headless ? ' active-rose' : '');
+  document.getElementById('f5-btn-hd').textContent = `SW-D: headless（カメラ無効） = ${headless ? 'True (描画停止)' : 'False (描画有効)'}`;
+
+  const usdPowered = updateToUsd;
+  const fabricPowered = physxFabric;
+  const hydraPowered = useFSD ? fabricPowered : usdPowered;
+  const renderPowered = !headless && hydraPowered;
+
+  const diag = document.getElementById('f5-diag');
+  if (headless) {
+    diag.className = 'diag-banner diag-rl';
+    diag.innerHTML = `<span><strong>状態入力のみの強化学習（カメラ無効ヘッドレス）</strong>：SW-D で描画経路を完全に停止し、物理エンジンと Tensor API だけで稼働しています。カメラセンサーを使う場合（<code>--headless --enable_cameras</code>）は裏側でオフスクリーン描画が動作します。</span><span class="tag tag-cyan">描画なし最速</span>`;
+  } else if (!hydraPowered) {
+    const missing = useFSD ? 'SW-B（omni.physx.fabric）が OFF のため Fabric に更新が届いていません' : 'SW-A（/physics/updateToUsd）が OFF のため USD Stage に更新が届いていません';
+    diag.className = 'diag-banner diag-err';
+    diag.innerHTML = `<span><strong>回路断線（画面フリーズの設定ミス）</strong>：SW-C の切替レバーが「信号の来ていない接点」に倒れています（${missing}）。物理計算は裏で進行しますが、画面は更新されません。</span><span class="tag tag-rose">描画更新なし</span>`;
+  } else if (updateToUsd && physxFabric) {
+    diag.className = 'diag-banner diag-slow';
+    diag.innerHTML = `<span><strong>二重書き込み（不要な負荷）</strong>：SW-A と SW-B の両方が ON になっています。描画に使っていない側のレーンへも毎フレーム同期が走るため処理が重くなります。</span><span class="tag tag-amber">設定の整理が必要</span>`;
+  } else if (useFSD && fabricPowered) {
+    diag.className = 'diag-banner diag-ok';
+    diag.innerHTML = `<span><strong>正常・高速（Isaac Lab 標準経路）</strong>：物理ブリッジ → SW-B (ON) → Fabric → FSD → SW-C (下接点) → Hydra → レンダラの経路で通電しています。大量環境で GPU 内に同期を完結させるには <code>/physics/fabricUseGPUInterop=true</code> の指定が必要です（既定値は false）。</span><span class="tag tag-green">Fabric 高速経路</span>`;
+  } else {
+    diag.className = 'diag-banner diag-slow';
+    diag.innerHTML = `<span><strong>正常・低速（USD 書き戻しデバッグ経路）</strong>：物理ブリッジ → SW-A (ON) → USD Stage → UsdImaging → SW-C (上接点) → Hydra → レンダラの経路で通電しています。毎フレーム USD へ書き戻すため処理は重くなります。</span><span class="tag tag-amber">デバッグ向け</span>`;
+  }
+
+  const topCol = '#fbbf24';
+  const botCol = '#34d399';
+  const hydraCol = useFSD ? botCol : topCol;
+
+  // Strictly separated visual channels:
+  //   Stroke style (thick solid vs thin dashed) = Role (Core component vs Adapter/Hub)
+  //   Stroke color (Green / Amber / Rose / Gray) = Signal path & power state
+  //   Selection = Outer white ring (never overrides signal color)
+  const drawBox = (id, x, y, w, h, isCore, powered, activeColor, badge, line1, line2) => {
+    const isSel = selected === id;
+    const stroke = powered ? activeColor : '#475569';
+    const sw = isCore ? 3.5 : 2;
+    const dash = isCore ? '' : 'stroke-dasharray="7 4"';
+    const fill = powered
+      ? (activeColor === '#fbbf24' ? '#231e11' : '#102527')
+      : '#101624';
+    const titleCol = powered ? '#ffffff' : '#94a3b8';
+    const subCol = powered ? '#cbd5e1' : '#64748b';
+    const badgeCol = powered ? activeColor : '#94a3b8';
+
+    return `
+      <g class="svg-clickable" onclick="selectF5('${id}')">
+        ${isSel ? `<rect x="${x - 5}" y="${y - 5}" width="${w + 10}" height="${h + 10}" rx="13" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.95"/>` : ''}
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash}/>
+        <text x="${x + w/2}" y="${y + 22}" text-anchor="middle" fill="${badgeCol}" font-size="10.2" font-weight="700" font-family="monospace">${badge}</text>
+        <text x="${x + w/2}" y="${y + (line2 ? h/2 + 6 : h/2 + 12)}" text-anchor="middle" fill="${titleCol}" font-size="${isCore ? 14 : 12.5}" font-weight="800">${line1}</text>
+        ${line2 ? `<text x="${x + w/2}" y="${y + h/2 + 25}" text-anchor="middle" fill="${subCol}" font-size="10.8" font-family="monospace">${line2}</text>` : ''}
+      </g>
+    `;
+  };
+
+  const wire = (d, active, color = '#34d399', marker = '') => `
+    <path d="${d}" fill="none" stroke="${active ? color : '#2b3954'}" stroke-width="${active ? 3.5 : 2}" ${marker ? `marker-end="url(#${marker})"` : ''} class="${active ? 'flow-anim' : ''}"/>
+  `;
+
+  const svg = document.getElementById('svg-fig5');
+  svg.innerHTML = `
+    <defs>
+      <marker id="m-off" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#475569"/></marker>
+      <marker id="m-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#34d399"/></marker>
+      <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#fbbf24"/></marker>
+    </defs>
+
+    <!-- LAYER 1: SUBTLE LANE GUIDES -->
+    <rect x="358" y="48" width="538" height="158" rx="12" fill="rgba(251,191,36,0.035)" stroke="rgba(251,191,36,0.22)" stroke-width="1"/>
+    <text x="372" y="68" fill="#fbbf24" font-size="11.5" font-weight="700" font-family="monospace">▲ 上レーン：USD 経路（CPU ツリー・低速 / デバッグ用途）</text>
+
+    <rect x="358" y="280" width="538" height="158" rx="12" fill="rgba(52,211,153,0.035)" stroke="rgba(52,211,153,0.22)" stroke-width="1"/>
+    <text x="372" y="300" fill="#34d399" font-size="11.5" font-weight="700" font-family="monospace">▼ 下レーン：Fabric 経路（連続配列・高速標準）</text>
+
+    <!-- LAYER 2: WIRES -->
+    <!-- Startup one-time arrow: USD -> Physics -->
+    <path d="M 644 84 L 644 22 L 102 22 L 102 181" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 5" marker-end="url(#m-off)"/>
+
+    <!-- Permanent Wire: Physics <-> Tensor API -->
+    <line x1="94" y1="310" x2="94" y2="446" stroke="#34d399" stroke-width="3.4" class="flow-anim" marker-end="url(#m-green)"/>
+    <line x1="110" y1="454" x2="110" y2="318" stroke="#34d399" stroke-width="3.4" class="flow-anim" marker-end="url(#m-green)"/>
+
+    <!-- Physics -> Bridge -->
+    ${wire('M 184 250 L 206 250', true, botCol, 'm-green')}
+
+    <!-- Bridge -> SW-A (top branch) -->
+    ${wire('M 340 228 L 350 228 L 350 134 L 408 134', true, '#94a3b8')}
+    <!-- SW-A -> USD -->
+    ${wire('M 496 134 L 554 134', usdPowered, topCol, usdPowered ? 'm-amber' : 'm-off')}
+    <!-- USD -> UsdImaging -->
+    ${wire('M 726 134 L 744 134', usdPowered, topCol, usdPowered ? 'm-amber' : 'm-off')}
+    <!-- UsdImaging -> SPDT Top Contact -->
+    ${wire('M 880 134 L 946 134', usdPowered, topCol)}
+
+    <!-- Bridge -> SW-B (bottom branch) -->
+    ${wire('M 340 272 L 350 272 L 350 366 L 408 366', true, '#94a3b8')}
+    <!-- SW-B -> Fabric -->
+    ${wire('M 496 366 L 554 366', fabricPowered, botCol, fabricPowered ? 'm-green' : 'm-off')}
+    <!-- Fabric -> FSD -->
+    ${wire('M 726 366 L 744 366', fabricPowered, botCol, fabricPowered ? 'm-green' : 'm-off')}
+    <!-- FSD -> SPDT Bottom Contact -->
+    ${wire('M 880 366 L 946 366', fabricPowered, botCol)}
+
+    <!-- Fabric <-> USDRT -->
+    <line x1="636" y1="418" x2="636" y2="482" stroke="${fabricPowered ? botCol : '#475569'}" stroke-width="2" stroke-dasharray="4 3"/>
+    <line x1="652" y1="482" x2="652" y2="418" stroke="${fabricPowered ? botCol : '#475569'}" stroke-width="2" stroke-dasharray="4 3"/>
+
+    <!-- SPDT Single Common Pivot -> Hydra -->
+    ${wire('M 1054 250 L 1104 250', hydraPowered, hydraCol, hydraPowered ? (useFSD ? 'm-green' : 'm-amber') : 'm-off')}
+
+    <!-- Hydra -> SW-D Breaker -->
+    ${wire('M 1220 250 L 1262 250', hydraPowered, hydraCol)}
+    <!-- SW-D -> Render Delegate -->
+    ${wire('M 1342 250 L 1384 250', renderPowered, hydraCol, renderPowered ? (useFSD ? 'm-green' : 'm-amber') : 'm-off')}
+    <!-- Render Delegate -> Renderer -->
+    ${wire('M 1494 250 L 1510 250', renderPowered, hydraCol, renderPowered ? (useFSD ? 'm-green' : 'm-amber') : 'm-off')}
+
+    <!-- LAYER 3: PHYSICAL SWITCHES -->
+
+    <!-- SW-A: SPST Switch (/physics/updateToUsd) -->
+    <g class="svg-clickable" onclick="toggleF5('updateToUsd')">
+      <rect x="370" y="78" width="164" height="116" rx="9" fill="${updateToUsd ? '#29210e' : '#101726'}" stroke="${updateToUsd ? topCol : '#475569'}" stroke-width="1.8"/>
+      <text x="452" y="96" text-anchor="middle" fill="${updateToUsd ? topCol : '#94a3b8'}" font-size="10.5" font-weight="800" font-family="monospace">SW-A（開閉スイッチ）</text>
+      <circle cx="408" cy="134" r="5.5" fill="${updateToUsd ? topCol : '#64748b'}"/>
+      <circle cx="496" cy="134" r="5.5" fill="${updateToUsd ? topCol : '#64748b'}"/>
+      <line x1="408" y1="134" x2="${updateToUsd ? 496 : 482}" y2="${updateToUsd ? 134 : 106}" stroke="${updateToUsd ? topCol : '#cbd5e1'}" stroke-width="4.5" stroke-linecap="round"/>
+      <text x="452" y="162" text-anchor="middle" fill="${updateToUsd ? '#fde68a' : '#e2e8f0'}" font-size="10.2" font-weight="700" font-family="monospace">/physics/updateToUsd</text>
+      <text x="452" y="182" text-anchor="middle" fill="${updateToUsd ? topCol : '#fb7185'}" font-size="10.5" font-weight="800" font-family="monospace">${updateToUsd ? '● ON（書き戻し有効）' : '✕ OFF（遮断）'}</text>
+    </g>
+
+    <!-- SW-B: SPST Switch (omni.physx.fabric) -->
+    <g class="svg-clickable" onclick="toggleF5('physxFabric')">
+      <rect x="370" y="310" width="164" height="116" rx="9" fill="${physxFabric ? '#0d2620' : '#101726'}" stroke="${physxFabric ? botCol : '#475569'}" stroke-width="1.8"/>
+      <text x="452" y="328" text-anchor="middle" fill="${physxFabric ? botCol : '#94a3b8'}" font-size="10.5" font-weight="800" font-family="monospace">SW-B（開閉スイッチ）</text>
+      <circle cx="408" cy="366" r="5.5" fill="${physxFabric ? botCol : '#64748b'}"/>
+      <circle cx="496" cy="366" r="5.5" fill="${physxFabric ? botCol : '#64748b'}"/>
+      <line x1="408" y1="366" x2="${physxFabric ? 496 : 482}" y2="${physxFabric ? 366 : 338}" stroke="${physxFabric ? botCol : '#cbd5e1'}" stroke-width="4.5" stroke-linecap="round"/>
+      <text x="452" y="394" text-anchor="middle" fill="${physxFabric ? '#a7f3d0' : '#e2e8f0'}" font-size="10.2" font-weight="700" font-family="monospace">omni.physx.fabric</text>
+      <text x="452" y="414" text-anchor="middle" fill="${physxFabric ? botCol : '#fb7185'}" font-size="10.5" font-weight="800" font-family="monospace">${physxFabric ? '● ON（同期有効）' : '✕ OFF（遮断）'}</text>
+    </g>
+
+    <!-- SW-C: SPDT Toggle Lever (/app/useFabricSceneDelegate) -->
+    <g class="svg-clickable" onclick="toggleF5('useFSD')">
+      <rect x="914" y="96" width="170" height="308" rx="12" fill="#0d1526" stroke="${hydraPowered ? hydraCol : '#fb7185'}" stroke-width="2.4"/>
+      <text x="999" y="83" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="800" font-family="monospace">SW-C（切替レバー）</text>
+
+      <!-- Top fixed contact -->
+      <circle cx="946" cy="134" r="8" fill="${!useFSD ? (usdPowered ? topCol : '#fb7185') : '#1e293b'}" stroke="${topCol}" stroke-width="2"/>
+      <text x="1014" y="138" text-anchor="middle" fill="${!useFSD ? '#fde68a' : '#64748b'}" font-size="10.5" font-weight="700" font-family="monospace">FSD = OFF</text>
+
+      <!-- Bottom fixed contact -->
+      <circle cx="946" cy="366" r="8" fill="${useFSD ? (fabricPowered ? botCol : '#fb7185') : '#1e293b'}" stroke="${botCol}" stroke-width="2"/>
+      <text x="1014" y="370" text-anchor="middle" fill="${useFSD ? '#a7f3d0' : '#64748b'}" font-size="10.5" font-weight="700" font-family="monospace">FSD = ON</text>
+
+      <!-- Arc swing guide -->
+      <path d="M 950 148 Q 930 250 950 352" fill="none" stroke="#334155" stroke-width="1.8" stroke-dasharray="3 3"/>
+
+      <!-- Moving lever blade -->
+      <line x1="1054" y1="250" x2="949" y2="${useFSD ? 363 : 137}" stroke="${hydraPowered ? hydraCol : '#fb7185'}" stroke-width="6" stroke-linecap="round"/>
+      <!-- Common pivot -->
+      <circle cx="1054" cy="250" r="9" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
+      <circle cx="1054" cy="250" r="3.5" fill="${hydraPowered ? hydraCol : '#fb7185'}"/>
+
+      <!-- Click hint positioned cleanly away from lever blade -->
+      <text x="999" y="${useFSD ? 210 : 298}" text-anchor="middle" fill="#94a3b8" font-size="10.2" font-weight="700">クリックで切替</text>
+
+      <!-- Explicit Flag Plate -->
+      <rect x="896" y="418" width="206" height="48" rx="7" fill="#131e36" stroke="${hydraPowered ? hydraCol : '#fb7185'}" stroke-width="1.6"/>
+      <text x="999" y="437" text-anchor="middle" fill="#ffffff" font-size="10.2" font-weight="700" font-family="monospace">/app/useFabricSceneDelegate</text>
+      <text x="999" y="456" text-anchor="middle" fill="${useFSD ? botCol : topCol}" font-size="10.5" font-weight="800" font-family="monospace">${useFSD ? '現在: True (FSD 側)' : '現在: False (UsdImaging 側)'}</text>
+    </g>
+
+    <!-- SW-D: Output Breaker (headless) -->
+    <g class="svg-clickable" onclick="toggleF5('headless')">
+      <rect x="1240" y="192" width="124" height="116" rx="9" fill="${headless ? '#2b121c' : '#101d2e'}" stroke="${headless ? '#fb7185' : (renderPowered ? hydraCol : '#475569')}" stroke-width="1.8"/>
+      <text x="1302" y="211" text-anchor="middle" fill="${headless ? '#fda4af' : '#e2e8f0'}" font-size="10.2" font-weight="800" font-family="monospace">SW-D（出力遮断）</text>
+      <circle cx="1262" cy="250" r="5.5" fill="${!headless && hydraPowered ? hydraCol : '#64748b'}"/>
+      <circle cx="1342" cy="250" r="5.5" fill="${renderPowered ? hydraCol : '#64748b'}"/>
+      <line x1="1262" y1="250" x2="${headless ? 1326 : 1342}" y2="${headless ? 222 : 250}" stroke="${headless ? '#fb7185' : (renderPowered ? hydraCol : '#cbd5e1')}" stroke-width="4.5" stroke-linecap="round"/>
+      <text x="1302" y="278" text-anchor="middle" fill="#ffffff" font-size="10.2" font-weight="700" font-family="monospace">headless</text>
+      <text x="1302" y="297" text-anchor="middle" fill="${headless ? '#fb7185' : '#34d399'}" font-size="10" font-weight="800" font-family="monospace">${headless ? 'True（描画停止）' : 'False（描画有効）'}</text>
+    </g>
+
+    <!-- LAYER 4: COMPONENT BOXES -->
+    ${drawBox('physics',         20,  190, 164, 120, true,  true,          botCol,   '主役 ②（実体）',   '物理エンジン本体', 'PhysX / Newton')}
+    ${drawBox('tensor_port',     24,  454, 156,  84, false, true,          botCol,   '窓口（VRAM 直結）', 'Tensor API',       'PyTorch / Warp')}
+    ${drawBox('physics_bridge',  214, 202, 126,  96, false, true,          botCol,   '窓口（接続層）',   '物理ブリッジ',     'omni.physx 等')}
+
+    ${drawBox('usd',             562,  84, 164, 102, true,  usdPowered,    topCol,   '主役 ①（実体）',   'USD Stage',        '設計図（CPU 側）')}
+    ${drawBox('usdimaging',      752,  92, 128,  86, false, usdPowered,    topCol,   '窓口（入力変換）', 'UsdImaging',       'Scene Delegate')}
+
+    ${drawBox('fabric',          562, 316, 164, 102, true,  fabricPowered, botCol,   '主役 ③（実体）',   'Fabric',           'ECS 配列（高速）')}
+    ${drawBox('usdrt_port',      572, 482, 144,  78, false, fabricPowered, botCol,   '窓口（外部 API）', 'USDRT',            'USD 風読み書き')}
+    ${drawBox('fsd',             752, 324, 128,  86, false, fabricPowered, botCol,   '窓口（高速変換）', 'FSD',              'Fabric Delegate')}
+
+    ${drawBox('hydra',           1112,202, 108,  96, false, hydraPowered,  hydraCol, '仲介レイヤー',     'Hydra',            '共通データ基盤')}
+    ${drawBox('render_delegate', 1392,202, 102,  96, false, renderPowered, hydraCol, '窓口（出力変換）', 'Render',           'Delegate')}
+    ${drawBox('renderer',        1518,190, 126, 120, true,  renderPowered, hydraCol, '主役 ④（実体）',   'レンダラ本体',     'RTX / Storm')}
+
+    <!-- LAYER 5: TOP-MOST CALLOUT PILLS & NOTES (Guaranteed clear of all wires and boxes) -->
+    <rect x="220" y="10" width="320" height="24" rx="5" fill="#0f172a" stroke="#475569"/>
+    <text x="380" y="26" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="monospace">開始時のみ直接読み込み（USD → 物理エンジン）</text>
+
+    <rect x="122" y="362" width="194" height="42" rx="6" fill="#0b2024" stroke="#10b981"/>
+    <text x="219" y="380" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700" font-family="monospace">VRAM ゼロコピー直結</text>
+    <text x="219" y="396" text-anchor="middle" fill="#cbd5e1" font-size="10.2">強化学習・制御で常時稼働</text>
+
+    <rect x="664" y="438" width="124" height="22" rx="4" fill="#090e18" stroke="#334155"/>
+    <text x="726" y="453" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="monospace">Python ⇄ Fabric</text>
+
+    <!-- Isaac Lab combined flag helper note (widened so zero overflow) -->
+    <rect x="272" y="476" width="276" height="90" rx="8" fill="#0d1828" stroke="#2c4470" stroke-dasharray="4 3"/>
+    <text x="410" y="496" text-anchor="middle" fill="#6ee7b7" font-size="10.8" font-weight="800" font-family="monospace">Isaac Lab 連動フラグの補足</text>
+    <text x="410" y="516" text-anchor="middle" fill="#ffffff" font-size="10.5" font-family="monospace">use_fabric=True</text>
+    <text x="410" y="534" text-anchor="middle" fill="#cbd5e1" font-size="10">＝ SW-B を ON かつ SW-A を OFF に設定</text>
+    <text x="410" y="554" text-anchor="middle" fill="#fbbf24" font-size="9.8" font-family="monospace">GPU 完結同期: /physics/fabricUseGPUInterop=true</text>
+  `;
+
+  const info = f5Info[selected];
+  document.getElementById('f5-inspector').innerHTML = `
+    <div class="inspector-title">
+      <span class="tag ${info.kind.startsWith('主役') ? 'tag-green' : 'tag-cyan'}">${info.kind}</span>
+      <span>${info.title}</span>
+    </div>
+    <p class="inspector-body">${info.body}</p>
+  `;
+}
+
+// =========================================================================
+// INIT ALL
+// =========================================================================
+window.addEventListener('DOMContentLoaded', () => {
+  initRoadmap();
+  renderFig1();
+  renderFig2();
+  renderFig3();
+  updateF3Sim();
+  renderFig4();
+  renderFig5();
+});
+</script>
+</body>
+</html>

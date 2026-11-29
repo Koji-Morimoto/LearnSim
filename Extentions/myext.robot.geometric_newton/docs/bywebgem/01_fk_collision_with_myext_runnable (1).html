@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[1/2] myext 利用・コピペ即実行版（execution_mode 最新仕様対応）</title>
+<style>
+:root {
+  --bg: #0b1120; --surface: #111a2e; --card: #162238; --card-alt: #1a2842;
+  --border: #2a3a57; --text: #e2e8f0; --muted: #94a3b8;
+  --accent: #38bdf8; --accent2: #fb923c; --ok: #4ade80; --purple: #c084fc; --danger: #f87171;
+  --code-bg: #080d1a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 26px 20px 56px; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+  line-height: 1.65;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+header {
+  background: linear-gradient(135deg, #13213c 0%, #0f172a 100%);
+  border: 1px solid var(--border); border-radius: 14px; padding: 22px 26px; margin-bottom: 20px;
+}
+.eyebrow {
+  display: inline-block; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+}
+.eyebrow.guide { background: rgba(192,132,252,.16); color: var(--purple); border: 1px solid rgba(192,132,252,.35); }
+.eyebrow.myext { background: rgba(56,189,248,.16); color: var(--accent); border: 1px solid rgba(56,189,248,.35); }
+.eyebrow.indep { background: rgba(74,222,128,.16); color: var(--ok); border: 1px solid rgba(74,222,128,.35); }
+h1 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.3; }
+.lead { margin: 0; color: var(--muted); font-size: 0.93rem; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pill {
+  background: rgba(148,163,184,.10); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 11px; font-size: 0.79rem; color: #cbd5e1;
+}
+.pill.new { background: rgba(74,222,128,.14); border-color: rgba(74,222,128,.4); color: var(--ok); font-weight: 600; }
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+  position: sticky; top: 8px; z-index: 20; background: rgba(11,17,32,.93);
+  padding: 8px 0; backdrop-filter: blur(8px);
+}
+.tab {
+  background: var(--card); color: var(--muted); border: 1px solid var(--border);
+  padding: 9px 15px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 0.87rem;
+  transition: all .15s ease;
+}
+.tab:hover { border-color: var(--accent); color: var(--text); }
+.tab.active { background: var(--accent); color: #08101f; border-color: var(--accent); }
+.tab.active.ok-tab { background: var(--ok); border-color: var(--ok); }
+.tab.active.col-tab { background: var(--accent2); border-color: var(--accent2); }
+.tab.active.purp-tab { background: var(--purple); border-color: var(--purple); }
+.panel { display: none; }
+.panel.active { display: block; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 22px; margin-bottom: 18px;
+}
+.card h2 { margin: 0 0 10px; font-size: 1.12rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card h3 { margin: 14px 0 6px; font-size: 0.94rem; color: #cbd5e1; }
+.badge {
+  font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+.b-fk { background: rgba(56,189,248,.16); color: var(--accent); }
+.b-col { background: rgba(251,146,60,.16); color: var(--accent2); }
+.b-ok { background: rgba(74,222,128,.16); color: var(--ok); }
+.b-purp { background: rgba(192,132,252,.16); color: var(--purple); }
+.b-warn { background: rgba(248,113,113,.16); color: var(--danger); }
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 12px 0; }
+.meta-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  font-size: 0.85rem;
+}
+.meta-box .k { color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 3px; }
+ul, ol { margin: 6px 0 10px; padding-left: 20px; }
+li { margin-bottom: 5px; font-size: 0.91rem; }
+.formula {
+  background: var(--surface); border-left: 3px solid var(--accent); border-radius: 6px;
+  padding: 10px 14px; font-family: "Consolas", "Cascadia Code", monospace; font-size: 0.85rem;
+  margin: 10px 0; overflow-x: auto;
+}
+.formula.col { border-left-color: var(--accent2); }
+.code-wrap {
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 12px;
+  background: var(--code-bg);
+}
+.code-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 14px; background: #121c30; border-bottom: 1px solid var(--border);
+  font-size: 0.82rem; color: var(--muted);
+}
+.code-title { font-weight: 600; color: #cbd5e1; font-family: "Consolas", monospace; }
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.phase-btn {
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+  padding: 3px 9px; border-radius: 6px; cursor: pointer; font-size: 0.76rem; font-weight: 600;
+}
+.phase-btn.active { background: rgba(56,189,248,.22); color: var(--accent); border-color: var(--accent); }
+.copy-btn {
+  background: rgba(56,189,248,.16); color: var(--accent); border: 1px solid rgba(56,189,248,.4);
+  padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.79rem;
+}
+.copy-btn:hover { background: var(--accent); color: #08101f; }
+.copy-btn.copied { background: var(--ok); color: #08101f; border-color: var(--ok); }
+pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 0.81rem; line-height: 1.54;
+  max-height: 620px; overflow-y: auto;
+}
+code { font-family: "Consolas", "Cascadia Code", "Courier New", monospace; color: #dbeafe; }
+p code, li code, td code, .meta-box code {
+  background: rgba(148,163,184,.15); padding: 1px 5px; border-radius: 4px; font-size: 0.86em; color: #f8fafc;
+}
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--surface); color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.out-box {
+  background: #07131a; border: 1px solid #1e3a4c; border-radius: 8px; padding: 10px 14px;
+  font-family: "Consolas", monospace; font-size: 0.81rem; color: #86efac; margin-top: 10px;
+  white-space: pre-wrap;
+}
+.callout {
+  background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.3);
+  border-radius: 9px; padding: 11px 14px; font-size: 0.87rem; margin: 12px 0;
+}
+.callout.warn { background: rgba(251,146,60,.09); border-color: rgba(251,146,60,.35); }
+.callout.ok { background: rgba(74,222,128,.08); border-color: rgba(74,222,128,.35); }
+.bar-row { display: grid; grid-template-columns: 220px 1fr 110px; gap: 10px; align-items: center; margin: 7px 0; font-size: 0.84rem; }
+.bar-track { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; height: 20px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; transition: width .25s ease; }
+.phase-sec.hidden { display: none; }
+.phase-hdr {
+  display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 4px;
+  margin-bottom: 4px; letter-spacing: .04em;
+}
+.p1 { background: rgba(192,132,252,.18); color: #d8b4fe; }
+.p2 { background: rgba(56,189,248,.18); color: #7dd3fc; }
+.p3 { background: rgba(74,222,128,.18); color: #86efac; }
+.ctrl-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 10px 0; background: var(--surface); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.85rem; }
+.ctrl-row label { display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow myext">Sheet 1 / 2 — myext.robot.geometric_newton 利用・最新仕様 (2026-11-29) 同期済み</span>
+    <h1>FK &amp; 干渉判定：<code>myext.robot.geometric_newton</code> コピペ即実行集</h1>
+    <p class="lead">最新仕様の <code>execution_mode="safe" | "gpu_batch"</code>（<code>fk_backend="auto"</code> 廃止）・明示 <code>draw_colliders()</code>・4層構成に合わせて全スクリプトを更新しました。そのままコピペして実行できます。</p>
+    <div class="pill-row">
+      <span class="pill new">UPDATE: execution_mode="safe" / "gpu_batch"</span>
+      <span class="pill new">UPDATE: 明示 draw_colliders() 例を追加</span>
+      <span class="pill">Script 1〜4 すべて AST 構文検証済み</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="s1">1. Pure Python 双腕 FK</button>
+    <button class="tab col-tab" data-tab="s2">2. UR10e safe × 0F 干渉</button>
+    <button class="tab col-tab" data-tab="s3">3. PhysicsScene なし障害物</button>
+    <button class="tab purp-tab" data-tab="s4">4. 16台 gpu_batch View</button>
+    <button class="tab ok-tab" data-tab="ov">5. 最新設定キー &amp; 変更点</button>
+  </div>
+
+  <section id="s1" class="panel active">
+    <div class="card">
+      <h2><span class="badge b-fk">FK / Pure Python</span> Script 1: <code>GeometricRobotModel</code> で双腕 FK を一括計算＆検算</h2>
+      <div class="meta-grid">
+        <div class="meta-box"><div class="k">実行環境</div>通常の Python + <code>numpy</code>（Isaac Sim / Kit 不要）</div>
+        <div class="meta-box"><div class="k">ポイント</div><code>myext.robot.geometric_newton</code> は遅延 import 設計のため Kit なしでモデル層だけ即実行可能</div>
+      </div>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">script1_myext_pure_fk.py</span>
+        <button class="copy-btn" type="button">コードをコピー</button>
+      </div>
+      <pre><code>&quot;&quot;&quot;[Script 1] Pure Python (Kit不要): myext のモデル層だけで双腕 FK を一括計算＆検算&quot;&quot;&quot;
+import sys
+import time
+from pathlib import Path
+import numpy as np
+
+# 拡張のルート（myext/ フォルダの親）を sys.path に追加（環境に合わせて調整）
+EXT_ROOT = Path(r&quot;C:/isaacsim-6.2.0/extsUser/Extentions/myext.robot.geometric_newton&quot;)
+if EXT_ROOT.exists() and str(EXT_ROOT) not in sys.path:
+    sys.path.insert(0, str(EXT_ROOT))
+
+from myext.robot.geometric_newton import (
+    GeometricLinkSpec,
+    GeometricRobotModel,
+    MDHParameters,
+    MDHRow,
+    transforms as tf,
+)
+
+
+def make_arm(name: str) -&gt; GeometricRobotModel:
+    return MDHParameters(
+        name=name,
+        rows=[
+            MDHRow(alpha=0.0,        a=0.0,  theta=0.0, d=0.20, lower_limit=-np.pi, upper_limit=np.pi),
+            MDHRow(alpha=-np.pi / 2, a=0.0,  theta=0.0, d=0.0,  lower_limit=-np.pi, upper_limit=np.pi),
+            MDHRow(alpha=0.0,        a=0.35, theta=0.0, d=0.0,  lower_limit=-np.pi, upper_limit=np.pi),
+        ],
+        tool=tf.translation(x=0.25),
+    ).to_model()
+
+
+base = GeometricRobotModel(name=&quot;torso&quot;, links=(GeometricLinkSpec(&quot;base_link&quot;),), joints=(), root_link=&quot;base_link&quot;)
+dual = base.attach(make_arm(&quot;left&quot;),  parent_link=&quot;base_link&quot;, mount_transform=tf.translation(y=0.25),  name=&quot;left&quot;)
+dual = dual.attach(make_arm(&quot;right&quot;), parent_link=&quot;base_link&quot;, mount_transform=tf.translation(y=-0.25), name=&quot;right&quot;)
+
+print(f&quot;リンク数={dual.num_links}, DOF数={dual.num_dofs}, 深さレベル数={len(dual._c[&#x27;fk_levels&#x27;])}&quot;)
+
+rng = np.random.default_rng(42)
+q_batch = rng.uniform(-1.2, 1.2, size=(100, dual.num_dofs))
+
+t0 = time.perf_counter()
+world_fast = dual.forward_kinematics(q_batch)             # CPU 方法 1: 深さレベル一括行列積
+t1 = time.perf_counter()
+world_ref = dual.forward_kinematics_reference(q_batch)    # 素朴な逐次ループ検算用
+t2 = time.perf_counter()
+
+print(f&quot;最大数値誤差 (fast vs ref) = {float(np.max(np.abs(world_fast - world_ref))):.3e}&quot;)
+print(f&quot;100姿勢バッチ: レベル一括={(t1 - t0)*1e3:.3f} ms / 逐次={(t2 - t1)*1e3:.3f} ms&quot;)
+print(&quot;姿勢0の左手先端位置:&quot;, np.round(world_fast[0, dual.get_link_index(&quot;left/tool&quot;), :3, 3], 4))
+</code></pre>
+    </div>
+    
+    </div>
+  </section>
+
+  <section id="s2" class="panel">
+    <div class="card">
+      <h2><span class="badge b-col">0F 干渉 / execution_mode="safe"</span> Script 2: UR10e × Play=ON × 明示 <code>draw_colliders()</code></h2>
+      <div class="meta-grid">
+        <div class="meta-box"><div class="k">実行環境</div>起動中の Isaac Sim 6.2.0 Script Editor</div>
+        <div class="meta-box"><div class="k">最新更新点</div><code>execution_mode="safe"</code> を明示、デバッグ描画は確認フレーム（frame 60）のみ <code>robot.draw_colliders()</code> を明示呼び出し</div>
+      </div>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">script2_myext_ur10e_playon_zerolag.py</span>
+        <button class="copy-btn" type="button">コードをコピー</button>
+      </div>
+      <pre><code>&quot;&quot;&quot;[Script 2] Isaac Sim Script Editor: UR10e × execution_mode=&quot;safe&quot; × Play=ON × 0F 遅延干渉＆クリアランス&quot;&quot;&quot;
+import asyncio
+import time
+from pathlib import Path
+import numpy as np
+import omni.kit.app
+import omni.timeline
+import omni.usd
+from pxr import Gf, PhysxSchema, UsdGeom, UsdLux, UsdPhysics
+
+ISAAC_ROOT = Path(r&quot;C:/isaacsim-6.2.0&quot;)
+UR10E_USD = ISAAC_ROOT / &quot;exts/isaacsim.asset.transformer.rules/data/tests/ur10e/ur10e.usd&quot;
+
+mgr = omni.kit.app.get_app().get_extension_manager()
+mgr.add_path((ISAAC_ROOT / &quot;extsUser/Extentions&quot;).as_posix())
+mgr.set_extension_enabled_immediate(&quot;myext.robot.geometric_newton&quot;, True)
+from myext.robot.geometric_newton import GeometricRobot
+
+
+async def main(frames: int = 240):
+    app = omni.kit.app.get_app()
+    ctx = omni.usd.get_context()
+    await ctx.new_stage_async()
+    stage = ctx.get_stage()
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    UsdGeom.Xform.Define(stage, &quot;/World&quot;)
+
+    # 1. 共存用 PhysX シーン + 照明 + 床 + 静的障害物 + 落下する動的剛体
+    ps = UsdPhysics.Scene.Define(stage, &quot;/World/physicsScene&quot;)
+    ps.CreateGravityDirectionAttr(Gf.Vec3f(0.0, 0.0, -1.0))
+    ps.CreateGravityMagnitudeAttr(9.81)
+    PhysxSchema.PhysxSceneAPI.Apply(ps.GetPrim()).CreateEnableGPUDynamicsAttr(False)
+    UsdLux.DomeLight.Define(stage, &quot;/World/DomeLight&quot;).CreateIntensityAttr(900.0)
+
+    floor = UsdGeom.Cube.Define(stage, &quot;/World/Floor&quot;)
+    floor.CreateSizeAttr(1.0)
+    floor.AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, -0.02))
+    floor.AddScaleOp().Set(Gf.Vec3d(6.0, 6.0, 0.04))
+    UsdPhysics.CollisionAPI.Apply(floor.GetPrim())
+
+    obs = UsdGeom.Cube.Define(stage, &quot;/World/Obstacle&quot;)
+    obs.CreateSizeAttr(0.24)
+    obs.AddTranslateOp().Set(Gf.Vec3d(0.55, 0.25, 0.48))
+    obs.CreateDisplayColorAttr([Gf.Vec3f(0.20, 0.55, 0.92)])
+    UsdPhysics.CollisionAPI.Apply(obs.GetPrim())
+
+    dyn = UsdGeom.Cube.Define(stage, &quot;/World/DynamicBox&quot;)
+    dyn.CreateSizeAttr(0.18)
+    dyn.AddTranslateOp().Set(Gf.Vec3d(-0.85, -0.55, 1.40))
+    dyn.CreateDisplayColorAttr([Gf.Vec3f(0.96, 0.60, 0.14)])
+    UsdPhysics.RigidBodyAPI.Apply(dyn.GetPrim())
+    UsdPhysics.CollisionAPI.Apply(dyn.GetPrim())
+    UsdPhysics.MassAPI.Apply(dyn.GetPrim()).CreateMassAttr(1.0)
+
+    stage.DefinePrim(&quot;/World/UR10e&quot;, &quot;Xform&quot;).GetReferences().AddReference(UR10E_USD.as_posix())
+    await app.next_update_async()
+    await app.next_update_async()
+
+    # 2. 最新仕様: execution_mode=&quot;safe&quot;（CPU NumPy FK + 通常 Fabric 書込）, collision_backend=&quot;newton&quot;
+    robot = GeometricRobot.from_articulation(
+        stage, &quot;/World/UR10e&quot;,
+        write_target=&quot;fabric&quot;,
+        collision_backend=&quot;newton&quot;,
+        execution_mode=&quot;safe&quot;,
+    )
+    q_safe = np.array([0.0, -np.pi / 2, 0.0, -np.pi / 2, 0.0, 0.0])
+    robot.set_dof_positions(q_safe)
+    robot.flush_to_usd()
+    robot.compute_clearances(&quot;all&quot;, max_distance=0.12)  # ウォームアップ（初回 finalize をループ外へ）
+
+    tl = omni.timeline.get_timeline_interface()
+    tl.play()
+    await app.next_update_async()
+
+    obs_color = obs.GetDisplayColorAttr()
+    for frame in range(frames):
+        t = frame / 60.0
+        q = np.array([
+            0.75 * np.sin(0.8 * t),
+            -0.75 + 0.45 * np.cos(0.7 * t),
+            1.45 + 1.15 * np.sin(0.9 * t),
+            -1.2, -0.8, 0.0,
+        ])
+        t0 = time.perf_counter()
+        robot.set_dof_positions(q)  # Fabric のみ更新（USD flush なし）
+        # 1 パスで貫通 (sep &lt;= 0) と近接 (0 &lt; sep &lt;= 0.12) を同時取得
+        pairs = robot.compute_clearances(&quot;all&quot;, max_distance=0.12)
+        dt_ms = (time.perf_counter() - t0) * 1e3
+
+        hits = [p for p in pairs if p.separation is not None and p.separation &lt;= 0.0]
+        near = [p for p in pairs if p.separation is not None and p.separation &gt; 0.0]
+        if any(p.kind == &quot;environment&quot; for p in hits):
+            obs_color.Set([Gf.Vec3f(0.95, 0.18, 0.15)])
+        elif any(p.kind == &quot;environment&quot; for p in near):
+            obs_color.Set([Gf.Vec3f(0.98, 0.82, 0.15)])
+        else:
+            obs_color.Set([Gf.Vec3f(0.20, 0.55, 0.92)])
+
+        # デバッグ確認したいフレームだけ明示的に robot.draw_colliders(hits) を呼ぶのが最新推奨
+        if frame == 60:
+            robot.draw_colliders(hits, sync_robots=False)
+        elif frame == 90:
+            robot.clear_collider_debug_draw()
+
+        if frame % 30 == 0:
+            if hits:
+                print(f&quot;frame={frame:3d} 干渉={len(hits)}組 min_sep={min(p.separation for p in hits)*1e3:.1f}mm ({dt_ms:.2f}ms)&quot;)
+            elif near:
+                print(f&quot;frame={frame:3d} 接近 {near[0].names} dist={near[0].separation*1e3:.1f}mm ({dt_ms:.2f}ms)&quot;)
+            else:
+                print(f&quot;frame={frame:3d} 安全 ({dt_ms:.2f}ms)&quot;)
+        await app.next_update_async()
+
+    tl.stop()
+    await app.next_update_async()
+    robot.close()
+
+
+asyncio.ensure_future(main())
+</code></pre>
+    </div>
+    
+    </div>
+  </section>
+
+  <section id="s3" class="panel">
+    <div class="card">
+      <h2><span class="badge b-col">移動障害物 / PhysicsScene 不要</span> Script 3: <code>GeometricScene</code> 単体で移動障害物を 0F 同期</h2>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">script3_myext_moving_obstacle.py</span>
+        <button class="copy-btn" type="button">コードをコピー</button>
+      </div>
+      <pre><code>&quot;&quot;&quot;[Script 3] Isaac Sim Script Editor: PhysicsScene なし × GeometricScene 移動障害物同期&quot;&quot;&quot;
+import asyncio
+from pathlib import Path
+import numpy as np
+import omni.kit.app
+import omni.usd
+from pxr import Gf, UsdGeom, UsdLux, UsdPhysics
+
+ISAAC_ROOT = Path(r&quot;C:/isaacsim-6.2.0&quot;)
+UR10E_USD = ISAAC_ROOT / &quot;exts/isaacsim.asset.transformer.rules/data/tests/ur10e/ur10e.usd&quot;
+
+mgr = omni.kit.app.get_app().get_extension_manager()
+mgr.add_path((ISAAC_ROOT / &quot;extsUser/Extentions&quot;).as_posix())
+mgr.set_extension_enabled_immediate(&quot;myext.robot.geometric_newton&quot;, True)
+from myext.robot.geometric_newton import GeometricRobot, GeometricScene
+
+
+async def main(frames: int = 180):
+    app = omni.kit.app.get_app()
+    ctx = omni.usd.get_context()
+    await ctx.new_stage_async()
+    stage = ctx.get_stage()
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    UsdGeom.Xform.Define(stage, &quot;/World&quot;)  # UsdPhysics.Scene は作らない
+    UsdLux.DomeLight.Define(stage, &quot;/World/DomeLight&quot;).CreateIntensityAttr(900.0)
+
+    UsdGeom.Xform.Define(stage, &quot;/World/Obstacles&quot;)
+    box = UsdGeom.Cube.Define(stage, &quot;/World/Obstacles/MovingBox&quot;)
+    box.CreateSizeAttr(0.22)
+    box_op = box.AddTranslateOp()
+    box_op.Set(Gf.Vec3d(0.75, 0.0, 0.55))
+    box.CreateDisplayColorAttr([Gf.Vec3f(0.20, 0.55, 0.92)])
+    UsdPhysics.CollisionAPI.Apply(box.GetPrim())
+
+    stage.DefinePrim(&quot;/World/UR10e&quot;, &quot;Xform&quot;).GetReferences().AddReference(UR10E_USD.as_posix())
+    await app.next_update_async()
+    await app.next_update_async()
+
+    scene = GeometricScene(stage)
+    robot = GeometricRobot.from_articulation(stage, &quot;/World/UR10e&quot;, scene=scene, execution_mode=&quot;safe&quot;)
+    scene.add_environment(&quot;/World/Obstacles&quot;, exclude_robots=True)
+    robot.set_dof_positions(np.array([0.0, -0.55, 0.90, -0.35, 1.57, 0.0]))
+    tip = robot.links[&quot;wrist_3_link&quot;].get_world_pose()[0]
+    color_attr = box.GetDisplayColorAttr()
+
+    for frame in range(frames):
+        offset_y = 0.40 * np.sin(1.6 * frame / 60.0)
+        pos = tip + np.array([0.0, offset_y, 0.0])
+        box_op.Set(Gf.Vec3d(*pos.tolist()))
+        scene.sync_environment()  # モデル再構築なしで shape_transform をその場更新
+
+        pairs = robot.compute_clearances(&quot;environment&quot;, max_distance=0.14)
+        hits = [p for p in pairs if p.separation is not None and p.separation &lt;= 0.0]
+        near = [p for p in pairs if p.separation is not None and p.separation &gt; 0.0]
+        if hits:
+            color_attr.Set([Gf.Vec3f(0.95, 0.16, 0.14)])
+        elif near:
+            color_attr.Set([Gf.Vec3f(0.98, 0.80, 0.15)])
+        else:
+            color_attr.Set([Gf.Vec3f(0.20, 0.55, 0.92)])
+
+        if frame % 30 == 0:
+            summary = [(p.names, round(p.separation * 1e3, 1)) for p in pairs[:2]]
+            print(f&quot;frame={frame:3d} hits={len(hits)} near={len(near)} top={summary}&quot;)
+        await app.next_update_async()
+
+    robot.close()
+    scene.close()
+
+
+asyncio.ensure_future(main())
+</code></pre>
+    </div>
+    
+    </div>
+  </section>
+
+  <section id="s4" class="panel">
+    <div class="card">
+      <h2><span class="badge b-purp">GPU バッチ / execution_mode="gpu_batch"</span> Script 4: 16台 UR10e を GPU バッチ＋CUDA Graph で一括評価</h2>
+      <div class="meta-grid">
+        <div class="meta-box"><div class="k">最新更新点</div><code>fk_backend="newton", use_gpu_fabric_writer=True</code> の個別指定を <code>execution_mode="gpu_batch"</code> 1 引数へ統合</div>
+        <div class="meta-box"><div class="k">実測目安</div>UR10e 16台: 拡張本体 <code>4.40 ms</code>（GUI 88.0 FPS）／256台でも拡張本体 <code>5.03 ms</code>（GUI 53.2 FPS）</div>
+      </div>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">script4_myext_gpu_batch_view.py</span>
+        <button class="copy-btn" type="button">コードをコピー</button>
+      </div>
+      <pre><code>&quot;&quot;&quot;[Script 4] Isaac Sim Script Editor: 16台 UR10e を execution_mode=&quot;gpu_batch&quot; + CUDA Graph で一括評価&quot;&quot;&quot;
+import asyncio
+import time
+from pathlib import Path
+import numpy as np
+import omni.kit.app
+import omni.usd
+from pxr import Gf, UsdGeom, UsdLux
+
+ISAAC_ROOT = Path(r&quot;C:/isaacsim-6.2.0&quot;)
+UR10E_USD = ISAAC_ROOT / &quot;exts/isaacsim.asset.transformer.rules/data/tests/ur10e/ur10e.usd&quot;
+
+mgr = omni.kit.app.get_app().get_extension_manager()
+mgr.add_path((ISAAC_ROOT / &quot;extsUser/Extentions&quot;).as_posix())
+mgr.set_extension_enabled_immediate(&quot;myext.robot.geometric_newton&quot;, True)
+from myext.robot.geometric_newton import GeometricRobotView
+
+
+async def main(frames: int = 120, num_robots: int = 16):
+    app = omni.kit.app.get_app()
+    ctx = omni.usd.get_context()
+    await ctx.new_stage_async()
+    stage = ctx.get_stage()
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    UsdGeom.Xform.Define(stage, &quot;/World&quot;)
+    UsdLux.DomeLight.Define(stage, &quot;/World/DomeLight&quot;).CreateIntensityAttr(900.0)
+
+    paths = []
+    for i in range(num_robots):
+        p = f&quot;/World/UR_{i}&quot;
+        prim = stage.DefinePrim(p, &quot;Xform&quot;)
+        prim.GetReferences().AddReference(UR10E_USD.as_posix())
+        r, c = divmod(i, 4)
+        UsdGeom.Xformable(prim).AddTranslateOp().Set(Gf.Vec3d(c * 1.6, r * 1.8, 0.0))
+        paths.append(p)
+    await app.next_update_async()
+    await app.next_update_async()
+
+    # 最新仕様: execution_mode=&quot;gpu_batch&quot; が (fk_backend=&quot;newton&quot;, use_gpu_fabric_writer=True) を一括展開
+    view = GeometricRobotView.from_articulations(
+        stage,
+        paths,
+        write_target=&quot;fabric&quot;,
+        collision_backend=&quot;newton&quot;,
+        execution_mode=&quot;gpu_batch&quot;,
+        use_cuda_graph=True,
+    )
+    print(f&quot;execution_mode={view.execution_mode}, fk={view.fk_backend}, gpu_fabric={view.use_gpu_fabric_writer}&quot;)
+
+    q_safe = np.array([0.0, -np.pi / 2, 0.0, -np.pi / 2, 0.0, 0.0], dtype=np.float32)
+    q_self = np.array([1.57, -0.5, 2.95, -np.pi / 2, -np.pi / 2, 0.0], dtype=np.float32)
+
+    for frame in range(frames):
+        t = frame / 60.0
+        q_batch = np.tile(q_safe, (len(view), 1))
+        for i in range(len(view)):
+            if i % 2 == 0:
+                q_batch[i, 0] = 0.8 * np.sin(0.9 * t + i * 0.4)
+            else:
+                a = 0.5 * (1.0 - np.cos(1.2 * t + i * 0.3))
+                q_batch[i] = (1.0 - a) * q_safe + a * q_self
+        t0 = time.perf_counter()
+        view.set_dof_positions(q_batch)
+        hits = view.check_collisions_batch(&quot;within&quot;)
+        dt_ms = (time.perf_counter() - t0) * 1e3
+        if frame % 30 == 0:
+            print(f&quot;frame={frame:3d} 各ロボット干渉数={[len(h) for h in hits]} ({dt_ms:.2f}ms)&quot;)
+        await app.next_update_async()
+
+    view.close()
+
+
+asyncio.ensure_future(main())
+</code></pre>
+    </div>
+    
+    </div>
+  </section>
+
+  <section id="ov" class="panel">
+    <div class="card">
+      <h2><span class="badge b-ok">変更点</span> 旧版からの主な API・設定アップデート（ノートブック最新反映）</h2>
+      <table>
+        <thead>
+          <tr><th>項目</th><th>旧仕様</th><th>最新仕様（2026-11-29 同期）</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>FK / GPU Fabric 切替</strong></td>
+            <td><code>fk_backend="auto"</code> + <code>use_gpu_fabric_writer=False</code></td>
+            <td><strong><code>execution_mode="safe" | "gpu_batch"</code></strong>（既定 <code>"safe"</code>）。<code>fk_backend</code> は <code>"numpy" | "newton"</code> のみ（<code>"auto"</code> 廃止）。</td>
+          </tr>
+          <tr>
+            <td><strong>モジュール構成</strong></td>
+            <td>旧ルート互換シム（<code>newton_backend.py</code> 等）併存</td>
+            <td>旧ルートシム完全削除。4層一方向（<code>runtime/ → collision/ → usd/ → model/</code>）またはトップレベルから import。</td>
+          </tr>
+          <tr>
+            <td><strong>コライダーデバッグ描画</strong></td>
+            <td><code>debug_draw_colliders=True</code> 常時描画</td>
+            <td>常時描画は <code>+26 ms</code> と重いため、必要フレームのみ <strong><code>robot.draw_colliders(pairs)</code></strong> を明示呼び出し。</td>
+          </tr>
+          <tr>
+            <td><strong><code>config/extension.toml</code></strong></td>
+            <td>11 キー（<code>fk_backend = "auto"</code>）</td>
+            <td>12 キー（<code>execution_mode = "safe"</code>）。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const wrap = btn.closest('.code-wrap');
+    const visibleCodes = Array.from(wrap.querySelectorAll('pre code')).filter(el => {
+      const sec = el.closest('.phase-sec');
+      return !sec || !sec.classList.contains('hidden');
+    });
+    const text = visibleCodes.map(el => el.innerText).join('\n\n');
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    }
+    const orig = btn.textContent;
+    btn.textContent = 'コピー完了!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+  });
+});
+document.querySelectorAll('.phase-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const wrap = btn.closest('.code-wrap');
+    const target = btn.dataset.phase;
+    wrap.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    wrap.querySelectorAll('.phase-sec').forEach(sec => {
+      if (target === 'all' || sec.dataset.phase === target) sec.classList.remove('hidden');
+      else sec.classList.add('hidden');
+    });
+  });
+});
+</script>
+</body>
+</html>

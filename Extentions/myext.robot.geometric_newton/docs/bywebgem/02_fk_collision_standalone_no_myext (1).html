@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[2/2] 自作モジュール不使用・完全独立コピペ版（2026-11-29 最新知見反映）</title>
+<style>
+:root {
+  --bg: #0b1120; --surface: #111a2e; --card: #162238; --card-alt: #1a2842;
+  --border: #2a3a57; --text: #e2e8f0; --muted: #94a3b8;
+  --accent: #38bdf8; --accent2: #fb923c; --ok: #4ade80; --purple: #c084fc; --danger: #f87171;
+  --code-bg: #080d1a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 26px 20px 56px; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+  line-height: 1.65;
+}
+.wrap { max-width: 1200px; margin: 0 auto; }
+header {
+  background: linear-gradient(135deg, #13213c 0%, #0f172a 100%);
+  border: 1px solid var(--border); border-radius: 14px; padding: 22px 26px; margin-bottom: 20px;
+}
+.eyebrow {
+  display: inline-block; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+}
+.eyebrow.guide { background: rgba(192,132,252,.16); color: var(--purple); border: 1px solid rgba(192,132,252,.35); }
+.eyebrow.myext { background: rgba(56,189,248,.16); color: var(--accent); border: 1px solid rgba(56,189,248,.35); }
+.eyebrow.indep { background: rgba(74,222,128,.16); color: var(--ok); border: 1px solid rgba(74,222,128,.35); }
+h1 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.3; }
+.lead { margin: 0; color: var(--muted); font-size: 0.93rem; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pill {
+  background: rgba(148,163,184,.10); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 11px; font-size: 0.79rem; color: #cbd5e1;
+}
+.pill.new { background: rgba(74,222,128,.14); border-color: rgba(74,222,128,.4); color: var(--ok); font-weight: 600; }
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+  position: sticky; top: 8px; z-index: 20; background: rgba(11,17,32,.93);
+  padding: 8px 0; backdrop-filter: blur(8px);
+}
+.tab {
+  background: var(--card); color: var(--muted); border: 1px solid var(--border);
+  padding: 9px 15px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 0.87rem;
+  transition: all .15s ease;
+}
+.tab:hover { border-color: var(--accent); color: var(--text); }
+.tab.active { background: var(--accent); color: #08101f; border-color: var(--accent); }
+.tab.active.ok-tab { background: var(--ok); border-color: var(--ok); }
+.tab.active.col-tab { background: var(--accent2); border-color: var(--accent2); }
+.tab.active.purp-tab { background: var(--purple); border-color: var(--purple); }
+.panel { display: none; }
+.panel.active { display: block; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 22px; margin-bottom: 18px;
+}
+.card h2 { margin: 0 0 10px; font-size: 1.12rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card h3 { margin: 14px 0 6px; font-size: 0.94rem; color: #cbd5e1; }
+.badge {
+  font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+.b-fk { background: rgba(56,189,248,.16); color: var(--accent); }
+.b-col { background: rgba(251,146,60,.16); color: var(--accent2); }
+.b-ok { background: rgba(74,222,128,.16); color: var(--ok); }
+.b-purp { background: rgba(192,132,252,.16); color: var(--purple); }
+.b-warn { background: rgba(248,113,113,.16); color: var(--danger); }
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 12px 0; }
+.meta-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  font-size: 0.85rem;
+}
+.meta-box .k { color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 3px; }
+ul, ol { margin: 6px 0 10px; padding-left: 20px; }
+li { margin-bottom: 5px; font-size: 0.91rem; }
+.formula {
+  background: var(--surface); border-left: 3px solid var(--accent); border-radius: 6px;
+  padding: 10px 14px; font-family: "Consolas", "Cascadia Code", monospace; font-size: 0.85rem;
+  margin: 10px 0; overflow-x: auto;
+}
+.formula.col { border-left-color: var(--accent2); }
+.code-wrap {
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 12px;
+  background: var(--code-bg);
+}
+.code-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 14px; background: #121c30; border-bottom: 1px solid var(--border);
+  font-size: 0.82rem; color: var(--muted);
+}
+.code-title { font-weight: 600; color: #cbd5e1; font-family: "Consolas", monospace; }
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.phase-btn {
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+  padding: 3px 9px; border-radius: 6px; cursor: pointer; font-size: 0.76rem; font-weight: 600;
+}
+.phase-btn.active { background: rgba(56,189,248,.22); color: var(--accent); border-color: var(--accent); }
+.copy-btn {
+  background: rgba(56,189,248,.16); color: var(--accent); border: 1px solid rgba(56,189,248,.4);
+  padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.79rem;
+}
+.copy-btn:hover { background: var(--accent); color: #08101f; }
+.copy-btn.copied { background: var(--ok); color: #08101f; border-color: var(--ok); }
+pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 0.81rem; line-height: 1.54;
+  max-height: 620px; overflow-y: auto;
+}
+code { font-family: "Consolas", "Cascadia Code", "Courier New", monospace; color: #dbeafe; }
+p code, li code, td code, .meta-box code {
+  background: rgba(148,163,184,.15); padding: 1px 5px; border-radius: 4px; font-size: 0.86em; color: #f8fafc;
+}
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--surface); color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.out-box {
+  background: #07131a; border: 1px solid #1e3a4c; border-radius: 8px; padding: 10px 14px;
+  font-family: "Consolas", monospace; font-size: 0.81rem; color: #86efac; margin-top: 10px;
+  white-space: pre-wrap;
+}
+.callout {
+  background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.3);
+  border-radius: 9px; padding: 11px 14px; font-size: 0.87rem; margin: 12px 0;
+}
+.callout.warn { background: rgba(251,146,60,.09); border-color: rgba(251,146,60,.35); }
+.callout.ok { background: rgba(74,222,128,.08); border-color: rgba(74,222,128,.35); }
+.bar-row { display: grid; grid-template-columns: 220px 1fr 110px; gap: 10px; align-items: center; margin: 7px 0; font-size: 0.84rem; }
+.bar-track { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; height: 20px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; transition: width .25s ease; }
+.phase-sec.hidden { display: none; }
+.phase-hdr {
+  display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 4px;
+  margin-bottom: 4px; letter-spacing: .04em;
+}
+.p1 { background: rgba(192,132,252,.18); color: #d8b4fe; }
+.p2 { background: rgba(56,189,248,.18); color: #7dd3fc; }
+.p3 { background: rgba(74,222,128,.18); color: #86efac; }
+.ctrl-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 10px 0; background: var(--surface); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.85rem; }
+.ctrl-row label { display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow indep">Sheet 2 / 2 — 自作モジュール (myext.*) 一切不使用・最新知見 (2026-11-29) 反映済み</span>
+    <h1>FK &amp; 干渉判定：標準・汎用モジュールのみで動く完全独立コード集</h1>
+    <p class="lead"><code>myext.*</code> を<strong>一切 import せず</strong>、最新ノートブックの実測知見（CPU 方法 1 vs 方法 3 の時間＆メモリ比較、<code>N=16+</code> からの GPU バッチ優位、<code>shape_gap</code> 半割設定、バッファ上限クランプ）まで含めてコピペ実行できる完全独立版です。</p>
+    <div class="pill-row">
+      <span class="pill new">UPDATE: Script A に方法1 vs 方法3 時間＆メモリ比較を追加</span>
+      <span class="pill new">UPDATE: Script C を 16 台 GPU バッチ構成へ更新</span>
+      <span class="pill">myext import ゼロ検証 &amp; AST 検証済み</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="sa">A. 純 NumPy FK（方法1 vs 方法3）</button>
+    <button class="tab col-tab" data-tab="sb">B. 純 Newton 単体 FK &amp; 干渉</button>
+    <button class="tab purp-tab" data-tab="sc">C. 純 Newton 16台 CUDA Graph</button>
+    <button class="tab ok-tab" data-tab="sd">D. Isaac Sim ビューポート独立デモ</button>
+    <button class="tab" data-tab="pr">E. 原理 &amp; 選択ガイド（最新実測）</button>
+  </div>
+
+  <section id="sa" class="panel active">
+    <div class="card">
+      <h2><span class="badge b-fk">FK / numpy のみ</span> Script A: CPU 方法 1（深さ一括）vs 方法 3（省メモリ逐次）時間＆メモリ実測つき</h2>
+      <div class="meta-grid">
+        <div class="meta-box"><div class="k">必要な import（自作ゼロ）</div><code>time</code>, <code>tracemalloc</code>, <code>collections.deque</code>, <code>numpy</code></div>
+        <div class="meta-box"><div class="k">最新更新点</div>2026-11-29 実験 2 の「方法 1 vs 方法 3 の時間・ピーク一時メモリ差」を <code>N=1, 64, 512</code> で即再現できるベンチマークを搭載</div>
+      </div>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">standalone_A_numpy_fk_method1_vs_3.py</span>
+        <button class="copy-btn" type="button">コードをコピー</button>
+      </div>
+      <pre><code>&quot;&quot;&quot;[Script A] 完全独立 NumPy FK（自作モジュール不要・Python + numpy のみで即動作）
+最新ノートブック実験 2（CPU 方法 1 vs 方法 3 の時間＆一時メモリ比較）もそのまま再現可能！
+  - 方法 1（前計算＋深さレベル一括）: 単体〜中規模バッチで最速だが、一時配列メモリが方法 3 の約 2〜3.7 倍
+  - 方法 3（キャッシュなし逐次参照）: 静的キャッシュ 0・一時メモリ最小。巨大バッチで L3 溢れ時に逆転
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import time
+import tracemalloc
+from collections import deque
+import numpy as np
+
+
+def make_T(tx: float = 0.0, ty: float = 0.0, tz: float = 0.0) -&gt; np.ndarray:
+    T = np.eye(4, dtype=np.float64)
+    T[:3, 3] = [tx, ty, tz]
+    return T
+
+
+def invert_rigid(T: np.ndarray) -&gt; np.ndarray:
+    inv = np.zeros_like(T)
+    R_T = np.swapaxes(T[..., :3, :3], -1, -2)
+    inv[..., :3, :3] = R_T
+    inv[..., :3, 3] = -np.einsum(&quot;...ij,...j-&gt;...i&quot;, R_T, T[..., :3, 3])
+    inv[..., 3, 3] = 1.0
+    return inv
+
+
+# --- 簡単なシーン: 双腕 + 連動指 (Mimic) を持つ 9 リンク・8 関節ロボット ---
+LINKS = [
+    &quot;base&quot;,
+    &quot;L_link1&quot;, &quot;L_link2&quot;, &quot;L_finger_a&quot;, &quot;L_finger_b&quot;,
+    &quot;R_link1&quot;, &quot;R_link2&quot;, &quot;R_finger_a&quot;, &quot;R_finger_b&quot;,
+]
+JOINTS = [
+    (&quot;L_j1&quot;,  &quot;revolute&quot;,  &quot;base&quot;,    &quot;L_link1&quot;,    make_T(0.0,  0.25, 0.20), make_T(), (0, 0, 1), None),
+    (&quot;L_j2&quot;,  &quot;revolute&quot;,  &quot;L_link1&quot;, &quot;L_link2&quot;,    make_T(0.35, 0.0,  0.0),  make_T(), (0, 1, 0), None),
+    (&quot;L_fa&quot;,  &quot;prismatic&quot;, &quot;L_link2&quot;, &quot;L_finger_a&quot;, make_T(0.30, 0.03, 0.0),  make_T(), (0, 1, 0), None),
+    (&quot;L_fb&quot;,  &quot;prismatic&quot;, &quot;L_link2&quot;, &quot;L_finger_b&quot;, make_T(0.30,-0.03, 0.0),  make_T(), (0, 1, 0), (&quot;L_fa&quot;, -1.0, 0.0)),
+    (&quot;R_j1&quot;,  &quot;revolute&quot;,  &quot;base&quot;,    &quot;R_link1&quot;,    make_T(0.0, -0.25, 0.20), make_T(), (0, 0, 1), None),
+    (&quot;R_j2&quot;,  &quot;revolute&quot;,  &quot;R_link1&quot;, &quot;R_link2&quot;,    make_T(0.35, 0.0,  0.0),  make_T(), (0, 1, 0), None),
+    (&quot;R_fa&quot;,  &quot;prismatic&quot;, &quot;R_link2&quot;, &quot;R_finger_a&quot;, make_T(0.30, 0.03, 0.0),  make_T(), (0, 1, 0), None),
+    (&quot;R_fb&quot;,  &quot;prismatic&quot;, &quot;R_link2&quot;, &quot;R_finger_b&quot;, make_T(0.30,-0.03, 0.0),  make_T(), (0, 1, 0), (&quot;R_fa&quot;, -1.0, 0.0)),
+]
+
+
+def build_fk_cache(links: list[str], joints: list[tuple]) -&gt; dict:
+    link_idx = {name: i for i, name in enumerate(links)}
+    n_links = len(links)
+    children: dict[int, list[tuple[int, int]]] = {i: [] for i in range(n_links)}
+    for j_idx, j in enumerate(joints):
+        children[link_idx[j[2]]].append((link_idx[j[3]], j_idx))
+
+    root = 0
+    order, depth, parent_joint = [root], {root: 0}, [-1] * n_links
+    q_bfs = deque([root])
+    while q_bfs:
+        u = q_bfs.popleft()
+        for v, j_idx in children[u]:
+            depth[v] = depth[u] + 1
+            parent_joint[v] = j_idx
+            order.append(v)
+            q_bfs.append(v)
+
+    groups: dict[int, list[tuple[int, int, int]]] = {}
+    for li in order[1:]:
+        j_idx = parent_joint[li]
+        groups.setdefault(depth[li], []).append((li, link_idx[joints[j_idx][2]], j_idx))
+    fk_levels = [tuple(np.array(col, dtype=int) for col in zip(*groups[d])) for d in sorted(groups)]
+
+    parent_frames = np.stack([j[4] for j in joints], axis=0)
+    child_inv = invert_rigid(np.stack([j[5] for j in joints], axis=0))
+    axes = np.array([j[6] for j in joints], dtype=np.float64)
+    axes /= np.linalg.norm(axes, axis=-1, keepdims=True)
+
+    dof_joints = [j_idx for j_idx, j in enumerate(joints) if j[1] in (&quot;revolute&quot;, &quot;prismatic&quot;)]
+    dof_names = [joints[j][0] for j in dof_joints]
+    dof_of_name = {name: d for d, name in enumerate(dof_names)}
+    n_dofs = len(dof_joints)
+
+    rev = [(d, j) for d, j in enumerate(dof_joints) if joints[j][1] == &quot;revolute&quot;]
+    pri = [(d, j) for d, j in enumerate(dof_joints) if joints[j][1] == &quot;prismatic&quot;]
+    rev_axes = axes[[j for _, j in rev]] if rev else np.zeros((0, 3))
+    skew = np.zeros((len(rev), 3, 3), dtype=np.float64)
+    skew[:, 0, 1], skew[:, 0, 2], skew[:, 1, 2] = -rev_axes[:, 2],  rev_axes[:, 1], -rev_axes[:, 0]
+    skew[:, 1, 0], skew[:, 2, 0], skew[:, 2, 1] =  rev_axes[:, 2], -rev_axes[:, 1],  rev_axes[:, 0]
+
+    independent = [d for d, j in enumerate(dof_joints) if joints[j][7] is None]
+    ind_pos = {d: k for k, d in enumerate(independent)}
+    mimic_matrix = np.zeros((n_dofs, len(independent)), dtype=np.float64)
+    mimic_offset = np.zeros(n_dofs, dtype=np.float64)
+    for d, j in enumerate(dof_joints):
+        mim = joints[j][7]
+        if mim is None:
+            mimic_matrix[d, ind_pos[d]] = 1.0
+        else:
+            ref_name, mult, offs = mim
+            mimic_matrix[d, ind_pos[dof_of_name[ref_name]]] = mult
+            mimic_offset[d] = offs
+
+    return {
+        &quot;n_links&quot;: n_links, &quot;n_dofs&quot;: n_dofs, &quot;link_idx&quot;: link_idx,
+        &quot;order&quot;: order, &quot;parent_joint&quot;: parent_joint, &quot;fk_levels&quot;: fk_levels,
+        &quot;parent_frames&quot;: parent_frames, &quot;child_inv&quot;: child_inv, &quot;axes&quot;: axes,
+        &quot;fk_fixed_local&quot;: parent_frames @ child_inv,
+        &quot;fk_rev_dofs&quot;: np.array([d for d, _ in rev], dtype=int),
+        &quot;fk_rev_joints&quot;: np.array([j for _, j in rev], dtype=int),
+        &quot;fk_rev_skew&quot;: skew, &quot;fk_rev_skew2&quot;: skew @ skew,
+        &quot;fk_pri_dofs&quot;: np.array([d for d, _ in pri], dtype=int),
+        &quot;fk_pri_joints&quot;: np.array([j for _, j in pri], dtype=int),
+        &quot;fk_pri_axes&quot;: axes[[j for _, j in pri]] if pri else np.zeros((0, 3)),
+        &quot;independent&quot;: np.array(independent, dtype=int),
+        &quot;mimic_matrix&quot;: mimic_matrix, &quot;mimic_offset&quot;: mimic_offset,
+        &quot;dof_of_joint&quot;: {j: d for d, j in enumerate(dof_joints)},
+    }
+
+
+def resolve_mimic(cache: dict, q: np.ndarray) -&gt; np.ndarray:
+    return q[..., cache[&quot;independent&quot;]] @ cache[&quot;mimic_matrix&quot;].T + cache[&quot;mimic_offset&quot;]
+
+
+# --- CPU 方法 1: 前計算＋深さレベル一括演算（単体 N=1 最速） ---
+def fk_method1_level_batched(cache: dict, q: np.ndarray) -&gt; np.ndarray:
+    q = resolve_mimic(cache, np.asarray(q, dtype=np.float64))
+    batch = q.shape[:-1]
+    local = np.broadcast_to(cache[&quot;fk_fixed_local&quot;], batch + cache[&quot;fk_fixed_local&quot;].shape).copy()
+
+    rj = cache[&quot;fk_rev_joints&quot;]
+    if len(rj):
+        ang = q[..., cache[&quot;fk_rev_dofs&quot;]]
+        mot = np.zeros(ang.shape + (4, 4), dtype=np.float64)
+        mot[..., :3, :3] = (
+            np.eye(3)
+            + np.sin(ang)[..., None, None] * cache[&quot;fk_rev_skew&quot;]
+            + (1.0 - np.cos(ang))[..., None, None] * cache[&quot;fk_rev_skew2&quot;]
+        )
+        mot[..., 3, 3] = 1.0
+        local[..., rj, :, :] = cache[&quot;parent_frames&quot;][rj] @ mot @ cache[&quot;child_inv&quot;][rj]
+
+    pj = cache[&quot;fk_pri_joints&quot;]
+    if len(pj):
+        mot = np.broadcast_to(np.eye(4), batch + (len(pj), 4, 4)).copy()
+        mot[..., :3, 3] = q[..., cache[&quot;fk_pri_dofs&quot;], None] * cache[&quot;fk_pri_axes&quot;]
+        local[..., pj, :, :] = cache[&quot;parent_frames&quot;][pj] @ mot @ cache[&quot;child_inv&quot;][pj]
+
+    out = np.empty(batch + (cache[&quot;n_links&quot;], 4, 4), dtype=np.float64)
+    out[..., cache[&quot;order&quot;][0], :, :] = np.eye(4)
+    for child, parent, joint in cache[&quot;fk_levels&quot;]:
+        out[..., child, :, :] = out[..., parent, :, :] @ local[..., joint, :, :]
+    return out
+
+
+# --- CPU 方法 3: キャッシュなし逐次参照（一時メモリ最小・巨大バッチで省メモリ） ---
+def fk_method3_naive(cache: dict, q: np.ndarray) -&gt; np.ndarray:
+    q = resolve_mimic(cache, np.asarray(q, dtype=np.float64))
+    batch = q.shape[:-1]
+    out = np.empty(batch + (cache[&quot;n_links&quot;], 4, 4), dtype=np.float64)
+    out[..., cache[&quot;order&quot;][0], :, :] = np.eye(4)
+    for li in cache[&quot;order&quot;][1:]:
+        j = cache[&quot;parent_joint&quot;][li]
+        jtype = JOINTS[j][1]
+        d = cache[&quot;dof_of_joint&quot;][j]
+        mot = np.broadcast_to(np.eye(4), batch + (4, 4)).copy()
+        if jtype == &quot;revolute&quot;:
+            ax = cache[&quot;axes&quot;][j]
+            K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]], dtype=np.float64)
+            ang = q[..., d][..., None, None]
+            mot[..., :3, :3] = np.eye(3) + np.sin(ang) * K + (1.0 - np.cos(ang)) * (K @ K)
+        elif jtype == &quot;prismatic&quot;:
+            mot[..., :3, 3] = q[..., d, None] * cache[&quot;axes&quot;][j]
+        pi = cache[&quot;link_idx&quot;][JOINTS[j][2]]
+        out[..., li, :, :] = out[..., pi, :, :] @ cache[&quot;parent_frames&quot;][j] @ mot @ cache[&quot;child_inv&quot;][j]
+    return out
+
+
+def bench(fn, cache, q, reps: int = 20):
+    fn(cache, q)  # ウォームアップ
+    tracemalloc.start()
+    t0 = time.perf_counter()
+    for _ in range(reps):
+        res = fn(cache, q)
+    dt_ms = (time.perf_counter() - t0) * 1e3 / reps
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    return res, dt_ms, peak / (1024 * 1024)
+
+
+if __name__ == &quot;__main__&quot;:
+    cache = build_fk_cache(LINKS, JOINTS)
+    rng = np.random.default_rng(7)
+    for N in (1, 64, 512):
+        q = rng.uniform(-0.8, 0.8, size=(N, cache[&quot;n_dofs&quot;]))
+        q[:, 3], q[:, 7] = 999.0, -999.0  # Mimic 上書き検証
+        r1, t1, m1 = bench(fk_method1_level_batched, cache, q)
+        r3, t3, m3 = bench(fk_method3_naive, cache, q)
+        err = float(np.max(np.abs(r1 - r3)))
+        print(f&quot;N={N:3d} | 方法1: {t1:.3f}ms ({m1:.3f}MB) | 方法3: {t3:.3f}ms ({m3:.3f}MB) | 誤差={err:.2e}&quot;)
+</code></pre>
+    </div>
+    
+    </div>
+  </section>
+
+  <section id="sb" class="panel">
+    <div class="card">
+      <h2><span class="badge b-col">FK + 干渉 / Kit 不要</span> Script B: <code>newton</code> + <code>warp</code> 単体で 0F 干渉・クリアランス・障害物移動</h2>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">standalone_B_newton_fk_collision.py</span>
+        <button class="copy-btn" type="button">コードをコピー</button>
+      </div>
+      <pre><code>&quot;&quot;&quot;[Script B] 完全独立 Newton GPU/CPU 単体 FK + 0フレーム遅延 干渉 &amp; クリアランス
+※自作モジュール不要・USD/Kit不要（numpy + warp + newton のみで即動作）
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import numpy as np
+import warp as wp
+import newton
+
+
+def wp_xform(tx: float = 0.0, ty: float = 0.0, tz: float = 0.0):
+    return wp.transform(wp.vec3(tx, ty, tz), wp.quat(0.0, 0.0, 0.0, 1.0))
+
+
+wp.init()
+device = &quot;cuda:0&quot; if wp.is_cuda_available() else &quot;cpu&quot;
+print(f&quot;使用デバイス: {device}&quot;)
+
+builder = newton.ModelBuilder(up_axis=newton.Axis.Z, gravity=wp.vec3(0.0, 0.0, 0.0))
+builder.rigid_gap = 0.0
+shape_cfg = newton.ModelBuilder.ShapeConfig(margin=0.0, gap=0.0, collision_filter_parent=False)
+unit_inertia = wp.mat33(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+
+LINK_NAMES = [&quot;base&quot;, &quot;link1&quot;, &quot;link2&quot;, &quot;link3&quot;]
+LINK_LEN, SPHERE_R = 0.40, 0.06
+bodies, link_shapes, shape_to_name = [], [], {}
+
+for i, name in enumerate(LINK_NAMES):
+    bid = builder.add_link(xform=wp_xform(i * LINK_LEN), mass=1.0, inertia=unit_inertia, lock_inertia=True, label=name)
+    bodies.append(bid)
+    sid = builder.add_shape_sphere(bid, xform=wp_xform(0.0 if i == 0 else LINK_LEN), radius=SPHERE_R, cfg=shape_cfg)
+    link_shapes.append(sid)
+    shape_to_name[sid] = name
+
+# Broad Phase 除外焼き込み（隣接リンクの Narrow Phase 無駄打ちを 0 にする）
+for i in range(len(link_shapes) - 1):
+    builder.add_shape_collision_filter_pair(link_shapes[i], link_shapes[i + 1])
+
+# 根 FREE 関節（ベース移動をモデル再構築なしで反映）+ 3 回転関節
+j_root = builder.add_joint_free(parent=-1, child=bodies[0], label=&quot;root_free&quot;, collision_filter_parent=False)
+j_1 = builder.add_joint_revolute(parent=bodies[0], child=bodies[1], parent_xform=wp_xform(), child_xform=wp_xform(), axis=wp.vec3(0, 0, 1), collision_filter_parent=False)
+j_2 = builder.add_joint_revolute(parent=bodies[1], child=bodies[2], parent_xform=wp_xform(LINK_LEN), child_xform=wp_xform(), axis=wp.vec3(0, 0, 1), collision_filter_parent=False)
+j_3 = builder.add_joint_revolute(parent=bodies[2], child=bodies[3], parent_xform=wp_xform(LINK_LEN), child_xform=wp_xform(), axis=wp.vec3(0, 0, 1), collision_filter_parent=False)
+builder.add_articulation([j_root, j_1, j_2, j_3], label=&quot;planar_3dof&quot;)
+
+# 静的環境障害物ボックス (body=-1)
+env_sid = builder.add_shape_box(-1, xform=wp_xform(1.40), hx=0.10, hy=0.10, hz=0.10, cfg=shape_cfg, label=&quot;ObstacleBox&quot;)
+shape_to_name[env_sid] = &quot;ObstacleBox&quot;
+
+model = builder.finalize(device=device)
+model.shape_gap.zero_()
+state = model.state()
+pipeline = newton.CollisionPipeline(model, broad_phase=&quot;explicit&quot;, include_static_kinematic_pairs=True, verify_buffers=False)
+contacts = pipeline.contacts()
+cmax = int(contacts.rigid_contact_max)
+dist_buf = wp.zeros(cmax, dtype=wp.float32, device=device)
+p0_buf = wp.zeros(cmax, dtype=wp.vec3, device=device)
+p1_buf = wp.zeros(cmax, dtype=wp.vec3, device=device)
+
+q_starts = model.joint_q_start.numpy()
+root_q0 = int(q_starts[j_root])
+dof_q_idx = np.array([int(q_starts[j_1]), int(q_starts[j_2]), int(q_starts[j_3])], dtype=int)
+joint_q_np = model.joint_q.numpy().astype(np.float32)
+joint_q_wp = wp.array(joint_q_np, dtype=wp.float32, device=device)
+joint_qd_wp = wp.zeros(model.joint_dof_count, dtype=wp.float32, device=device)
+
+
+def run_fk_and_collide(q_rad: list[float], base_pos=(0.0, 0.0, 0.0), obs_pos=None, max_distance: float = 0.0):
+    joint_q_np[root_q0 : root_q0 + 3] = base_pos
+    joint_q_np[root_q0 + 3 : root_q0 + 7] = (0.0, 0.0, 0.0, 1.0)
+    joint_q_np[dof_q_idx] = np.asarray(q_rad, dtype=np.float32)
+    wp.copy(joint_q_wp, wp.array(joint_q_np, dtype=wp.float32, device=&quot;cpu&quot;))
+
+    if obs_pos is not None:
+        st_np = model.shape_transform.numpy()
+        st_np[env_sid] = np.array([obs_pos[0], obs_pos[1], obs_pos[2], 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+        wp.copy(model.shape_transform, wp.array(st_np, dtype=wp.transform, device=&quot;cpu&quot;))
+
+    newton.eval_fk(model, joint_q_wp, joint_qd_wp, state)
+
+    gap = 0.0 if max_distance &lt;= 0.0 else (0.5 * float(max_distance) + 1e-4)
+    model.shape_gap.zero_() if gap == 0.0 else model.shape_gap.fill_(gap)
+
+    pipeline.collide(state, contacts)
+    n = min(int(contacts.rigid_contact_count.numpy()[0]), int(contacts.rigid_contact_max))
+    hits = []
+    if n &gt; 0:
+        newton.eval_rigid_contact_kinematics(model, state, contacts, out_distance=dist_buf, out_point0_world=p0_buf, out_point1_world=p1_buf)
+        s0, s1 = contacts.rigid_contact_shape0.numpy()[:n], contacts.rigid_contact_shape1.numpy()[:n]
+        dist, p0c, p1c = dist_buf.numpy()[:n], p0_buf.numpy()[:n], p1_buf.numpy()[:n]
+        nrms = contacts.rigid_contact_normal.numpy()[:n]
+        m0, m1 = contacts.rigid_contact_margin0.numpy()[:n], contacts.rigid_contact_margin1.numpy()[:n]
+        for i in range(n):
+            a, b, sep = int(s0[i]), int(s1[i]), float(dist[i])
+            if a &lt; 0 or b &lt; 0 or sep &gt; max_distance:
+                continue
+            pt0 = p0c[i] + float(m0[i]) * nrms[i]
+            pt1 = p1c[i] - float(m1[i]) * nrms[i]
+            hits.append((shape_to_name[a], shape_to_name[b], sep, pt0, pt1))
+    return state.body_q.numpy(), hits
+
+
+_, h1 = run_fk_and_collide([0.0, 0.0, 0.0], obs_pos=(1.40, 0.0, 0.0), max_distance=0.10)
+_, h2 = run_fk_and_collide([0.0, 0.0, 0.0], obs_pos=(1.33, 0.0, 0.0), max_distance=0.0)
+_, h3 = run_fk_and_collide([0.0, 2*math.pi/3, 2*math.pi/3], obs_pos=(5.0, 0.0, 0.0), max_distance=0.0)
+print(&quot;[Case 1 接近 +40mm]&quot;, [(a, b, round(s*1e3, 2)) for a, b, s, _, _ in h1])
+print(&quot;[Case 2 貫通 -30mm]&quot;, [(a, b, round(s*1e3, 2)) for a, b, s, _, _ in h2])
+print(&quot;[Case 3 自己 -120mm]&quot;, [(a, b, round(s*1e3, 2)) for a, b, s, _, _ in h3])
+</code></pre>
+    </div>
+    
+    </div>
+  </section>
+
+  <section id="sc" class="panel">
+    <div class="card">
+      <h2><span class="badge b-purp">GPU バッチ / CUDA Graph</span> Script C: Multi-World 16台並列 FK &amp; 干渉（<code>wb.replicate</code> + <code>ScopedCapture</code>）</h2>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">standalone_C_newton_batch_cudagraph.py</span>
+        <button class="copy-btn" type="button">コードをコピー</button>
+      </div>
+      <pre><code>&quot;&quot;&quot;[Script C] 完全独立 Newton Multi-World バッチ GPU + CUDA Graph（自作モジュール不要）&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import time
+import numpy as np
+import warp as wp
+import newton
+
+
+def wp_xform(tx: float = 0.0, ty: float = 0.0, tz: float = 0.0):
+    return wp.transform(wp.vec3(tx, ty, tz), wp.quat(0.0, 0.0, 0.0, 1.0))
+
+
+wp.init()
+device = &quot;cuda:0&quot; if wp.is_cuda_available() else &quot;cpu&quot;
+B = 16  # 同時評価台数（実験 2・5 の通り N &gt;= 16 から GPU バッチの優位が顕著）
+LINK_LEN, SPHERE_R = 0.40, 0.06
+LINK_NAMES = [&quot;base&quot;, &quot;link1&quot;, &quot;link2&quot;, &quot;link3&quot;]
+
+# 1) 1 台テンプレート構築
+tmpl = newton.ModelBuilder(up_axis=newton.Axis.Z, gravity=wp.vec3(0.0, 0.0, 0.0))
+tmpl.rigid_gap = 0.0
+shape_cfg = newton.ModelBuilder.ShapeConfig(margin=0.0, gap=0.0, collision_filter_parent=False)
+unit_I = wp.mat33(1, 0, 0, 0, 1, 0, 0, 0, 1)
+
+tbodies, tshapes = [], []
+for i, name in enumerate(LINK_NAMES):
+    bid = tmpl.add_link(xform=wp_xform(i * LINK_LEN), mass=1.0, inertia=unit_I, lock_inertia=True, label=name)
+    tbodies.append(bid)
+    tshapes.append(tmpl.add_shape_sphere(bid, xform=wp_xform(0.0 if i == 0 else LINK_LEN), radius=SPHERE_R, cfg=shape_cfg))
+for i in range(len(tshapes) - 1):
+    tmpl.add_shape_collision_filter_pair(tshapes[i], tshapes[i + 1])
+
+jr = tmpl.add_joint_free(parent=-1, child=tbodies[0], collision_filter_parent=False)
+j1 = tmpl.add_joint_revolute(parent=tbodies[0], child=tbodies[1], parent_xform=wp_xform(), child_xform=wp_xform(), axis=wp.vec3(0, 0, 1), collision_filter_parent=False)
+j2 = tmpl.add_joint_revolute(parent=tbodies[1], child=tbodies[2], parent_xform=wp_xform(LINK_LEN), child_xform=wp_xform(), axis=wp.vec3(0, 0, 1), collision_filter_parent=False)
+j3 = tmpl.add_joint_revolute(parent=tbodies[2], child=tbodies[3], parent_xform=wp_xform(LINK_LEN), child_xform=wp_xform(), axis=wp.vec3(0, 0, 1), collision_filter_parent=False)
+tmpl.add_articulation([jr, j1, j2, j3], label=&quot;arm_tmpl&quot;)
+
+# 2) 共有障害物 (world=-1) + B 個の独立ワールド複製 (spacing=(0,0,0) でも互いは非干渉)
+wb = newton.ModelBuilder(up_axis=newton.Axis.Z, gravity=wp.vec3(0.0, 0.0, 0.0))
+wb.rigid_gap = 0.0
+wb.add_shape_box(-1, xform=wp_xform(1.33), hx=0.10, hy=0.10, hz=0.10, cfg=shape_cfg, label=&quot;SharedBox&quot;)
+wb.replicate(tmpl, world_count=B, spacing=(0.0, 0.0, 0.0))
+
+model = wb.finalize(device=device)
+model.shape_gap.zero_()
+state = model.state()
+pipeline = newton.CollisionPipeline(model, broad_phase=&quot;explicit&quot;, include_static_kinematic_pairs=True, verify_buffers=False)
+contacts = pipeline.contacts()
+cmax = int(contacts.rigid_contact_max)
+dist_buf = wp.zeros(cmax, dtype=wp.float32, device=device)
+p0_buf = wp.zeros(cmax, dtype=wp.vec3, device=device)
+p1_buf = wp.zeros(cmax, dtype=wp.vec3, device=device)
+
+q_starts = model.joint_q_start.numpy()
+coords_per_world = int(model.joint_coord_count) // B
+root_q0 = int(q_starts[jr])
+dof_local_q = np.array([int(q_starts[j1]), int(q_starts[j2]), int(q_starts[j3])], dtype=int)
+jq_np = np.zeros((B, coords_per_world), dtype=np.float32)
+jq_np[:, root_q0 + 6] = 1.0
+jq_wp = wp.zeros(model.joint_coord_count, dtype=wp.float32, device=device)
+jqd_wp = wp.zeros(model.joint_dof_count, dtype=wp.float32, device=device)
+shape_body_np = model.shape_body.numpy()
+bodies_per_world = len(LINK_NAMES)
+
+# 3) ウォームアップ + 同期 -&gt; CUDA Graph キャプチャ
+fk_col_graph = None
+if device.startswith(&quot;cuda&quot;):
+    newton.eval_fk(model, jq_wp, jqd_wp, state)
+    pipeline.collide(state, contacts)
+    newton.eval_rigid_contact_kinematics(model, state, contacts, out_distance=dist_buf, out_point0_world=p0_buf, out_point1_world=p1_buf)
+    wp.synchronize_device(device)
+    with wp.ScopedCapture(device=device) as cap:
+        newton.eval_fk(model, jq_wp, jqd_wp, state)
+        pipeline.collide(state, contacts)
+        newton.eval_rigid_contact_kinematics(model, state, contacts, out_distance=dist_buf, out_point0_world=p0_buf, out_point1_world=p1_buf)
+    fk_col_graph = cap.graph
+
+# 4) B 台並列実行
+q_batch = np.zeros((B, 3), dtype=np.float32)
+q_batch[0] = [math.pi / 2, 0.0, 0.0]
+q_batch[1] = [0.0, 0.0, 0.0]
+q_batch[2] = [0.0, 2 * math.pi / 3, 2 * math.pi / 3]
+for w in range(3, B):
+    q_batch[w] = [math.pi / 2, 0.1 * w, -0.05 * w]
+
+jq_np[:, dof_local_q] = q_batch
+t0 = time.perf_counter()
+wp.copy(jq_wp, wp.array(jq_np.reshape(-1), dtype=wp.float32, device=&quot;cpu&quot;))
+if fk_col_graph is not None:
+    wp.capture_launch(fk_col_graph)
+else:
+    newton.eval_fk(model, jq_wp, jqd_wp, state)
+    pipeline.collide(state, contacts)
+    newton.eval_rigid_contact_kinematics(model, state, contacts, out_distance=dist_buf, out_point0_world=p0_buf, out_point1_world=p1_buf)
+
+n = min(int(contacts.rigid_contact_count.numpy()[0]), int(contacts.rigid_contact_max))
+s0, s1, dist = contacts.rigid_contact_shape0.numpy()[:n], contacts.rigid_contact_shape1.numpy()[:n], dist_buf.numpy()[:n]
+dt_ms = (time.perf_counter() - t0) * 1e3
+
+per_world: list[list[tuple[str, str, float]]] = [[] for _ in range(B)]
+for i in range(n):
+    a, b_sid, sep = int(s0[i]), int(s1[i]), float(dist[i])
+    if a &lt; 0 or b_sid &lt; 0 or sep &gt; 0.0:
+        continue
+    ba, bb = int(shape_body_np[a]), int(shape_body_np[b_sid])
+    if ba &gt;= 0 and bb &gt;= 0:
+        per_world[ba // bodies_per_world].append((LINK_NAMES[ba % bodies_per_world], LINK_NAMES[bb % bodies_per_world], sep))
+    elif ba &gt;= 0 or bb &gt;= 0:
+        rb = ba if ba &gt;= 0 else bb
+        per_world[rb // bodies_per_world].append((LINK_NAMES[rb % bodies_per_world], &quot;SharedBox&quot;, sep))
+
+print(f&quot;device={device}, CUDA_Graph={fk_col_graph is not None}, {B}台一括={dt_ms:.3f} ms&quot;)
+for w in range(4):
+    print(f&quot;  World {w}: {[(la, lb, f&#x27;{s*1e3:+.1f}mm&#x27;) for la, lb, s in per_world[w]] or &#x27;安全&#x27;}&quot;)
+</code></pre>
+    </div>
+    
+    </div>
+  </section>
+
+  <section id="sd" class="panel">
+    <div class="card">
+      <h2><span class="badge b-ok">Isaac Sim Script Editor</span> Script D: 自作拡張ゼロでビューポート描画＋0F 干渉色変化</h2>
+      
+    <div class="code-wrap">
+      <div class="code-bar">
+        <span class="code-title">standalone_D_isaac_script_editor.py</span>
+        <button class="copy-btn" type="button">コードをコピー</button>
+      </div>
+      <pre><code>&quot;&quot;&quot;[Script D] Isaac Sim Script Editor 用・完全独立デモ（自作拡張 myext を一切使わない！）
+使用モジュール: 標準 + numpy + warp + newton + pxr + omni.kit.app + omni.usd のみ
+&quot;&quot;&quot;
+import asyncio
+import math
+import numpy as np
+import omni.kit.app
+import omni.usd
+import warp as wp
+import newton
+from pxr import Gf, UsdGeom, UsdLux
+
+
+def wp_xform(tx: float = 0.0, ty: float = 0.0, tz: float = 0.0):
+    return wp.transform(wp.vec3(tx, ty, tz), wp.quat(0.0, 0.0, 0.0, 1.0))
+
+
+def body_q_to_usd_matrix4d(bq7: np.ndarray) -&gt; Gf.Matrix4d:
+    &quot;&quot;&quot;Newton body_q [px,py,pz, qx,qy,qz,qw] -&gt; USD Gf.Matrix4d（行ベクトル形式へ転置）&quot;&quot;&quot;
+    px, py, pz, x, y, z, w = [float(v) for v in bq7]
+    R = np.array([
+        [1 - 2*(y*y + z*z), 2*(x*y - z*w),     2*(x*z + y*w)],
+        [2*(x*y + z*w),     1 - 2*(x*x + z*z), 2*(y*z - x*w)],
+        [2*(x*z - y*w),     2*(y*z + x*w),     1 - 2*(x*x + y*y)],
+    ], dtype=np.float64)
+    M = np.eye(4, dtype=np.float64)
+    M[:3, :3] = R
+    M[:3, 3] = [px, py, pz]
+    return Gf.Matrix4d(M.T.tolist())
+
+
+async def main(frames: int = 240):
+    app = omni.kit.app.get_app()
+    ctx = omni.usd.get_context()
+    await ctx.new_stage_async()
+    stage = ctx.get_stage()
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    UsdGeom.Xform.Define(stage, &quot;/World&quot;)
+    UsdLux.DomeLight.Define(stage, &quot;/World/DomeLight&quot;).CreateIntensityAttr(1000.0)
+
+    LINK_NAMES = [&quot;base&quot;, &quot;link1&quot;, &quot;link2&quot;, &quot;link3&quot;]
+    LINK_LEN, R = 0.40, 0.07
+    link_xform_ops = []
+    for i, name in enumerate(LINK_NAMES):
+        xf = UsdGeom.Xform.Define(stage, f&quot;/World/Arm/{name}&quot;)
+        link_xform_ops.append(xf.AddTransformOp())
+        sp = UsdGeom.Sphere.Define(stage, f&quot;/World/Arm/{name}/vis&quot;)
+        sp.CreateRadiusAttr(R)
+        sp.AddTranslateOp().Set(Gf.Vec3d(0.0 if i == 0 else LINK_LEN, 0.0, 0.0))
+        sp.CreateDisplayColorAttr([Gf.Vec3f(0.25, 0.78, 0.95)])
+
+    obs = UsdGeom.Cube.Define(stage, &quot;/World/Obstacle&quot;)
+    obs.CreateSizeAttr(0.22)
+    obs_op = obs.AddTranslateOp()
+    obs_op.Set(Gf.Vec3d(0.85, 0.0, 0.20))
+    obs_color = obs.CreateDisplayColorAttr([Gf.Vec3f(0.20, 0.55, 0.92)])
+    await app.next_update_async()
+
+    wp.init()
+    device = &quot;cuda:0&quot; if wp.is_cuda_available() else &quot;cpu&quot;
+    builder = newton.ModelBuilder(up_axis=newton.Axis.Z, gravity=wp.vec3(0.0, 0.0, 0.0))
+    builder.rigid_gap = 0.0
+    cfg = newton.ModelBuilder.ShapeConfig(margin=0.0, gap=0.0, collision_filter_parent=False)
+    unit_I = wp.mat33(1, 0, 0, 0, 1, 0, 0, 0, 1)
+
+    bodies, sids = [], []
+    for i, name in enumerate(LINK_NAMES):
+        b = builder.add_link(xform=wp_xform(i * LINK_LEN), mass=1.0, inertia=unit_I, lock_inertia=True, label=name)
+        bodies.append(b)
+        sids.append(builder.add_shape_sphere(b, xform=wp_xform(0.0 if i == 0 else LINK_LEN), radius=R, cfg=cfg))
+    for i in range(len(sids) - 1):
+        builder.add_shape_collision_filter_pair(sids[i], sids[i + 1])
+
+    jr = builder.add_joint_free(parent=-1, child=bodies[0], collision_filter_parent=False)
+    j1 = builder.add_joint_revolute(parent=bodies[0], child=bodies[1], parent_xform=wp_xform(), child_xform=wp_xform(), axis=wp.vec3(0, 0, 1), collision_filter_parent=False)
+    j2 = builder.add_joint_revolute(parent=bodies[1], child=bodies[2], parent_xform=wp_xform(LINK_LEN), child_xform=wp_xform(), axis=wp.vec3(0, 1, 0), collision_filter_parent=False)
+    j3 = builder.add_joint_revolute(parent=bodies[2], child=bodies[3], parent_xform=wp_xform(LINK_LEN), child_xform=wp_xform(), axis=wp.vec3(0, 1, 0), collision_filter_parent=False)
+    builder.add_articulation([jr, j1, j2, j3], label=&quot;arm&quot;)
+    env_sid = builder.add_shape_box(-1, xform=wp_xform(0.85, 0.0, 0.20), hx=0.11, hy=0.11, hz=0.11, cfg=cfg)
+
+    model = builder.finalize(device=device)
+    state = model.state()
+    pipeline = newton.CollisionPipeline(model, broad_phase=&quot;explicit&quot;, include_static_kinematic_pairs=True, verify_buffers=False)
+    contacts = pipeline.contacts()
+    cmax = int(contacts.rigid_contact_max)
+    dist_buf = wp.zeros(cmax, dtype=wp.float32, device=device)
+    p0_buf = wp.zeros(cmax, dtype=wp.vec3, device=device)
+    p1_buf = wp.zeros(cmax, dtype=wp.vec3, device=device)
+
+    q_starts = model.joint_q_start.numpy()
+    r0 = int(q_starts[jr])
+    dof_q = np.array([int(q_starts[j1]), int(q_starts[j2]), int(q_starts[j3])], dtype=int)
+    jq_np = model.joint_q.numpy().astype(np.float32)
+    jq_np[r0 : r0 + 7] = [0, 0, 0, 0, 0, 0, 1]
+    jq_wp = wp.array(jq_np, dtype=wp.float32, device=device)
+    jqd_wp = wp.zeros(model.joint_dof_count, dtype=wp.float32, device=device)
+
+    MAX_DIST = 0.12
+    model.shape_gap.fill_(0.5 * MAX_DIST + 1e-4)
+
+    for frame in range(frames):
+        t = frame / 60.0
+        jq_np[dof_q] = [0.6 * math.sin(1.1 * t), -0.45 * math.sin(0.8 * t), 0.7 * math.cos(0.9 * t)]
+        wp.copy(jq_wp, wp.array(jq_np, dtype=wp.float32, device=&quot;cpu&quot;))
+
+        obs_xyz = (0.85, 0.38 * math.sin(1.5 * t), 0.15)
+        obs_op.Set(Gf.Vec3d(*obs_xyz))
+        st_np = model.shape_transform.numpy()
+        st_np[env_sid] = np.array([obs_xyz[0], obs_xyz[1], obs_xyz[2], 0, 0, 0, 1], dtype=np.float32)
+        wp.copy(model.shape_transform, wp.array(st_np, dtype=wp.transform, device=&quot;cpu&quot;))
+
+        newton.eval_fk(model, jq_wp, jqd_wp, state)
+        bq_np = state.body_q.numpy()
+        for i, b in enumerate(bodies):
+            link_xform_ops[i].Set(body_q_to_usd_matrix4d(bq_np[b]))
+
+        pipeline.collide(state, contacts)
+        n = min(int(contacts.rigid_contact_count.numpy()[0]), int(contacts.rigid_contact_max))
+        min_sep = float(&quot;inf&quot;)
+        if n &gt; 0:
+            newton.eval_rigid_contact_kinematics(model, state, contacts, out_distance=dist_buf, out_point0_world=p0_buf, out_point1_world=p1_buf)
+            dists = dist_buf.numpy()[:n]
+            valid = dists[dists &lt;= MAX_DIST]
+            if len(valid):
+                min_sep = float(np.min(valid))
+
+        if min_sep &lt;= 0.0:
+            obs_color.Set([Gf.Vec3f(0.95, 0.16, 0.14)])
+        elif min_sep &lt;= MAX_DIST:
+            obs_color.Set([Gf.Vec3f(0.98, 0.80, 0.15)])
+        else:
+            obs_color.Set([Gf.Vec3f(0.20, 0.55, 0.92)])
+
+        if frame % 30 == 0:
+            status = &quot;安全&quot; if math.isinf(min_sep) else f&quot;min_sep={min_sep*1e3:+.1f}mm&quot;
+            print(f&quot;[standalone] frame={frame:3d} {status}&quot;)
+        await app.next_update_async()
+
+
+asyncio.ensure_future(main())
+</code></pre>
+    </div>
+    
+    </div>
+  </section>
+
+  <section id="pr" class="panel">
+    <div class="card">
+      <h2><span class="badge b-fk">最新実測に基づく選択指針</span> CPU vs GPU &amp; 必須 API 規約チェックリスト</h2>
+      <table>
+        <thead>
+          <tr><th>判断基準 / 規約</th><th>最新実測・仕様（2026-11-29）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>単体（<code>N=1</code>）の FK</strong></td><td>CPU 方法 1（深さレベル一括）が最速（55軸で <code>0.242 ms</code> / 一時メモリ <code>0.036 MB</code>）。</td></tr>
+          <tr><td><strong>多数台（<code>N &gt;= 16</code>）の FK・干渉</strong></td><td>GPU バッチ + CUDA Graph が圧倒的（55軸 2,000台で <code>2.354 ms</code>＝CPU方法1の <strong>45倍</strong>、UR10e 256台 GUI で <code>53.2 FPS</code>）。</td></tr>
+          <tr><td><strong>凸包 vs 生三角形メッシュ</strong></td><td>同時干渉ペア数 <code>K=64</code> でプリミティブ <code>10.43 ms</code> に対し、480三角形生メッシュは <code>44.94 ms</code> まで線形増加。凹み不要なら凸包（<code>convex_meshes=True</code>）が安全。</td></tr>
+          <tr><td><strong>四元数 &amp; 4×4 行列規約</strong></td><td>Warp/Newton は <code>(qx, qy, qz, qw)</code>、NumPy は列ベクトル形式（<code>M[:3, 3]</code> が並進）、USD <code>Gf.Matrix4d</code> / Fabric は行ベクトル形式（要転置）。</td></tr>
+          <tr><td><strong>必須ガード 3 点</strong></td><td>① <code>include_static_kinematic_pairs=True</code>、② <code>min(count, rigid_contact_max)</code> クランプ、③ <code>shape_gap = 0.5 * d + 1e-4</code>（半割設定）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const wrap = btn.closest('.code-wrap');
+    const visibleCodes = Array.from(wrap.querySelectorAll('pre code')).filter(el => {
+      const sec = el.closest('.phase-sec');
+      return !sec || !sec.classList.contains('hidden');
+    });
+    const text = visibleCodes.map(el => el.innerText).join('\n\n');
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    }
+    const orig = btn.textContent;
+    btn.textContent = 'コピー完了!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+  });
+});
+document.querySelectorAll('.phase-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const wrap = btn.closest('.code-wrap');
+    const target = btn.dataset.phase;
+    wrap.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    wrap.querySelectorAll('.phase-sec').forEach(sec => {
+      if (target === 'all' || sec.dataset.phase === target) sec.classList.remove('hidden');
+      else sec.classList.add('hidden');
+    });
+  });
+});
+</script>
+</body>
+</html>
