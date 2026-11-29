@@ -930,65 +930,79 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
 </section>
 
 <section id="sec-p11">
-  <h2>11. 干渉判定バックエンド直接比較：collision_backend="newton" vs "physx"</h2>
+  <h2>11. 干渉判定 3 方式の直接比較：Newton vs PhysX overlap_shape vs PhysX ContactReport</h2>
   <div class="chart-card" id="chart-p11">
     <div class="chart-header">
-      <span class="chart-title">7 リンク単腕は同等、59 リンク多腕では Newton が 1.47 倍高速（92.8 vs 63.3 FPS）かつ符号付き距離付き</span>
-      <span class="chart-meta">積み上げ横棒グラフ / UR10e (6 軸) &amp; multi_arm (54 軸) ＋環境障害物 4 個（GUI 定常 120f 中央値・Tracy 採取済み）</span>
+      <span class="chart-title">Play=ON 単体監視では ContactReport も Newton と互角（10.4〜11.8 ms）、overlap_shape は 59 リンクで 16.21 ms へ悪化</span>
+      <span class="chart-meta">積み上げ横棒グラフ / UR10e (6 軸) &amp; multi_arm (54 軸) ＋環境障害物 4 個（Play=ON 統一・GUI 定常 120f 中央値・Tracy 採取済み）</span>
     </div>
     <div class="cond-box">
       <strong>実験条件（固定 vs 変化）：</strong>
-      対象＝UR10e（6 軸・7 リンク）および <span class="code-chip">multi_arm</span>（54 軸・59 リンク）に箱型環境障害物 4 個を配置した 2 ステージ。<strong>固定条件</strong>＝<span class="code-chip">headless=False</span>、<span class="code-chip">execution_mode="safe"</span>、<span class="code-chip">check_collisions("all")</span>、3.0 秒以上かつ 120 フレーム以上安定後に 120 フレーム計測（独立プロセス＋Tracy 採取）。<strong>変化条件</strong>＝<span class="code-chip">collision_backend="newton"</span>（<span class="code-chip">write_target="fabric"</span>, <span class="code-chip">collision_mode="none"</span>） vs <span class="code-chip">collision_backend="physx"</span>（<span class="code-chip">write_target="usd"</span>, <span class="code-chip">collision_mode="static"</span>）。
+      対象＝UR10e（6 軸・7 リンク）および <span class="code-chip">multi_arm</span>（54 軸・59 リンク）に確実に接触が起きる位置へ箱型環境障害物 4 個を配置した 2 ステージ。<strong>固定条件</strong>＝同一 <span class="code-chip">PhysicsScene</span>・<strong><span class="code-chip">Play=ON</span> 統一</strong>・<span class="code-chip">headless=False</span>・<span class="code-chip">execution_mode="safe"</span>、3.0 秒以上かつ 120 フレーム以上安定後に 120 フレーム計測（独立プロセス＋Tracy 採取・全方式で接触検知を確認済み）。<strong>変化条件</strong>＝①<span class="code-chip">Newton</span>（<span class="code-chip">fabric</span>, <span class="code-chip">collision_mode="none"</span>）、②<span class="code-chip">PhysX overlap_shape</span>（<span class="code-chip">usd</span>, <span class="code-chip">collision_mode="static"</span>）、③<span class="code-chip">PhysX ContactReport</span>（<span class="code-chip">GeometricContactMonitor</span>, <span class="code-chip">usd</span>, <span class="code-chip">collision_mode="kinematic"</span>）。
     </div>
     <div class="svg-wrap">
-      <svg class="chart-svg" viewBox="0 0 820 210" role="img" aria-label="collision_backend newton と physx の UR10e および multi_arm での 1 フレーム内訳比較グラフ">
+      <svg class="chart-svg" viewBox="0 0 820 280" role="img" aria-label="Play ON に揃えた Newton・PhysX overlap_shape・PhysX ContactReport の 3 方式比較グラフ">
         <!-- 凡例 -->
         <rect x="20" y="6" width="12" height="12" rx="2" fill="#2563eb"/><text x="36" y="16" font-size="10" fill="#334155">set_dof_positions</text>
-        <rect x="150" y="6" width="12" height="12" rx="2" fill="#059669"/><text x="166" y="16" font-size="10" fill="#334155">check_collisions("all")</text>
-        <rect x="305" y="6" width="12" height="12" rx="2" fill="#94a3b8"/><text x="321" y="16" font-size="10" fill="#334155">app.update()</text>
+        <rect x="150" y="6" width="12" height="12" rx="2" fill="#059669"/><text x="166" y="16" font-size="10" fill="#334155">判定／取得 (check_collisions / penetrating)</text>
+        <rect x="425" y="6" width="12" height="12" rx="2" fill="#94a3b8"/><text x="441" y="16" font-size="10" fill="#334155">app.update()（PhysX ステップ＋描画）</text>
 
-        <!-- スケール: 0..18 ms -> x=215..665 (25px/ms) -->
-        <line x1="215" y1="28" x2="215" y2="178" stroke="#94a3b8" stroke-width="1.2"/>
-        <line x1="340" y1="28" x2="340" y2="178" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <line x1="465" y1="28" x2="465" y2="178" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <line x1="590" y1="28" x2="590" y2="178" stroke="#e2e8f0" stroke-dasharray="3 3"/>
-        <text x="215" y="195" font-size="10" text-anchor="middle" fill="#64748b">0 ms</text>
-        <text x="340" y="195" font-size="10" text-anchor="middle" fill="#64748b">5 ms</text>
-        <text x="465" y="195" font-size="10" text-anchor="middle" fill="#64748b">10 ms</text>
-        <text x="590" y="195" font-size="10" text-anchor="middle" fill="#64748b">15 ms</text>
+        <!-- スケール: 0..18 ms -> x=220..670 (25px/ms) -->
+        <line x1="220" y1="28" x2="220" y2="248" stroke="#94a3b8" stroke-width="1.2"/>
+        <line x1="345" y1="28" x2="345" y2="248" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="470" y1="28" x2="470" y2="248" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <line x1="595" y1="28" x2="595" y2="248" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+        <text x="220" y="265" font-size="10" text-anchor="middle" fill="#64748b">0 ms</text>
+        <text x="345" y="265" font-size="10" text-anchor="middle" fill="#64748b">5 ms</text>
+        <text x="470" y="265" font-size="10" text-anchor="middle" fill="#64748b">10 ms</text>
+        <text x="595" y="265" font-size="10" text-anchor="middle" fill="#64748b">15 ms</text>
 
-        <!-- UR10e physx: 9.86 ms -->
-        <text x="207" y="51" font-size="10.4" text-anchor="end" fill="#475569">UR10e (7L)  physx (USD)</text>
-        <rect x="215" y="36" width="23.5" height="22" rx="2" fill="#2563eb"/>
-        <rect x="238.5" y="36" width="56.8" height="22" rx="2" fill="#059669"/>
-        <rect x="295.3" y="36" width="165.5" height="22" rx="2" fill="#94a3b8"/>
-        <text x="468" y="51" font-size="10.1" fill="#475569">9.86 ms（101.4 FPS / set 0.94 + col 2.27 / 距離なし）</text>
+        <!-- UR10e 3 方式 -->
+        <text x="212" y="49" font-size="10.2" font-weight="700" text-anchor="end" fill="#1e40af">UR10e (7L) ContactReport</text>
+        <rect x="220" y="35" width="22.3" height="20" rx="2" fill="#2563eb"/>
+        <rect x="242.3" y="35" width="0.5" height="20" rx="1" fill="#059669"/>
+        <rect x="242.8" y="35" width="236.8" height="20" rx="2" fill="#94a3b8"/>
+        <text x="487" y="49" font-size="9.9" font-weight="700" fill="#1e40af">10.40 ms（96.2 FPS / 1〜2F 遅延・距離あり）</text>
 
-        <!-- UR10e newton: 10.63 ms -->
-        <text x="207" y="83" font-size="10.4" font-weight="700" text-anchor="end" fill="#065f46">UR10e (7L)  newton (Fabric)</text>
-        <rect x="215" y="68" width="8.8" height="22" rx="2" fill="#2563eb"/>
-        <rect x="223.8" y="68" width="93.5" height="22" rx="2" fill="#059669"/>
-        <rect x="317.3" y="68" width="163.3" height="22" rx="2" fill="#94a3b8"/>
-        <text x="488" y="83" font-size="10.1" font-weight="700" fill="#065f46">10.63 ms（94.1 FPS / set 0.35 + col 3.74 / 距離あり）</text>
+        <text x="212" y="77" font-size="10.2" text-anchor="end" fill="#475569">UR10e (7L) overlap_shape</text>
+        <rect x="220" y="63" width="22.5" height="20" rx="2" fill="#2563eb"/>
+        <rect x="242.5" y="63" width="58.0" height="20" rx="2" fill="#059669"/>
+        <rect x="300.5" y="63" width="202.0" height="20" rx="2" fill="#94a3b8"/>
+        <text x="510" y="77" font-size="9.9" fill="#475569">11.29 ms（88.6 FPS / 0F 遅延・距離なし）</text>
 
-        <!-- multi_arm physx: 15.81 ms -->
-        <text x="207" y="125" font-size="10.4" font-weight="700" text-anchor="end" fill="#991b1b">multi_arm (59L) physx (USD)</text>
-        <rect x="215" y="110" width="48.3" height="22" rx="2" fill="#2563eb"/>
-        <rect x="263.3" y="110" width="171.5" height="22" rx="2" fill="#059669"/>
-        <rect x="434.8" y="110" width="175.3" height="22" rx="2" fill="#94a3b8"/>
-        <text x="617" y="125" font-size="10.1" font-weight="700" fill="#991b1b">15.81 ms（63.3 FPS / col 6.86）</text>
+        <text x="212" y="105" font-size="10.2" font-weight="700" text-anchor="end" fill="#065f46">UR10e (7L) Newton</text>
+        <rect x="220" y="91" width="8.5" height="20" rx="2" fill="#2563eb"/>
+        <rect x="228.5" y="91" width="112.0" height="20" rx="2" fill="#059669"/>
+        <rect x="340.5" y="91" width="180.0" height="20" rx="2" fill="#94a3b8"/>
+        <text x="528" y="105" font-size="9.9" font-weight="700" fill="#065f46">12.00 ms（83.3 FPS / 0F 遅延・距離あり）</text>
 
-        <!-- multi_arm newton: 10.78 ms -->
-        <text x="207" y="157" font-size="10.4" font-weight="700" text-anchor="end" fill="#065f46">multi_arm (59L) newton (Fabric)</text>
-        <rect x="215" y="142" width="22.3" height="22" rx="2" fill="#2563eb"/>
-        <rect x="237.3" y="142" width="80.8" height="22" rx="2" fill="#059669"/>
-        <rect x="318.1" y="142" width="166.3" height="22" rx="2" fill="#94a3b8"/>
-        <text x="492" y="157" font-size="10.1" font-weight="700" fill="#065f46">10.78 ms（92.8 FPS / set 0.89 + col 3.23 / 1.47x 高速）</text>
+        <!-- 区切り線 -->
+        <line x1="20" y1="128" x2="800" y2="128" stroke="#e2e8f0"/>
+
+        <!-- multi_arm 3 方式 -->
+        <text x="212" y="155" font-size="10.2" font-weight="700" text-anchor="end" fill="#065f46">multi_arm (59L) Newton</text>
+        <rect x="220" y="141" width="21.5" height="20" rx="2" fill="#2563eb"/>
+        <rect x="241.5" y="141" width="83.0" height="20" rx="2" fill="#059669"/>
+        <rect x="324.5" y="141" width="182.0" height="20" rx="2" fill="#94a3b8"/>
+        <text x="514" y="155" font-size="9.9" font-weight="700" fill="#065f46">11.44 ms（87.4 FPS / 0F 遅延・距離あり）</text>
+
+        <text x="212" y="183" font-size="10.2" font-weight="700" text-anchor="end" fill="#1e40af">multi_arm (59L) ContactReport</text>
+        <rect x="220" y="169" width="49.3" height="20" rx="2" fill="#2563eb"/>
+        <rect x="269.3" y="169" width="0.5" height="20" rx="1" fill="#059669"/>
+        <rect x="269.8" y="169" width="243.5" height="20" rx="2" fill="#94a3b8"/>
+        <text x="521" y="183" font-size="9.9" font-weight="700" fill="#1e40af">11.76 ms（85.0 FPS / 1〜2F 遅延・距離あり）</text>
+
+        <text x="212" y="211" font-size="10.2" font-weight="700" text-anchor="end" fill="#991b1b">multi_arm (59L) overlap_shape</text>
+        <rect x="220" y="197" width="45.0" height="20" rx="2" fill="#2563eb"/>
+        <rect x="265.0" y="197" width="159.8" height="20" rx="2" fill="#059669"/>
+        <rect x="424.8" y="197" width="199.0" height="20" rx="2" fill="#94a3b8"/>
+        <text x="631" y="211" font-size="9.9" font-weight="700" fill="#991b1b">16.21 ms（61.7 FPS / col 6.39）</text>
       </svg>
     </div>
-    <div class="callout good">
-      <strong>バックエンド選定の根拠：</strong>
-      7 リンク単腕では PhysX の CPU 側 <span class="code-chip">overlap_shape</span> も高速ですが、59 リンク多腕になると PhysX は毎フレームの USD 書込（1.93 ms）とリンクごとのクエリ（6.86 ms）が膨らみます。Newton は GPU 並列判定により 7 リンク（3.74 ms）と 59 リンク（3.23 ms）でほぼ横ばいのまま符号付き距離 <span class="code-chip">separation</span>・接触点・法線まで返します。
+    <div class="callout warn">
+      <strong>正直な選定基準（いつ PhysX で十分で、いつ Newton を入れる意味があるか）：</strong>
+      <span class="code-chip">Play=ON</span> で 1 台のロボットを動かしながら毎フレーム接触監視する用途では、<span class="code-chip">PhysX ContactReport</span> は UR10e で最速（10.40 ms）、59 リンクの <span class="code-chip">multi_arm</span> でも Newton（11.44 ms）と 0.32 ms 差（11.76 ms）で互角です。したがって「<span class="code-chip">Play=ON</span> 単体監視で 1〜2 フレームの遅延を許容できる場面」では、速度目的で Newton を入れる意味は薄いです。
+      一方、Newton が不可欠になるのは <strong>① <span class="code-chip">app.update()</span> を回さずに 1 フレーム内で何百回も候補姿勢を評価するモーションプランニング／IK、② <span class="code-chip">BatchedNewtonScene</span> による数百〜数千姿勢の GPU 並列一括判定、③ Stop 中（<span class="code-chip">Play=OFF</span>）での 0 フレーム遅延・符号付き距離（クリアランス）取得、④ 元の三角形メッシュ同士の厳密な凹形状判定（実験 06B）</strong> の 4 用途です。
     </div>
   </div>
 </section>

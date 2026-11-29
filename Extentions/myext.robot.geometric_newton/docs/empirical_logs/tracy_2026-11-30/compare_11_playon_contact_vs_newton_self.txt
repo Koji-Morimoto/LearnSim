@@ -1,0 +1,45 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\11_playon_physx_contact_report_self.csv (1116 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\11_playon_newton_self.csv (1117 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+PyEval_EvalCode                                                9.902       10.198    +3.0%        713        713
+Notify observers - enable carb.eventdispatcher.observer        0.129        0.116   -10.0%      12274       9484
+PhysXUpdateNonRender                                           1.602        0.526   -67.2%        801        581
+CreatePipeline                                                 3.111        3.938   +26.6%        412        412
+PhysX simulate                                                 1.539        0.467   -69.6%        801        581
+Multi-gpu NVSDK_NGX_VULKAN_Init                              953.713      976.057    +2.3%          1          1
+execute                                                        0.014        0.013    -2.1%      61219      45161
+ExtensionLocal::create                                         0.852        0.812    -4.6%        713        713
+Parse extension config                                         0.655        0.595    -9.1%        711        711
+UJITSO : readCachedBuild                                       1.325        1.684   +27.1%        343        343
+submitToCommandQueueTimeline                                   0.023        0.023    -1.0%      18511      13704
+_updateWindow                                                  0.111        0.136   +22.3%       3532       2664
+decompressVector                                               1.068        1.449   +35.7%        311        311
+FsWatcher::create                                              1.413        1.440    +2.0%        227        227
+createSwapchain                                              153.691      145.010    -5.6%          2          2
+_gc_profile_callback                                           4.690        1.429   -69.5%         64        639
+startup                                                        1.307        1.443   +10.5%        221        221
+rtx::shaderdb::Context::cacheExistsAndMatches                  0.306        0.387   +26.4%        929        929
+vkCreateDevice                                               265.264      262.910    -0.9%          1          1
+scan_for_nodes                                                11.410       12.430    +8.9%         20         20
+omni::usd::hydra::Mesh::Sync                                   0.009        0.009    -1.1%      24997      20897
+createInstanceVulkan                                         214.601      205.264    -4.4%          1          1
+FlushBatchedContactReport                                      0.251        0.000   -99.9%        801        581
+LibraryLoader                                                  1.280        1.301    +1.7%        147        147
+updateExtension                                                2.823        3.131   +10.9%         64         64
+
+=== Top 4 zones ONLY in new run (by total_ns) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+CullRemovedPrims                                               0.074          0.1          1
+Remove instancer.                                              0.004          0.0          7
+ToRemove                                                       0.001          0.0          7
+_applyDeletions                                                0.003          0.0          1
+
+=== Top 3 zones ONLY in reference (disappeared) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+createShaderData                                               0.211          5.7         27
+initializeFromGeomMeshSubdivHeavyData                          0.007          0.1         14
+createShaderKey                                                0.001          0.0         27

@@ -1,0 +1,44 @@
+Reference: C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\11_playon_physx_overlap.csv (1115 zones)
+New:       C:\isaacsim-6.2.0\extsUser\Extentions\myext.robot.geometric_newton\docs\empirical_logs\tracy_2026-11-30\11_playon_newton.csv (1117 zones)
+
+Zone                                                    Ref mean(ms) New mean(ms)    Delta  Ref calls  New calls
+----------------------------------------------------------------------------------------------------------------
+internalDispatch2                                              0.750        0.698    -7.0%      14827      13553
+Notify observers - enable carb.eventdispatcher.observer        1.056        0.994    -5.9%      10502       9484
+Second part of App init                                     8966.991     9557.842    +6.6%          1          1
+UniversalManagerImpl::processAndApplyAllChanges               11.749       14.247   +21.3%        763        669
+UniversalManagerImpl::_processCommandBatch                     5.815        7.071   +21.6%       1528       1340
+Solve extension dependencies                                4442.523     4737.084    +6.6%          2          2
+Enable all startup extensions                               8880.822     9470.231    +6.6%          1          1
+Process dependency solution                                 4439.889     4734.316    +6.6%          2          2
+App Main loop                                                 10.215        9.826    -3.8%        760        666
+App Update                                                    10.214        9.825    -3.8%        760        666
+executeWithCompilation                                        10.252       10.775    +5.1%        713        713
+PythonExtension::startup                                      25.949       27.278    +5.1%        281        281
+PyEval_EvalCode                                               10.207       10.730    +5.1%        713        713
+UsdContext::Impl::render                                       4.425        4.449    +0.5%        760        666
+Poll HydraEngines sync                                         4.416        4.441    +0.6%        760        666
+hydraRenderingThread                                           4.415        4.440    +0.6%        760        666
+hydraRenderViews                                               4.775        4.886    +2.3%        701        604
+MultiTickRateSensorRenderManager::render                       4.760        4.872    +2.3%        701        604
+performMultiTickRender::renderSensorPartition                  3.491        3.506    +0.4%        719        622
+RtxHydraEngine::renderSceneRenderer                            1.465        1.434    -2.2%       1441       1247
+Renderer::renderViews                                          2.901        2.839    -2.1%        719        622
+SceneRenderer-rtx: render                                      2.776        2.709    -2.4%        719        622
+renderInternal                                                 2.462        2.406    -2.3%        719        622
+compileShaderGroupForDevice                                    7.482        9.042   +20.9%        190        190
+CreatePipeline                                                 3.208        3.938   +22.7%        412        412
+
+=== Top 4 zones ONLY in new run (by total_ns) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+CullRemovedPrims                                               0.101          0.1          1
+_applyDeletions                                                0.048          0.0          1
+Remove instancer.                                              0.004          0.0          7
+ToRemove                                                       0.001          0.0          7
+
+=== Top 2 zones ONLY in reference (disappeared) ===
+Zone                                                        mean(ms)    total(ms)      calls
+--------------------------------------------------------------------------------------------
+UjitsoCookingComputeService::requestConvexMeshCookedDat        0.009         51.2       5991
+MeshCache::createRuntimeConvexMesh                             0.008          0.1          7
