@@ -105,6 +105,91 @@
 
 ## 06. 凹メッシュ精度実測（`convex_meshes=True` vs `False`）
 
-- **対象形状**: U 字型水密凹メッシュ対（28 三角形、溝幅 0.4 m、溝内への小球配置および 5 cm 貫通、CUDA）
+- **対象形状**: 穴や隙間のない閉じた U 字型凹メッシュ対（`watertight`、28 三角形、溝幅 0.4 m、溝内への小球配置および 5 cm 貫通、CUDA）
 - `convex_meshes=True`（単一凸包・既定）: 溝内の非接触位置で誤検知 `1 件`、5 cm 貫通時の符号付き距離 `-0.45 m`、処理時間 `2.35 ms`
 - `convex_meshes=False`（元の三角形メッシュ）: 溝内の非接触位置で `0 件`、5 cm 貫通時の符号付き距離 **`-0.0500 m`**（誤差 4 nm）、処理時間 `2.39 ms`
+
+---
+
+## 07. 空シーン Play=ON の挙動と `app.update()` の処理内訳解剖（2026-12-01 追記）
+
+- **再現スクリプト・生データ**: `docs/empirical_logs/ablation_2026-12-01/ablation_3axes_and_app_update.py` / `.json`
+- **検証内容**:
+  1. ステージ上に `RigidBody` も `Collider` も（さらには `PhysicsScene` すら）1 つも無い状態で `timeline.play()` にしたとき、物理エンジンが動くかとその負荷。
+  2. `SimulationApp({"headless": True})` で `app.update()` に 4.6〜8.5 ms かかる原因と削減方法。
+
+| 対象シーン・設定条件 | 物理ステップ発火数 / frame | `app.update()` 中央値 [ms/frame] | 備考 |
+|---|---:|---:|---|
+| 空シーン（`PhysicsScene` なし）・Stop | `0.0 回` | `4.610 ms` | — |
+| 空シーン（`PhysicsScene` なし）・Play=ON | `1.0 回` | `4.609 ms` | ステップは発火するが計算対象 0 個のため差 `0.00 ms` |
+| `physx.update_simulation()` + `update_transformations()` 単体（空シーン） | `1.0 回` | `0.147 ms` | 空吹き単体の純粋な呼び出しコスト |
+| 空シーン・Stop・`MinimalRendering`（`mode=4`: No Rendering） | `0.0 回` | `3.459 ms` | ビューポート更新自体は継続 |
+| 空シーン・Stop・**`viewport.updates_enabled = False`**（`disable_viewport_updates=True`） | `0.0 回` | **`0.581 ms`** | **裏で動いていた 1280×720 `RealTimePathTracing`（`4.05 ms`・87.4%）が停止** |
+| UR10e 64 台移動中・Play=ON・Viewport 更新 ON（既定） | `1.0 回` | `8.542 ms` | 姿勢更新 `1.19 ms` と合わせて合計 `9.74 ms/frame` |
+| UR10e 64 台移動中・Play=ON・**Viewport 更新 OFF** | `1.0 回` | **`3.885 ms`** | **-4.657 ms 短縮**（合計 `5.07 ms/frame`・約 197 FPS） |
+
+### 得られた知見
+1. `RigidBody` と `Collider` が 0 個のステージでも、Play=ON にすると `omni.physx` のステップは毎フレーム 1 回発火しますが、ほぼ空吹き（単体 `0.15 ms`）で終わります。負荷が膨らむのはロボットを PhysX Articulation として載せたときです（UR10e 64 台で `app.update()` が `47.46 ms`）。
+2. `SimulationApp({"headless": True})` の既定値（`renderer="RealTimePathTracing"`, `disable_viewport_updates=False`）ではウィンドウ非表示でも毎フレーム裏で RTX 描画が走っています。画面出力が不要なヘッドレス実行では `"disable_viewport_updates": True` を指定することで `4.0〜4.7 ms/frame` 削減できます。
+
+---
+
+## 08. Isaac Sim 標準構成を基準とした 3 軸整理と単独要因分離（UR10e × 64 台・Play=ON）
+
+- **再現スクリプト**: `docs/empirical_logs/ablation_2026-12-01/ablation_3axes_and_app_update.py`
+- **比較方針**:
+  - **第 1 軸（本丸）**: Isaac Sim の標準構成（PhysX Articulation）を基準とし、1 要因ずつ単独で変えたときの差分を測定する。
+  - **第 2 軸（トレードオフ）**: 干渉立体の種類（カプセル vs 単一凸包 vs 元の三角形メッシュ）など、精度と速度の交換条件を別軸で比較する。
+  - **第 3 軸（API 退化防止ガード）**: `with robot.batch_update():` や `bind_dofs()` は「一括配列渡しに対して部位分割等で書いても遅くならないための内部ガード」であり、第 1 軸からは分離する。
+
+| 構成（UR10e × 64 台＝384 軸・768 リンク、Play=ON、Viewport 更新 ON） | `set_dof` 中央値 | `app.update()` 中央値 | 1 フレーム合計中央値 | 直前段からの差分 |
+|---|---:|---:|---:|---|
+| **基準**: Isaac Sim 標準（CPU PhysX Articulation） | `0.356 ms` | `47.458 ms` | **`47.832 ms`** | 基準 |
+| 参考: Isaac Sim 標準（GPU PhysX `enableGPUDynamics=True`） | `0.358 ms` | `51.914 ms` | `52.280 ms` | `+4.448 ms` |
+| ① PhysX から切り離し＋`GeometricRobotView` 一括（`write_target="usd"`, `collision_mode="static"`） | `20.247 ms` | `13.068 ms` | `33.118 ms` | `-14.714 ms` |
+| ② ＋ **`write_target="fabric"`** へ変更（`collision_mode="static"` のまま） | **`1.225 ms`** | **`8.769 ms`** | **`10.016 ms`** | **`-23.102 ms`（最大寄与）** |
+| ③ ＋ **`collision_mode="none"`** へ変更（既定構成） | `1.187 ms` | `8.757 ms` | **`9.948 ms`** | `-0.068 ms`（ほぼ 0） |
+| ④ ＋ `disable_viewport_updates=True`（Viewport 更新 OFF） | `1.201 ms` | `4.306 ms` | **`5.521 ms`** | `-4.427 ms` |
+
+### 得られた知見
+1. `write_target`（`"usd"` / `"fabric"`）と `collision_mode`（`"static"` / `"none"`）を 2×2 で単独分離した結果、**64 台での約 `-23.1 ms` の短縮はほぼ 100% が `write_target="fabric"`（毎フレーム USD へ書き込まないこと）単独の効果**でした。
+2. PhysX はもともと静的コライダー同士の衝突判定を行わないため、動的剛体が無いステージでは `collision_mode="none"` 単独の速度寄与はほぼゼロ（`-0.07 ms`）です。`collision_mode="none"` の役割は、同じステージ上の動的剛体とロボットが PhysX 側で干渉しないように隔離することにあります。
+
+---
+
+## 09. 干渉立体の種類別トレードオフ（基本プリミティブ vs 単一凸包 vs 元の三角形メッシュ）
+
+- **再現スクリプト**: `docs/empirical_logs/ablation_2026-12-01/ablation_3axes_and_app_update.py`
+- **条件**: 同一の UR10e 運動学構造（1 台および 16 台）に対し、コライダー表現のみを 3 通りに切り替えて Newton の `check_collisions("within")` / `check_collisions_batch("within")` 単体時間を 120 フレーム計測。
+
+| 対象・指標 | 基本プリミティブ（カプセル 7 個/台） | 単一凸包（`convex_meshes=True`・既定） | 元の三角形メッシュ（`convex_meshes=False`） |
+|---|---:|---:|---:|
+| UR10e 1 台・中央値 | **`0.965 ms`**（`1.00x`） | `1.186 ms`（`1.23x`） | `2.021 ms`（`2.09x`） |
+| UR10e + `Robotiq_2F_85`（17 リンク密集）1 台・中央値 | — | `2.046 ms`（`1.00x`） | `4.461 ms`（`2.18x`） |
+| UR10e 16 台・接近時 95 パーセンタイル（`p95`） | **`1.121 ms`**（`1.00x`） | `3.409 ms`（`3.04x`） | `5.928 ms`（`5.29x`） |
+
+---
+
+## 10. `app.update()` なし連続ループの実測検算・接触ありスケーリング・外部ライブラリとの住み分け
+
+- **再現スクリプト・生データ**: `docs/empirical_logs/ablation_2026-12-01/verify_pure_loop_and_scaling.py` / `.json`
+- **厳密検算（`N=64` 台・`app.update()` 呼び出し 0 回・連続 200 ステップ＝計 12,800 姿勢評価）**:
+  - 偶数ステップと奇数ステップで、32 台を「自己干渉姿勢（5 ペア貫通）」、残り 32 台を「非干渉姿勢」へ交互に入れ替え、微小揺動も加えて計測。
+  - 全 200 ステップで手先（`wrist_3_link`）がステップごとに **`1.4188 m`** 移動し、CPU 順運動学・Newton GPU `state.body_q`・Fabric ワールド座標の差は最大 **`2.41e-6 m`** 以内で一致。
+  - 全 200 ステップ × 64 台（12,800 回）すべてで、干渉姿勢のロボットは貫通検知（`separation < 0`）、安全姿勢のロボットは 0 件となり **正解率 100%（200/200 ステップ）** を確認。
+- **半数（50%）のロボットが毎ステップ実際に 5 ペア接触する条件での `app.update()` なし連続ループ実測値（150 反復）**:
+
+| 台数 `N` | `View + Fabric`（姿勢反映＋干渉判定）中央値 | `View + Fabric` 実測 Hz | `BatchedNewtonScene` 直接（Fabric 書込なし）中央値 | `BatchedNewtonScene` 直接 実測 Hz | 1 姿勢あたり実効時間（GPU 直接） |
+|---:|---:|---:|---:|---:|---:|
+| `1 台` | `2.157 ms` | **`463.5 Hz`** | `1.583 ms` | **`631.8 Hz`** | `1,582.7 µs/pose` |
+| `16 台` | `2.846 ms` | **`351.4 Hz`** | `2.219 ms` | **`450.6 Hz`** | `138.7 µs/pose` |
+| `64 台` | `7.311 ms` | **`136.8 Hz`** | `5.893 ms` | **`169.7 Hz`** | `92.1 µs/pose` |
+| `256 台` | `20.547 ms` | `48.7 Hz` | `19.637 ms` | `50.9 Hz` | `76.7 µs/pose` |
+| `512 台` | `39.970 ms` | `25.0 Hz` | `33.939 ms` | `29.5 Hz` | `66.3 µs/pose` |
+
+### 重要な知見と外部専用ライブラリ（Pinocchio 等）との住み分け
+1. **非接触時と多数接触時の速度差の原因**: 全 64 台が非接触（`rigid_contact_count == 0`）のときは GPU 判定直後に即リターンするため `set + col` は約 `2.04 ms`（約 490 Hz 換算）ですが、半数のロボットが毎ステップ 5 ペアずつ接触する条件では、`newton_batched.py` が接触バッファ 8 本を `.numpy()` でホストへ転送して Python ループで `GeometricCollisionPair` オブジェクトを組み立てるコストが支配的となり、`N=64` で実測 `7.31 ms`（`136.8 Hz`、Fabric 書込なしでは `5.89 ms` / `169.7 Hz`）になります。
+2. **「描画しないなら最初から Isaac Sim 外の Pinocchio + Coal でよいのでは？」に対する結論**:
+   - **最初から最後まで Isaac Sim 上での可視化も USD ステージ連携も不要な純粋計算**であれば、Isaac Sim（Kit）を起動せず C++ 製の **Pinocchio + Coal（旧 HPP-FCL）** を単体プロセスで回す方が圧倒的に高速です（単体 `N=1` で数 µs〜数十 µs のため、GPU 起動固定費約 `1.6 ms` のある Newton より 1〜2 桁速くなります）。
+   - 本拡張 `myext.robot.geometric_newton` の存在価値は、あくまで **Isaac Sim の USD ステージを使う前提の場面** にあります：① 画面描画ありで PhysX ソルバーの重さ（64 台で `47.8 ms`）・発散・1〜2 フレーム遅延を消し `9.95 ms`（約 100 FPS）で動かせること、② 開いている USD ステージの `VariantSet`・インスタンス・環境障害物・Play=ON の動的剛体を URDF 等へ変換・二重管理せずにそのまま 0 フレーム遅延で干渉・距離評価できること、③ GUI 表示の 1 フレームの裏で 16〜64 個の候補姿勢（IK 解候補・軌道補間点）を `2.2〜5.9 ms` で一括チェックして採用姿勢だけその場で描画できることです。
+

@@ -93,6 +93,7 @@ asyncio.ensure_future(quickstart())
 | Script Editor 簡易デモ（従来互換） | `demo\demo_script_editor.py` を Script Editor に貼って実行 |
 | 任意ロボット全 API インスペクタ | `C:\isaacsim-6.2.0\tools\myext\run_sim.bat demo\demo_all_api_inspector.py --headless` |
 | Red → Green 実測知見ログ（6 組比較） | [../tests_red_green/BENCHMARKS_AND_FINDINGS.md](../tests_red_green/BENCHMARKS_AND_FINDINGS.md)（WinMerge 比較用 `*_Red.py` / `*_Green.py`） |
+| CPU 順運動学 要因分解・境界探索・行別メモリ確保診断 | `python tests_red_green/fk_ablation_benchmark.py`（再利用 vs 新規確保・行別確保インスペクタ・少軸直列〜多軸分岐） |
 | CPU / GPU 順運動学・メモリ・GUI 定常 FPS・干渉ペア数別実測ログ | [empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md](empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md) |
 | 全テスト実行（pure + Kit） | `powershell -ExecutionPolicy Bypass -File run_tests.ps1` |
 | pure テストのみ実行 | `powershell -ExecutionPolicy Bypass -File run_tests.ps1 -Pure` |
@@ -100,13 +101,15 @@ asyncio.ensure_future(quickstart())
 
 ## ドキュメント案内（HTML 自己完結スイート推奨）
 
-ブラウザでそのまま開ける自己完結 HTML ドキュメント（全 10 ページ、公式ドキュメント出典・検索フィルタ・相互ハイライト図解・SVG グラフ付き）を推奨エントリポイントとして用意しています。
+ブラウザでそのまま開ける自己完結 HTML ドキュメント（全 12 ページ、公式ドキュメント出典・検索フィルタ・相互ハイライト図解・SVG グラフ付き）を推奨エントリポイントとして用意しています。
 
 | ドキュメント | 類型 | 読む対象・内容 |
 |---|---|---|
 | [index.html](index.html) | ポータル | 全ドキュメントへの入口、クイックスタート、目的別ガイド、実測ベンチマーク一覧 |
 | [benchmarks_findings.html](benchmarks_findings.html) | 実測知見（HTML / SVG グラフ） | Isaac Sim 6.2.0 での Red → Green 検証 6 組、CPU / GPU 順運動学・メモリ比較、GUI 定常 FPS・`app.update()` 内訳、干渉ペア数別コスト、Variant 再構築内訳、凹メッシュ精度をインライン SVG グラフで視覚化 |
 | [explanation_architecture.html](explanation_architecture.html) | 解説（Explanation） | コード編集者向け。4 層一方向依存図（`runtime/` → `collision/` → `usd/` → `model/`）、データフロー図、座標系・四元数・行列規約、`execution_mode`・`IKSolver` 分離・VariantSet 同一値ガード・明示 `draw_colliders()` の設計理由、編集箇所ガイド |
+| [official_spec_explanation.html](official_spec_explanation.html) | 解説（Explanation・公開 Web 公式出典限定） | OpenUSD・NVIDIA Newton・NVIDIA Warp・Isaac Sim 6.2.0・NumPy の公開 Web 公式仕様（HTTP 200 確認済み）のみを根拠とした仕様解説と、公開 Web 未記載の固有仕様の分離一覧 |
+| [backend_constraints_reference.html](backend_constraints_reference.html) | リファレンス（Reference・制約辞書） | 設計・最適化前に確認すべき 4 層・全 22 項目のハード制約（CPU 整数配列添字コピー・1 MB 確保境界・`out=` 重複罠、CUDA Graph 固定アドレス、Newton `shape_flags` 構築時固定・複数腕 Variant 組合せ爆発、USD / Fabric 同期規則）と切り分け道具箱 |
 | [howto_recipes.html](howto_recipes.html) | ハウツー / レシピ（How-to） | 実装者向け。`Play=ON` 0 フレーム遅延駆動、`IsaacRobotAPI` 自動コンポーネント＋`batch_update()`、`convex_meshes=False` 凹メッシュ、明示 `draw_colliders()` 可視化、`GeometricScene`、`GeometricRobotView` GPU バッチ、独自 IK アダプタ、軸リミット超過リンク取得・異軸数 Variant 対応（`bind_dofs()`）までの全 12 レシピ |
 | [api/index.html](api/index.html) | リファレンス（Reference） | API 目次・逆引き表・性能ティアガイド・`config/extension.toml` 全 12 設定キー・カテゴリ別型エイリアス一覧。個別仕様書：[robot_api.html](api/robot_api.html) / [collision_newton_api.html](api/collision_newton_api.html) / [view_batch_api.html](api/view_batch_api.html) / [model_ik_command_api.html](api/model_ik_command_api.html) / [layer_writer_internals.html](api/layer_writer_internals.html) |
 

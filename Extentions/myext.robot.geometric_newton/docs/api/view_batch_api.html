@@ -338,8 +338,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   <nav class="topbar-nav" aria-label="ドキュメント種別">
     <a class="nav-btn" href="../index.html">ポータル</a>
     <a class="nav-btn" href="../explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn" href="../official_spec_explanation.html">公式仕様解説</a>
     <a class="nav-btn" href="../howto_recipes.html">レシピ集</a>
     <a class="nav-btn" href="../benchmarks_findings.html">実測知見</a>
+    <a class="nav-btn" href="../backend_constraints_reference.html">制約リファレンス</a>
     <a class="nav-btn is-active" href="index.html">API リファレンス</a>
   </nav>
 </header>
@@ -462,8 +464,8 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr><td><span class="code-chip">layer</span></td><td><span class="code-chip">GeometricLayer</span></td><td>全 <span class="code-chip">N</span> 台が共有する幾何モード用 Sublayer です。</td></tr>
         <tr><td><span class="code-chip">newton_scene</span></td><td><span class="code-chip">BatchedNewtonScene</span></td><td>全 <span class="code-chip">N</span> 台を一括評価するバッチ Newton シーンです（初回アクセス時に遅延生成します）。</td></tr>
         <tr class="table-group-row"><td colspan="3">実行設定・バックエンド</td></tr>
-        <tr><td><span class="code-chip">angle_unit</span>（読取 / 書込可）</td><td><span class="code-chip">"rad" | "deg"</span></td><td>設定すると配下の全ロボットの <span class="code-chip">angle_unit</span> を同期変更します。</td></tr>
-        <tr><td><span class="code-chip">convex_meshes</span>（読取 / 書込可）</td><td><span class="code-chip">bool</span></td><td>変更すると配下ロボットと <span class="code-chip">BatchedNewtonScene</span> の設定を更新し、次回判定時に再構築します。</td></tr>
+        <tr><td><span class="code-chip">angle_unit</span>（読み書き可）</td><td><span class="code-chip">"rad" | "deg"</span></td><td>設定すると配下の全ロボットの <span class="code-chip">angle_unit</span> を同期変更します。</td></tr>
+        <tr><td><span class="code-chip">convex_meshes</span>（読み書き可）</td><td><span class="code-chip">bool</span></td><td>変更すると配下ロボットと <span class="code-chip">BatchedNewtonScene</span> の設定を更新し、次回判定時に再構築します。</td></tr>
         <tr><td><span class="code-chip">execution_mode</span></td><td><span class="code-chip">"safe" | "gpu_batch"</span></td><td>ビュー構築時に適用された実行モードです（読取専用）。</td></tr>
         <tr><td><span class="code-chip">collision_backend</span></td><td><span class="code-chip">"newton" | "physx"</span></td><td>ビュー全体の干渉判定バックエンド設定です（読取専用）。</td></tr>
         <tr><td><span class="code-chip">fk_backend</span></td><td><span class="code-chip">"numpy" | "newton"</span></td><td>ビュー全体で実際に使用している順運動学バックエンドです（読取専用）。</td></tr>

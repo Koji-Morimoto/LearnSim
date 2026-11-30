@@ -332,8 +332,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   <nav class="topbar-nav" aria-label="ドキュメント種別">
     <a class="nav-btn is-active" href="index.html">ポータル</a>
     <a class="nav-btn" href="explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn" href="official_spec_explanation.html">公式仕様解説</a>
     <a class="nav-btn" href="howto_recipes.html">レシピ集</a>
     <a class="nav-btn" href="benchmarks_findings.html">実測知見</a>
+    <a class="nav-btn" href="backend_constraints_reference.html">制約リファレンス</a>
     <a class="nav-btn" href="api/index.html">API リファレンス</a>
   </nav>
 </header>
@@ -384,6 +386,14 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
     <a class="nav-card" href="benchmarks_findings.html">
       <h3>実測ベンチマーク・Red → Green 知見（SVG グラフ）</h3>
       <p>Fabric 1 フレーム戻り防止、Broad Phase 除外、54 DOF 部位別更新、Variant 同一値ガード、CPU / GPU 順運動学・メモリ比較、GUI 定常 FPS・app.update 内訳、干渉ペア数別コストをインライン SVG グラフで視覚化しています。</p>
+    </a>
+    <a class="nav-card" href="official_spec_explanation.html">
+      <h3>公開 Web 公式ドキュメント限定の仕様解説</h3>
+      <p>OpenUSD・NVIDIA Newton・NVIDIA Warp・Isaac Sim 6.2.0・NumPy の公開 Web 公式仕様（すべて HTTP 200 確認済み）のみを根拠にした解説書です。公開 Web 未記載の固有挙動も明確に分離しています。</p>
+    </a>
+    <a class="nav-card" href="backend_constraints_reference.html">
+      <h3>バックエンド・実行環境 制約リファレンス（全 22 項目）</h3>
+      <p>CPU NumPy（配列添字コピー・1 MB 確保境界）、CUDA Graph、Newton 内部仕様（shape_flags 構築時固定・複数腕 Variant 組合せ爆発）、USD / Fabric 同期のハード制約と切り分け道具箱を網羅しています。</p>
     </a>
   </div>
 </section>

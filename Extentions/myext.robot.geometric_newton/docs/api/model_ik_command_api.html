@@ -338,8 +338,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   <nav class="topbar-nav" aria-label="ドキュメント種別">
     <a class="nav-btn" href="../index.html">ポータル</a>
     <a class="nav-btn" href="../explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn" href="../official_spec_explanation.html">公式仕様解説</a>
     <a class="nav-btn" href="../howto_recipes.html">レシピ集</a>
     <a class="nav-btn" href="../benchmarks_findings.html">実測知見</a>
+    <a class="nav-btn" href="../backend_constraints_reference.html">制約リファレンス</a>
     <a class="nav-btn is-active" href="index.html">API リファレンス</a>
   </nav>
 </header>
@@ -446,7 +448,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr><td><span class="code-chip">adjacent_link_pairs</span></td><td><span class="code-chip">()</span>（引数なし）</td><td><span class="code-chip">list[tuple[str, str, str]]</span>：関節で直接結ばれた <span class="code-chip">(親リンク名, 子リンク名, 関節名)</span> の一覧。</td></tr>
         <tr><td><span class="code-chip">resolve_mimic</span></td><td><span class="code-chip">(q: np.ndarray)</span></td><td><span class="code-chip">np.ndarray (D,)</span> または <span class="code-chip">(N, D)</span>：<span class="code-chip">q @ M.T + mimic_offset</span> で Mimic 従属 DOF を親 DOF から上書き計算して返す。</td></tr>
         <tr><td><span class="code-chip">joint_local_transforms</span></td><td><span class="code-chip">(q: np.ndarray, *, resolve_mimic=True)</span></td><td><span class="code-chip">np.ndarray (num_joints, 4, 4)</span>：各関節の親リンク基準ローカル変換行列 <span class="code-chip">T_parent_child</span>。</td></tr>
-        <tr><td><span class="code-chip">forward_kinematics</span></td><td><span class="code-chip">(dof_positions=None, *, resolve_mimic=True)</span></td><td><span class="code-chip">np.ndarray (num_links, 4, 4)</span>（バッチ入力 <span class="code-chip">(N, D)</span> 時は <span class="code-chip">(N, num_links, 4, 4)</span>）：ルートリンク基準のベクトル化高速 FK。</td></tr>
+        <tr><td><span class="code-chip">forward_kinematics</span></td><td><span class="code-chip">(dof_positions=None, *, resolve_mimic=True)</span></td><td><span class="code-chip">np.ndarray (num_links, 4, 4)</span>（バッチ入力 <span class="code-chip">(N, D)</span> 時は <span class="code-chip">(N, num_links, 4, 4)</span>）：ルートリンク基準の深さレベル一括 FK。中〜多軸の単体・少数台（<span class="code-chip">N &lt;= 64</span>）向け。2〜3 軸直列や大バッチ（<span class="code-chip">N &gt;= 128〜256</span>）では整数配列添字コピーと新規配列確保コストが増えるため、多数台評価では <span class="code-chip">GeometricRobotView(..., execution_mode="gpu_batch")</span> を推奨（<a href="../backend_constraints_reference.html#sec-layer-a">制約リファレンス A-4</a> 参照）。</td></tr>
         <tr><td><span class="code-chip">forward_kinematics_reference</span></td><td><span class="code-chip">(dof_positions=None, *, resolve_mimic=True)</span></td><td><span class="code-chip">np.ndarray (num_links, 4, 4)</span>：単純ループによる参照実装（単体テストでの数値一致検証用）。</td></tr>
         <tr><td><span class="code-chip">jacobian</span></td><td><span class="code-chip">(dof_positions=None, *, reduced=False)</span></td><td><span class="code-chip">np.ndarray (num_links, 6, num_dofs)</span>（並進 m/s 3 行＋角速度 rad/s 3 行）。<span class="code-chip">reduced=False</span>（既定）は各軸単独の列、<span class="code-chip">reduced=True</span> は Mimic 連鎖律を参照軸へ畳み込んだ独立 DOF 列のみを返す。</td></tr>
         <tr><td><span class="code-chip">path_between</span></td><td><span class="code-chip">(base_link: str, tip_link: str)</span></td><td><span class="code-chip">list[tuple[GeometricJointSpec, int]]</span>：2 リンク間の最短経路と各関節の進行方向（<span class="code-chip">+1</span>=順方向 / <span class="code-chip">-1</span>=逆方向）。</td></tr>

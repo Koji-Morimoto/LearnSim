@@ -321,8 +321,10 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   <nav class="topbar-nav" aria-label="ドキュメント種別">
     <a class="nav-btn" href="index.html">ポータル</a>
     <a class="nav-btn is-active" href="explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn" href="official_spec_explanation.html">公式仕様解説</a>
     <a class="nav-btn" href="howto_recipes.html">レシピ集</a>
     <a class="nav-btn" href="benchmarks_findings.html">実測知見</a>
+    <a class="nav-btn" href="backend_constraints_reference.html">制約リファレンス</a>
     <a class="nav-btn" href="api/index.html">API リファレンス</a>
   </nav>
 </header>
@@ -630,7 +632,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr><td>Component・Joint/Link ハンドル・<span class="code-chip">GeometricDofBinder</span></td><td><span class="code-chip">runtime/handles.py</span></td><td><span class="code-chip">GeometricRobotComponent</span>、<span class="code-chip">GeometricDofBinder</span>、<span class="code-chip">GeometricLimitViolation</span></td></tr>
         <tr><td>複数台バッチ View・<span class="code-chip">execution_mode</span> 適用</td><td><span class="code-chip">runtime/robot_view.py</span></td><td><span class="code-chip">GeometricRobotView.__init__()</span>、<span class="code-chip">GeometricRobotView._push()</span></td></tr>
         <tr><td>Fabric・GPU Fabric・USD への姿勢書き込み</td><td><span class="code-chip">usd/writer.py</span></td><td><span class="code-chip">GeometricFabricWriter</span>、<span class="code-chip">GeometricGpuFabricWriter</span>、<span class="code-chip">GeometricUsdWriter</span></td></tr>
-        <tr><td>Sublayer 無効化属性（<span class="code-chip">none</span> / <span class="code-chip">static</span> / <span class="code-chip">kinematic</span>）</td><td><span class="code-chip">usd/layer.py</span></td><td><span class="code-chip">GeometricLayer._author()</span>、<span class="code-chip">is_collision_enabled_ignoring_geometric_layer()</span></td></tr>
+        <tr><td>Sublayer 無効化属性（<span class="code-chip">none</span>・<span class="code-chip">static</span>・<span class="code-chip">kinematic</span>）</td><td><span class="code-chip">usd/layer.py</span></td><td><span class="code-chip">GeometricLayer._author()</span>、<span class="code-chip">is_collision_enabled_ignoring_geometric_layer()</span></td></tr>
         <tr><td>IK 抽象基底・独自 IK アダプタの登録</td><td><span class="code-chip">model/ik.py</span></td><td><span class="code-chip">IKSolver</span>、<span class="code-chip">ChainIKSolver</span>、<span class="code-chip">register_ik_solver()</span></td></tr>
         <tr><td>既定設定キーの追加・変更</td><td><span class="code-chip">config/extension.toml</span></td><td><span class="code-chip">exts."myext.robot.geometric_newton".*</span></td></tr>
       </tbody>

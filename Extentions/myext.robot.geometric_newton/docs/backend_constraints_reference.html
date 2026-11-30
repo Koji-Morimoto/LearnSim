@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バックエンド・実行環境 制約リファレンス — myext.robot.geometric_newton</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --text-strong: #0f172a;
+  --muted: #64748b;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+  --c1: #2563eb; --c1-bg: #dbeafe;
+  --c2: #059669; --c2-bg: #d1fae5;
+  --c3: #d97706; --c3-bg: #fef3c7;
+  --c4: #7c3aed; --c4-bg: #ede9fe;
+  --red: #dc2626; --red-bg: #fee2e2;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 0.6rem 1.4rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.8rem; flex-wrap: wrap;
+}
+.topbar-title {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-weight: 700; color: var(--text-strong); font-size: 0.94rem;
+}
+.doc-type-pill {
+  display: inline-block; padding: 0.12rem 0.6rem; border-radius: 999px;
+  font-size: 0.76rem; font-weight: 700;
+  background: var(--c3-bg); color: #92400e;
+}
+.topbar-nav { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.nav-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.32rem 0.72rem; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-strong); text-decoration: none;
+  font-size: 0.81rem; font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.nav-btn:hover { background: var(--c1-bg); border-color: var(--c1); color: var(--c1); }
+.nav-btn.is-active { background: var(--c1); border-color: var(--c1); color: #fff; }
+
+.page-layout {
+  max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: 270px minmax(0, 1fr);
+  gap: 2.2rem; padding: 1.8rem 1.5rem 5rem;
+}
+@media (max-width: 1060px) {
+  .page-layout { grid-template-columns: 1fr; }
+  .toc-rail { display: none; }
+}
+.toc-rail {
+  position: sticky; top: 4.6rem; align-self: start;
+  max-height: calc(100vh - 5.6rem); overflow-y: auto; padding-right: 0.4rem;
+}
+.toc-label {
+  font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--muted); margin: 0 0 0.55rem;
+}
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0.14rem 0; }
+.toc a {
+  display: block; padding: 0.28rem 0.6rem;
+  border-left: 2px solid var(--border-light);
+  color: var(--muted); text-decoration: none;
+  font-size: 0.81rem; line-height: 1.4;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.toc a:hover { color: var(--text-strong); border-left-color: var(--border); }
+.toc a.is-current {
+  color: var(--c1); border-left-color: var(--c1);
+  background: var(--c1-bg); font-weight: 700; border-radius: 0 6px 6px 0;
+}
+
+.filter-box { margin: 0 0 1rem; }
+.filter-input {
+  width: 100%; padding: 0.48rem 0.75rem; border-radius: 8px;
+  border: 1.5px solid var(--border); font-size: 0.85rem; color: var(--text-strong);
+  background: #fff;
+}
+.filter-input:focus { outline: none; border-color: var(--c1); box-shadow: 0 0 0 3px rgba(37,99,235,0.16); }
+.filter-status { font-size: 0.78rem; color: var(--muted); margin-top: 0.35rem; }
+
+.prose { max-width: 68ch; line-height: 1.82; color: var(--text); }
+.prose ul, .prose ol { padding-left: 1.35rem; margin: 0.35rem 0 1.05rem; }
+.prose li { margin-bottom: 0.44rem; }
+.hero { margin-bottom: 2rem; padding-bottom: 1.35rem; border-bottom: 1px solid var(--border-light); }
+.hero h1 { margin: 0 0 0.6rem; font-size: 1.82rem; line-height: 1.32; color: var(--text-strong); }
+.hero-lead { max-width: 68ch; color: var(--muted); font-size: 0.96rem; margin: 0; }
+
+section { scroll-margin-top: 5rem; }
+h2 {
+  margin-top: 3rem; margin-bottom: 0.75rem; font-size: 1.38rem;
+  color: var(--text-strong); padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--border-light);
+}
+h3 { margin-top: 1.9rem; margin-bottom: 0.48rem; font-size: 1.06rem; color: var(--text-strong); }
+p { margin-top: 0; margin-bottom: 1rem; }
+
+.ref-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.42em; height: 1.42em; padding: 0 0.32em; border-radius: 999px;
+  font-size: 0.78em; font-weight: 700; color: #fff; background: var(--c1);
+  cursor: pointer; vertical-align: 0.06em; margin-right: 0.22em; user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.ref-badge[data-color="1"] { background: var(--c1); }
+.ref-badge[data-color="2"] { background: var(--c2); }
+.ref-badge[data-color="3"] { background: var(--c3); }
+.ref-badge[data-color="4"] { background: var(--c4); }
+
+.ui-chip {
+  display: inline-block; padding: 0.05em 0.46em; border-radius: 6px;
+  border: 1px solid #94a3b8; background: #f1f5f9;
+  font-weight: 600; font-size: 0.88em; color: #0f172a;
+}
+.code-chip {
+  display: inline-block; padding: 0.04em 0.36em; border-radius: 4px;
+  border: 1px solid #cbd5e1; background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em; color: #0f172a;
+}
+
+[data-ref-scope].is-dimming [data-ref]:not(.is-active),
+[data-ref-scope].is-dimming .dim-candidate:not(.is-active) {
+  opacity: 0.25; transition: opacity 0.15s ease;
+}
+[data-ref].is-active {
+  outline: 2px solid var(--c1); outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37,99,235,0.2);
+}
+[data-ref][data-color="2"].is-active { outline-color: var(--c2); box-shadow: 0 0 0 4px rgba(5,150,105,0.22); }
+[data-ref][data-color="3"].is-active { outline-color: var(--c3); box-shadow: 0 0 0 4px rgba(217,119,6,0.22); }
+[data-ref][data-color="4"].is-active { outline-color: var(--c4); box-shadow: 0 0 0 4px rgba(124,58,237,0.22); }
+svg g[data-ref] { cursor: pointer; transition: opacity 0.15s ease, filter 0.15s ease; }
+svg g[data-ref].is-active { outline: none; box-shadow: none; filter: drop-shadow(0 0 5px rgba(37,99,235,0.55)); }
+svg g[data-ref][data-color="2"].is-active { filter: drop-shadow(0 0 5px rgba(5,150,105,0.6)); }
+svg g[data-ref][data-color="3"].is-active { filter: drop-shadow(0 0 5px rgba(217,119,6,0.6)); }
+svg g[data-ref][data-color="4"].is-active { filter: drop-shadow(0 0 5px rgba(124,58,237,0.6)); }
+
+@keyframes ref-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(37,99,235,0); }
+}
+.is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+
+.diagram-card, .chart-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1rem 1.15rem; margin: 1rem 0 1.45rem;
+}
+.diagram-header, .chart-header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 0.75rem; margin-bottom: 0.7rem; flex-wrap: wrap;
+}
+.diagram-title, .chart-title { font-weight: 700; font-size: 0.96rem; color: var(--text-strong); }
+.diagram-hint, .chart-meta { font-size: 0.78rem; color: var(--muted); }
+.cond-box {
+  background: #f8fafc; border: 1px solid var(--border-light); border-radius: 8px;
+  padding: 0.55rem 0.85rem; margin: 0 0 0.75rem; font-size: 0.8rem; color: var(--text); line-height: 1.62;
+}
+.cond-box strong { color: var(--text-strong); }
+.svg-wrap {
+  width: 100%; overflow-x: auto; background: #fff;
+  border: 1px solid var(--border-light); border-radius: 9px; padding: 0.6rem;
+}
+.diag-svg, .chart-svg {
+  display: block; width: 100%; min-width: 680px; height: auto;
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+}
+
+.api-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: 11px;
+  padding: 1rem 1.15rem; margin: 1rem 0 1.25rem; scroll-margin-top: 5rem;
+}
+.api-card.is-hidden { display: none; }
+.api-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.55rem;
+}
+.api-name { font-size: 1rem; font-weight: 700; color: var(--text-strong); }
+.layer-pill {
+  display: inline-block; padding: 0.12rem 0.54rem; border-radius: 999px;
+  font-size: 0.74rem; font-weight: 700;
+}
+.lp-a { background: var(--c1-bg); color: var(--c1); }
+.lp-b { background: var(--c2-bg); color: var(--c2); }
+.lp-c { background: var(--c3-bg); color: #92400e; }
+.lp-d { background: var(--c4-bg); color: var(--c4); }
+
+.rule-split {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.75rem; margin: 0.65rem 0 0.4rem;
+}
+.rule-ng {
+  background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid var(--red);
+  border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.85rem; line-height: 1.6;
+}
+.rule-ok {
+  background: #ecfdf5; border: 1px solid #a7f3d0; border-left: 4px solid var(--c2);
+  border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.85rem; line-height: 1.6;
+}
+.rule-ng strong { color: #991b1b; display: block; margin-bottom: 0.2rem; font-size: 0.81rem; }
+.rule-ok strong { color: #065f46; display: block; margin-bottom: 0.2rem; font-size: 0.81rem; }
+.evid-line {
+  font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem;
+  padding-top: 0.45rem; border-top: 1px dashed var(--border-light);
+}
+.evid-line a { color: var(--c1); text-decoration: underline; }
+
+.code-ex {
+  background: #0b1220; color: #e2e8f0; border-radius: 8px;
+  padding: 0.75rem 0.95rem; margin: 0.6rem 0 0.6rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem; line-height: 1.55; overflow-x: auto; white-space: pre;
+}
+
+.callout {
+  border-left: 4px solid var(--c1); background: var(--surface);
+  border-radius: 0 10px 10px 0; padding: 0.85rem 1.05rem;
+  margin: 0.95rem 0 1.35rem; max-width: 68ch; font-size: 0.9rem; line-height: 1.72;
+}
+.callout.warn { border-left-color: var(--c3); background: #fffbeb; }
+.callout.good { border-left-color: var(--c2); background: #ecfdf5; }
+
+.table-wrap { overflow-x: auto; margin: 0.85rem 0 1.35rem; border: 1px solid var(--border-light); border-radius: 10px; }
+table.ergo-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+table.ergo-table thead th {
+  position: sticky; top: 0; background: var(--surface);
+  border-bottom: 2px solid var(--border); text-align: left;
+  padding: 0.58rem 0.75rem; color: var(--text-strong); font-weight: 700;
+}
+table.ergo-table tbody tr:hover { background: #eff6ff; }
+table.ergo-table td { padding: 0.52rem 0.75rem; border-bottom: 1px solid var(--border-light); vertical-align: top; line-height: 1.58; }
+table.ergo-table tbody tr:last-child td { border-bottom: none; }
+table.ergo-table tr.table-group-row td {
+  background: var(--surface-2); color: var(--text-strong);
+  font-weight: 700; font-size: 0.82rem; padding: 0.42rem 0.75rem;
+  border-top: 1.5px solid var(--border); border-bottom: 1px solid var(--border);
+}
+table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.source-list { list-style: none; padding: 0; margin: 0.75rem 0 1.3rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.source-list li {
+  background: var(--surface); border: 1px solid var(--border-light);
+  border-radius: 8px; padding: 0.62rem 0.9rem; font-size: 0.85rem; line-height: 1.58;
+}
+.source-tag {
+  display: inline-block; font-size: 0.71rem; font-weight: 700;
+  padding: 0.08rem 0.44rem; border-radius: 999px; margin-right: 0.4rem;
+}
+.source-tag.official { background: var(--c1-bg); color: var(--c1); }
+.source-tag.web { background: var(--c2-bg); color: var(--c2); }
+.source-tag.empirical { background: var(--c3-bg); color: #92400e; }
+
+#ref-return-btn {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9999;
+  display: none; padding: 0.52rem 0.92rem; border-radius: 999px;
+  border: 1px solid var(--c1); background: var(--c1); color: #fff;
+  font-size: 0.83rem; font-weight: 700; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(37,99,235,0.3);
+}
+#ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-title">
+    <span class="doc-type-pill">制約リファレンス / Constraints</span>
+    <span>myext.robot.geometric_newton</span>
+  </div>
+  <nav class="topbar-nav" aria-label="ドキュメント種別">
+    <a class="nav-btn" href="index.html">ポータル</a>
+    <a class="nav-btn" href="explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn" href="official_spec_explanation.html">公式仕様解説</a>
+    <a class="nav-btn" href="howto_recipes.html">レシピ集</a>
+    <a class="nav-btn" href="benchmarks_findings.html">実測知見</a>
+    <a class="nav-btn is-active" href="backend_constraints_reference.html">制約リファレンス</a>
+    <a class="nav-btn" href="api/index.html">API リファレンス</a>
+  </nav>
+</header>
+
+<div class="page-layout">
+  <aside class="toc-rail" aria-label="ページ内目次">
+    <div class="filter-box">
+      <input id="api-filter-input" class="filter-input" type="search" placeholder="制約名・API・現象で絞り込み...">
+      <div id="api-filter-status" class="filter-status"></div>
+    </div>
+    <p class="toc-label">目次</p>
+    <nav class="toc">
+      <ul>
+        <li><a href="#sec-map">1. 4 層制約マップ（全体骨格）</a></li>
+        <li><a href="#sec-layer-a">2. Layer A：CPU / NumPy の制約（A1〜A5）</a></li>
+        <li><a href="#sec-layer-b">3. Layer B：Warp / CUDA Graph の制約（B1〜B5）</a></li>
+        <li><a href="#sec-layer-c">4. Layer C：Newton 1.6.1 の内部制約（C1〜C7）</a></li>
+        <li><a href="#sec-layer-d">5. Layer D：OpenUSD / Fabric の制約（D1〜D5）</a></li>
+        <li><a href="#sec-diag-tools">6. ボトルネック切り分け道具箱</a></li>
+        <li><a href="#sec-sources">7. 一次ソース・公式出典・検証コード</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <h1>バックエンド・実行環境 制約リファレンス（全 22 項目）</h1>
+      <p class="hero-lead">
+        <span class="code-chip">myext.robot.geometric_newton</span> を拡張・最適化・運用する際に、後から設計を覆しうるハードウェア・NumPy・Warp・Newton 1.6.1・OpenUSD / Kit Fabric の制約を、同梱ソースコード行番号・公式 Web 仕様・実機計測値（Core i7-13700K / RTX 3060）に基づいて体系化した辞書です。
+      </p>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- Section 1: 4-Layer Overview Map                                  -->
+    <!-- ================================================================ -->
+    <section id="sec-map">
+      <h2>1. 4 層制約マップ（設計前に必ず確認する全体骨格）</h2>
+      <div class="prose">
+        <p>
+          本拡張の性能と正しさは、独立した 4 つの実行層の境界条件によって決まります。ある層で有効な高速化手法（たとえば GPU 向けの深さ別並列伝播）を別の層（単一スレッド CPU の NumPy）へそのまま持ち込んだり、初期化時固定のフラグを実行時に書き換えようとしたりすると、かえって速度低下や無反応を招きます。
+        </p>
+      </div>
+
+      <div class="diagram-card" id="constraint-map-card" data-ref-scope data-ref-group="cmap">
+        <div class="diagram-header">
+          <span class="diagram-title">4 つの実行層と代表的な境界制約（バッジ・箱のホバーまたはクリックで連動強調）</span>
+          <span class="diagram-hint">同時制御台数 N [台]・関節数 J [軸]・アーム数 K [本]・選択肢数 M [個]</span>
+        </div>
+        <div class="svg-wrap">
+          <svg class="diag-svg" viewBox="0 0 880 236" role="img" aria-label="4つの実行層と代表的なハード制約の対応図">
+            <g class="dim-candidate" data-ref="cm-a" data-color="1" data-ref-role="target" tabindex="0">
+              <rect x="16" y="14" width="416" height="94" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+              <circle cx="38" cy="38" r="12" fill="#2563eb"/><text x="38" y="42" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">1</text>
+              <text x="58" y="42" fill="#0f172a" font-size="13" font-weight="700">Layer A：CPU / Python / NumPy 層（A1〜A5）</text>
+              <text x="28" y="64" fill="#1e293b" font-size="10.8">・整数配列添字はビューにならず毎回コピーが発生する</text>
+              <text x="28" y="82" fill="#1e293b" font-size="10.8">・毎回新規確保は約 1 MB 超で OS ページ確保＋ゼロ埋めにより急減速</text>
+              <text x="28" y="99" fill="#1e3a8a" font-size="10.4" font-weight="700">・2〜3 軸直列や N &gt;= 128 では深さ一括より素朴逐次の方が速い</text>
+            </g>
+
+            <g class="dim-candidate" data-ref="cm-b" data-color="2" data-ref-role="target" tabindex="0">
+              <rect x="448" y="14" width="416" height="94" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+              <circle cx="470" cy="38" r="12" fill="#059669"/><text x="470" y="42" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">2</text>
+              <text x="490" y="42" fill="#0f172a" font-size="13" font-weight="700">Layer B：Warp 1.17.0 / CUDA Graph 層（B1〜B5）</text>
+              <text x="460" y="64" fill="#1e293b" font-size="10.8">・減るのは CPU からの起動号令回数のみ（単一重カーネルは短縮不可）</text>
+              <text x="460" y="82" fill="#1e293b" font-size="10.8">・録画内は全 GPU 配列アドレス固定・動的分岐不可・事前 warmup 必須</text>
+              <text x="460" y="99" fill="#065f46" font-size="10.4" font-weight="700">・非同期起動のため描画・読取前に wp.synchronize_device が必須</text>
+            </g>
+
+            <g class="dim-candidate" data-ref="cm-c" data-color="3" data-ref-role="target" tabindex="0">
+              <rect x="16" y="126" width="416" height="96" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+              <circle cx="38" cy="150" r="12" fill="#d97706"/><text x="38" y="154" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">3</text>
+              <text x="58" y="154" fill="#0f172a" font-size="13" font-weight="700">Layer C：Newton 1.6.1 内部仕様層（C1〜C7）</text>
+              <text x="28" y="176" fill="#1e293b" font-size="10.8">・CollisionPipeline は構築時に CPU で shape_flags と形状種別を固定</text>
+              <text x="28" y="194" fill="#1e293b" font-size="10.8">・再構築時間の 97% は finalize＋初回衝突 warmup（Graph 録画は 1.2 ms）</text>
+              <text x="28" y="211" fill="#92400e" font-size="10.4" font-weight="700">・複数腕 K × 選択肢 M では M^K 爆発のため全組合せ事前録画は不可</text>
+            </g>
+
+            <g class="dim-candidate" data-ref="cm-d" data-color="4" data-ref-role="target" tabindex="0">
+              <rect x="448" y="126" width="416" height="96" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+              <circle cx="470" cy="150" r="12" fill="#7c3aed"/><text x="470" y="154" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">4</text>
+              <text x="490" y="154" fill="#0f172a" font-size="13" font-weight="700">Layer D：OpenUSD / Kit Fabric 層（D1〜D5）</text>
+              <text x="460" y="176" fill="#1e293b" font-size="10.8">・localMatrix 残存時は IFabricHierarchy が worldMatrix を上書き</text>
+              <text x="460" y="194" fill="#1e293b" font-size="10.8">・SelectPrims はバケット移動で陳腐化するため毎フレーム再取得が必要</text>
+              <text x="460" y="211" fill="#4c1d95" font-size="10.4" font-weight="700">・Sdf.ChangeBlock 内での UsdStage クエリ禁止・metersPerUnit=1 専用</text>
+            </g>
+          </svg>
+        </div>
+        <div class="prose" style="max-width:none; margin-top:0.7rem; font-size:0.88rem;">
+          <p style="margin-bottom:0;">
+            <span class="ref-badge" data-ref="cm-a" data-color="1" data-ref-role="source" tabindex="0">1</span>CPU 配列演算は 1 関節・少数台では高速ですが大バッチでは配列確保とコピーが支配し、
+            <span class="ref-badge" data-ref="cm-b" data-color="2" data-ref-role="source" tabindex="0">2</span>CUDA Graph は固定アドレス・事前ウォームアップと引き換えに起動オーバーヘッドを消し、
+            <span class="ref-badge" data-ref="cm-c" data-color="3" data-ref-role="source" tabindex="0">3</span>Newton の衝突パイプラインは構築時にペアと形状種別を焼き込み、
+            <span class="ref-badge" data-ref="cm-d" data-color="4" data-ref-role="source" tabindex="0">4</span>OpenUSD と Fabric は合成前後・行ベクトル規約・同期順序の規則を持ちます。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 2: Layer A (CPU / Python / NumPy)                        -->
+    <!-- ================================================================ -->
+    <section id="sec-layer-a">
+      <h2>2. Layer A：CPU / Python / NumPy のメモリ確保・添字制約</h2>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">実測根拠：大バッチ減速の主因は「30 MB L3 溢れ」ではなく「約 1 MB 超での新規配列確保＋コピー」</span>
+          <span class="chart-meta">折れ線グラフ（0 基準・線形軸） / Core i7-13700K（L3 30 MB）・Python 3.14・NumPy 2.5.2</span>
+        </div>
+        <div class="cond-box">
+          <strong>実験条件（固定 vs 変化）：</strong>
+          <strong>対象</strong>＝<span class="code-chip">float64</span> の <span class="code-chip">4×4</span> 行列スタック <span class="code-chip">M</span> 組（<span class="code-chip">M = 128〜393,216</span>、合計メモリ <span class="code-chip">48 KB〜144.0 MB</span>）の行列積。<strong>変化させた条件</strong>＝①事前確保した出力配列を使い回す <span class="code-chip">np.matmul(a, b, out=out)</span> vs ②毎回新しい出力配列を確保する <span class="code-chip">c = a @ b</span>。<strong>測定単位</strong>＝<span class="code-chip">tracemalloc</span> オフ・5 セット中央値から算出した <strong>行列積 1 回あたりの所要時間 [ns]</strong>。
+        </div>
+        <div class="svg-wrap">
+          <svg class="chart-svg" viewBox="0 0 820 215" role="img" aria-label="事前確保再利用と毎回新規確保における4x4行列積1回あたり時間のメモリサイズ別推移">
+            <line x1="72" y1="24" x2="72" y2="168" stroke="#94a3b8" stroke-width="1.2"/>
+            <line x1="72" y1="168" x2="592" y2="168" stroke="#94a3b8" stroke-width="1.2"/>
+            <line x1="72" y1="96" x2="592" y2="96" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <line x1="72" y1="24" x2="592" y2="24" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+            <text x="64" y="172" text-anchor="end" font-size="10.5" fill="#475569">0 ns</text>
+            <text x="64" y="100" text-anchor="end" font-size="10.5" fill="#475569">50 ns</text>
+            <text x="64" y="28" text-anchor="end" font-size="10.5" fill="#475569">100 ns</text>
+
+            <!-- X positions: 72, 158, 245, 332, 418, 505, 592 -->
+            <text x="72"  y="186" text-anchor="middle" font-size="10.2" fill="#334155">48 KB</text>
+            <text x="158" y="186" text-anchor="middle" font-size="10.2" fill="#334155">192 KB</text>
+            <text x="245" y="186" text-anchor="middle" font-size="10.2" fill="#334155">768 KB</text>
+            <text x="332" y="186" text-anchor="middle" font-size="10.2" fill="#334155">3.0 MB</text>
+            <text x="418" y="186" text-anchor="middle" font-size="10.2" fill="#334155">12.0 MB</text>
+            <text x="505" y="186" text-anchor="middle" font-size="10.2" fill="#334155">48.0 MB</text>
+            <text x="592" y="186" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0f172a">144.0 MB</text>
+            <text x="332" y="206" text-anchor="middle" font-size="10.6" fill="#64748b">3 配列（a, b, out）の合計メモリサイズ（CPU L3 キャッシュ容量＝30 MB）</text>
+
+            <!-- Threshold lines -->
+            <line x1="288" y1="20" x2="288" y2="168" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4 2"/>
+            <text x="293" y="34" font-size="10" font-weight="700" fill="#dc2626">約 1 MB：OS ページ確保＋ゼロ埋め発生</text>
+
+            <line x1="462" y1="20" x2="462" y2="168" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <text x="467" y="34" font-size="10" fill="#64748b">CPU L3 30 MB</text>
+
+            <!-- Reuse [72.8, 66.3, 68.8, 68.2, 66.3, 66.2, 67.6] -> y = 168 - v * 1.44 -->
+            <polyline points="72,63.2 158,72.5 245,68.9 332,69.8 418,72.5 505,72.7 592,70.7" fill="none" stroke="#059669" stroke-width="2.8"/>
+            <circle cx="72" cy="63.2" r="3.8" fill="#059669"/><circle cx="245" cy="68.9" r="3.8" fill="#059669"/><circle cx="332" cy="69.8" r="3.8" fill="#059669"/><circle cx="505" cy="72.7" r="3.8" fill="#059669"/><circle cx="592" cy="70.7" r="4.2" fill="#059669"/>
+            <text x="602" y="70" font-size="10.5" font-weight="700" fill="#059669">事前確保再利用 (out=)</text>
+            <text x="602" y="84" font-size="9.8" fill="#065f46">66.2〜68.8 ns 一定（144 MB でも不変）</text>
+
+            <!-- Alloc [73.9, 69.6, 67.7, 83.6, 80.9, 94.0, 95.0] -->
+            <polyline points="72,61.6 158,67.8 245,70.5 332,47.6 418,51.5 505,32.6 592,31.2" fill="none" stroke="#dc2626" stroke-width="2.8"/>
+            <circle cx="72" cy="61.6" r="3.8" fill="#dc2626"/><circle cx="245" cy="70.5" r="3.8" fill="#dc2626"/><circle cx="332" cy="47.6" r="4.2" fill="#dc2626"/><circle cx="505" cy="32.6" r="3.8" fill="#dc2626"/><circle cx="592" cy="31.2" r="4.2" fill="#dc2626"/>
+            <text x="602" y="32" font-size="10.5" font-weight="700" fill="#dc2626">毎回新規確保 (c = a @ b)</text>
+            <text x="602" y="46" font-size="9.8" fill="#991b1b">83.6〜95.0 ns（1 MB 超で +22〜39% 悪化）</text>
+          </svg>
+        </div>
+      </div>
+
+      <article class="api-card" id="c-a1">
+        <div class="api-head"><span class="api-name">A-1. 整数配列添字（Advanced Indexing）による強制コピー制約</span><span class="layer-pill lp-a">Layer A: NumPy</span></div>
+        <p><span class="code-chip">out[..., parent, :, :]</span> や <span class="code-chip">local[..., rj, :, :]</span> のように整数配列・リストを添字に渡すと、NumPy の仕様により元の配列のビューではなく<strong>毎回新しい連続配列を確保して要素をコピーします</strong>。コピーゼロのビュー参照になるのは、スライス <span class="code-chip">:</span> または整数 1 個のスカラー添字 <span class="code-chip">out[..., pi, :, :]</span> を使った場合だけです。</p>
+        <div class="rule-split">
+          <div class="rule-ng"><strong>踏む地雷（NG）</strong>大バッチのループ内で整数配列添字による抽出と書き戻しを繰り返し、行列積本体（約 68 ns）の約 3 倍にあたるコピー時間を発生させる。</div>
+          <div class="rule-ok"><strong>正しい対処（OK）</strong>CPU 大バッチではスカラー添字ビュー＋作業配列再利用で書くか、<span class="code-chip">execution_mode="gpu_batch"</span> で GPU カーネルへ移す。</div>
+        </div>
+        <div class="evid-line">根拠：<a href="https://numpy.org/doc/stable/user/basics.indexing.html" target="_blank" rel="noopener">NumPy User Guide: Indexing on ndarrays</a>（HTTP 200 確認済み）／ <span class="code-chip">tests_red_green/fk_ablation_benchmark.py</span> <span class="code-chip">[診断 2]</span>（48 軸・N=1,024 で 1 呼出あたり 18,438 KB 確保を実測）</div>
+      </article>
+
+      <article class="api-card" id="c-a2">
+        <div class="api-head"><span class="api-name">A-2. 約 1 MB 超での新規配列 OS ページ確保＋ゼロ埋め急増（L3 溢れとの誤診防止）</span><span class="layer-pill lp-a">Layer A: CPU / OS</span></div>
+        <p>先頭から順番に読む演算では CPU の先読み回路（ハードウェアプリフェッチャ、64 Byte キャッシュライン単位）が働くため、事前確保配列を再利用すれば 30 MB の L3 キャッシュを超えて 144 MB に達しても単価は変わりません。一方、約 1 MB を超える一時配列を毎回新規生成・破棄すると、ユーザー空間の小規模メモリプールで使い回せず、OS への仮想メモリページ要求とゼロ埋めが毎回走って単価が急増します。</p>
+        <div class="rule-split">
+          <div class="rule-ng"><strong>踏む地雷（NG）</strong>配列サイズが数 MB〜数十 MB に増えたときの減速を見て、切り分け計測なしに「L3 キャッシュから溢れたため」と推測する。</div>
+          <div class="rule-ok"><strong>正しい対処（OK）</strong><span class="code-chip">fk_ablation_benchmark.py</span> の <span class="code-chip">[診断 1]</span>（<span class="code-chip">out=</span> 再利用 vs 新規確保）を実行し、OS ページ確保コストかキャッシュミスかを実測で分離する。</div>
+        </div>
+        <div class="evid-line">根拠：<span class="code-chip">tests_red_green/fk_ablation_benchmark.py</span> <span class="code-chip">[診断 1]</span> 実測値</div>
+      </article>
+
+      <article class="api-card" id="c-a3">
+        <div class="api-head"><span class="api-name">A-3. np.matmul(tmp, mot, out=tmp) の入出力同一配列指定による隠れ一時確保</span><span class="layer-pill lp-a">Layer A: NumPy</span></div>
+        <p><span class="code-chip">np.matmul</span> の入力引数と出力先 <span class="code-chip">out=</span> に同じ配列インスタンス（またはメモリが重なるビュー）を渡すと、NumPy は計算途中の上書き破壊を避けるために<strong>内部で一時配列を毎回新規確保してから結果をコピーします</strong>。</p>
+        <div class="code-ex pg-code" data-lang="python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">matmul_chain_zero_alloc</span><span class="tok-op">(</span><span class="tok-var">parent_mat</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span> <span class="tok-var">pf</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span> <span class="tok-var">mot</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span> <span class="tok-var">ci</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span> <span class="tok-var">tmp1</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span> <span class="tok-var">tmp2</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span> <span class="tok-var">out_slot</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-comment"># NG: np.matmul(tmp1, mot, out=tmp1) と書くと裏で毎回一時配列が確保される</span>
+    <span class="tok-comment"># OK: tmp1 と tmp2 の 2 枚に分けて交互に出力先へ指定すると新規確保 0 KB になる</span>
+    <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">matmul</span><span class="tok-op">(</span><span class="tok-var">parent_mat</span><span class="tok-op">,</span> <span class="tok-var">pf</span><span class="tok-op">,</span> <span class="tok-var">out</span><span class="tok-op">=</span><span class="tok-var">tmp1</span><span class="tok-op">)</span>
+    <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">matmul</span><span class="tok-op">(</span><span class="tok-var">tmp1</span><span class="tok-op">,</span> <span class="tok-var">mot</span><span class="tok-op">,</span> <span class="tok-var">out</span><span class="tok-op">=</span><span class="tok-var">tmp2</span><span class="tok-op">)</span>
+    <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">matmul</span><span class="tok-op">(</span><span class="tok-var">tmp2</span><span class="tok-op">,</span> <span class="tok-var">ci</span><span class="tok-op">,</span> <span class="tok-var">out</span><span class="tok-op">=</span><span class="tok-var">out_slot</span><span class="tok-op">)</span></div>
+        <div class="evid-line">根拠：<span class="code-chip">tests_red_green/fk_ablation_benchmark.py</span> <span class="code-chip">[診断 2]</span>（48 軸・N=1,024 で <span class="code-chip">out=tmp</span> 時の 6,172 KB 隠れ確保が <span class="code-chip">tmp1</span>・<span class="code-chip">tmp2</span> 分離で 0 KB になることを実測）</div>
+      </article>
+
+      <article class="api-card" id="c-a4">
+        <div class="api-head"><span class="api-name">A-4. 深さ一括順運動学（fk_levels）が素朴逐次に負ける 2 つの境界条件</span><span class="layer-pill lp-a">Layer A: 運動学</span></div>
+        <p>木の同じ深さのリンクを束ねる <span class="code-chip">fk_levels</span> 方式は、Python ループ回数を関節数 <span class="code-chip">J</span> から木の深さへ減らす代わりに、一時配列の確保と整数配列添字コピーを増やします。実測により次の 2 つの逆転境界が確定しています。</p>
+        <ol>
+          <li><strong>少軸・直列かつ回転＋直動混在（<span class="code-chip">J = 2, 3</span>）</strong>：<span class="code-chip">resolve_mimic</span>・<span class="code-chip">fk_fixed_local</span> コピー・回転と直動の 2 パス代入の固定費により、<strong>単体 <span class="code-chip">N = 1</span> から全バッチ領域（<span class="code-chip">N = 1〜2,048</span>）で素朴な逐次計算に速度・メモリの両方で負けます</strong>。</li>
+          <li><strong>多軸・多分岐の大バッチ領域</strong>：48 軸・8 分岐では <span class="code-chip">N = 1</span> で素朴逐次より <span class="code-chip">11.90 倍</span> 高速ですが、<strong><span class="code-chip">N &gt;= 128</span>（ピーク一時メモリ <span class="code-chip">3.10 MB</span>）でコピー単価が上回って逆転</strong>します（55 軸 4 腕モデルでも <span class="code-chip">N &gt;= 256〜512</span> で逆転）。</li>
+        </ol>
+        <div class="evid-line">根拠：<span class="code-chip">tests_red_green/fk_ablation_benchmark.py</span> <span class="code-chip">[本計測]</span>・<span class="code-chip">docs/empirical_logs/2026-11-29_fk_cpu_gpu_memory_and_multiarm_fps.md</span></div>
+      </article>
+
+      <article class="api-card" id="c-a5">
+        <div class="api-head"><span class="api-name">A-5. tracemalloc 有効時の小バッチ時間歪みと一時配列の見落とし</span><span class="layer-pill lp-a">Layer A: 計測</span></div>
+        <p><span class="code-chip">tracemalloc.start()</span> を有効にしたまま処理時間を測ると、メモリ確保フックの負荷によって <span class="code-chip">N = 1〜64</span> の実行時間が <strong>2〜5 倍遅く歪みます</strong>。また <span class="code-chip">Snapshot.compare_to()</span> は取得時点で生存している配列しか記録しないため、関数内で作られてすぐ破棄された一時配列を取り逃がします。</p>
+        <div class="rule-split">
+          <div class="rule-ng"><strong>踏む地雷（NG）</strong><span class="code-chip">tracemalloc</span> を動かしたまま時間を測る、またはスナップショット差分だけで「一時メモリ確保なし」と判定する。</div>
+          <div class="rule-ok"><strong>正しい対処（OK）</strong>時間計測（<span class="code-chip">tracemalloc</span> 停止）とピークメモリ計測（<span class="code-chip">get_traced_memory()[1]</span>）を分離し、行別特定には <span class="code-chip">inspect_allocations_by_line()</span> を使う。</div>
+        </div>
+        <div class="evid-line">根拠：<span class="code-chip">tests_red_green/fk_ablation_benchmark.py</span> L439-525</div>
+      </article>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 3: Layer B (Warp & CUDA Graph)                           -->
+    <!-- ================================================================ -->
+    <section id="sec-layer-b">
+      <h2>3. Layer B：NVIDIA Warp 1.17.0 ＆ CUDA Graph の制約</h2>
+
+      <article class="api-card" id="c-b1">
+        <div class="api-head"><span class="api-name">B-1. CUDA Graph が削減するのは「CPU からの起動号令回数」のみである</span><span class="layer-pill lp-b">Layer B: CUDA Graph</span></div>
+        <p><span class="code-chip">wp.ScopedCapture</span> と <span class="code-chip">wp.capture_launch</span> は、複数の短時間 GPU カーネルを毎回 Python から個別起動する待ち時間を 1 回のドライバ呼び出しへ圧縮する仕組みです（RTX 3060 実測：<span class="code-chip">N = 1〜256</span> で通常実行 <span class="code-chip">898〜952 μs</span> → グラフ再生 <span class="code-chip">128〜247 μs</span>）。1 個の重い GPU カーネル（例：元の三角形メッシュで 64 ペアが同時接触したときの狭域判定 <span class="code-chip">50.30 ms</span>）そのものの演算時間は短縮されません。</p>
+        <div class="evid-line">根拠：<a href="https://nvidia.github.io/warp/stable/user_guide/runtime.html" target="_blank" rel="noopener">Warp Runtime Documentation</a> ／ <a href="benchmarks_findings.html#sec-p12">実測知見 実験 10・12</a></div>
+      </article>
+
+      <article class="api-card" id="c-b2">
+        <div class="api-head"><span class="api-name">B-2. 録画済みグラフが参照する全 GPU 配列のメモリアドレス固定制約</span><span class="layer-pill lp-b">Layer B: CUDA Graph</span></div>
+        <p><span class="code-chip">ScopedCapture</span> の記録中にカーネルへ渡したすべての <span class="code-chip">wp.array</span> のデバイスポインタは、グラフ内部に定数アドレスとして焼き付けられます。再生時に新しい <span class="code-chip">wp.array</span> を作り直して渡すことはできないため、関節値や形状ギャップを更新する際は事前確保済みの配列へ <span class="code-chip">wp.copy()</span> または <span class="code-chip">.fill_()</span> で値を上書きします。</p>
+        <div class="evid-line">根拠：<span class="code-chip">collision/newton_batched.py</span> L242-313 ／ <a href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.ScopedCapture.html" target="_blank" rel="noopener">warp.ScopedCapture</a></div>
+      </article>
+
+      <article class="api-card" id="c-b3">
+        <div class="api-head"><span class="api-name">B-3. 録画前のウォームアップ＋同期必須と Warp キャッシュ書込先制約</span><span class="layer-pill lp-b">Layer B: Warp JIT</span></div>
+        <p>初回実行時には Warp カーネルの PTX ロードや Newton の <span class="code-chip">shape_contact_pairs</span> 遅延構築が発生します。これらが <span class="code-chip">ScopedCapture</span> の中に混入するとキャプチャが失敗するため、必ず録画直前に同じ処理を 1 回実行して <span class="code-chip">wp.synchronize_device(device)</span> で完了を待たなければなりません。また権限制限環境で既定の <span class="code-chip">%LOCALAPPDATA%\NVIDIA\warp\Cache</span> に書き込めない場合は、初期化前に <span class="code-chip">wp.config.kernel_cache_dir</span> を書き込み可能なフォルダへ変更しないと CUDA モジュールロードがエラーになります。</p>
+        <div class="evid-line">根拠：<span class="code-chip">collision/newton_batched.py</span> L257-276 ／ <a href="https://newton-physics.github.io/newton/latest/guide/performance.html" target="_blank" rel="noopener">Newton Performance Guide</a></div>
+      </article>
+
+      <article class="api-card" id="c-b4">
+        <div class="api-head"><span class="api-name">B-4. 録画内での Python 動的分岐・可変長確保・CPU 読み戻しの禁止</span><span class="layer-pill lp-b">Layer B: CUDA Graph</span></div>
+        <p><span class="code-chip">ScopedCapture</span> の内側では、<span class="code-chip">.numpy()</span> によるホストへの読み戻しや、検出された接触数に応じた動的サイズの配列再確保は一切行えません。接触距離・接触点バッファは必ず上限長 <span class="code-chip">(contacts.rigid_contact_max,)</span> で事前確保し、<span class="code-chip">wp.capture_launch</span> の外側でホストへ読み戻します。</p>
+        <div class="evid-line">根拠：<span class="code-chip">collision/newton_batched.py</span> L228-233, L268-276</div>
+      </article>
+
+      <article class="api-card" id="c-b5">
+        <div class="api-head"><span class="api-name">B-5. カーネル非同期実行と Kit 描画・後続読み取り前の同期必須制約</span><span class="layer-pill lp-b">Layer B: 同期</span></div>
+        <p><span class="code-chip">wp.launch</span> と <span class="code-chip">wp.capture_launch</span> は GPU の計算完了を待たずに Python へ制御を返します。そのため <span class="code-chip">GeometricGpuFabricWriter.write_body_q()</span> のように直後に Kit の描画スレッド（Hydra / RTX）やテストコードが Fabric バッファを読む箇所では、書き込みカーネル直後に <span class="code-chip">wp.synchronize_device(device)</span> を呼ばないと書き込み途中の行列が読まれる競合が発生します。</p>
+        <div class="evid-line">根拠：<span class="code-chip">usd/writer.py</span> L398-434 ／ <a href="https://nvidia.github.io/warp/stable/api_reference/_generated/warp.synchronize_device.html" target="_blank" rel="noopener">warp.synchronize_device</a></div>
+      </article>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 4: Layer C (Newton 1.6.1 Internals)                      -->
+    <!-- ================================================================ -->
+    <section id="sec-layer-c">
+      <h2>4. Layer C：Newton 1.6.1（Model・CollisionPipeline・eval_fk）の内部仕様制約</h2>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">実測根拠：Variant 切替時の再構築 299.8 ms の 97% は finalize＋初回衝突 warmup（Graph 録画は 1.24 ms）</span>
+          <span class="chart-meta">積み上げ横棒グラフ（直列内訳） / RTX 3060・N = 64 台・8 軸 12 形状/台（総形状数 900 個）</span>
+        </div>
+        <div class="cond-box">
+          <strong>実験条件（固定 vs 変化）：</strong>
+          共有環境障害物 4 個を固定した空間で、8 軸・12 形状/台のロボット <span class="code-chip">N = 64</span> 台分の <span class="code-chip">ModelBuilder</span> 構築 → <span class="code-chip">finalize()</span> → 初回 <span class="code-chip">eval_fk + collide + eval_rigid_contact_kinematics</span> ウォームアップ → <span class="code-chip">wp.ScopedCapture</span> 録画の各段階を <span class="code-chip">wp.synchronize_device</span> 区切りで分離計測（Warp カーネル自体のプロセス初回 JIT 完了後の 2 回目以降を計測）。
+        </div>
+        <div class="svg-wrap">
+          <svg class="chart-svg" viewBox="0 0 820 118" role="img" aria-label="Variant切り替え時の再構築時間299.8ミリ秒の段階別内訳積み上げ棒グラフ">
+            <!-- 300 ms -> 600 px (2.0 px/ms), start x = 30 -->
+            <rect x="30"    y="22" width="14.2"  height="28" fill="#94a3b8"/>
+            <rect x="44.2"  y="22" width="144.1" height="28" fill="#d97706"/>
+            <rect x="188.3" y="22" width="438.9" height="28" fill="#dc2626"/>
+            <rect x="627.2" y="22" width="4.0"   height="28" fill="#059669"/>
+            <text x="640"   y="41" font-size="11" font-weight="700" fill="#0f172a">合計 299.8 ms（60 FPS で約 18 フレーム停止）</text>
+
+            <rect x="30"  y="68" width="11" height="11" rx="2" fill="#94a3b8"/>
+            <text x="46"  y="78" font-size="10.2" fill="#334155">ModelBuilder: 7.1 ms (2.4%)</text>
+            <rect x="206" y="68" width="11" height="11" rx="2" fill="#d97706"/>
+            <text x="222" y="78" font-size="10.2" font-weight="700" fill="#92400e">finalize(): 72.1 ms (24.0%)</text>
+            <rect x="392" y="68" width="11" height="11" rx="2" fill="#dc2626"/>
+            <text x="408" y="78" font-size="10.2" font-weight="700" fill="#991b1b">初回衝突ウォームアップ: 219.5 ms (73.2%)</text>
+            <rect x="626" y="68" width="11" height="11" rx="2" fill="#059669"/>
+            <text x="642" y="78" font-size="10.2" font-weight="700" fill="#065f46">Graph 録画単体: 1.24 ms (0.4%)</text>
+
+            <text x="30" y="104" font-size="10" fill="#64748b">※VRAM 増分実測：3 種類の Variant シーン＋Graph をすべて同時に GPU 常駐させても、N=64 で数 MB 以内、N=256 でも合計約 96 MB。</text>
+          </svg>
+        </div>
+      </div>
+
+      <article class="api-card" id="c-c1">
+        <div class="api-head"><span class="api-name">C-1. CollisionPipeline の shape_flags・ペア表・形状種類ルーティングは構築時（CPU）固定</span><span class="layer-pill lp-c">Layer C: Newton 衝突</span></div>
+        <p><span class="code-chip">CollisionPipeline.__init__</span> は初期化時に CPU 上で <span class="code-chip">model.shape_flags.numpy()</span> を読み取って衝突対象マスクを確定させ、さらに <span class="code-chip">shape_contact_pairs</span> のペア数と形状タイプ（球・箱・カプセル・凸包・三角形メッシュ）ごとの振り分け表に合わせて専用バッファを確保します。<strong>構築後に GPU 上で <span class="code-chip">model.shape_flags</span> やペア配列を書き換えても、衝突の有効・無効は一切切り替わりません</strong>。</p>
+        <div class="rule-split">
+          <div class="rule-ng"><strong>踏む地雷（NG）</strong>最大コライダー数で <span class="code-chip">CollisionPipeline</span> を 1 回だけ作り、実行中に <span class="code-chip">model.shape_flags</span> のビットを 0 に書き換えて余りコライダーを無効化しようとする。</div>
+          <div class="rule-ok"><strong>正しい対処（OK）</strong>コライダー構成やフィルタペアが変わったら <span class="code-chip">CollisionPipeline</span> を再構築する（または C-3 の LRU キャッシュ／単一形状型退避を使う）。</div>
+        </div>
+        <div class="evid-line">根拠：同梱ソース <span class="code-chip">newton/_src/sim/collide.py</span> L1272-1276 ／ <span class="code-chip">newton/_src/geometry/broad_phase_nxn.py</span> L272-281 ／ <span class="code-chip">broad_phase_sap.py</span> L591-595</div>
+      </article>
+
+      <article class="api-card" id="c-c2">
+        <div class="api-head"><span class="api-name">C-2. newton.eval_fk のタイル幅定数（_fk_level_capacity）と木トポロジ配列の finalize 固定</span><span class="layer-pill lp-c">Layer C: Newton FK</span></div>
+        <p>CUDA 上の <span class="code-chip">newton.eval_fk</span>（勾配不要時）は、同じ深さに並ぶ最大関節数 <span class="code-chip">model._fk_level_capacity</span> をテンプレート定数とするタイルカーネル <span class="code-chip">create_eval_articulation_fk_tile</span> を起動し、親子接続（<span class="code-chip">joint_parent</span>・<span class="code-chip">joint_child</span>・<span class="code-chip">_fk_level_joints</span>）は <span class="code-chip">ModelBuilder.finalize()</span> で確定します。未経験の <span class="code-chip">_fk_level_capacity</span> を持つ構造が初めて実行される際は Warp の初回コンパイルが走ります。</p>
+        <div class="evid-line">根拠：同梱ソース <span class="code-chip">newton/_src/sim/articulation.py</span> L585-630 ／ <span class="code-chip">builder.py</span> L13723-13744</div>
+      </article>
+
+      <article class="api-card" id="c-c3">
+        <div class="api-head"><span class="api-name">C-3. 複数アーム K 本 × 数十選択肢 M 個の VariantSet における組合せ爆発（M^K）と成立する 2 方式</span><span class="layer-pill lp-c">Layer C: Variant 設計</span></div>
+        <p>アーム本数 <span class="code-chip">K</span> 本のそれぞれに同じ <span class="code-chip">M</span> 個（例：30〜50 個）の <span class="code-chip">VariantSet</span> がある場合、ロボット全体の組合せ総数は <span class="code-chip">M^K</span> 通り（<span class="code-chip">K = 2, M = 30</span> で 900 通り、<span class="code-chip">K = 4, M = 30</span> で 81 万通り）に達するため、<strong>全組合せをセットアップ時に事前構築・事前録画する方式は成立しません</strong>。要件に応じて次の 2 方式から選択します。</p>
+        <ol>
+          <li><strong>標準解（使用予定組合せのプリロード ＋ 上限つき LRU キャッシュ）</strong>：1 回の実行中に実際に装着・交換する組合せが数パターンに限られる場合は、使う組合せだけを事前構築し、未知の組合せが選ばれたときだけ初回構築（約 <span class="code-chip">0.2〜0.4 秒</span>）して上限（例：8〜16 個）つきの辞書キャッシュに保持します。Newton 標準仕様の範囲だけで安全に実装でき、再訪時の切替は <span class="code-chip">0 ms</span>、毎ステップも各 Variant 最小の <span class="code-chip">contact_max</span> で最速動作します。</li>
+          <li><strong>無停止切替の特化解（全ツール <span class="code-chip">CONVEX_MESH</span> 統一 ＋ アームあたり 1 ツール最大枠の GPU 配列差し替え）</strong>：未知の組合せへの初回切替すら <span class="code-chip">0 ms</span> が必須な場合のみ、1 本のアームが同時に装着するツールは常に 1 個であることを利用し、全ツールのコライダー型を <span class="code-chip">GeoType.CONVEX_MESH</span> 1 種に統一して「1 ツール最大枠 × <span class="code-chip">K</span> 本」のスロットだけを確保します。切替時は <span class="code-chip">shape_source_ptr</span>・<span class="code-chip">shape_transform</span>・<span class="code-chip">joint_X_p</span>・<span class="code-chip">joint_axis</span> を <span class="code-chip">wp.copy</span> で上書きし、余りスロットの形状を極小スケール＋遠方退避座標へ移動させます（ただし Newton 内部配列への直接依存と、常時最大枠分の接触上限コスト［<span class="code-chip">N=256</span> 実測で <span class="code-chip">207 → 689 μs</span>］を伴います）。</li>
+        </ol>
+        <div class="evid-line">根拠：RTX 3060 実測（6 軸単体 <span class="code-chip">contact_max=55,040 / 207.2 μs</span> vs 最大枠パディング <span class="code-chip">contact_max=333,000 / 689.0 μs</span>）および制約 C-1</div>
+      </article>
+
+      <article class="api-card" id="c-c4">
+        <div class="api-head"><span class="api-name">C-4. eval_rigid_contact_kinematics の厳密形状検証と rigid_contact_count 超過クランプ</span><span class="layer-pill lp-c">Layer C: 接触復元</span></div>
+        <p><span class="code-chip">newton.eval_rigid_contact_kinematics</span> に渡す出力配列（<span class="code-chip">out_distance</span>・<span class="code-chip">out_point0_world</span>・<span class="code-chip">out_point1_world</span>）は、長さが <span class="code-chip">(contacts.rigid_contact_max,)</span> と 1 要素でも異なると <span class="code-chip">ValueError</span> で停止します。また実接触数が上限を超えたときも <span class="code-chip">contacts.rigid_contact_count</span> はアトミック加算され続けるため、読み取り時は必ず <span class="code-chip">min(int(count), int(contacts.rigid_contact_max))</span> で切り詰めます。</p>
+        <div class="evid-line">根拠：同梱ソース <span class="code-chip">newton/_src/sim/contact_kinematics.py</span> L16-33, L88-90 ／ <span class="code-chip">collision/newton_scene.py</span></div>
+      </article>
+
+      <article class="api-card" id="c-c5">
+        <div class="api-head"><span class="api-name">C-5. convex_meshes=False（元の三角形メッシュ）の閉じた形状必須要件と接触数スケーリング</span><span class="layer-pill lp-c">Layer C: メッシュ衝突</span></div>
+        <p><span class="code-chip">convex_meshes=False</span>（<span class="code-chip">GeoType.MESH</span>）は <span class="code-chip">mesh_query_point_sign</span> で内外符号を判定するため、<strong>穴や隙間のない閉じた 3D メッシュ（<span class="code-chip">watertight</span>）であり、内部に重なり合う境界面（<span class="code-chip">coplanar internal faces</span>）が存在しないこと</strong>が必須条件です（満たさないメッシュでは非接触でも貫通と誤検知します）。また同時に重なる干渉ペア数 <span class="code-chip">K</span> が <span class="code-chip">0 → 64</span> 組へ増えると計算時間が <span class="code-chip">8.33 → 50.30 ms</span>（6.04 倍）に増えるため、凹部の厳密判定が必要な部位に限定して使います。</p>
+        <div class="evid-line">根拠：<a href="benchmarks_findings.html#sec-p06">実測知見 実験 06B・実験 10</a> ／ <a href="api/collision_newton_api.html#sec-convex-mesh-spec">collision_newton_api.html</a></div>
+      </article>
+
+      <article class="api-card" id="c-c6">
+        <div class="api-head"><span class="api-name">C-6. include_static_kinematic_pairs=True 必須と rigid_gap = 0.0 初期化規則</span><span class="layer-pill lp-c">Layer C: 広域判定</span></div>
+        <p>運動学駆動のロボット剛体と <span class="code-chip">body=-1</span> の静的環境障害物のペアを検出するには、<span class="code-chip">CollisionPipeline(..., include_static_kinematic_pairs=True)</span> が必須です（<span class="code-chip">False</span> では広域段階で全除外されます）。また Newton 既定の <span class="code-chip">builder.rigid_gap</span> は正のマージンを持つため、構築時に <span class="code-chip">0.0</span> で初期化し、クリアランス計測時のみ <span class="code-chip">model.shape_gap.fill_(0.5 * max_distance + 1e-4)</span> へ切り替えます。</p>
+        <div class="evid-line">根拠：<span class="code-chip">collision/newton_scene.py</span> L387-405 ／ <span class="code-chip">collision/newton_batched.py</span> L94-98, L219, L226</div>
+      </article>
+
+      <article class="api-card" id="c-c7">
+        <div class="api-head"><span class="api-name">C-7. 四元数順序・プリミティブ Z 軸固定・builder.add_usd() 使用禁止</span><span class="layer-pill lp-c">Layer C: 座標・構築</span></div>
+        <p>四元数は Isaac Sim / 本拡張外部 API が <span class="code-chip">(w, x, y, z)</span> であるのに対し、Newton / Warp は <span class="code-chip">(x, y, z, w)</span> です。また Newton のカプセル・円柱・円錐は常にローカル Z 軸を長軸とするため、USD の <span class="code-chip">axis="X"</span>・<span class="code-chip">"Y"</span> には <span class="code-chip">_axis_rot_to_z()</span> による回転補正が必要です。さらに <span class="code-chip">GeometricLayer</span> 適用後は USD 上の関節が無効化されており、逆向き関節（<span class="code-chip">body1</span> が親）を含むアセットもあるため、<span class="code-chip">builder.add_usd()</span> は使わず必ず <span class="code-chip">GeometricRobotModel</span> から構築します。</p>
+        <div class="evid-line">根拠：<span class="code-chip">collision/newton_shapes.py</span> L7-24, L261-315 ／ <a href="https://newton-physics.github.io/newton/latest/concepts/conventions.html" target="_blank" rel="noopener">Newton Conventions</a></div>
+      </article>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 5: Layer D (OpenUSD / Kit Fabric / PhysX)                -->
+    <!-- ================================================================ -->
+    <section id="sec-layer-d">
+      <h2>5. Layer D：OpenUSD / Kit Fabric / PhysX 共存の制約</h2>
+
+      <article class="api-card" id="c-d1">
+        <div class="api-head"><span class="api-name">D-1. omni:fabric:localMatrix 残存による GPU 直接書込 worldMatrix の上書き制約</span><span class="layer-pill lp-d">Layer D: Fabric</span></div>
+        <p><span class="code-chip">GeometricGpuFabricWriter</span>（<span class="code-chip">execution_mode="gpu_batch"</span>）は <span class="code-chip">omni:fabric:worldMatrix</span> へ直接書き込みますが、対象 prim に <span class="code-chip">omni:fabric:localMatrix</span> 属性が残っていると、次の <span class="code-chip">app.update()</span> で <span class="code-chip">IFabricHierarchy</span> が古い <span class="code-chip">localMatrix</span> から <span class="code-chip">worldMatrix</span> を再計算して上書きしてしまいます。そのため <span class="code-chip">gpu_batch</span> モードはリンク prim から <span class="code-chip">omni:fabric:localMatrix</span> を削除します。外部ツールが <span class="code-chip">localMatrix</span> を参照する場合は <span class="code-chip">execution_mode="safe"</span> を使用してください。</p>
+        <div class="evid-line">根拠：<span class="code-chip">usd/writer.py</span> L330-334, L388-393 ／ <span class="code-chip">runtime/robot_view.py</span> L84-90, L283-289</div>
+      </article>
+
+      <article class="api-card" id="c-d2">
+        <div class="api-head"><span class="api-name">D-2. Fabric バケット再配置による SelectPrims 陳腐化と毎フレーム再取得の固定費</span><span class="layer-pill lp-d">Layer D: Fabric</span></div>
+        <p><span class="code-chip">app.update()</span>・<span class="code-chip">timeline.play()</span>・<span class="code-chip">flush_to_usd()</span> のタイミングで Fabric 内部のバケットが移動するため、<span class="code-chip">SelectPrims</span> と <span class="code-chip">wp.fabricarray</span> を初期化時にキャッシュし続けると書き込みが画面に反映されなくなります。毎フレーム再取得＋同期には約 <span class="code-chip">1.62 ms</span> の固定費がかかるため、6 軸 UR10e × <span class="code-chip">N = 1〜256</span> 台規模の GUI ループでは <span class="code-chip">execution_mode="safe"</span> の方が高速です。</p>
+        <div class="evid-line">根拠：<span class="code-chip">usd/writer.py</span> L323-329, L411-420 ／ <a href="benchmarks_findings.html#sec-p09">実測知見 実験 09・実験 12</a></div>
+      </article>
+
+      <article class="api-card" id="c-d3">
+        <div class="api-head"><span class="api-name">D-3. VariantSet の USD 書込必須・FSD 遅延同期による 1F 巻き戻り・同一値 Resync 発火</span><span class="layer-pill lp-d">Layer D: USD 同期</span></div>
+        <p>Fabric は合成後キャッシュであるため、<span class="code-chip">VariantSet</span> の選択変更は USD Stage（Session Layer）へ書き込む必要があります。その際、① USD 書込直後の <span class="code-chip">app.update()</span> で走る USD→Fabric 遅延同期が直後の Fabric 姿勢を古い USD 値で上書きする現象（Red 実測 <span class="code-chip">1.32〜1.48 m</span> 誤差 → <span class="code-chip">_usd_sync_pending</span> と <span class="code-chip">_repush_frames</span> で防止）、および ② <span class="code-chip">SetVariantSelection()</span> に現在と同じ値を渡しても Resync 通知が飛ぶ現象（同一値スキップガードで防止）の 2 つの制約があります。</p>
+        <div class="evid-line">根拠：同梱 <span class="code-chip">fsd_vs_omnihydra.md</span> ／ <a href="benchmarks_findings.html#sec-p01">実測知見 実験 01・実験 06</a></div>
+      </article>
+
+      <article class="api-card" id="c-d4">
+        <div class="api-head"><span class="api-name">D-4. Sdf.ChangeBlock 内の UsdStage クエリ禁止と Instance Proxy 直接編集禁止</span><span class="layer-pill lp-d">Layer D: OpenUSD</span></div>
+        <p><span class="code-chip">with Sdf.ChangeBlock():</span> の内側では <span class="code-chip">UsdStage</span> への通知が保留されて状態が古くなるため、ブロック内で <span class="code-chip">stage.GetPrimAtPath()</span> 等の Stage クエリを呼ぶことは OpenUSD 公式仕様で禁止されています。また <span class="code-chip">instanceable=True</span> 配下の子孫 prim（Instance Proxy）は直接編集できないため、<span class="code-chip">collision_mode="none"</span> では Session Sublayer 上で親 prim に <span class="code-chip">SetInstanceable(False)</span> を書いてからコライダーを無効化します。</p>
+        <div class="evid-line">根拠：<a href="https://openusd.org/release/api/class_sdf_change_block.html" target="_blank" rel="noopener">OpenUSD SdfChangeBlock</a> ／ <a href="https://openusd.org/release/api/_usd__page__scenegraph_instancing.html" target="_blank" rel="noopener">Scenegraph Instancing</a></div>
+      </article>
+
+      <article class="api-card" id="c-d5">
+        <div class="api-head"><span class="api-name">D-5. ステージ単位 metersPerUnit=1.0 専用制約と with authoring(): 再入防止ガード</span><span class="layer-pill lp-d">Layer D: 単位・通知</span></div>
+        <p>本拡張は <span class="code-chip">metersPerUnit=1.0</span>（メートル単位）のステージ専用であり、センチメートル単位（<span class="code-chip">0.01</span>）ステージ等での自動換算は行いません。また <span class="code-chip">Usd.Notice.ObjectsChanged</span> を常時監視しているため、拡張自身が Sublayer を編集する箇所は必ず <span class="code-chip">with authoring():</span> で囲み、自己通知による無限再構築ループを防ぐ必要があります。</p>
+        <div class="evid-line">根拠：<span class="code-chip">usd/layer.py</span> L69-88 ／ <span class="code-chip">review_checks/check_u02_meters_per_unit.py</span></div>
+      </article>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 6: Diagnostic Toolbox                                    -->
+    <!-- ================================================================ -->
+    <section id="sec-diag-tools">
+      <h2>6. ボトルネック切り分け道具箱（推測せず実測で判定する手順）</h2>
+      <div class="prose">
+        <p>速度低下や想定外の挙動に遭遇したときは、原因を推測で決め打ちせず、現象ごとに次の観測ツールを使って実測で切り分けます。</p>
+      </div>
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th>切り分けたい疑問・現象</th>
+              <th>使用する観測ツール・スクリプト</th>
+              <th>確認すべき指標・判定基準</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="table-group-row"><td colspan="3">CPU / Python / NumPy のボトルネック切り分け</td></tr>
+            <tr>
+              <td>Python・NumPy 関数のどの行が一時メモリを確保しているか知りたい</td>
+              <td><span class="code-chip">tests_red_green/fk_ablation_benchmark.py</span> 内の <span class="code-chip">inspect_allocations_by_line(fn, *args)</span></td>
+              <td>行番号ごとの累積確保量 [KB] と実行回数。入力と <span class="code-chip">out=</span> の重複による隠れ確保や整数配列添字コピーがそのまま出る。</td>
+            </tr>
+            <tr>
+              <td>大配列での減速が「L3 キャッシュ溢れ」か「新規メモリ確保コスト」か判定したい</td>
+              <td><span class="code-chip">tests_red_green/fk_ablation_benchmark.py</span> の <span class="code-chip">[診断 1]</span></td>
+              <td>30 MB 付近で事前確保 <span class="code-chip">out=</span> 版も跳ねれば L3 帯域律速、約 1 MB で毎回新規確保版だけ跳ねれば OS ページ確保律速。</td>
+            </tr>
+            <tr>
+              <td>CPU ハードウェア上の L1・L2・L3 キャッシュミス率やプリフェッチャ停止を直接読みたい</td>
+              <td><span class="code-chip">Intel VTune Profiler</span>（<span class="code-chip">vtune -collect memory-access</span>、SEP ドライバ有効）</td>
+              <td>ハードウェア PMU カウンタによる L1 / L2 / L3 Bound 比率と DRAM Bandwidth Bound 比率。</td>
+            </tr>
+            <tr>
+              <td>コードを書き換えずに Python 関数と C 拡張の時間比率を取りたい</td>
+              <td><span class="code-chip">py-spy</span> または <span class="code-chip">viztracer</span></td>
+              <td>関数別の Self Time 比率フレームグラフおよび時系列タイムライン。</td>
+            </tr>
+            <tr class="table-group-row"><td colspan="3">GPU / Warp / Newton / Isaac Sim Kit のボトルネック切り分け</td></tr>
+            <tr>
+              <td>CPU からのカーネル起動隙間・CUDA Graph 再生・PCIe 転送（HtoD・DtoH）を見たい</td>
+              <td>導入済み <span class="code-chip">NVIDIA Nsight Systems</span>（<span class="code-chip">nsys.exe</span>）</td>
+              <td>CUDA API 行と GPU 実行行の隙間、および <span class="code-chip">cudaMemcpyAsync</span> の転送時間と回数。</td>
+            </tr>
+            <tr>
+              <td>1 個の重い GPU カーネル内部がメモリ帯域律速かレジスタ律速か調べたい</td>
+              <td><span class="code-chip">NVIDIA Nsight Compute</span>（<span class="code-chip">ncu.exe</span>）</td>
+              <td>Compute (SM) Throughput・Memory Throughput・Warp Occupancy・Register / Shared Memory 使用量。</td>
+            </tr>
+            <tr>
+              <td>Isaac Sim GUI 実行時の <span class="code-chip">app.update()</span> 内訳（Hydra・FSD・PhysX・GC）を測りたい</td>
+              <td>同梱 <span class="code-chip">tools/myext/run_with_tracy.py</span> ＋ <span class="code-chip">Tracy.exe</span></td>
+              <td>タブ区切り CSV の Zone Self Time 差分（<span class="code-chip">RtxHydraEngine::update</span>・<span class="code-chip">applyPendingUsdUpdates</span> 等）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- Section 7: Sources                                               -->
+    <!-- ================================================================ -->
+    <section id="sec-sources">
+      <h2>7. 一次ソース・公式出典・検証コード一覧</h2>
+      <ul class="source-list">
+        <li>
+          <span class="source-tag official">同梱ソース</span>
+          <strong>Newton 1.6.1 パイプライン・FK 内部実装</strong>：<br>
+          <span class="code-chip">C:\isaacsim-6.2.0\exts\isaacsim.pip.newton\pip_prebundle\newton\_src\sim\collide.py</span>（L1185-1310, L1390-1495）・<span class="code-chip">sim\articulation.py</span>（L539-630）・<span class="code-chip">sim\contact_kinematics.py</span>（L16-101）・<span class="code-chip">geometry\broad_phase_nxn.py</span>（L247-285）・<span class="code-chip">geometry\broad_phase_sap.py</span>（L551-598）
+        </li>
+        <li>
+          <span class="source-tag official">拡張本体ソース</span>
+          <strong>myext.robot.geometric_newton 実装</strong>：<br>
+          <span class="code-chip">collision/newton_batched.py</span>・<span class="code-chip">collision/newton_scene.py</span>・<span class="code-chip">collision/newton_shapes.py</span>・<span class="code-chip">usd/writer.py</span>・<span class="code-chip">usd/layer.py</span>・<span class="code-chip">runtime/robot.py</span>・<span class="code-chip">runtime/robot_view.py</span>
+        </li>
+        <li>
+          <span class="source-tag web">Web 公式（HTTP 200）</span>
+          <strong>公開公式仕様</strong>：<br>
+          <a href="https://numpy.org/doc/stable/user/basics.indexing.html" target="_blank" rel="noopener">NumPy Indexing on ndarrays</a>・<a href="https://openusd.org/release/api/class_sdf_change_block.html" target="_blank" rel="noopener">OpenUSD SdfChangeBlock</a>・<a href="https://openusd.org/release/api/_usd__page__scenegraph_instancing.html" target="_blank" rel="noopener">OpenUSD Scenegraph Instancing</a>・<a href="https://newton-physics.github.io/newton/latest/guide/performance.html" target="_blank" rel="noopener">Newton Performance Guide</a>・<a href="https://nvidia.github.io/warp/stable/user_guide/runtime.html" target="_blank" rel="noopener">NVIDIA Warp Runtime</a>
+        </li>
+        <li>
+          <span class="source-tag empirical">実機検証コード</span>
+          <strong>再現可能な切り分け・Red → Green 検証スクリプト</strong>：<br>
+          <span class="code-chip">tests_red_green/fk_ablation_benchmark.py</span>（CPU 再利用 vs 新規確保・行別メモリ確保インスペクタ・少軸直列〜多軸分岐の逆転境界）・<span class="code-chip">tests_red_green/01_*.py</span>〜<span class="code-chip">06_*.py</span>・<span class="code-chip">docs/empirical_logs/</span>
+        </li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+<button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+<script>
+(() => {
+  const svgLayer = document.getElementById('ref-connector-layer');
+  const returnBtn = document.getElementById('ref-return-btn');
+  let savedScrollY = null;
+  const colorMap = { '1': '#2563eb', '2': '#059669', '3': '#d97706', '4': '#7c3aed' };
+  const isInViewport = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+  };
+  const clearLines = () => { if (svgLayer) svgLayer.innerHTML = ''; };
+  const drawConnector = (fromEl, toEl) => {
+    if (!svgLayer || !isInViewport(fromEl) || !isInViewport(toEl)) return;
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    const x1 = a.left + a.width / 2, y1 = a.top + a.height / 2;
+    const x2 = b.left + b.width / 2, y2 = b.top + b.height / 2;
+    const mx = (x1 + x2) / 2;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', colorMap[fromEl.dataset.color] || '#2563eb');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-dasharray', '4 3');
+    path.setAttribute('opacity', '0.72');
+    svgLayer.appendChild(path);
+  };
+  const setActive = (refId, originEl) => {
+    const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+    const scopes = new Set();
+    peers.forEach((el) => { el.classList.add('is-active'); const sc = el.closest('[data-ref-scope]'); if (sc) scopes.add(sc); });
+    scopes.forEach((sc) => sc.classList.add('is-dimming'));
+    clearLines();
+    if (originEl) peers.filter((el) => el !== originEl).forEach((peer) => drawConnector(originEl, peer));
+  };
+  const clearActive = () => {
+    document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+    document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+    clearLines();
+  };
+  document.querySelectorAll('[data-ref]').forEach((el) => {
+    const refId = el.dataset.ref;
+    el.addEventListener('mouseenter', () => setActive(refId, el));
+    el.addEventListener('mouseleave', clearActive);
+    el.addEventListener('focus', () => setActive(refId, el));
+    el.addEventListener('blur', clearActive);
+    el.addEventListener('click', () => {
+      const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`)).filter((p) => p !== el);
+      if (peers.length === 0) return;
+      const target = peers.find((p) => p.dataset.refRole !== el.dataset.refRole) || peers[0];
+      if (!isInViewport(target) && returnBtn) { savedScrollY = window.scrollY; returnBtn.classList.add('is-visible'); }
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('is-pulsing'); void target.offsetWidth; target.classList.add('is-pulsing');
+    });
+  });
+  if (returnBtn) {
+    returnBtn.addEventListener('click', () => {
+      if (savedScrollY !== null) { window.scrollTo({ top: savedScrollY, behavior: 'smooth' }); savedScrollY = null; }
+      returnBtn.classList.remove('is-visible');
+    });
+  }
+  const tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
+  const sections = tocLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (sections.length > 0) {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        tocLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${e.target.id}`));
+      });
+    }, { rootMargin: '-14% 0px -75% 0px' });
+    sections.forEach((s) => obs.observe(s));
+  }
+  const filterInput = document.getElementById('api-filter-input');
+  const filterStatus = document.getElementById('api-filter-status');
+  if (filterInput) {
+    const cards = Array.from(document.querySelectorAll('.api-card'));
+    const runFilter = () => {
+      const q = filterInput.value.trim().toLowerCase();
+      let shown = 0;
+      cards.forEach((c) => {
+        const hit = !q || c.textContent.toLowerCase().includes(q);
+        c.classList.toggle('is-hidden', !hit);
+        if (hit) shown += 1;
+      });
+      if (filterStatus) filterStatus.textContent = q ? `${shown} / ${cards.length} 件表示` : `全 ${cards.length} 件の制約`;
+    };
+    filterInput.addEventListener('input', runFilter);
+    runFilter();
+  }
+})();
+</script>
+</body>
+</html>

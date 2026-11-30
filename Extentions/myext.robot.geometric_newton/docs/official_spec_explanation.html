@@ -88,6 +88,7 @@ body {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 .nav-btn:hover { background: var(--c1-bg); border-color: var(--c1); color: var(--c1); }
+.nav-btn.is-active { background: var(--c1); border-color: var(--c1); color: #ffffff; }
 
 /* ページ全体レイアウト（左追従目次 + 右本文エリア） */
 .page-layout {
@@ -550,9 +551,13 @@ a.ext-link {
     <span class="doc-type-pill pill-official">出典：公開 Web 公式ドキュメント限定</span>
   </div>
   <nav class="topbar-nav" aria-label="ドキュメント移動">
-    <a class="nav-btn" href="index.html">ドキュメントポータルへ戻る</a>
-    <a class="nav-btn" href="#sec-undoc">Web 未記載の一覧</a>
-    <a class="nav-btn" href="#sec-sources">公式出典 URL 一覧</a>
+    <a class="nav-btn" href="index.html">ポータル</a>
+    <a class="nav-btn" href="explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn is-active" href="official_spec_explanation.html">公式仕様解説</a>
+    <a class="nav-btn" href="howto_recipes.html">レシピ集</a>
+    <a class="nav-btn" href="benchmarks_findings.html">実測知見</a>
+    <a class="nav-btn" href="backend_constraints_reference.html">制約リファレンス</a>
+    <a class="nav-btn" href="api/index.html">API リファレンス</a>
   </nav>
 </header>
 
@@ -862,6 +867,7 @@ a.ext-link {
           <h3 id="sec-fk-numpy">3.2 NumPy の深さレベル別一括行列積</h3>
           <p><span class="ref-badge" data-ref="fk-2" data-ref-role="source" data-color="2" tabindex="0">2</span> NumPy 公式リファレンスでは、<span class="code-chip">numpy.matmul</span>（<span class="code-chip">@</span> 演算子）に 3 次元以上の配列を渡した場合、末尾の 2 軸を行列のスタックとして扱い、先頭のバッチ次元をブロードキャストしながら最適化された BLAS ライブラリで計算すると明記されています。また <span class="code-chip" data-exact-target="#code-fk">np.broadcast_to</span> は入力配列を目標形状へブロードキャストします。 <a class="src-tag src-official" href="https://numpy.org/doc/stable/reference/generated/numpy.matmul.html" target="_blank" rel="noopener">numpy.matmul</a> <a class="src-tag src-official" href="https://numpy.org/doc/stable/reference/generated/numpy.broadcast_to.html" target="_blank" rel="noopener">numpy.broadcast_to</a></p>
           <p><span class="code-chip">GeometricRobotModel</span> は構築時に各回転関節の単位軸から歪対称行列 <span class="code-chip">K</span> とその二乗 <span class="code-chip">K^2</span>、および <span class="code-chip">inv(child_frame)</span> を前計算し、さらに木の同じ深さに並ぶリンク同士を <span class="code-chip" data-exact-target="#code-fk">fk_levels</span> へまとめます。同じ深さのリンクは互いに親子関係を持たないため、深さ 1 段分を 1 回の <span class="code-chip">@</span> 演算で全リンク・全バッチ分まとめて計算でき、Python のループ回数を「リンク総数」から「木の深さ」へ削減します。</p>
+          <p>一方で、NumPy 公式の Indexing ガイドでは、整数配列を添字に渡す操作（<span class="code-chip">out[..., parent, :, :]</span> や <span class="code-chip">local[..., joint, :, :]</span>）は <strong>Advanced Indexing であり、基本スライスのようなビューではなく常に新しい配列を確保してデータをコピーする</strong> と明記されています。そのため、分岐が多くバッチ数が小さい条件では Python ループ削減の利益が上回りますが、少軸の直列構造やバッチ数が大きい条件では毎回発生する配列確保・コピーのコストが支配的になります。 <a class="src-tag src-official" href="https://numpy.org/doc/stable/user/basics.indexing.html" target="_blank" rel="noopener">NumPy Indexing</a></p>
 
           <h3 id="sec-fk-newton">3.3 newton.eval_fk・FREE 根関節・USD 関節向き・mimic</h3>
           <p><span class="ref-badge" data-ref="fk-3" data-ref-role="source" data-color="3" tabindex="0">3</span> NVIDIA Newton 公式 API 仕様では、<span class="code-chip" data-exact-target="#code-fk">newton.eval_fk</span> は一般化座標 <span class="code-chip">joint_q</span> と一般化速度 <span class="code-chip">joint_qd</span> から順運動学を評価し、各剛体のワールド姿勢 <span class="code-chip">State.body_q</span> と速度 <span class="code-chip">State.body_qd</span> を更新します。時間積分ソルバーを実行せずに最大座標（ワールド姿勢）だけを得られる点が、幾何駆動にそのまま適合しています。 <a class="src-tag src-official" href="https://newton-physics.github.io/newton/latest/api/_generated/newton.eval_fk.html" target="_blank" rel="noopener">newton.eval_fk</a></p>
@@ -1450,6 +1456,11 @@ a.ext-link {
               <td>numpy.broadcast_to</td>
               <td>配列を指定形状へブロードキャストする仕様</td>
               <td><a class="ext-link" href="https://numpy.org/doc/stable/reference/generated/numpy.broadcast_to.html" target="_blank" rel="noopener">https://numpy.org/doc/stable/reference/generated/numpy.broadcast_to.html</a></td>
+            </tr>
+            <tr>
+              <td>Indexing on ndarrays</td>
+              <td>整数配列による Advanced Indexing がビューではなく常にデータのコピーを返す仕様</td>
+              <td><a class="ext-link" href="https://numpy.org/doc/stable/user/basics.indexing.html" target="_blank" rel="noopener">https://numpy.org/doc/stable/user/basics.indexing.html</a></td>
             </tr>
           </tbody>
         </table>
