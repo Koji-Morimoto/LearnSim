@@ -11,7 +11,7 @@ from pxr import Sdf, Tf, Usd, UsdGeom, UsdPhysics
 
 from ..model import GeometricCollisionFilter, GeometricRobotModel
 from ..model import transforms as tf
-from ..usd.layer import is_authoring
+from ..usd.layer import is_authoring, profile_zone
 from ..usd.reader import _np, split_scale
 from .newton_shapes import (
     _COLLIDER_ATTRS,
@@ -380,6 +380,7 @@ class GeometricScene:
                     prefixes.append(rp)
         return prefixes
 
+    @profile_zone("GeometricScene.finalize")
     def finalize(self) -> None:
         """登録済みロボットと環境コライダーから Newton `Model` / `State` / `CollisionPipeline` を構築する。
 
@@ -690,6 +691,7 @@ class GeometricScene:
         if len(rec.dof_to_newton_q):
             self._joint_q_np[rec.dof_to_newton_q] = q_val.astype(np.float32)
 
+    @profile_zone("GeometricScene.sync_robots")
     def sync_robots(self) -> None:
         """全登録ロボットの現在の関節値・ベース姿勢を Newton へ転送し、`newton.eval_fk` を実行する。"""
         self._ensure_finalized()
@@ -701,6 +703,7 @@ class GeometricScene:
         wp.copy(self._joint_q_wp, wp.array(self._joint_q_np, dtype=wp.float32, device="cpu"))
         newton.eval_fk(self._model, self._joint_q_wp, self._joint_qd_wp, self._state)
 
+    @profile_zone("GeometricScene.eval_fk")
     def eval_fk(
         self,
         robot: Any,
@@ -732,6 +735,7 @@ class GeometricScene:
     # 環境障害物の動的同期 (モデル再構築なし・0 フレーム遅延)
     # ==========================================================================
 
+    @profile_zone("GeometricScene.sync_environment")
     def sync_environment(
         self,
         *,
@@ -898,6 +902,7 @@ class GeometricScene:
             self._unbaked_p1_buf,
         )
 
+    @profile_zone("GeometricScene._run_collide")
     def _run_collide(
         self,
         *,
@@ -1183,6 +1188,7 @@ class GeometricScene:
         """`collision_filter` を空にして現在重なっている組をすべて返す (診断用; `ignore_touching_pairs` は既存フィルタ適用済みの `check_within` を使う)。"""
         return self.check_within(link_set, clearance=clearance, collision_filter=GeometricCollisionFilter())
 
+    @profile_zone("GeometricScene.check_collisions")
     def check_collisions(
         self,
         robot: Any | None = None,
@@ -1227,6 +1233,7 @@ class GeometricScene:
             out.extend(self._filter_environment(raw, link_set, ignore_prim_paths=ignore_prim_paths))
         return out
 
+    @profile_zone("GeometricScene.compute_clearances")
     def compute_clearances(
         self,
         robot: Any | None = None,

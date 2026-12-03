@@ -29,7 +29,7 @@ import warp as wp
 from pxr import Usd
 
 from ..collision.types import CollisionScope, GeometricCollisionPair, PairFilter
-from ..usd.layer import GeometricLayer, GeometricLayerOptions, _setting
+from ..usd.layer import GeometricLayer, GeometricLayerOptions, _setting, profile_zone
 from ..model import AngleUnit
 from ..model import transforms as tf
 from ..model.command import check_angle_unit
@@ -438,6 +438,7 @@ class GeometricRobotView:
         cols = _as_indices(None if dof_indices is None else _np(dof_indices).astype(int), self.num_dofs)
         return rows, cols
 
+    @profile_zone("GeometricRobotView.set_dof_positions")
     def set_dof_positions(self, positions, *, indices=None, dof_indices=None, unit: AngleUnit | None = None) -> None:
         """全台 (または `indices` で指定した台) の関節値を一括設定し、FK と書き込みを実行する。
 
@@ -531,6 +532,7 @@ class GeometricRobotView:
         """
         self.newton_scene.sync_environment(use_fabric=use_fabric)  # type: ignore[arg-type]
 
+    @profile_zone("GeometricRobotView.check_collisions_batch")
     def check_collisions_batch(
         self,
         scope: CollisionScope = "all",
@@ -556,6 +558,7 @@ class GeometricRobotView:
             resolve_mimic=False,
         )
 
+    @profile_zone("GeometricRobotView.compute_clearances_batch")
     def compute_clearances_batch(
         self,
         scope: CollisionScope = "all",
@@ -599,6 +602,7 @@ class GeometricRobotView:
                 self._gpu_fabric_failed = True
         return self._gpu_fabric_writer
 
+    @profile_zone("GeometricRobotView._push")
     def _push(self) -> None:
         """全台の FK を評価し、各ロボットのキャッシュを揃えたうえで `write_target` へ一括書き込みする。"""
         use_newton = self._use_newton_fk()
@@ -638,6 +642,7 @@ class GeometricRobotView:
                 self._write_target = "usd"
         return self._fabric_writer
 
+    @profile_zone("GeometricRobotView.flush_to_usd")
     def flush_to_usd(self) -> bool:
         """Fabric にのみ書いてある全台の姿勢を USD Sublayer へ一括書き出しする。
 

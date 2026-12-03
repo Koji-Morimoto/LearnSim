@@ -1,0 +1,59 @@
+{
+  "startup_throttle_settings": {
+    "/app/runLoops/main/rateLimitEnabled": true,
+    "/app/runLoops/main/rateLimitFrequency": 120,
+    "/app/runLoops/main/rateLimitUseBusyLoop": false,
+    "/app/runLoops/rendering_0/rateLimitEnabled": true,
+    "/app/runLoops/rendering_0/rateLimitFrequency": 120.0,
+    "/app/runLoops/rendering_0/rateLimitUseBusyLoop": false,
+    "/app/runLoops/present/rateLimitEnabled": true,
+    "/app/runLoops/present/rateLimitFrequency": 60,
+    "/app/renderer/sleepMsOnFocus": 0,
+    "/app/renderer/sleepMsOutOfFocus": 0,
+    "/persistent/app/viewport/defaults/tickRate": 120,
+    "/rtx/hydra/supportMultiTickRate": true,
+    "/app/vsync": false,
+    "/app/asyncRendering": true,
+    "/rtx/ecoMode/enabled": true
+  },
+  "1_120hz_default_os_sleep": {
+    "wall_mean_fps": 101.53,
+    "median_frame_ms": 9.484,
+    "mean_frame_ms": 9.724,
+    "min_frame_ms": 8.368,
+    "p95_frame_ms": 12.067,
+    "hud_fps_median": 96.17
+  },
+  "2_120hz_busyloop_true": {
+    "wall_mean_fps": 105.88,
+    "median_frame_ms": 8.354,
+    "mean_frame_ms": 9.458,
+    "min_frame_ms": 8.344,
+    "p95_frame_ms": 12.596,
+    "hud_fps_median": 96.96
+  },
+  "3_uncapped_full_gui_async": {
+    "wall_mean_fps": 126.85,
+    "median_frame_ms": 7.1,
+    "mean_frame_ms": 7.907,
+    "min_frame_ms": 6.007,
+    "p95_frame_ms": 10.041,
+    "hud_fps_median": 90.99
+  },
+  "4_uncapped_full_gui_sync": {
+    "wall_mean_fps": 98.73,
+    "median_frame_ms": 10.001,
+    "mean_frame_ms": 10.107,
+    "min_frame_ms": 4.753,
+    "p95_frame_ms": 12.121,
+    "hud_fps_median": 94.91
+  },
+  "5_uncapped_viewport_only_hide_ui": {
+    "wall_mean_fps": 97.18,
+    "median_frame_ms": 9.835,
+    "mean_frame_ms": 10.317,
+    "min_frame_ms": 4.117,
+    "p95_frame_ms": 12.03,
+    "hud_fps_median": 96.07
+  }
+}

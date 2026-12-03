@@ -1,0 +1,81 @@
+{
+  "target_wrist_pos": [
+    0.2292,
+    0.2907,
+    0.1982
+  ],
+  "0_control_standard_play_simulations_true": {
+    "wrist_pos_after": [
+      0.1931,
+      0.4826,
+      0.3708
+    ],
+    "subscribed_event_headers": 116,
+    "sample_events": [
+      {
+        "type": "CONTACT_FOUND",
+        "actor0": "/World/Robot/Robotiq_2F_85/base_link",
+        "actor1": "/World/Obstacle",
+        "min_sep": -0.17836
+      },
+      {
+        "type": "CONTACT_FOUND",
+        "actor0": "/World/Robot/Robotiq_2F_85/base_link",
+        "actor1": "/World/Obstacle",
+        "min_sep": -0.17836
+      },
+      {
+        "type": "CONTACT_FOUND",
+        "actor0": "/World/Robot/Robotiq_2F_85/left_outer_knuckle",
+        "actor1": "/World/Obstacle",
+        "min_sep": -0.13063
+      },
+      {
+        "type": "CONTACT_FOUND",
+        "actor0": "/World/Robot/Robotiq_2F_85/left_outer_knuckle",
+        "actor1": "/World/Obstacle",
+        "min_sep": -0.13063
+      },
+      {
+        "type": "CONTACT_FOUND",
+        "actor0": "/World/Robot/Robotiq_2F_85/right_outer_knuckle",
+        "actor1": "/World/Obstacle",
+        "min_sep": -0.13063
+      }
+    ],
+    "get_contact_report_headers_sum": 116,
+    "rigid_contact_view_max_net_force_N": 144754.1875,
+    "scene_query_overlap_shape": {
+      "vs_obstacle": 5,
+      "self_raw_collider_overlaps": 114
+    }
+  },
+  "1_jouseki1_play_on_playSimulations_false": {
+    "wrist_pos_after": [
+      0.2292,
+      0.2907,
+      0.1982
+    ],
+    "subscribed_event_headers": 0,
+    "get_contact_report_headers_sum": 10,
+    "rigid_contact_view_max_net_force_N": 0.0,
+    "scene_query_overlap_shape": {
+      "vs_obstacle": 15,
+      "self_raw_collider_overlaps": 9
+    }
+  },
+  "2_jouseki1_play_off_initialize_physics": {
+    "wrist_pos_after": [
+      0.2292,
+      0.2907,
+      0.1982
+    ],
+    "subscribed_event_headers": 0,
+    "get_contact_report_headers_sum": 10,
+    "rigid_contact_view_max_net_force_N": 0.0,
+    "scene_query_overlap_shape": {
+      "vs_obstacle": 15,
+      "self_raw_collider_overlaps": 9
+    }
+  }
+}

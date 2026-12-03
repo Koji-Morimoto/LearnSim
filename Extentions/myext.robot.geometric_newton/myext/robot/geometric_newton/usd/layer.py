@@ -122,6 +122,66 @@ def _setting(key: str, default: Any) -> Any:
         return default
 
 
+def _build_profile_zone():
+    """`carb.profiler` が有効な起動時のみ関数をプロファイラゾーンで包むデコレータを生成する。
+
+    なぜこの形にするか:
+        1. 通常起動時 (`--/app/profilerBackend=tracy` や `--/app/profilerMask=1`、拡張設定
+           `enable_profiler=true` がいずれも未指定のとき) や Kit 外の単体テスト (`tests_pure`) では、
+           モジュール読込時に 1 回だけ判定して元の関数 `fn` をそのまま返すため、毎フレームのホットパスに
+           ラッパー呼び出しコスト (`0.00 ns`) を一切持ち込まない。
+           (Kit は既定でも空の CPU プロファイラプラグインをロードして `is_profiler_active() == True` にするため、
+           `profilerBackend`・`capture_mask`・`enable_profiler` の明示有効化も併せて確認する。)
+        2. Tracy 有効時は `sys._getframe()` を毎回走査する標準 `@carb.profiler.profile` を避け、
+           デコレート時に取得した定義元ファイル名・行番号と `zone_name` を `begin_with_location` の
+           `name`・`function` 両引数へ渡すことで、`Tracy.exe` と `csvexport.exe` の両方でクラス名付き
+           メソッド名 (`GeometricRobot.set_dof_positions` 等) が潰れずそのまま識別できるようにする。
+    """
+    try:
+        import functools
+        import carb.profiler as _cp
+
+        if not _cp.is_profiler_active():
+            return lambda _zone_name: (lambda fn: fn)
+        backend = ""
+        try:
+            import carb.settings
+
+            backend = str(carb.settings.get_settings().get("/app/profilerBackend") or "")
+        except Exception:
+            pass
+        mask = int(_cp.acquire_profiler_interface().get_capture_mask())
+        if not (backend or mask != 0 or bool(_setting("enable_profiler", False))):
+            return lambda _zone_name: (lambda fn: fn)
+        _begin_loc = _cp.begin_with_location
+        _end = _cp.end
+
+        def _profile_zone(zone_name: str):
+            def _decorator(fn):
+                code = getattr(fn, "__code__", None)
+                filepath = code.co_filename if code is not None else ""
+                lineno = int(code.co_firstlineno) if code is not None else 0
+
+                @functools.wraps(fn)
+                def _wrapped(*args, **kwargs):
+                    _begin_loc(1, zone_name, zone_name, filepath, lineno)
+                    try:
+                        return fn(*args, **kwargs)
+                    finally:
+                        _end(1)
+
+                return _wrapped
+
+            return _decorator
+
+        return _profile_zone
+    except Exception:
+        return lambda _zone_name: (lambda fn: fn)
+
+
+profile_zone = _build_profile_zone()
+
+
 # ==============================================================================
 # 設定・レポート・内部レコード
 # ==============================================================================
@@ -351,6 +411,7 @@ class GeometricLayer:
 
     # ------------------------------------------------------------------ Sublayer の適用・解除
 
+    @profile_zone("GeometricLayer.apply")
     def apply(self) -> GeometricLayerReport:
         """Sublayer を差し込んで幾何モードを有効化する (適用済みなら何もしない)。
 
@@ -384,6 +445,7 @@ class GeometricLayer:
             callback(True)
         return self._report
 
+    @profile_zone("GeometricLayer.remove")
     def remove(self) -> bool:
         """Sublayer を外して元の Articulation 構成へ戻す。外したら `True`。Play 中なら停止してから外す。"""
         if self._layer is None:

@@ -1,0 +1,40 @@
+{
+  "bench_mode": "min_gui",
+  "physx_usd_settings": {
+    "/physics/updateToUsd": true,
+    "/physics/updateParticlesToUsd": true,
+    "/physics/updateVelocitiesToUsd": true,
+    "/physics/updateForceSensorsToUsd": null,
+    "/physics/updateResidualsToUsd": null,
+    "/physics/fabricEnabled": true,
+    "/omnihydra/useSceneGraphInstancing": null
+  },
+  "min_base_gui_with_ui_async": {
+    "mean_fps": 100.0,
+    "median_ms": 7.4705,
+    "mean_ms": 9.9967,
+    "min_ms": 4.2558,
+    "p95_ms": 15.794
+  },
+  "min_base_gui_hide_ui_async": {
+    "mean_fps": 99.5,
+    "median_ms": 5.6501,
+    "mean_ms": 10.0474,
+    "min_ms": 3.4661,
+    "p95_ms": 16.3958
+  },
+  "min_base_gui_hide_ui_sync": {
+    "mean_fps": 100.0,
+    "median_ms": 9.1932,
+    "mean_ms": 9.9989,
+    "min_ms": 3.8472,
+    "p95_ms": 16.3112
+  },
+  "min_base_gui_window_only_no_vp_render": {
+    "mean_fps": 100.0,
+    "median_ms": 6.4601,
+    "mean_ms": 9.9984,
+    "min_ms": 0.7748,
+    "p95_ms": 19.4859
+  }
+}

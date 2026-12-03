@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>/app/player/playSimulations が止める計算境界と内部動作の体系解説 — Isaac Sim 6.2.0</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --text-strong: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+
+  /* 1視野の標準4色（ポップアウト用） */
+  --c1: #2563eb; --c1-bg: #dbeafe; --c1-bd: #93c5fd; /* ❶ 青: 常時稼働するフレーム・描画系 */
+  --c2: #059669; --c2-bg: #d1fae5; --c2-bd: #6ee7b7; /* ❷ 緑: 手動呼び出しで動く即時API */
+  --c3: #d97706; --c3-bg: #fef3c7; --c3-bd: #fcd34d; /* ❸ 橙: playSimulations=Falseで停止する毎フレーム物理ステップ */
+  --c4: #7c3aed; --c4-bg: #ede9fe; --c4-bd: #c4b5fd; /* ❹ 紫: Play開始時に1回だけ通る初期化ゲート */
+
+  --danger: #dc2626;
+  --danger-bg: #fee2e2;
+  --danger-bd: #fca5a5;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+
+/* 上部固定バー */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 0.65rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-size: 0.95rem;
+  flex-wrap: wrap;
+}
+.pill {
+  display: inline-block;
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.pill-exp { background: var(--c4-bg); color: var(--c4); border: 1px solid var(--c4-bd); }
+.pill-ver { background: var(--c1-bg); color: var(--c1); border: 1px solid var(--c1-bd); }
+
+/* 全体2カラム（左: ScrollSpy目次 / 右: 本文） */
+.page-shell {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 4rem;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .page-shell { grid-template-columns: 1fr; }
+  .toc-box { position: static !important; }
+}
+
+.toc-box {
+  position: sticky;
+  top: 4.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 1rem 1rem 1.1rem;
+  font-size: 0.86rem;
+}
+.toc-heading {
+  font-weight: 700;
+  color: var(--text-strong);
+  margin: 0 0 0.6rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+}
+.toc ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.toc a {
+  display: block;
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.toc a:hover { background: var(--surface-2); color: var(--text-strong); }
+.toc a.is-current {
+  background: var(--c1-bg);
+  color: var(--c1);
+  font-weight: 700;
+  border-left-color: var(--c1);
+}
+
+/* スキャン最適化: 本文幅制限と非対称余白 */
+.prose { max-width: 68ch; line-height: 1.78; color: var(--text); }
+.wide-block { max-width: 980px; margin: 1.25rem 0 2rem; }
+
+h1 {
+  font-size: 1.65rem;
+  line-height: 1.35;
+  color: var(--text-strong);
+  margin: 0 0 0.9rem;
+}
+h2 {
+  font-size: 1.28rem;
+  line-height: 1.4;
+  color: var(--text-strong);
+  margin-top: 2.8rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--border-light);
+}
+h3 {
+  font-size: 1.06rem;
+  color: var(--text-strong);
+  margin-top: 1.8rem;
+  margin-bottom: 0.45rem;
+}
+p { margin-top: 0; margin-bottom: 1.0rem; }
+
+/* 結論コールアウトと4区画カード */
+.lead-box {
+  max-width: 82ch;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-left: 5px solid var(--c1);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.5rem;
+}
+.lead-box p:last-child { margin-bottom: 0; }
+
+.zone-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  max-width: 960px;
+  margin: 1rem 0 1.6rem;
+}
+@media (max-width: 720px) { .zone-grid { grid-template-columns: 1fr; } }
+
+.zone-card {
+  border-radius: 10px;
+  padding: 0.9rem 1.05rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.zone-card[data-color="1"] { border-left: 5px solid var(--c1); background: #f8fbff; }
+.zone-card[data-color="2"] { border-left: 5px solid var(--c2); background: #f4fdf9; }
+.zone-card[data-color="3"] { border-left: 5px solid var(--c3); background: #fffbeb; }
+.zone-card[data-color="4"] { border-left: 5px solid var(--c4); background: #faf7ff; }
+.zone-card-title {
+  font-weight: 700;
+  color: var(--text-strong);
+  margin-bottom: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.zone-card p { font-size: 0.92rem; margin: 0; }
+
+/* 色＋番号バッジ */
+.ref-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  font-size: 0.82em;
+  font-weight: 700;
+  color: #fff;
+  background: var(--c1);
+  cursor: pointer;
+  vertical-align: 0.06em;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.ref-badge[data-color="1"] { background: var(--c1); }
+.ref-badge[data-color="2"] { background: var(--c2); }
+.ref-badge[data-color="3"] { background: var(--c3); }
+.ref-badge[data-color="4"] { background: var(--c4); }
+
+/* 情報種別ごとの固定スタイル */
+.ui-chip {
+  display: inline-block;
+  padding: 0.05em 0.45em;
+  border-radius: 6px;
+  border: 1px solid #94a3b8;
+  background: #f1f5f9;
+  font-weight: 600;
+  font-size: 0.9em;
+  color: #0f172a;
+}
+.code-chip {
+  display: inline-block;
+  padding: 0.05em 0.38em;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  color: #0f172a;
+}
+
+/* スポットライト（ホバー時の周辺ディミング） */
+[data-ref-scope].is-dimming [data-ref]:not(.is-active),
+[data-ref-scope].is-dimming .dim-candidate:not(.is-active) {
+  opacity: 0.28;
+  transition: opacity 0.15s ease;
+}
+[data-ref].is-active {
+  outline: 2px solid var(--c1);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+}
+svg [data-ref] { cursor: pointer; transition: opacity 0.15s ease, filter 0.15s ease; }
+svg [data-ref].is-active { outline: none; filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.55)); }
+
+@keyframes ref-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+}
+.is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+
+/* 図・グラフ枠 */
+.diagram-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+.diagram-caption {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* コードブロック（highlight_html_code.py 対応） */
+.code-panel {
+  border: 1px solid #334155;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 0.85rem 0 1.4rem;
+  max-width: 920px;
+}
+.code-header {
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  padding: 0.45rem 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.code-panel pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.86rem;
+  line-height: 1.62;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* 状態ラベル */
+.status-pill {
+  display: inline-block;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.st-run    { background: var(--c2-bg); color: #065f46; border: 1px solid var(--c2-bd); }
+.st-stop   { background: var(--danger-bg); color: #991b1b; border: 1px solid var(--danger-bd); }
+.st-manual { background: var(--c1-bg); color: #1e40af; border: 1px solid var(--c1-bd); }
+.st-trap   { background: var(--c3-bg); color: #92400e; border: 1px solid var(--c3-bd); }
+
+/* 表のスキャン最適化（1行1項目原則） */
+.table-wrap {
+  max-width: 980px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 1rem 0 1.8rem;
+}
+table.ergo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+table.ergo-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text-strong);
+  border-bottom: 2px solid var(--border);
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  font-weight: 700;
+}
+table.ergo-table tbody tr { transition: background 0.12s ease; }
+table.ergo-table tbody tr:hover { background: #eff6ff; }
+table.ergo-table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: top;
+}
+table.ergo-table tr.table-group-row td {
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--border);
+}
+table.ergo-table tr.table-group-row:hover { background: var(--surface-2); }
+
+.warn-callout {
+  max-width: 82ch;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-left: 5px solid var(--c3);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin: 1.1rem 0 1.5rem;
+  font-size: 0.93rem;
+}
+.warn-callout strong { color: #9a3412; }
+
+/* 元の位置へ戻るフローティングボタン */
+#ref-return-btn {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 9999;
+  display: none;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid #1e293b;
+  background: #0f172a;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+}
+#ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title">
+    <span class="pill pill-exp">解説（Explanation）</span>
+    <span class="pill pill-ver">Isaac Sim 6.2.0 / Kit 110.4.0 / PhysX 5</span>
+    <span><span class="code-chip">/app/player/playSimulations</span> が止める計算境界と内部動作の整理</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;font-size:0.82rem;color:var(--muted);">
+    <span>バッジ（❶〜❹）にホバーでスポットライト連動 / クリックで該当箇所へ移動</span>
+    <a href="index.html" style="display:inline-flex;align-items:center;padding:0.25rem 0.65rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text-strong);text-decoration:none;font-weight:600;">← ポータルへ戻る</a>
+  </div>
+</header>
+
+<div class="page-shell">
+  <!-- 左カラム: 追従目次 -->
+  <nav class="toc-box toc" aria-label="目次">
+    <div class="toc-heading">目次</div>
+    <ul>
+      <li><a href="#sec-overview">1. 結論：4区画の全体地図</a></li>
+      <li><a href="#sec-pipeline">2. 1フレーム実行パイプライン図</a></li>
+      <li><a href="#sec-code">3. 公式コードで見る2つの停止ゲート</a></li>
+      <li><a href="#sec-matrix">4. 計算の稼働・停止一覧（全15項目）</a></li>
+      <li><a href="#sec-empirical">5. 実機計測グラフ（接触・Mimic）</a></li>
+      <li><a href="#sec-sources">6. 公式コード・公式Doc出典一覧</a></li>
+    </ul>
+  </nav>
+
+  <!-- 右カラム: メインコンテンツ -->
+  <main>
+    <h1><span class="code-chip">/app/player/playSimulations</span> は全体のどの計算を止め、なぜ順運動学と接触・Mimicで挙動が分かれるのか</h1>
+
+    <!-- ==================== Section 1 ==================== -->
+    <section id="sec-overview" data-ref-group>
+      <div class="lead-box">
+        <p><strong>結論（たった 1 つの判定基準）：</strong><br>
+        <span class="code-chip" data-exact-target="code-sim-mgr">/app/player/playSimulations</span> を <span class="code-chip">False</span> にしたときに止まるのは、「Kit 全体」でも「PhysX エンジン全体」でもありません。止まるのは <strong>① <span class="code-chip">Play</span> 開始時の自動ウォームアップ（ゲート①）</strong> と、<strong>② 毎フレームのステージ更新内で呼ばれる物理ソルバーの時間積分ステップ <span class="code-chip">PxScene::simulate</span>（ゲート②）</strong> の 2 箇所だけです。</p>
+        <p>したがって、ある機能が動くか止まるかは「その機能が 4 つの実行区画（<span class="ref-badge" data-color="1" data-ref="z-frame" data-ref-role="source">❶</span>〜<span class="ref-badge" data-color="4" data-ref="z-init" data-ref-role="source">❹</span>）のどこに置かれているか」だけで例外なく決まります。</p>
+      </div>
+
+      <div class="zone-grid" data-ref-scope>
+        <div class="zone-card" data-color="1" data-ref="z-frame" data-ref-role="target">
+          <div class="zone-card-title">
+            <span class="ref-badge" data-color="1" data-ref="z-frame" data-ref-role="target">❶</span>
+            <span>常時稼働：Kit フレーム・タイムライン・描画</span>
+          </div>
+          <p><span class="code-chip">app.update()</span> によるタイムライン時刻の進行、OmniGraph の評価（別設定 <span class="code-chip" data-exact-target="code-stage-update">playComputegraph</span> が担当）、および <span class="code-chip">Fabric</span> から Hydra・RTX ビューポートへの描画は、<span class="code-chip">playSimulations</span> が <span class="code-chip">False</span> でも毎フレームそのまま動き続けます。</p>
+        </div>
+
+        <div class="zone-card" data-color="4" data-ref="z-init" data-ref-role="target">
+          <div class="zone-card-title">
+            <span class="ref-badge" data-color="4" data-ref="z-init" data-ref-role="target">❹</span>
+            <span>ゲート①（Play 押下時）：物理テンソルの自動初期化</span>
+          </div>
+          <p><span class="code-chip" data-exact-target="code-sim-mgr">SimulationManager._on_play</span> は <span class="code-chip">Play</span> 開始イベントを受けた瞬間に <span class="code-chip">playSimulations</span> を確認します。最初から <span class="code-chip">False</span> のまま <span class="code-chip">timeline.play()</span> を呼ぶと、<span class="code-chip" data-exact-target="code-sim-mgr">initialize_physics()</span> が丸ごと飛ばされ、<span class="code-chip">Articulation</span> テンソルが未初期化エラーになります。</p>
+        </div>
+
+        <div class="zone-card" data-color="3" data-ref="z-step" data-ref-role="target">
+          <div class="zone-card-title">
+            <span class="ref-badge" data-color="3" data-ref="z-step" data-ref-role="target">❸</span>
+            <span>ゲート②（毎フレーム停止）：<span class="code-chip">PxScene::simulate</span> 内部の全計算</span>
+          </div>
+          <p>重力・慣性・関節 PD ドライブだけでなく、<strong><span class="code-chip">ContactReport</span>（接触点・めり込み量・接触力）</strong>、<strong><span class="code-chip">RigidContactView</span></strong>、<strong><span class="code-chip">Mimic 関節</span>（従動軸の拘束解決）</strong>、および <strong>PhysX から Fabric / USD への姿勢自動書き出し</strong> はすべてこの内部にあるため一斉に止まります。</p>
+        </div>
+
+        <div class="zone-card" data-color="2" data-ref="z-manual" data-ref-role="target">
+          <div class="zone-card-title">
+            <span class="ref-badge" data-color="2" data-ref="z-manual" data-ref-role="target">❷</span>
+            <span>手動呼び出しで稼働：物理ステップ外の即時 API 群</span>
+          </div>
+          <p><span class="code-chip" data-exact-target="code-tensor-fk">update_articulations_kinematic()</span>（関節ツリーの順運動学と空間検索木の座標更新）、<span class="code-chip" data-exact-target="code-scene-query">overlap_shape</span> 等の空間クエリ、および <span class="code-chip">force_update()</span>（Fabric への手動コピー）は <span class="code-chip">PxScene::simulate</span> の外にある独立関数のため、Python から呼べば動きます。</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>これまで個別の質問ごとに「順運動学は動く」「<span class="code-chip">overlap_shape</span> も動く」「しかし <span class="code-chip">ContactReport</span> は出ない」「<span class="code-chip">Mimic</span> も動かない」とバラバラに見えていた現象は、すべて<strong>「その処理が <span class="ref-badge" data-color="3" data-ref="z-step" data-ref-role="source">❸</span> <span class="code-chip">PxScene::simulate</span> の中にあるか、<span class="ref-badge" data-color="2" data-ref="z-manual" data-ref-role="source">❷</span> 外の独立関数として用意されているか」</strong>という 1 つの境界線から生じています。</p>
+      </div>
+    </section>
+
+    <!-- ==================== Section 2 ==================== -->
+    <section id="sec-pipeline" data-ref-group>
+      <h2>2. 1フレーム全体の実行パイプライン図（どこが止まり、どこが通るか）</h2>
+      <div class="prose">
+        <p>Kit が 1 フレーム（<span class="code-chip">app.update()</span>）を進める際、C++ 層の <span class="code-chip" data-exact-target="code-stage-update">StageUpdateSettings</span> が設定値 <span class="code-chip">/app/player/playSimulations</span> を読み取り、各サブシステムへ配信します。図中の <span class="ref-badge" data-color="1" data-ref="p-kit" data-ref-role="source">❶</span>・<span class="ref-badge" data-color="4" data-ref="p-gate1" data-ref-role="source">❹</span>・<span class="ref-badge" data-color="3" data-ref="p-gate2" data-ref-role="source">❸</span>・<span class="ref-badge" data-color="2" data-ref="p-bypass" data-ref-role="source">❷</span> にカーソルを合わせると、対応する区画が強調表示されます。</p>
+      </div>
+
+      <div class="wide-block diagram-card" data-ref-scope>
+        <div class="diagram-caption">
+          <span><strong>Kit 1 フレーム（<span class="code-chip">app.update()</span>）と定石 1 手動呼び出しの全体データフロー</strong></span>
+          <span>実線＝自動実行 / 破線赤枠＝<span class="code-chip">playSimulations=False</span> で遮断 / 緑枠＝Python から手動呼び出し</span>
+        </div>
+
+        <svg id="pipeline-svg" viewBox="0 0 920 560" style="width:100%;height:auto;display:block;" role="img" aria-label="Kit 1フレームの実行パイプラインとplaySimulationsの停止境界図">
+          <defs>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+            </marker>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+            </marker>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+            </marker>
+            <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+            </marker>
+          </defs>
+
+          <!-- ===== Zone 1 (Blue): Kit Frame Loop & Rendering ===== -->
+          <g data-ref="p-kit" data-ref-role="target">
+            <rect x="14" y="12" width="892" height="74" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+            <circle cx="36" cy="34" r="12" fill="#2563eb" />
+            <text x="36" y="39" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">1</text>
+            <text x="56" y="38" fill="#0f172a" font-size="14" font-weight="700">常時稼働：Kit メインループ（omni.kit.app / omni.timeline / omni.usd）</text>
+            <text x="56" y="62" fill="#334155" font-size="12.5">1. Timeline が時刻を進める → 2. carb.settings から StageUpdateSettings { playSimulations, playComputegraph, isPlaying } を構築して配信</text>
+          </g>
+
+          <!-- Arrows down from Zone 1 -->
+          <line x1="185" y1="86" x2="185" y2="118" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr-purple)" />
+          <line x1="595" y1="86" x2="595" y2="118" stroke="#d97706" stroke-width="2" marker-end="url(#arr-amber)" />
+
+          <!-- ===== Zone 4 (Purple): Gate 1 On Play Warmup ===== -->
+          <g data-ref="p-gate1" data-ref-role="target">
+            <rect x="14" y="122" width="336" height="148" rx="10" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 3" />
+            <circle cx="36" cy="145" r="12" fill="#7c3aed" />
+            <text x="36" y="150" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">4</text>
+            <text x="56" y="149" fill="#4c1d95" font-size="13.5" font-weight="700">停止ゲート①（Play 開始イベント時のみ）</text>
+            <text x="28" y="173" fill="#1e293b" font-size="12" font-weight="600">SimulationManager._on_play()</text>
+            <text x="28" y="194" fill="#475569" font-size="12">if get_as_bool("/app/player/playSimulations"):</text>
+            <rect x="28" y="205" width="306" height="52" rx="6" fill="#ede9fe" stroke="#c4b5fd" />
+            <text x="38" y="225" fill="#4c1d95" font-size="12">・force_load_physics_from_usd()（USD→PhysX読込）</text>
+            <text x="38" y="245" fill="#4c1d95" font-size="12">・create_simulation_view()（Tensor View 生成）</text>
+          </g>
+
+          <!-- ===== Zone 3 (Amber/Red): Gate 2 Per-Frame Physics Step ===== -->
+          <g data-ref="p-gate2" data-ref-role="target">
+            <rect x="372" y="122" width="534" height="242" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.2" stroke-dasharray="7 4" />
+            <circle cx="394" cy="145" r="12" fill="#d97706" />
+            <text x="394" y="150" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">3</text>
+            <text x="414" y="149" fill="#92400e" font-size="13.5" font-weight="700">停止ゲート②（毎フレーム）：playSimulations = False で丸ごと停止する区間</text>
+            <text x="388" y="172" fill="#1e293b" font-size="12" font-weight="600">omni.physics.stageupdate → IPhysicsStageUpdate::on_update(..., enable_update=False)</text>
+
+            <!-- Sub-box 3A -->
+            <rect x="388" y="184" width="502" height="52" rx="6" fill="#fef3c7" stroke="#f59e0b" />
+            <text x="400" y="203" fill="#78350f" font-size="12" font-weight="700">A. 衝突検出パイプライン（Broad Phase → Narrow Phase）［停止］</text>
+            <text x="400" y="223" fill="#78350f" font-size="12">詳細形状ペアの接触点座標・法線・めり込み深さ（separation）の算出が行われない</text>
+
+            <!-- Sub-box 3B -->
+            <rect x="388" y="244" width="502" height="52" rx="6" fill="#fef3c7" stroke="#f59e0b" />
+            <text x="400" y="263" fill="#78350f" font-size="12" font-weight="700">B. 拘束・力学ソルバー（PGS / TGS Solver &amp; Integration）［停止］</text>
+            <text x="400" y="283" fill="#78350f" font-size="12">重力・慣性・関節 PD Drive に加え、PxArticulationMimicJoint（従動軸拘束）も解かれない</text>
+
+            <!-- Sub-box 3C -->
+            <rect x="388" y="304" width="502" height="50" rx="6" fill="#fee2e2" stroke="#ef4444" />
+            <text x="400" y="323" fill="#991b1b" font-size="12" font-weight="700">C. fetchResults 後の通知・自動書き出し［停止］</text>
+            <text x="400" y="342" fill="#991b1b" font-size="12">onContact（ContactReport / RigidContactView）発火なし・PhysX→Fabric/USD 自動同期なし</text>
+          </g>
+
+          <!-- ===== Zone 2 (Green): Manual Kinematic & SceneQuery Bypass ===== -->
+          <g data-ref="p-bypass" data-ref-role="target">
+            <rect x="14" y="286" width="336" height="192" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+            <circle cx="36" cy="309" r="12" fill="#059669" />
+            <text x="36" y="314" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">2</text>
+            <text x="56" y="313" fill="#065f46" font-size="13.5" font-weight="700">手動バイパス（「定石 1」で人間が呼ぶ関数）</text>
+
+            <rect x="28" y="325" width="306" height="40" rx="6" fill="#d1fae5" stroke="#6ee7b7" />
+            <text x="38" y="343" fill="#064e3b" font-size="12" font-weight="600">1. art.set_dof_positions(q)</text>
+            <text x="38" y="359" fill="#065f46" font-size="11.5">関節キャッシュに角度を書くのみ（Mimic 未解決・座標未更新）</text>
+
+            <rect x="28" y="373" width="306" height="46" rx="6" fill="#d1fae5" stroke="#6ee7b7" />
+            <text x="38" y="391" fill="#064e3b" font-size="12" font-weight="600">2. sim_view.update_articulations_kinematic()</text>
+            <text x="38" y="409" fill="#065f46" font-size="11.5">木構造の順運動学＋SceneQuery 用 AABB 木を更新（overlap_shape 可）</text>
+
+            <rect x="28" y="427" width="306" height="40" rx="6" fill="#d1fae5" stroke="#6ee7b7" />
+            <text x="38" y="445" fill="#064e3b" font-size="12" font-weight="600">3. physx_fabric.force_update(dt, current_time)</text>
+            <text x="38" y="461" fill="#065f46" font-size="11.5">停止した自動同期の代わりに PhysX リンク座標を Fabric へ書き出す</text>
+          </g>
+
+          <!-- Arrow from Zone 2 step 3 into Bottom Rendering Bar -->
+          <line x1="185" y1="478" x2="185" y2="498" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-green)" />
+
+          <!-- ===== Bottom Rendering Bar (Part of Zone 1) ===== -->
+          <g data-ref="p-kit" data-ref-role="target">
+            <rect x="14" y="502" width="892" height="46" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+            <circle cx="36" cy="525" r="12" fill="#2563eb" />
+            <text x="36" y="530" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">1</text>
+            <text x="56" y="530" fill="#0f172a" font-size="13.5" font-weight="700">常時稼働：Fabric Scene Delegate → Hydra Engine → RTX Viewport 描画（Fabric に書かれた最新姿勢を画面へ表示）</text>
+          </g>
+
+          <!-- Blocked arrow from Zone 3C to Bottom Rendering Bar -->
+          <line x1="638" y1="364" x2="638" y2="498" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4" />
+          <rect x="536" y="414" width="204" height="30" rx="6" fill="#fee2e2" stroke="#dc2626" />
+          <text x="638" y="434" text-anchor="middle" fill="#991b1b" font-size="12" font-weight="700">✕ 自動 Fabric 同期も停止</text>
+        </svg>
+      </div>
+
+      <div class="prose">
+        <p><span class="ref-badge" data-color="1" data-ref="p-kit" data-ref-role="source">❶</span> の Kit メインループと画面描画は常に回っていますが、<span class="ref-badge" data-color="3" data-ref="p-gate2" data-ref-role="source">❸</span> の自動物理ステップが丸ごと遮断されるため、ただ <span class="code-chip">set_dof_positions(q)</span> を呼んだだけでは関節キャッシュの数値が変わるだけでリンク座標も画面表示も更新されません。そこで <span class="ref-badge" data-color="2" data-ref="p-bypass" data-ref-role="source">❷</span> の手動 3 ステップを人間が順番に呼び出して、リンク座標計算と <span class="code-chip">Fabric</span> への転送だけを自前で補うのが「定石 1」の実体です。以下にパッケージの <span class="code-chip">import</span> と各インターフェースの取得を含む自己完結スニペットを示します。</p>
+      </div>
+
+      <div class="code-panel" id="code-jouseki1-complete">
+        <div class="code-header">
+          <span>定石 1 の自己完結スニペット（import・初期化・インターフェース取得・毎フレーム更新）</span>
+          <span>Standalone Python（GPU / CPU PhysX 両対応）</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">isaacsim</span><span class="tok-op">.</span><span class="tok-type">core</span><span class="tok-op">.</span><span class="tok-type">experimental</span><span class="tok-op">.</span><span class="tok-type">prims</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Articulation</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">isaacsim</span><span class="tok-op">.</span><span class="tok-type">core</span><span class="tok-op">.</span><span class="tok-type">simulation_manager</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">SimulationManager</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">physxfabric</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">get_physx_fabric_interface</span>
+
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">timeline</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">get_timeline_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 1. ゲート①を通すため一旦 True にして Play し、1フレーム進めて Tensor View を初期化させる</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/player/playSimulations&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">play</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. 初期化完了後にゲート②を閉じ、以降の毎フレーム物理ステップ (PxScene::simulate) を止める</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/player/playSimulations&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+<span class="tok-var">art</span> <span class="tok-op">=</span> <span class="tok-type">Articulation</span><span class="tok-op">(</span><span class="tok-str">&quot;/World/Robot&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">sim_view</span> <span class="tok-op">=</span> <span class="tok-type">SimulationManager</span><span class="tok-op">.</span><span class="tok-func">get_physics_simulation_view</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">pf</span> <span class="tok-op">=</span> <span class="tok-func">get_physx_fabric_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 3. 関節角 q [rad] を書き込み、手動でリンク順運動学と Fabric 転送を実行する</span>
+<span class="tok-var">q</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">zeros</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-var">art</span><span class="tok-op">.</span><span class="tok-var">num_dofs</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">float32</span><span class="tok-op">)</span>
+<span class="tok-var">q</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-num">0.8</span>
+<span class="tok-var">art</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">)</span>
+<span class="tok-var">sim_view</span><span class="tok-op">.</span><span class="tok-func">update_articulations_kinematic</span><span class="tok-op">(</span><span class="tok-op">)</span>  <span class="tok-comment"># GPU / CPU 両対応でリンク姿勢と空間検索木を更新</span>
+<span class="tok-var">pf</span><span class="tok-op">.</span><span class="tok-func">force_update</span><span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">/</span> <span class="tok-num">60.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span>           <span class="tok-comment"># PhysX 内部のリンク姿勢を Fabric へ転送</span>
+<span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>                               <span class="tok-comment"># RTX Viewport が Fabric の最新姿勢を描画</span></code></pre>
+      </div>
+    </section>
+
+    <!-- ==================== Section 3 ==================== -->
+    <section id="sec-code" data-ref-group>
+      <h2>3. 公式ソースコード・ヘッダ定義で見る「2つの停止ゲート」と「手動関数」</h2>
+      <div class="prose">
+        <p>推測を排し、Isaac Sim 6.2.0（Kit 110.4.0 / PhysX 110.4.4）のローカル環境に同梱されている公式 C++ ヘッダ・Python 実装・pybind11 型定義から、実際にどのコードが計算を止めているかを示します。</p>
+
+        <h3>3-1. C++ 層でのフラグ定義と毎フレーム配信（<span class="ref-badge" data-color="1" data-ref="c-stage" data-ref-role="source">❶</span> → <span class="ref-badge" data-color="3" data-ref="c-onupdate" data-ref-role="source">❸</span>）</h3>
+        <p>Kit SDK の C++ ヘッダ <span class="code-chip">kit/dev/include/omni/kit/IStageUpdate.h</span> には、毎フレーム各ステージ更新ノードへ渡される構造体 <span class="code-chip" data-exact-target="code-stage-update">StageUpdateSettings</span> が定義されています。ここで <span class="code-chip" data-exact-target="code-stage-update">playSimulations</span>（物理などのシミュレーションを進めるか）と <span class="code-chip" data-exact-target="code-stage-update">playComputegraph</span>（OmniGraph を進めるか）が独立したブール値として分離されています。</p>
+      </div>
+
+      <div class="code-panel" id="code-stage-update" data-ref="c-stage" data-ref-role="target">
+        <div class="code-header">
+          <span>公式 C++ ヘッダ: kit/dev/include/omni/kit/IStageUpdate.h</span>
+          <span>omni::kit::StageUpdateSettings</span>
+        </div>
+        <pre class="pg-code" data-lang="cpp"><code class="language-cpp"><span class="tok-kw-decl">struct</span> <span class="tok-type">StageUpdateSettings</span>
+{
+    <span class="tok-kw-decl">bool</span> playSimulations;
+    <span class="tok-kw-decl">bool</span> playComputegraph;
+    <span class="tok-kw-decl">bool</span> isPlaying;
+};
+
+<span class="tok-comment">// Kit の各更新サイクル（通常は各描画フレーム）で呼ばれるコールバック
+</span><span class="tok-kw-decl">void</span>(CARB_ABI<span class="tok-op">*</span> onUpdate)(
+    <span class="tok-kw-decl">float</span> currentTime,
+    <span class="tok-kw-decl">float</span> elapsedSecs,
+    <span class="tok-kw-decl">const</span> StageUpdateSettings<span class="tok-op">*</span> settings,
+    <span class="tok-kw-decl">void</span><span class="tok-op">*</span> userData
+);</code></pre>
+      </div>
+
+      <div class="prose">
+        <p>このコールバックを受け取るネイティブ拡張 <span class="code-chip">omni.physics.stageupdate</span>（バイナリ内でも <span class="code-chip">/app/player/playSimulations</span> を直接参照）は、物理エンジンのステージ更新インターフェース <span class="code-chip" data-exact-target="code-phys-update">IPhysicsStageUpdate.on_update</span> へ <span class="code-chip" data-exact-target="code-phys-update">enable_update</span> 引数として渡します。公式スタブの docstring には「物理更新を無効化しても他のサブシステム更新のために呼ばれる」と明記されています。</p>
+      </div>
+
+      <div class="code-panel" id="code-phys-update" data-ref="c-onupdate" data-ref-role="target">
+        <div class="code-header">
+          <span>公式 pybind11 型定義: extscache/omni.physics-110.4.4.../omni/physics/core/bindings/_physics.pyi</span>
+          <span>IPhysicsStageUpdate.on_update</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-decl">class</span> <span class="tok-type">IPhysicsStageUpdate</span><span class="tok-op">:</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">on_update</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">current_time</span><span class="tok-op">:</span> <span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-var">elapsed_secs</span><span class="tok-op">:</span> <span class="tok-type">float</span><span class="tok-op">,</span> <span class="tok-var">enable_update</span><span class="tok-op">:</span> <span class="tok-type">bool</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-str">&quot;&quot;&quot;
+        Called when on stage update.
+
+        Args:
+            current_time (float): Current time in seconds
+            elapsed_secs (float): Elapsed time from previous update in seconds
+            enable_update (bool): Enable physics update, physics can be disabled,
+                                   but we still need to update other subsystems
+        &quot;&quot;&quot;</span></code></pre>
+      </div>
+
+      <div class="prose">
+        <h3>3-2. ゲート①：Play 開始時に <span class="code-chip">playSimulations = False</span> だと初期化自体が飛ばされる理由（<span class="ref-badge" data-color="4" data-ref="c-simmgr" data-ref-role="source">❹</span>）</h3>
+        <p>以前「定石 1 を真似したら physics tensor エラーが出た」直接の原因が、<span class="code-chip">isaacsim.core.simulation_manager</span> の公式実装 <span class="code-chip">simulation_manager.py</span> にあります。<span class="code-chip" data-exact-target="code-sim-mgr">_on_play</span> は先頭の <span class="code-chip">if</span> 文で <span class="code-chip" data-exact-target="code-sim-mgr">/app/player/playSimulations</span> が <span class="code-chip">True</span> のときしか <span class="code-chip" data-exact-target="code-sim-mgr">initialize_physics()</span> を呼びません。</p>
+      </div>
+
+      <div class="code-panel" id="code-sim-mgr" data-ref="c-simmgr" data-ref-role="target">
+        <div class="code-header">
+          <span>公式 Python 実装: exts/isaacsim.core.simulation_manager/.../impl/simulation_manager.py</span>
+          <span>SimulationManager._on_play / initialize_physics</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-var">_SETTING_PLAY_SIMULATION</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/app/player/playSimulations&quot;</span>
+
+<span class="tok-op">@</span><span class="tok-func">staticmethod</span>
+<span class="tok-kw-decl">def</span> <span class="tok-func">_on_play</span><span class="tok-op">(</span><span class="tok-var">event</span><span class="tok-op">:</span> <span class="tok-type">Any</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-type">SimulationManager</span><span class="tok-op">.</span><span class="tok-var">_carb_settings</span><span class="tok-op">.</span><span class="tok-func">get_as_bool</span><span class="tok-op">(</span><span class="tok-var">_SETTING_PLAY_SIMULATION</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-type">SimulationManager</span><span class="tok-op">.</span><span class="tok-func">_cleanup_stale_physics_scenes</span><span class="tok-op">(</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">if</span> <span class="tok-type">SimulationManager</span><span class="tok-op">.</span><span class="tok-var">_warmup_needed</span><span class="tok-op">:</span>
+            <span class="tok-type">SimulationManager</span><span class="tok-op">.</span><span class="tok-func">initialize_physics</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-op">@</span><span class="tok-func">classmethod</span>
+<span class="tok-kw-decl">def</span> <span class="tok-func">initialize_physics</span><span class="tok-op">(</span><span class="tok-kw-decl">cls</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-var">_warmup_needed</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">return</span>
+    <span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-var">_physics_stage_update_interface</span><span class="tok-op">.</span><span class="tok-func">force_load_physics_from_usd</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-var">_physics_stage_update_interface</span><span class="tok-op">.</span><span class="tok-func">start_simulation</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-var">_physics_sim_interface</span><span class="tok-op">.</span><span class="tok-func">simulate</span><span class="tok-op">(</span><span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-func">get_physics_dt</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span>
+    <span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-var">_physics_sim_view__warp</span> <span class="tok-op">=</span> <span class="tok-var">omni</span><span class="tok-op">.</span><span class="tok-var">physics</span><span class="tok-op">.</span><span class="tok-var">tensors</span><span class="tok-op">.</span><span class="tok-func">create_simulation_view</span><span class="tok-op">(</span>
+        <span class="tok-str">&quot;warp&quot;</span><span class="tok-op">,</span> <span class="tok-var">stage_id</span><span class="tok-op">=</span><span class="tok-var">stage_id</span><span class="tok-op">,</span> <span class="tok-var">backend</span><span class="tok-op">=</span><span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-var">_engine</span>
+    <span class="tok-op">)</span>
+    <span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-var">_physics_sim_interface</span><span class="tok-op">.</span><span class="tok-func">simulate</span><span class="tok-op">(</span><span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-func">get_physics_dt</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span>
+    <span class="tok-kw-decl">cls</span><span class="tok-op">.</span><span class="tok-var">_warmup_needed</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span></code></pre>
+      </div>
+
+      <div class="prose">
+        <p>この公式コードから重要な事実が 2 つ読み取れます。1 つ目は、<span class="code-chip">play()</span> を呼ぶ前に <span class="code-chip">playSimulations = False</span> にしてしまうと <span class="code-chip">create_simulation_view</span> が実行されず、テンソル API が使えなくなることです。2 つ目は、<span class="code-chip">initialize_physics()</span> 自身が初期化中に <span class="code-chip">simulate()</span> を 2 回だけ実行するため、その瞬間のホーム姿勢での接触結果が <span class="code-chip">get_contact_report()</span> の内部バッファに 1 回分だけ書き込まれ、以後の <span class="code-chip">playSimulations = False</span> 区間で古いキャッシュとして残り続けることです。</p>
+
+        <h3>3-3. 手動バイパス関数が担当する範囲と限界（<span class="ref-badge" data-color="2" data-ref="c-kin" data-ref-role="source">❷</span>）</h3>
+        <p><span class="code-chip">omni.physics.tensors</span> の公式実装 <span class="code-chip">api.py</span> には、関節状態を書き換えた後にリンク座標を更新するための <span class="code-chip" data-exact-target="code-tensor-fk">update_articulations_kinematic()</span> が定義されています。内部では PhysX SDK の <span class="code-chip">PxArticulationReducedCoordinate::updateKinematic()</span> を呼び出し、木構造の順運動学と <span class="code-chip">PhysXSceneQuery</span> 用の空間検索木だけを更新します。</p>
+      </div>
+
+      <div class="code-panel" id="code-tensor-fk" data-ref="c-kin" data-ref-role="target">
+        <div class="code-header">
+          <span>公式 Python 実装: extscache/omni.physics.tensors-110.4.4.../omni/physics/tensors/api.py</span>
+          <span>SimulationView.update_articulations_kinematic / get_link_transforms</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-decl">def</span> <span class="tok-func">update_articulations_kinematic</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;Updates the kinematic state of all articulations in the scene.
+    Calling this might be necessary before taking another simulation step to update
+    link transforms according to the latest joint states set by the user.
+    &quot;&quot;&quot;</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_backend</span><span class="tok-op">.</span><span class="tok-func">update_articulations_kinematic</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">get_link_transforms</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;Gets the link transforms for all articulations in the view.
+    Note: The link transforms may not have been updated if
+    SimulationView.update_articulations_kinematic has not been called after setting the joint states.
+    &quot;&quot;&quot;</span>
+    <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_backend</span><span class="tok-op">.</span><span class="tok-func">get_link_transforms</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_link_transforms_desc</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_link_transforms</span></code></pre>
+      </div>
+
+      <div class="code-panel" id="code-scene-query">
+        <div class="code-header">
+          <span>公式 pybind11 型定義: extscache/omni.physx-110.4.4.../omni/physx/bindings/_physx.pyi</span>
+          <span>IPhysxSimulation.subscribe_contact_report_events vs PhysXSceneQuery.overlap_shape</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-decl">class</span> <span class="tok-type">IPhysxSimulation</span><span class="tok-op">:</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">subscribe_contact_report_events</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">fn</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">_carb</span><span class="tok-op">.</span><span class="tok-type">Subscription</span><span class="tok-op">:</span>
+        <span class="tok-str">&quot;&quot;&quot;The callback to be called after simulation step to receive contact reports.&quot;&quot;&quot;</span>
+
+    <span class="tok-kw-decl">def</span> <span class="tok-func">get_contact_report</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">tuple</span><span class="tok-op">:</span>
+        <span class="tok-str">&quot;&quot;&quot;Get contact report data for current simulation step directly.&quot;&quot;&quot;</span>
+
+<span class="tok-kw-decl">class</span> <span class="tok-type">PhysXSceneQuery</span><span class="tok-op">:</span>
+    <span class="tok-kw-decl">def</span> <span class="tok-func">overlap_shape</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">meshPath0</span><span class="tok-op">:</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">meshPath1</span><span class="tok-op">:</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">reportFn</span><span class="tok-op">,</span> <span class="tok-var">anyHit</span><span class="tok-op">:</span> <span class="tok-type">bool</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">int</span><span class="tok-op">:</span>
+        <span class="tok-str">&quot;&quot;&quot;Overlap test of a UsdGeom.GPrim against objects in the physics scene.
+        Returns: Return number of hits founds (OverlapHit provides rigid_body and collision paths only).
+        &quot;&quot;&quot;</span></code></pre>
+      </div>
+    </section>
+
+    <!-- ==================== Section 4 ==================== -->
+    <section id="sec-matrix">
+      <h2>4. 計算・機能ごとの稼働／停止マトリクス（全 15 項目・出典付き）</h2>
+      <div class="prose">
+        <p>以下の表は、これまで散発的に確認してきた全 15 項目を「① 標準の <span class="code-chip">Play ON</span>（<span class="code-chip">playSimulations = True</span>）」「② <span class="code-chip">playSimulations = False</span> にしただけの状態」「③ 定石 1（初期化後に <span class="code-chip">playSimulations = False</span> にし、手動で <span class="code-chip">update_articulations_kinematic()</span> と <span class="code-chip">force_update()</span> を呼ぶ構成）」の 3 条件で整理した一覧です。</p>
+      </div>
+
+      <div class="warn-callout">
+        <strong>特に注意すべき 2 つの罠：</strong><br>
+        1. <strong><span class="code-chip">get_contact_report()</span> の凍結キャッシュ罠</strong>：<span class="code-chip">subscribe_contact_report_events</span> は正直に 0 件になりますが、ポーリング関数 <span class="code-chip">get_contact_report()</span> は初期化ステップ（ホーム姿勢）で記録された古い接触ペアを消去せず毎回そのまま返し続けます。<br>
+        2. <strong><span class="code-chip">Mimic 関節</span> の未解決罠</strong>：PhysX の <span class="code-chip">PxArticulationMimicJoint</span> は順運動学ではなく拘束ソルバー（<span class="code-chip">PxScene::simulate</span> 内）の一部であるため、定石 1 で主軸だけ動かすと従動軸は <span class="code-chip">0.0 rad</span> のまま取り残されます。
+      </div>
+
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th style="min-width:190px;">計算・機能項目</th>
+              <th style="width:68px;">所属</th>
+              <th style="width:115px;">標準 Play<br>(True)</th>
+              <th style="width:130px;">False 単体<br>(手動補完なし)</th>
+              <th style="width:140px;">定石 1<br>(手動関数併用)</th>
+              <th>動作の根拠と公式出典</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Group A -->
+            <tr class="table-group-row">
+              <td colspan="6">A. タイムライン・グラフ評価・ビューポート描画</td>
+            </tr>
+            <tr>
+              <td>タイムライン時刻の進行（<span class="code-chip">is_playing()</span>）</td>
+              <td><span class="ref-badge" data-color="1">❶</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="code-chip">omni.timeline</span> が管理し、<span class="code-chip">StageUpdateSettings.isPlaying</span> として独立して進む（<span class="code-chip">IStageUpdate.h</span>）。</td>
+            </tr>
+            <tr>
+              <td>OmniGraph・ActionGraph の毎フレーム評価</td>
+              <td><span class="ref-badge" data-color="1">❶</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td>別設定 <span class="code-chip">/app/player/playComputegraph</span> が制御するため、<span class="code-chip">playSimulations</span> を切っても止まらない（<span class="code-chip">IStageUpdate.h</span>）。</td>
+            </tr>
+            <tr>
+              <td>RTX・Hydra ビューポートのレンダリング更新</td>
+              <td><span class="ref-badge" data-color="1">❶</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="code-chip">Fabric</span> 上の最新ワールド行列を毎フレーム描画する。多段階センサー描画でも物理停止のまま描画だけ回す用途で使われる（Isaac Sim Multi-Tick 公式 Doc）。</td>
+            </tr>
+
+            <!-- Group B -->
+            <tr class="table-group-row">
+              <td colspan="6">B. 物理初期化・関節角度反映・順運動学・データ同期</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">Play</span> 開始時の物理・テンソルビュー自動初期化</td>
+              <td><span class="ref-badge" data-color="4">❹</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-stop">スキップ（失敗）</span></td>
+              <td><span class="status-pill st-manual">手順で回避</span></td>
+              <td><span class="code-chip">SimulationManager._on_play</span> が <span class="code-chip">playSimulations</span> を判定するため、<span class="code-chip">True</span> で 1 フレーム初期化してから <span class="code-chip">False</span> へ戻すか、<span class="code-chip">initialize_physics()</span> を直接呼ぶ必要がある（<span class="code-chip">simulation_manager.py</span>）。</td>
+            </tr>
+            <tr>
+              <td>関節角度キャッシュへの書き込み（<span class="code-chip">set_dof_positions</span>）</td>
+              <td><span class="ref-badge" data-color="2">❷</span></td>
+              <td><span class="status-pill st-manual">呼び出し時稼働</span></td>
+              <td><span class="status-pill st-manual">キャッシュのみ</span></td>
+              <td><span class="status-pill st-manual">呼び出し時稼働</span></td>
+              <td>PhysX 内部の関節角度バッファを上書きする即時 API だが、単体ではリンクのワールド座標を再計算しない（<span class="code-chip">omni/physics/tensors/api.py</span>）。</td>
+            </tr>
+            <tr>
+              <td>関節ツリーの順運動学（各リンクのワールド姿勢計算）</td>
+              <td><span class="ref-badge" data-color="2">❷</span></td>
+              <td><span class="status-pill st-run">ステップ内稼働</span></td>
+              <td><span class="status-pill st-stop">停止</span></td>
+              <td><span class="status-pill st-manual">手動呼び出し稼働</span></td>
+              <td><span class="code-chip">SimulationView.update_articulations_kinematic()</span> が <span class="code-chip">PxArticulationReducedCoordinate::updateKinematic()</span> を呼び、リンク姿勢と空間検索木を更新する（PhysX 5 Articulations 公式 Doc）。</td>
+            </tr>
+            <tr>
+              <td>Mimic 関節（従動軸 <span class="code-chip">PhysxMimicJointAPI</span>）の追従解決</td>
+              <td><span class="ref-badge" data-color="3">❸</span></td>
+              <td><span class="status-pill st-run">ソルバー解決</span></td>
+              <td><span class="status-pill st-stop">停止（0 rad 固定）</span></td>
+              <td><span class="status-pill st-stop">停止（未解決）</span></td>
+              <td><span class="code-chip">PxArticulationMimicJoint</span> は順運動学ではなく <span class="code-chip">PxScene::simulate</span> 内の拘束ソルバーで解かれるため、Python 側で全従動軸を計算して渡さない限り追従しない（PhysX 5 <span class="code-chip">PxArticulationMimicJoint</span> 公式 Doc）。</td>
+            </tr>
+            <tr>
+              <td>PhysX から <span class="code-chip">Fabric</span> へのリンク姿勢転送（画面上の移動）</td>
+              <td><span class="ref-badge" data-color="2">❷</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-stop">停止（画面不動）</span></td>
+              <td><span class="status-pill st-manual">手動呼び出し稼働</span></td>
+              <td>自動転送が止まるため、<span class="code-chip">omni.physxfabric</span> の <span class="code-chip">force_update(dt, current_time)</span> を手動で呼んで <span class="code-chip">Fabric</span> へ書き出す（<span class="code-chip">omni.physx.fabric</span>）。</td>
+            </tr>
+            <tr>
+              <td>PhysX から <span class="code-chip">USD Stage</span> への姿勢書き戻し（<span class="code-chip">updateToUsd</span>）</td>
+              <td><span class="ref-badge" data-color="3">❸</span></td>
+              <td><span class="status-pill st-run">毎フレーム発生</span></td>
+              <td><span class="status-pill st-stop">停止</span></td>
+              <td><span class="status-pill st-stop">停止</span></td>
+              <td>物理ステップ完了後の <span class="code-chip">fetch_results</span> / <span class="code-chip">update_transformations</span> が走らないため、毎フレームの USD 変更通知と再同期ループも発生しない（<span class="code-chip">_physx.pyi</span>）。</td>
+            </tr>
+
+            <!-- Group C -->
+            <tr class="table-group-row">
+              <td colspan="6">C. 力学・拘束・時間積分</td>
+            </tr>
+            <tr>
+              <td>重力落下・慣性運動・外力による加減速</td>
+              <td><span class="ref-badge" data-color="3">❸</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-stop">完全停止</span></td>
+              <td><span class="status-pill st-stop">完全停止</span></td>
+              <td><span class="code-chip">PxScene::simulate(dt)</span> が呼ばれないため、時間積分が一切進まず空中で完全に静止する（PhysX 5 Simulation 公式 Doc）。</td>
+            </tr>
+            <tr>
+              <td>関節 Drive（PD 目標角 <span class="code-chip">set_dof_position_targets</span>）駆動</td>
+              <td><span class="ref-badge" data-color="3">❸</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-stop">完全停止</span></td>
+              <td><span class="status-pill st-stop">完全停止</span></td>
+              <td>関節インパルスの計算が <span class="code-chip">PxScene::simulate(dt)</span> 内にあるため、目標角だけ設定してもトルクが発生しない。</td>
+            </tr>
+            <tr>
+              <td>衝突時の押し返し（めり込み解消・反発・摩擦）</td>
+              <td><span class="ref-badge" data-color="3">❸</span></td>
+              <td><span class="status-pill st-run">自動稼働</span></td>
+              <td><span class="status-pill st-stop">完全停止</span></td>
+              <td><span class="status-pill st-stop">完全停止</span></td>
+              <td>接触拘束ソルバーが走らないため、障害物や自己リンクへそのまま貫通して指定角度どおりに配置される。</td>
+            </tr>
+
+            <!-- Group D -->
+            <tr class="table-group-row">
+              <td colspan="6">D. 接触レポート・接触力・空間クエリ（干渉判定）</td>
+            </tr>
+            <tr>
+              <td>接触イベント購読（<span class="code-chip">subscribe_contact_report_events</span>）</td>
+              <td><span class="ref-badge" data-color="3">❸</span></td>
+              <td><span class="status-pill st-run">発火する</span></td>
+              <td><span class="status-pill st-stop">0 件（無反応）</span></td>
+              <td><span class="status-pill st-stop">0 件（無反応）</span></td>
+              <td>PhysX の <span class="code-chip">PxSimulationEventCallback::onContact</span> は <span class="code-chip">PxScene::fetchResults()</span> 内でのみ呼ばれる仕様のため一切発火しない（PhysX 5 <span class="code-chip">PxSimulationEventCallback</span> 公式 Doc / <span class="code-chip">_physx.pyi</span>）。</td>
+            </tr>
+            <tr>
+              <td>接触レポート直接取得（<span class="code-chip">get_contact_report()</span>）</td>
+              <td><span class="ref-badge" data-color="3">❸</span></td>
+              <td><span class="status-pill st-run">毎ステップ更新</span></td>
+              <td><span class="status-pill st-trap">古い値が凍結残留</span></td>
+              <td><span class="status-pill st-trap">古い値が凍結残留</span></td>
+              <td>直近のシミュレーションステップの内部配列をそのまま返すため、ウォームアップ時の 1 フレーム目の接触内容が永遠に残り続け、移動後の衝突は反映されない（実機検証済み）。</td>
+            </tr>
+            <tr>
+              <td>テンソル接触力取得（<span class="code-chip">RigidContactView.get_net_contact_forces</span>）</td>
+              <td><span class="ref-badge" data-color="3">❸</span></td>
+              <td><span class="status-pill st-run">力（N）を返す</span></td>
+              <td><span class="status-pill st-stop">常に 0.0 N</span></td>
+              <td><span class="status-pill st-stop">常に 0.0 N</span></td>
+              <td>接触ソルバーが計算した力積（インパルス）を <span class="code-chip">dt</span> で割って算出するため、ソルバー停止中は常にゼロになる。</td>
+            </tr>
+            <tr>
+              <td>オンデマンド空間クエリ（<span class="code-chip">overlap_shape</span>・<span class="code-chip">raycast_closest</span>・<span class="code-chip">sweep_shape_closest</span>）</td>
+              <td><span class="ref-badge" data-color="2">❷</span></td>
+              <td><span class="status-pill st-manual">呼び出し時稼働</span></td>
+              <td><span class="status-pill st-trap">古い座標で判定</span></td>
+              <td><span class="status-pill st-manual">最新座標で稼働</span></td>
+              <td><span class="code-chip">update_articulations_kinematic()</span> が空間検索木を更新するため最新姿勢で重なりを検出できる。ただし <span class="code-chip">overlap_shape</span> は「重なった相手のパス（2値）」のみを返し、めり込み深さ <span class="code-chip">separation</span> や接触法線は返さない（<span class="code-chip">_physx.pyi</span>）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== Section 5 ==================== -->
+    <section id="sec-empirical">
+      <h2>5. 実機検証グラフ：接触 API と Mimic 関節で実際に何が起きるか</h2>
+      <div class="prose">
+        <p>Isaac Sim 6.2.0 実機において、同一のロボット（<span class="code-chip">UR10e + Robotiq_2F_85</span>）を使い、<span class="code-chip">playSimulations = True</span>（標準物理ステップ実行）と定石 1（<span class="code-chip">playSimulations = False</span> ＋ <span class="code-chip">update_articulations_kinematic()</span> ＋ <span class="code-chip">force_update()</span>）の 2 条件だけを切り替えて計測した結果です。</p>
+
+        <h3>5-1. 手先を障害物へめり込ませたときの各接触・空間クエリ API の反応</h3>
+        <p>全リンクと障害物 <span class="code-chip">/World/Obstacle</span> に <span class="code-chip">PhysxContactReportAPI(threshold=0.0)</span> を付与し、手先グリッパが障害物へ深く重なる関節角 <span class="code-chip">q = [0.0, -1.5, 2.95, -2.8, 0.0, 0.0, ...]</span> [rad] を与えて複数フレーム進めた際の検出件数です。</p>
+      </div>
+
+      <div class="wide-block diagram-card">
+        <div class="diagram-caption">
+          <span><strong>障害物衝突時における PhysX 各 API の検出結果比較（UR10e + Robotiq_2F_85 実測）</strong></span>
+          <span>実験条件: 同一シーン・同一衝突姿勢で <span class="code-chip">playSimulations</span> の True / False（定石 1）のみ変更</span>
+        </div>
+        <svg viewBox="0 0 860 228" style="width:100%;height:auto;display:block;" role="img" aria-label="標準Playと定石1でのContactReportおよびoverlap_shape検出結果比較グラフ">
+          <!-- Scale: x0=310, max bar 280px -->
+          <line x1="310" y1="18" x2="310" y2="212" stroke="#94a3b8" stroke-width="1.5" />
+
+          <!-- Item 1: subscribe_contact_report_events -->
+          <text x="0" y="42" fill="#0f172a" font-size="13" font-weight="600">subscribe_contact_report_events</text>
+          <text x="0" y="60" fill="#64748b" font-size="12">（イベント購読コールバック受信数）</text>
+          <rect x="310" y="28" width="232" height="14" fill="#2563eb" rx="2" />
+          <text x="550" y="40" fill="#1e40af" font-size="12.5" font-weight="600">標準 True: 116 件発火（min_sep = -0.178 m 等を取得）</text>
+          <circle cx="310" cy="53" r="4" fill="#dc2626" />
+          <text x="322" y="57" fill="#dc2626" font-size="12.5" font-weight="700">定石 1 (False): 0 件（完全無反応）</text>
+
+          <!-- Item 2: get_contact_report() -->
+          <line x1="0" y1="74" x2="860" y2="74" stroke="#e2e8f0" />
+          <text x="0" y="98" fill="#0f172a" font-size="13" font-weight="600">get_contact_report()</text>
+          <text x="0" y="116" fill="#64748b" font-size="12">（移動後に新しく衝突したグリッパの報告数）</text>
+          <rect x="310" y="84" width="232" height="14" fill="#2563eb" rx="2" />
+          <text x="550" y="96" fill="#1e40af" font-size="12.5" font-weight="600">標準 True: 合計 116 件（毎フレーム最新ペアへ更新）</text>
+          <circle cx="310" cy="109" r="4" fill="#d97706" />
+          <text x="322" y="113" fill="#b45309" font-size="12.5" font-weight="700">定石 1 (False): 新規衝突 0 件（※初期フレームの古い 1 件が毎フレーム凍結残留）</text>
+
+          <!-- Item 3: RigidContactView -->
+          <line x1="0" y1="130" x2="860" y2="130" stroke="#e2e8f0" />
+          <text x="0" y="154" fill="#0f172a" font-size="13" font-weight="600">RigidContactView.get_net_contact_forces</text>
+          <text x="0" y="172" fill="#64748b" font-size="12">（テンソル API で取得した最大接触力 [N]）</text>
+          <rect x="310" y="140" width="250" height="14" fill="#2563eb" rx="2" />
+          <text x="568" y="152" fill="#1e40af" font-size="12.5" font-weight="600">標準 True: 144,754 N</text>
+          <circle cx="310" cy="165" r="4" fill="#dc2626" />
+          <text x="322" y="169" fill="#dc2626" font-size="12.5" font-weight="700">定石 1 (False): 0.0 N（常にゼロ）</text>
+
+          <!-- Item 4: SceneQuery.overlap_shape -->
+          <line x1="0" y1="184" x2="860" y2="184" stroke="#e2e8f0" />
+          <text x="0" y="206" fill="#0f172a" font-size="13" font-weight="600">PhysXSceneQuery.overlap_shape</text>
+          <text x="0" y="223" fill="#64748b" font-size="12">（対障害物の空間クエリ重なりヒット数）</text>
+          <rect x="310" y="192" width="50" height="13" fill="#2563eb" rx="2" />
+          <text x="368" y="203" fill="#1e40af" font-size="12">標準 True: 5 件（物理反発で押し戻された後の接触数）</text>
+          <rect x="310" y="209" width="150" height="13" fill="#059669" rx="2" />
+          <text x="468" y="220" fill="#065f46" font-size="12.5" font-weight="700">定石 1 (False): 15 件検出（稼働するが Yes/No のみで深さ・法線なし）</text>
+        </svg>
+      </div>
+
+      <div class="prose">
+        <h3>5-2. 主軸 <span class="code-chip">finger_joint = +0.50 rad</span> のみ入力時の Mimic 従動軸の実測角度</h3>
+        <p>アーム 6 軸をすべて <span class="code-chip">0.0 rad</span> に固定し、<span class="code-chip">Robotiq_2F_85</span> の主軸 <span class="code-chip">finger_joint</span> だけに <span class="code-chip">+0.50 rad</span>（従動 5 軸には <span class="code-chip">0.0 rad</span>）を渡して計測した各軸の関節角度です。物理ステップを 1 ステップでも回せば拘束ソルバーが全従動軸を <span class="code-chip">+0.50 rad</span> または <span class="code-chip">-0.50 rad</span> へ揃えますが、定石 1 では全従動軸が <span class="code-chip">0.00 rad</span> のまま放置されます。</p>
+      </div>
+
+      <div class="wide-block diagram-card">
+        <div class="diagram-caption">
+          <span><strong>Robotiq_2F_85 グリッパ全 6 軸の実測関節角 [rad]（主軸のみ +0.50 rad 指定時）</strong></span>
+          <span>青＝物理ステップ 1 回実行時（本来の Mimic 追従角） / 赤＝定石 1（<span class="code-chip">playSimulations=False</span>）</span>
+        </div>
+        <svg viewBox="0 0 860 236" style="width:100%;height:auto;display:block;" role="img" aria-label="Robotiq 2F-85のMimic従動5軸における標準ソルバーと定石1の角度比較グラフ">
+          <!-- Zero baseline at x=470; 1.0 rad = 240 px -> -0.5 rad = 350..470 (120px), +0.5 rad = 470..590 (120px) -->
+          <text x="350" y="16" text-anchor="middle" fill="#64748b" font-size="12">-0.50 rad</text>
+          <text x="470" y="16" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">0.00 rad</text>
+          <text x="590" y="16" text-anchor="middle" fill="#64748b" font-size="12">+0.50 rad</text>
+          <line x1="350" y1="22" x2="350" y2="228" stroke="#cbd5e1" stroke-dasharray="3 3" />
+          <line x1="590" y1="22" x2="590" y2="228" stroke="#cbd5e1" stroke-dasharray="3 3" />
+          <line x1="470" y1="20" x2="470" y2="230" stroke="#475569" stroke-width="1.5" />
+
+          <!-- Row 1 -->
+          <text x="0" y="44" fill="#0f172a" font-size="12.5" font-weight="700">finger_joint（主軸・入力軸）</text>
+          <rect x="470" y="29" width="120" height="9" fill="#2563eb" rx="1.5" />
+          <rect x="470" y="40" width="120" height="9" fill="#dc2626" rx="1.5" />
+          <text x="602" y="44" fill="#334155" font-size="12">ソルバー実行: +0.50 / 定石 1: +0.50 rad</text>
+
+          <!-- Row 2 -->
+          <text x="0" y="78" fill="#0f172a" font-size="12.5">right_outer_knuckle_joint（従動軸）</text>
+          <rect x="470" y="63" width="120" height="9" fill="#2563eb" rx="1.5" />
+          <circle cx="470" cy="76.5" r="4" fill="#dc2626" />
+          <text x="602" y="78" fill="#dc2626" font-size="12" font-weight="700">ソルバー実行: +0.50 / 定石 1: 0.00 rad（未解決）</text>
+
+          <!-- Row 3 -->
+          <text x="0" y="112" fill="#0f172a" font-size="12.5">left_inner_finger_joint（従動軸）</text>
+          <rect x="350" y="97" width="120" height="9" fill="#2563eb" rx="1.5" />
+          <circle cx="470" cy="110.5" r="4" fill="#dc2626" />
+          <text x="602" y="112" fill="#dc2626" font-size="12" font-weight="700">ソルバー実行: -0.50 / 定石 1: 0.00 rad（未解決）</text>
+
+          <!-- Row 4 -->
+          <text x="0" y="146" fill="#0f172a" font-size="12.5">right_inner_finger_joint（従動軸）</text>
+          <rect x="470" y="131" width="120" height="9" fill="#2563eb" rx="1.5" />
+          <circle cx="470" cy="144.5" r="4" fill="#dc2626" />
+          <text x="602" y="146" fill="#dc2626" font-size="12" font-weight="700">ソルバー実行: +0.50 / 定石 1: 0.00 rad（未解決）</text>
+
+          <!-- Row 5 -->
+          <text x="0" y="180" fill="#0f172a" font-size="12.5">left_inner_finger_knuckle_joint（従動軸）</text>
+          <rect x="350" y="165" width="120" height="9" fill="#2563eb" rx="1.5" />
+          <circle cx="470" cy="178.5" r="4" fill="#dc2626" />
+          <text x="602" y="180" fill="#dc2626" font-size="12" font-weight="700">ソルバー実行: -0.50 / 定石 1: 0.00 rad（未解決）</text>
+
+          <!-- Row 6 -->
+          <text x="0" y="214" fill="#0f172a" font-size="12.5">right_inner_finger_knuckle_joint（従動軸）</text>
+          <rect x="350" y="199" width="120" height="9" fill="#2563eb" rx="1.5" />
+          <circle cx="470" cy="212.5" r="4" fill="#dc2626" />
+          <text x="602" y="214" fill="#dc2626" font-size="12" font-weight="700">ソルバー実行: -0.50 / 定石 1: 0.00 rad（未解決）</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== Section 6 ==================== -->
+    <section id="sec-sources">
+      <h2>6. 出典一覧（ローカル公式コード・スキーマおよび公開公式ドキュメント）</h2>
+      <div class="prose">
+        <p>本文書の記述はすべて、ローカルにインストールされた Isaac Sim 6.2.0 の公式コード・ヘッダ定義、HTTP 200 応答を確認済みの NVIDIA 公開公式ドキュメント、および実機検証ログに基づいています。</p>
+      </div>
+
+      <h3>6-1. ローカル同梱の公式ソースコード・C++ ヘッダ・型定義（<span class="code-chip">C:\isaacsim-6.2.0</span>）</h3>
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th style="min-width:300px;">ローカル公式ファイルパス（<span class="code-chip">C:\isaacsim-6.2.0\</span> 基準）</th>
+              <th>裏付けている仕様・事実</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="code-chip">kit/dev/include/omni/kit/IStageUpdate.h</span></td>
+              <td><span class="code-chip">StageUpdateSettings</span> 構造体（<span class="code-chip">playSimulations</span>・<span class="code-chip">playComputegraph</span>・<span class="code-chip">isPlaying</span> の分離）と毎フレームの <span class="code-chip">onUpdate</span> ABI 定義。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">kit/dev/include/omni/kit/exec/core/unstable/IExecutionContext.h</span></td>
+              <td>Kit の Execution Graph（<span class="code-chip">omni.kit.exec.core</span>）が <span class="code-chip">getUpdateSettings_abi()</span> で <span class="code-chip">StageUpdateSettings</span> を参照する定義。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">extscache/omni.physics.stageupdate-110.4.4+.../bin/omni.physics.stageupdate.plugin.dll</span></td>
+              <td>Kit のステージ更新と <span class="code-chip">omni.physics</span> を接続し、<span class="code-chip">/app/player/playSimulations</span> を読み取って <span class="code-chip">enable_update</span> へ渡すネイティブプラグイン。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">extscache/omni.physics-110.4.4+.../omni/physics/core/bindings/_physics.pyi</span></td>
+              <td><span class="code-chip">IPhysicsStageUpdate.on_update(..., enable_update)</span> および <span class="code-chip">IPhysicsSimulation.simulate</span>・<span class="code-chip">fetch_results</span> の公式インターフェース定義。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">exts/isaacsim.core.simulation_manager/isaacsim/core/simulation_manager/impl/simulation_manager.py</span></td>
+              <td><span class="code-chip">_SETTING_PLAY_SIMULATION = "/app/player/playSimulations"</span> の定義と、<span class="code-chip">_on_play</span> が <span class="code-chip">False</span> 時に <span class="code-chip">initialize_physics()</span> をスキップする実装。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">extscache/omni.physics.tensors-110.4.4+.../omni/physics/tensors/api.py</span></td>
+              <td><span class="code-chip">SimulationView.update_articulations_kinematic()</span> の実装と、関節値変更後に呼ばないとリンク座標が更新されない旨の公式注記。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">extscache/omni.physx-110.4.4+.../omni/physx/bindings/_physx.pyi</span></td>
+              <td><span class="code-chip">IPhysxSimulation.subscribe_contact_report_events</span>（シミュレーションステップ後に呼ばれる仕様）および <span class="code-chip">PhysXSceneQuery.overlap_shape</span>（凸近似を用いたオンデマンド重なり判定）の公式定義。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">extscache/omni.usd.schema.physx-110.4.4+.../plugins/PhysxSchema/resources/schema.usda</span></td>
+              <td><span class="code-chip">PhysxContactReportAPI</span> および関節ギア・Mimic 系の公式 USD スキーマ定義。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>6-2. 公開 Web 公式ドキュメント（全件 HTTP 200 確認済み）</h3>
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th style="min-width:260px;">公式ドキュメント名</th>
+              <th>確認できる公式仕様</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="https://docs.omniverse.nvidia.com/kit/docs/omni.kit.exec.core/latest/api/structomni_1_1kit_1_1StageUpdateSettings.html" target="_blank" rel="noopener">Omniverse Kit: omni::kit::StageUpdateSettings Struct Reference</a></td>
+              <td><span class="code-chip">playSimulations</span>・<span class="code-chip">playComputegraph</span>・<span class="code-chip">isPlaying</span> の公開 C++ API リファレンス。</td>
+            </tr>
+            <tr>
+              <td><a href="https://docs.isaacsim.omniverse.nvidia.com/6.0.0/sensors/isaacsim_sensors_multitick_rendering.html" target="_blank" rel="noopener">Isaac Sim Docs: Multi-Tick Rendering in Sensors</a></td>
+              <td><span class="code-chip">/app/player/playSimulations</span> を <span class="code-chip">False</span> にして物理ステップの進行を止めたまま描画フレームのみを更新する公式運用例。</td>
+            </tr>
+            <tr>
+              <td><a href="https://docs.isaacsim.omniverse.nvidia.com/6.0.1/py/source/extensions/isaacsim.core.simulation_manager/docs/index.html" target="_blank" rel="noopener">Isaac Sim API: isaacsim.core.simulation_manager</a></td>
+              <td><span class="code-chip">SimulationManager.initialize_physics()</span> が通常はタイムライン再生時に自動実行され、手動初期化時のみ直接呼ぶ仕様。</td>
+            </tr>
+            <tr>
+              <td><a href="https://nvidia-omniverse.github.io/PhysX/physx/5.3.0/_api_build/class_px_articulation_reduced_coordinate.html" target="_blank" rel="noopener">NVIDIA PhysX 5 API: PxArticulationReducedCoordinate</a></td>
+              <td>キャッシュ外で関節やルート姿勢を変更した後にリンク状態を更新する <span class="code-chip">updateKinematic()</span> の仕様。</td>
+            </tr>
+            <tr>
+              <td><a href="https://nvidia-omniverse.github.io/PhysX/physx/5.5.0/docs/Articulations.html" target="_blank" rel="noopener">NVIDIA PhysX 5 User's Guide: Articulations</a></td>
+              <td>Reduced-Coordinate Articulation の順運動学更新と、拘束ソルバー内で処理される関節制約・Mimic 関節の仕組み。</td>
+            </tr>
+            <tr>
+              <td><a href="https://nvidia-omniverse.github.io/PhysX/physx/5.4.0/_api_build/class_px_articulation_mimic_joint.html" target="_blank" rel="noopener">NVIDIA PhysX 5 API: PxArticulationMimicJoint</a></td>
+              <td>2 つの関節自由度間のギア比・オフセット拘束（コンプライアンス対応を含むソルバー制約）としての Mimic 関節定義。</td>
+            </tr>
+            <tr>
+              <td><a href="https://nvidia-omniverse.github.io/PhysX/physx/5.4.0/_api_build/file_include_PxSimulationEventCallback.h.html" target="_blank" rel="noopener">NVIDIA PhysX 5 API: PxSimulationEventCallback::onContact</a></td>
+              <td>接触通知コールバック <span class="code-chip">onContact</span> が <span class="code-chip">PxScene::fetchResults()</span> の実行中にのみ発火する仕様。</td>
+            </tr>
+            <tr>
+              <td><a href="https://nvidia-omniverse.github.io/PhysX/physx/5.3.1/docs/Simulation.html" target="_blank" rel="noopener">NVIDIA PhysX 5 User's Guide: Simulation</a></td>
+              <td><span class="code-chip">PxScene::simulate()</span> と <span class="code-chip">fetchResults()</span> のペアによる衝突検出・拘束解決・イベントコールバック発火の順序仕様。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+<button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+
+<script>
+(() => {
+  const svgLayer = document.getElementById('ref-connector-layer');
+  const returnBtn = document.getElementById('ref-return-btn');
+  let savedScrollY = null;
+
+  const isInViewport = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 &&
+           r.top >= 0 && r.bottom <= window.innerHeight &&
+           r.left >= 0 && r.right <= window.innerWidth;
+  };
+
+  const clearLines = () => { if (svgLayer) svgLayer.innerHTML = ''; };
+
+  const drawConnector = (fromEl, toEl) => {
+    if (!svgLayer || !isInViewport(fromEl) || !isInViewport(toEl)) return;
+    const a = fromEl.getBoundingClientRect();
+    const b = toEl.getBoundingClientRect();
+    const x1 = a.left + a.width / 2;
+    const y1 = a.top + a.height / 2;
+    const x2 = b.left + b.width / 2;
+    const y2 = b.top + b.height / 2;
+    const mx = (x1 + x2) / 2;
+    const color = getComputedStyle(fromEl).backgroundColor || '#2563eb';
+    const stroke = (color === 'rgba(0, 0, 0, 0)' || color === 'transparent') ? '#2563eb' : color;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', stroke);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-dasharray', '4 3');
+    path.setAttribute('opacity', '0.75');
+    svgLayer.appendChild(path);
+  };
+
+  const setActive = (refId, originEl) => {
+    const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+    const scopes = new Set();
+    peers.forEach((el) => {
+      el.classList.add('is-active');
+      const sc = el.closest('[data-ref-scope]');
+      if (sc) scopes.add(sc);
+    });
+    scopes.forEach((sc) => sc.classList.add('is-dimming'));
+    clearLines();
+    if (originEl) {
+      peers.filter((el) => el !== originEl).forEach((peer) => drawConnector(originEl, peer));
+    }
+  };
+
+  const clearActive = () => {
+    document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+    document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+    clearLines();
+  };
+
+  document.querySelectorAll('[data-ref]').forEach((el) => {
+    const refId = el.dataset.ref;
+    el.addEventListener('mouseenter', () => setActive(refId, el));
+    el.addEventListener('mouseleave', clearActive);
+    el.addEventListener('focus', () => setActive(refId, el));
+    el.addEventListener('blur', clearActive);
+
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`))
+        .filter((p) => p !== el);
+      if (peers.length === 0) return;
+      const target = peers.find((p) => p.dataset.refRole !== el.dataset.refRole) || peers[0];
+      const wasOffscreen = !isInViewport(target);
+      if (wasOffscreen && returnBtn) {
+        savedScrollY = window.scrollY;
+        returnBtn.classList.add('is-visible');
+      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('is-pulsing');
+      void target.offsetWidth;
+      target.classList.add('is-pulsing');
+    });
+  });
+
+  if (returnBtn) {
+    returnBtn.addEventListener('click', () => {
+      if (savedScrollY !== null) {
+        window.scrollTo({ top: savedScrollY, behavior: 'smooth' });
+        savedScrollY = null;
+      }
+      returnBtn.classList.remove('is-visible');
+    });
+  }
+
+  // ScrollSpy 目次連動
+  const tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
+  const sections = tocLinks
+    .map((a) => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+  if (sections.length > 0) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        tocLinks.forEach((a) => {
+          a.classList.toggle('is-current', a.getAttribute('href') === `#${id}`);
+        });
+      });
+    }, { rootMargin: '-12% 0px -72% 0px' });
+    sections.forEach((sec) => observer.observe(sec));
+  }
+})();
+</script>
+</body>
+</html>

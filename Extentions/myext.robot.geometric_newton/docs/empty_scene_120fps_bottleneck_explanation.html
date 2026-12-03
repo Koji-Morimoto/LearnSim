@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空シーンで 120 FPS に届かない原因と GUI / Headless 上限 FPS の体系解説 — Isaac Sim 6.2.0</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --text-strong: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+
+  /* 1視野の標準4色（ポップアウト用） */
+  --c1: #2563eb; --c1-bg: #dbeafe; --c1-bd: #93c5fd; /* ❶ 青: OSスリープ待機（110FPS落ちの直接原因） */
+  --c2: #059669; --c2-bg: #d1fae5; --c2-bd: #6ee7b7; /* ❷ 緑: BusyLoop・Headless Viewport停止による解消 */
+  --c3: #d97706; --c3-bg: #fef3c7; --c3-bd: #fcd34d; /* ❸ 橙: 空シーンでも毎フレーム走るCPU・Hydra固定コスト */
+  --c4: #7c3aed; --c4-bg: #ede9fe; --c4-bd: #c4b5fd; /* ❹ 紫: Play開始時の同期描画切替とOSウィンドウ制限 */
+
+  --danger: #dc2626;
+  --danger-bg: #fee2e2;
+  --danger-bd: #fca5a5;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+
+/* 上部固定バー */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 0.65rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-size: 0.95rem;
+  flex-wrap: wrap;
+}
+.pill {
+  display: inline-block;
+  padding: 0.12rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.pill-exp { background: var(--c4-bg); color: var(--c4); border: 1px solid var(--c4-bd); }
+.pill-ver { background: var(--c1-bg); color: var(--c1); border: 1px solid var(--c1-bd); }
+
+/* 全体2カラム（左: ScrollSpy目次 / 右: 本文） */
+.page-shell {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 4rem;
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .page-shell { grid-template-columns: 1fr; }
+  .toc-box { position: static !important; }
+}
+
+.toc-box {
+  position: sticky;
+  top: 4.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 1rem 1rem 1.1rem;
+  font-size: 0.86rem;
+}
+.toc-heading {
+  font-weight: 700;
+  color: var(--text-strong);
+  margin: 0 0 0.6rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+}
+.toc ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.toc a {
+  display: block;
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.toc a:hover { background: var(--surface-2); color: var(--text-strong); }
+.toc a.is-current {
+  background: var(--c1-bg);
+  color: var(--c1);
+  font-weight: 700;
+  border-left-color: var(--c1);
+}
+
+/* スキャン最適化: 本文幅制限と非対称余白 */
+.prose { max-width: 68ch; line-height: 1.78; color: var(--text); }
+.wide-block { max-width: 980px; margin: 1.25rem 0 2rem; }
+
+h1 {
+  font-size: 1.62rem;
+  line-height: 1.36;
+  color: var(--text-strong);
+  margin: 0 0 0.9rem;
+}
+h2 {
+  font-size: 1.28rem;
+  line-height: 1.4;
+  color: var(--text-strong);
+  margin-top: 2.8rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--border-light);
+}
+h3 {
+  font-size: 1.06rem;
+  color: var(--text-strong);
+  margin-top: 1.8rem;
+  margin-bottom: 0.45rem;
+}
+p { margin-top: 0; margin-bottom: 1.0rem; }
+
+/* 結論コールアウトと4要因カード */
+.lead-box {
+  max-width: 82ch;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-left: 5px solid var(--c1);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.5rem;
+}
+.lead-box p:last-child { margin-bottom: 0; }
+
+.zone-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  max-width: 960px;
+  margin: 1rem 0 1.6rem;
+}
+@media (max-width: 720px) { .zone-grid { grid-template-columns: 1fr; } }
+
+.zone-card {
+  border-radius: 10px;
+  padding: 0.9rem 1.05rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.zone-card[data-color="1"] { border-left: 5px solid var(--c1); background: #f8fbff; }
+.zone-card[data-color="2"] { border-left: 5px solid var(--c2); background: #f4fdf9; }
+.zone-card[data-color="3"] { border-left: 5px solid var(--c3); background: #fffbeb; }
+.zone-card[data-color="4"] { border-left: 5px solid var(--c4); background: #faf7ff; }
+.zone-card-title {
+  font-weight: 700;
+  color: var(--text-strong);
+  margin-bottom: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.zone-card p { font-size: 0.92rem; margin: 0; }
+
+/* 色＋番号バッジ */
+.ref-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  font-size: 0.82em;
+  font-weight: 700;
+  color: #fff;
+  background: var(--c1);
+  cursor: pointer;
+  vertical-align: 0.06em;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.ref-badge[data-color="1"] { background: var(--c1); }
+.ref-badge[data-color="2"] { background: var(--c2); }
+.ref-badge[data-color="3"] { background: var(--c3); }
+.ref-badge[data-color="4"] { background: var(--c4); }
+
+/* 情報種別ごとの固定スタイル */
+.ui-chip {
+  display: inline-block;
+  padding: 0.05em 0.45em;
+  border-radius: 6px;
+  border: 1px solid #94a3b8;
+  background: #f1f5f9;
+  font-weight: 600;
+  font-size: 0.9em;
+  color: #0f172a;
+}
+.code-chip {
+  display: inline-block;
+  padding: 0.05em 0.38em;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  color: #0f172a;
+}
+
+/* スポットライト（ホバー時の周辺ディミング） */
+[data-ref-scope].is-dimming [data-ref]:not(.is-active),
+[data-ref-scope].is-dimming .dim-candidate:not(.is-active) {
+  opacity: 0.28;
+  transition: opacity 0.15s ease;
+}
+[data-ref].is-active {
+  outline: 2px solid var(--c1);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+}
+svg [data-ref] { cursor: pointer; transition: opacity 0.15s ease, filter 0.15s ease; }
+svg [data-ref].is-active { outline: none; filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.55)); }
+
+@keyframes ref-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+}
+.is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+
+/* 図・グラフ枠 */
+.diagram-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+.diagram-caption {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* コードブロック */
+.code-panel {
+  border: 1px solid #334155;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 0.85rem 0 1.4rem;
+  max-width: 920px;
+}
+.code-header {
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  padding: 0.45rem 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.code-panel pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.86rem;
+  line-height: 1.62;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* 表のスキャン最適化 */
+.table-wrap {
+  max-width: 980px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 1rem 0 1.8rem;
+}
+table.ergo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+table.ergo-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text-strong);
+  border-bottom: 2px solid var(--border);
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  font-weight: 700;
+}
+table.ergo-table tbody tr { transition: background 0.12s ease; }
+table.ergo-table tbody tr:hover { background: #eff6ff; }
+table.ergo-table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: top;
+}
+table.ergo-table tr.table-group-row td {
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--border);
+}
+table.ergo-table tr.table-group-row:hover { background: var(--surface-2); }
+
+.warn-callout {
+  max-width: 82ch;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-left: 5px solid var(--c3);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin: 1.1rem 0 1.5rem;
+  font-size: 0.93rem;
+}
+.warn-callout strong { color: #9a3412; }
+
+/* 元の位置へ戻るフローティングボタン */
+#ref-return-btn {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 9999;
+  display: none;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid #1e293b;
+  background: #0f172a;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+}
+#ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title">
+    <span class="pill pill-exp">解説（Explanation）</span>
+    <span class="pill pill-ver">Isaac Sim 6.2.0 / Kit 110.4.0 / Tracy 実測</span>
+    <span>空シーンで 120 FPS に届かない原因と GUI・Headless 上限 FPS の調査整理</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;font-size:0.82rem;color:var(--muted);">
+    <span>バッジ（❶〜❹）にホバーでスポットライト連動 / クリックで該当箇所へ移動</span>
+    <a href="index.html" style="display:inline-flex;align-items:center;padding:0.25rem 0.65rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text-strong);text-decoration:none;font-weight:600;">← ポータルへ戻る</a>
+  </div>
+</header>
+
+<div class="page-shell">
+  <!-- 左カラム: 追従目次 -->
+  <nav class="toc-box toc" aria-label="目次">
+    <div class="toc-heading">目次</div>
+    <ul>
+      <li><a href="#sec-summary">1. 結論：4つの律速要因の全体像</a></li>
+      <li><a href="#sec-110fps">2. なぜ120Hz設定で110FPSに落ちるか</a></li>
+      <li><a href="#sec-cpu-floor">3. 空シーンでも乗るCPU固定コストとゲームとの差</a></li>
+      <li><a href="#sec-headless">4. GUI下限とHeadless上限FPSの実測比較</a></li>
+      <li><a href="#sec-settings">5. FPS制御に関わる設定キー一覧</a></li>
+      <li><a href="#sec-sources">6. 公式コード・公式Doc出典一覧</a></li>
+    </ul>
+  </nav>
+
+  <!-- 右カラム: メインコンテンツ -->
+  <main>
+    <h1>RTX 5090 でも起動直後の空シーンで 110 FPS 前後に頭打ちする原因と、GUI / Headless それぞれの到達上限</h1>
+
+    <!-- ==================== Section 1 ==================== -->
+    <section id="sec-summary" data-ref-group>
+      <div class="lead-box">
+        <p><strong>結論（3 行で把握する全体像）：</strong><br>
+        1. RTX 5090 のような高速 GPU でも既定の 120 FPS 設定で <strong>約 105〜110 FPS</strong> しか出ない直接原因は、GPU 性能不足ではなく <span class="ref-badge" data-color="1" data-ref="f-sleep" data-ref-role="source">❶</span> <strong>Windows のスレッドスリープ起床遅延（約 <span class="code-chip">+1.15 ms</span>）</strong> です（<span class="ref-badge" data-color="2" data-ref="f-unlock" data-ref-role="source">❷</span> <span class="code-chip" data-exact-target="code-busyloop">/app/runLoops/main/rateLimitUseBusyLoop</span> を <span class="code-chip">True</span> に変えるだけで <strong>119.7 FPS</strong> に到達します）。<br>
+        2. ただしすべてのレート制限を解除しても、ウィンドウと 3D Viewport を有効にしている限り、<span class="ref-badge" data-color="3" data-ref="t-hydra" data-ref-role="source">❸</span> Hydra シーングラフ走査・RTX RenderGraph 準備および <span class="ref-badge" data-color="4" data-ref="t-sync" data-ref-role="source">❹</span> Play 時の同期描画化で <strong>1 フレームあたり約 <span class="code-chip">3.5〜7.5 ms</span> の CPU 固定コスト</strong> が乗るため、ゲームのような 300 FPS 超えは GUI モードでは出ません（平均 <strong>約 127 FPS</strong>、最速単発フレームでも <strong>約 243〜288 FPS</strong> が天井です）。<br>
+        3. 一方、<span class="code-chip">headless=True</span> にしたうえで裏で動き続けるオフスクリーン Viewport 更新まで止めると、固定コストが <span class="code-chip">0.53 ms</span> まで消え、空ループで <strong>1,789.9 FPS</strong>、UR10e の順運動学込みでも <strong>1,032.4〜5,254.4 FPS 相当</strong> まで引き上げられます。</p>
+      </div>
+
+      <div class="zone-grid" data-ref-scope>
+        <div class="zone-card" data-color="1" data-ref="f-sleep" data-ref-role="target">
+          <div class="zone-card-title">
+            <span class="ref-badge" data-color="1" data-ref="f-sleep" data-ref-role="target">❶</span>
+            <span>要因①：OS スリープ待機の起床遅延（120→110 FPS）</span>
+          </div>
+          <p>既定ではフレーム末尾の待機に OS のスレッドスリープ（<span class="code-chip">rateLimitUseBusyLoop = false</span>）を使います。目標周期 <span class="code-chip">8.33 ms</span> に対して起床が約 <span class="code-chip">1.15 ms</span> 遅れるため、実フレーム周期が約 <span class="code-chip">9.48 ms</span>（約 105〜110 FPS）へ延びます。</p>
+        </div>
+
+        <div class="zone-card" data-color="3" data-ref="t-hydra" data-ref-role="target">
+          <div class="zone-card-title">
+            <span class="ref-badge" data-color="3" data-ref="t-hydra" data-ref-role="target">❸</span>
+            <span>要因②：空シーンでも走る CPU 描画準備（約 6〜8 ms）</span>
+          </div>
+          <p>GPU 描画自体が <span class="code-chip">1 ms</span> 未満で終わっても、CPU 側では毎フレーム <span class="code-chip">RtxHydraEngine::beginFrame</span>（平均 <span class="code-chip">3.78 ms</span>）、描画スレッド待ち合わせ（平均 <span class="code-chip">2.52 ms</span>）、および USD 排他ロック確認が走ります。</p>
+        </div>
+
+        <div class="zone-card" data-color="4" data-ref="t-sync" data-ref-role="target">
+          <div class="zone-card-title">
+            <span class="ref-badge" data-color="4" data-ref="t-sync" data-ref-role="target">❹</span>
+            <span>要因③：Play 時の同期描画化と OS ウィンドウ表示</span>
+          </div>
+          <p>同梱拡張 <span class="code-chip">isaacsim.core.throttling</span> は <span class="code-chip">Play</span> 開始時に非同期描画（<span class="code-chip">/app/asyncRendering</span>）を自動で <span class="code-chip">False</span> へ切り替えます。さらにウィンドウ表示時は Windows DWM の表示周期も重なります。</p>
+        </div>
+
+        <div class="zone-card" data-color="2" data-ref="f-unlock" data-ref-role="target">
+          <div class="zone-card-title">
+            <span class="ref-badge" data-color="2" data-ref="f-unlock" data-ref-role="target">❷</span>
+            <span>解決策：BusyLoop 化と Headless Viewport 停止</span>
+          </div>
+          <p>GUI で 120 FPS を正確に出すには <span class="code-chip">rateLimitUseBusyLoop = True</span> を使います。1,000 FPS 超の高速検証を回すには <span class="code-chip">headless=True</span> に加えて <span class="code-chip">viewport.updates_enabled = False</span> で描画自体を止めます。</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>本資料で示す実測値は、GPU 側のラスタライズ・レイトレーシング負荷がボトルネックにならないよう解像度を <span class="code-chip">256×144</span>（GPU 描画時間 <span class="code-chip">&lt; 1 ms</span>、すなわち RTX 5090 で空シーンを描画するときと同等の CPU 律速状態）に固定し、同一マシン（Core i7-13700K + RTX 3060 / Isaac Sim 6.2.0）上で計測条件だけを 1 つずつ切り替えて取得したものです。</p>
+      </div>
+    </section>
+
+    <!-- ==================== Section 2 ==================== -->
+    <section id="sec-110fps" data-ref-group>
+      <h2>2. なぜ 120 FPS 設定なのに空シーンで 105〜110 FPS しか出ないのか（<span class="ref-badge" data-color="1" data-ref="f-sleep" data-ref-role="source">❶</span> → <span class="ref-badge" data-color="2" data-ref="f-unlock" data-ref-role="source">❷</span>）</h2>
+      <div class="prose">
+        <p><span class="code-chip">isaacsim.exp.full.kit</span>（普段起動する Full GUI）の設定ファイルを調べると、メインループのフレームレート制限 <span class="code-chip">runLoops.main.rateLimitEnabled = true</span> が有効になっており、待機方式である <span class="code-chip" data-exact-target="code-busyloop">/app/runLoops/main/rateLimitUseBusyLoop</span> と <span class="code-chip" data-exact-target="code-busyloop">/app/runLoops/rendering_0/rateLimitUseBusyLoop</span> はどちらも既定値の <span class="code-chip">false</span> になっています。</p>
+        <p>120 FPS を維持するには 1 フレームを正確に <span class="code-chip">8.333 ms</span> 周期で回す必要があります。空シーンの CPU 処理が仮に <span class="code-chip">6.5 ms</span> で終わった場合、残りの <span class="code-chip">1.83 ms</span> だけ待機したい計算になりますが、<span class="code-chip">rateLimitUseBusyLoop = false</span> のときに呼ばれる OS のスレッドスリープ（Tracy 上の <span class="code-chip">Rate limit sleep</span> ゾーン）は Windows カーネルのタイマ粒度とスケジューラ起床遅延によって予定より <strong>約 <span class="code-chip">1.15 ms</span> 遅く目を覚まします</strong>。その結果、<span class="code-chip">8.33 ms + 1.15 ms = 9.48 ms</span>（<span class="code-chip">1000 / 9.48 ≒ 105.5 FPS</span>）へ落ち込みます。</p>
+        <p>さらに起動直後の停止状態では省電力機能 <span class="code-chip" data-exact-target="code-busyloop">/rtx/ecoMode/enabled</span> も既定で <span class="code-chip">true</span> になっているため、カメラやオブジェクトが動かないフレームでは Viewport の描画更新自体が間引かれ、HUD 上の FPS 表示が 70〜110 FPS の間で低く表示される現象も重なります。</p>
+      </div>
+
+      <div class="wide-block diagram-card">
+        <div class="diagram-caption">
+          <span><strong>Full GUI 空シーンにおける 1 フレーム所要時間の中央値比較（短いほど高 FPS）</strong></span>
+          <span>実験条件: <span class="code-chip">isaacsim.exp.full.kit</span> 空シーン・256×144（GPU &lt; 1 ms）・各条件 240〜300 フレーム計測</span>
+        </div>
+        <svg viewBox="0 0 860 198" style="width:100%;height:auto;display:block;" role="img" aria-label="120Hz OSスリープ待機とBusyLoopおよび制限解除時のフレーム時間比較グラフ">
+          <!-- Scale: x0=285, 0 to 12 ms -> 35 px/ms (8.333 ms = 291.7 px -> x=576.7) -->
+          <line x1="285" y1="18" x2="285" y2="162" stroke="#94a3b8" stroke-width="1.5" />
+          <line x1="576.7" y1="14" x2="576.7" y2="164" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 3" />
+          <text x="576.7" y="182" text-anchor="middle" fill="#2563eb" font-size="12.5" font-weight="700">8.33 ms（120.0 FPS 目標ライン）</text>
+
+          <!-- Row 1: Default 120Hz OS Sleep = 9.484 ms (8.333 + 1.151 overshoot -> 291.7 + 40.3 px) -->
+          <text x="0" y="44" fill="#0f172a" font-size="13" font-weight="600">1. 既定 120 Hz（OS Sleep 待機）</text>
+          <rect x="285" y="28" width="291.7" height="20" fill="#94a3b8" rx="2" />
+          <rect x="576.7" y="28" width="40.3" height="20" fill="#dc2626" rx="2" />
+          <text x="625" y="43" fill="#dc2626" font-size="12.5" font-weight="700">9.48 ms（105.4 FPS / 起床遅延 +1.15 ms）</text>
+
+          <!-- Row 2: 120Hz BusyLoop = 8.354 ms -> 292.4 px -->
+          <text x="0" y="88" fill="#0f172a" font-size="13" font-weight="600">2. 120 Hz + BusyLoop 有効化</text>
+          <rect x="285" y="72" width="292.4" height="20" fill="#059669" rx="2" />
+          <text x="586" y="87" fill="#065f46" font-size="12.5" font-weight="700">8.35 ms（119.7 FPS で目標にピタリ到達）</text>
+
+          <!-- Row 3: Uncapped Full GUI Async = 7.100 ms -> 248.5 px -->
+          <text x="0" y="132" fill="#0f172a" font-size="13" font-weight="600">3. 全レート制限解除（Full GUI 非同期）</text>
+          <rect x="285" y="116" width="248.5" height="20" fill="#2563eb" rx="2" />
+          <text x="542" y="131" fill="#1e40af" font-size="12.5" font-weight="700">7.10 ms（平均 126.9 FPS / 最速単発 4.12 ms = 243 FPS）</text>
+        </svg>
+      </div>
+
+      <div class="prose">
+        <p>CPU コア 1 つ分のスピン待機と引き換えに 120 FPS へ正確に張り付かせたい場合は、以下の自己完結スニペットを実行します（起動中 GUI の Script Editor にそのまま貼り付けても、Standalone スクリプト内に組み込んでも動作します）。</p>
+      </div>
+
+      <div class="code-panel" id="code-busyloop">
+        <div class="code-header">
+          <span>GUI で OS スリープ遅延と静止時描画間引きを止め、120 FPS へ張り付かせる自己完結スニペット</span>
+          <span>Script Editor / Standalone Python 共通</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 1. 目標周波数を 120 Hz に揃え、OS スリープ待機ではなく BusyLoop（スピン待機）へ切り替える</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitFrequency&quot;</span><span class="tok-op">,</span> <span class="tok-num">120</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitUseBusyLoop&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/rendering_0/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/rendering_0/rateLimitFrequency&quot;</span><span class="tok-op">,</span> <span class="tok-num">120</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/rendering_0/rateLimitUseBusyLoop&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. 静止シーンで Viewport 描画を自動停止する Eco Mode を切り、毎フレーム描画させる</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/rtx/ecoMode/enabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span></code></pre>
+      </div>
+    </section>
+
+    <!-- ==================== Section 3 ==================== -->
+    <section id="sec-cpu-floor" data-ref-group>
+      <h2>3. 空シーンでも乗る CPU 固定コストの内訳と、300 FPS 出るゲームとの違い（<span class="ref-badge" data-color="3" data-ref="t-hydra" data-ref-role="source">❸</span>・<span class="ref-badge" data-color="4" data-ref="t-sync" data-ref-role="source">❹</span>）</h2>
+      <div class="prose">
+        <p>次に「すべてのレート制限を外せば、RTX 5090 ならゲームのように 300〜500 FPS 出るのか？」という疑問に対する答えは、<strong>「GUI・Viewport を有効にしたままでは、どれだけ設定を削っても約 130〜250 FPS（1 フレームあたり約 <span class="code-chip">4.0〜7.5 ms</span>）が CPU 側の天井になる」</strong>です。</p>
+        <p>実際にレート制限を全解除した空シーンを Tracy プロファイラ（<span class="code-chip">empty_full_gui.tracy</span>）で採取すると、オブジェクトが 1 個も無い状態でも毎フレーム以下の C++ ゾーンが CPU 時間を消費していることが確認できます。</p>
+      </div>
+
+      <div class="wide-block diagram-card" data-ref-scope>
+        <div class="diagram-caption">
+          <span><strong>Tracy 実測：Full GUI 空シーンでも発生する主な CPU・スレッド同期ゾーンの 1 回あたり所要時間</strong></span>
+          <span>出典: <span class="code-chip">empty_full_gui.csv</span> / <span class="code-chip">empty_full_gui_self.csv</span> 実測値</span>
+        </div>
+        <svg viewBox="0 0 860 190" style="width:100%;height:auto;display:block;" role="img" aria-label="空シーンのTracyプロファイルにおける主要CPUゾーン所要時間グラフ">
+          <!-- Scale: x0=320, 0 to 5 ms -> 65 px/ms -->
+          <line x1="320" y1="16" x2="320" y2="174" stroke="#94a3b8" stroke-width="1.5" />
+
+          <!-- Row 1: RtxHydraEngine::beginFrame = 3.779 ms -> 245.6 px -->
+          <g data-ref="t-hydra" data-ref-role="target">
+            <text x="0" y="42" fill="#0f172a" font-size="13" font-weight="600">RtxHydraEngine::beginFrame</text>
+            <text x="0" y="59" fill="#64748b" font-size="11.5">（Hydra 差分確認 ＋ RenderGraph 構築の包含平均）</text>
+            <rect x="320" y="30" width="245.6" height="20" fill="#d97706" rx="2" />
+            <text x="574" y="45" fill="#92400e" font-size="12.5" font-weight="700">3.78 ms / フレーム（毎フレーム必ず発生）</text>
+          </g>
+
+          <!-- Row 2: Poll HydraEngines + waitUntilDone = 2.519 ms -> 163.7 px -->
+          <g data-ref="t-hydra" data-ref-role="target">
+            <text x="0" y="98" fill="#0f172a" font-size="13" font-weight="600">Poll HydraEngines + waitUntilDone</text>
+            <text x="0" y="115" fill="#64748b" font-size="11.5">（メインスレッドと非同期描画スレッドの待ち合わせ Self 合計）</text>
+            <rect x="320" y="86" width="163.7" height="20" fill="#ea580c" rx="2" />
+            <text x="492" y="101" fill="#9a3412" font-size="12.5" font-weight="700">2.52 ms / フレーム（1.46 ms + 1.06 ms）</text>
+          </g>
+
+          <!-- Row 3: usd_mutex_wait = 4.578 ms when contended -> 297.6 px -->
+          <g data-ref="t-sync" data-ref-role="target">
+            <text x="0" y="154" fill="#0f172a" font-size="13" font-weight="600">usd_mutex_wait（競合発生時平均）</text>
+            <text x="0" y="171" fill="#64748b" font-size="11.5">（メインスレッドと描画スレッド間の USD 排他ロック待ち）</text>
+            <rect x="320" y="142" width="297.6" height="20" fill="#7c3aed" rx="2" />
+            <text x="626" y="157" fill="#5b21b6" font-size="12.5" font-weight="700">4.58 ms / 回（ロック競合フレームで発生）</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="prose">
+        <h3>なぜゲームエンジンでは 300 FPS 出るのに Isaac Sim GUI では出ないのか</h3>
+        <p>一般的な 3D ゲームと Isaac Sim（Omniverse Kit エディタ基盤）では、1 フレームごとに CPU が担っている仕事の範囲が次の 4 点で大きく異なります。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th style="width:210px;">比較軸</th>
+              <th style="width:320px;">一般的な 3D ゲームエンジン</th>
+              <th>Isaac Sim GUI（Omniverse Kit 110.4）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. シーングラフの扱い</strong></td>
+              <td>ビルド時に静的メッシュやマテリアルを事前結合し、実行時は固定された描画コマンド列を GPU へ流す。</td>
+              <td>実行中にいつ USD プリムや VariantSet が編集・追加されても即座に反映できるよう、毎フレーム <span class="code-chip">USD / Fabric → Hydra Scene Delegate</span> の更新確認と排他ロック（<span class="code-chip">usd_mutex_wait</span>）を行う。</td>
+            </tr>
+            <tr>
+              <td><strong>2. レンダラの前提設計</strong></td>
+              <td>高速なラスタライズ描画を中心に、必要な箇所だけ部分的にレイトレーシングを混ぜる構成が多い。</td>
+              <td>フル RTX レイトレーシング＋複数センサ同時描画（<span class="code-chip">MultiTickRateSensorRenderManager</span>）を前提に、毎フレーム <span class="code-chip">RenderGraph::beginFrame</span> で加速構造とパスを組み立てる（空シーンでも約 <span class="code-chip">3.8 ms</span>）。</td>
+            </tr>
+            <tr>
+              <td><strong>3. 常駐モジュール数</strong></td>
+              <td>ランタイムに不要なエディタ UI や監視ツールは製品ビルドから完全に除去されている。</td>
+              <td><span class="code-chip">isaacsim.exp.full.kit</span> では 140 個超の拡張（<span class="code-chip">omni.ui</span> パネル群、ギズモ、アセット監視、ROS / Replicator 待機フック等）が毎フレームの更新イベントを受け取る。</td>
+            </tr>
+            <tr>
+              <td><strong>4. 再生中のスレッド同期</strong></td>
+              <td>描画スレッドを先行させるパイプライン並列化で FPS を最大化する。</td>
+              <td><span class="code-chip">Play</span> 開始時、同梱拡張 <span class="code-chip">isaacsim.core.throttling</span> が物理とカメラ画像のフレームずれを防ぐため <span class="code-chip" data-exact-target="code-throttling">/app/asyncRendering</span> を自動で <span class="code-chip">False</span>（直列同期モード）へ切り替える（実測で中央値 <span class="code-chip">7.10 ms → 10.00 ms</span> へ増加）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-panel" id="code-throttling" data-ref="t-sync" data-ref-role="target">
+        <div class="code-header">
+          <span>公式 Python 実装: exts/isaacsim.core.throttling/isaacsim/core/throttling/extension.py</span>
+          <span>Play 開始時に非同期描画を自動で False へ落とす処理（抜粋）</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-var">ASYNC_RENDERING_SETTING</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/app/asyncRendering&quot;</span>
+<span class="tok-var">ASYNC_RENDERING_LOW_LATENCY_SETTING</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/app/asyncRenderingLowLatency&quot;</span>
+
+<span class="tok-comment"># Overview.md より:</span>
+<span class="tok-comment"># When enabled, it disables async rendering during simulation playback to ensure</span>
+<span class="tok-comment"># deterministic behavior, which is critical for accurate physics simulation.</span>
+<span class="tok-kw-decl">def</span> <span class="tok-func">_set_async_rendering</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">enabled</span><span class="tok-op">:</span> <span class="tok-type">bool</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-var">_settings</span> <span class="tok-op">=</span> <span class="tok-var">carb</span><span class="tok-op">.</span><span class="tok-var">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">_settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-var">ASYNC_RENDERING_SETTING</span><span class="tok-op">,</span> <span class="tok-var">enabled</span><span class="tok-op">)</span>
+    <span class="tok-var">_settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-var">ASYNC_RENDERING_LOW_LATENCY_SETTING</span><span class="tok-op">,</span> <span class="tok-var">enabled</span><span class="tok-op">)</span></code></pre>
+      </div>
+
+      <div class="prose">
+        <p>GUI モードのまま全てのレート制限と VSync・Eco Mode を解除して、手元の環境での純粋な GUI 上限 FPS を確認するための自己完結スニペットは以下のとおりです。</p>
+      </div>
+
+      <div class="code-panel" id="code-uncap-gui">
+        <div class="code-header">
+          <span>GUI の全レート制限を解除して CPU 描画上限 FPS を測定する自己完結スニペット</span>
+          <span>Script Editor / Standalone Python 共通</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># main / rendering_0 / present の 3 つのループすべてのレート制限を解除する</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/rendering_0/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/present/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># VSync・Eco Mode・非フォーカス時スリープもすべて無効化する</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/vsync&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/rtx/ecoMode/enabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/renderer/sleepMsOnFocus&quot;</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/renderer/sleepMsOutOfFocus&quot;</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span></code></pre>
+      </div>
+    </section>
+
+    <!-- ==================== Section 4 ==================== -->
+    <section id="sec-headless">
+      <h2>4. 非 Headless の固定コスト下限と、Headless で到達できる上限 FPS</h2>
+      <div class="prose">
+        <p>では「ウィンドウを出さない <span class="code-chip">headless=True</span> ならどこまで FPS を上げられるのか？」を実測した結果が以下の比較グラフです。ここで最も重要な注意点は、<strong>単に <span class="code-chip">headless=True</span> を渡しただけでは裏で <span class="code-chip">Viewport0</span> のオフスクリーン RTX 描画が毎フレーム動き続け、<span class="code-chip">155.9 FPS</span>（<span class="code-chip">5.55 ms/フレーム</span>）で頭打ちする</strong>という罠です。</p>
+      </div>
+
+      <div class="warn-callout">
+        <strong>Headless 高速化の必須知識：</strong><br>
+        カメラセンサ画像を取得しない軌道計画・干渉チェック・強化学習ループでは、必ず <span class="code-chip" data-exact-target="code-headless-vp">disable_viewport_updates</span> を <span class="code-chip">True</span> にするか、起動後に <span class="code-chip" data-exact-target="code-headless-vp">viewport.updates_enabled = False</span> を設定してオフスクリーン描画を止めてください。これだけで空 <span class="code-chip">app.update()</span> が <strong>5.55 ms → 0.53 ms（11.5 倍高速・1,789.9 FPS）</strong> へ劇的に軽くなります。
+      </div>
+
+      <div class="wide-block diagram-card">
+        <div class="diagram-caption">
+          <span><strong>非 Headless（GUI）から Headless 各構成までの到達 FPS 実測比較（長いほど高 FPS）</strong></span>
+          <span>実験条件: 全レート制限解除・同一マシン単体計測（<span class="code-chip">fps_floor_min_gui.json</span> / <span class="code-chip">fps_floor_headless.json</span>）</span>
+        </div>
+        <svg viewBox="0 0 860 278" style="width:100%;height:auto;display:block;" role="img" aria-label="GUI各モードとHeadless各構成における到達FPSの比較グラフ">
+          <!-- Scale: 0 to 5,500 FPS -> x0=330, 320 px max (0.05818 px/FPS) -->
+          <text x="0" y="16" fill="#475569" font-size="12" font-weight="700">非 Headless（headless=False / ウィンドウ有り）</text>
+          <line x1="330" y1="22" x2="330" y2="96" stroke="#94a3b8" stroke-width="1.5" />
+
+          <!-- Row 1: Minimal GUI window sustained = 100.0 FPS -> 5.8 px -->
+          <text x="0" y="42" fill="#0f172a" font-size="12.5">最小 GUI（OS ウィンドウ持続平均）</text>
+          <rect x="330" y="28" width="6.0" height="18" fill="#94a3b8" rx="2" />
+          <text x="344" y="42" fill="#475569" font-size="12">100.0 FPS（平均 10.00 ms / 1F 処理中央値 5.65 ms）</text>
+
+          <!-- Row 2: Full GUI uncapped async = 126.9 FPS -> 7.4 px -->
+          <text x="0" y="74" fill="#0f172a" font-size="12.5">Full GUI（全制限解除・非同期描画）</text>
+          <rect x="330" y="60" width="7.4" height="18" fill="#64748b" rx="2" />
+          <text x="345" y="74" fill="#334155" font-size="12">126.9 FPS（中央値 7.10 ms / 最速単発 243 FPS）</text>
+
+          <!-- Divider -->
+          <line x1="0" y1="106" x2="860" y2="106" stroke="#cbd5e1" />
+          <text x="0" y="124" fill="#065f46" font-size="12" font-weight="700">Headless（headless=True / ウィンドウ無し）</text>
+          <line x1="330" y1="130" x2="330" y2="268" stroke="#94a3b8" stroke-width="1.5" />
+
+          <!-- Row 3: Headless default trap = 155.9 FPS -> 9.1 px -->
+          <text x="0" y="150" fill="#0f172a" font-size="12.5">Headless 既定（罠：裏で Viewport 稼働）</text>
+          <rect x="330" y="136" width="9.1" height="18" fill="#d97706" rx="2" />
+          <text x="347" y="150" fill="#b45309" font-size="12" font-weight="700">155.9 FPS（中央値 5.55 ms で頭打ち）</text>
+
+          <!-- Row 4: Headless + VP OFF + UR10e FK + app.update = 1032.4 FPS -> 60.1 px -->
+          <text x="0" y="184" fill="#0f172a" font-size="12.5">Headless + Viewport 停止 + UR10e + app.update</text>
+          <rect x="330" y="170" width="60.1" height="18" fill="#059669" rx="2" />
+          <text x="398" y="184" fill="#065f46" font-size="12.5" font-weight="700">1,032.4 FPS（中央値 0.91 ms / フレーム）</text>
+
+          <!-- Row 5: Headless + VP OFF empty app.update = 1789.9 FPS -> 104.1 px -->
+          <text x="0" y="218" fill="#0f172a" font-size="12.5">Headless + Viewport 停止（空 app.update）</text>
+          <rect x="330" y="204" width="104.1" height="18" fill="#059669" rx="2" />
+          <text x="442" y="218" fill="#065f46" font-size="12.5" font-weight="700">1,789.9 FPS（中央値 0.53 ms / フレーム）</text>
+
+          <!-- Row 6: Headless pure GeometricRobot FK loop without app.update = 5254.4 steps/s -> 305.7 px -->
+          <text x="0" y="252" fill="#0f172a" font-size="12.5">Headless + UR10e 順運動学のみ（描画ティック省略）</text>
+          <rect x="330" y="238" width="305.7" height="18" fill="#2563eb" rx="2" />
+          <text x="644" y="252" fill="#1e40af" font-size="12.5" font-weight="700">5,254.4 回/秒（0.17 ms）</text>
+        </svg>
+      </div>
+
+      <div class="prose">
+        <p><span class="code-chip">SimulationApp</span> の公式実装（<span class="code-chip">simulation_app.py</span>）では、起動辞書に <span class="code-chip">"headless": True</span> と <span class="code-chip">"disable_viewport_updates": True</span> の両方を渡すと内部で自動的に <span class="code-chip">viewport.updates_enabled = False</span> を実行する仕組みが用意されています。起動時指定と起動後切替の両方を含む自己完結スニペットを以下に示します。</p>
+      </div>
+
+      <div class="code-panel" id="code-headless-vp">
+        <div class="code-header">
+          <span>Headless でオフスクリーン Viewport 描画を止めて 1,000 FPS 超を出す自己完結スニペット</span>
+          <span>Standalone Python（sim_app_launcher.py 準拠）</span>
+        </div>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">sys</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pathlib</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Path</span>
+
+<span class="tok-var">ISAAC_ROOT</span> <span class="tok-op">=</span> <span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-str">r&quot;C:\isaacsim-6.2.0&quot;</span><span class="tok-op">)</span>
+<span class="tok-type">sys</span><span class="tok-op">.</span><span class="tok-var">path</span><span class="tok-op">.</span><span class="tok-func">insert</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-var">ISAAC_ROOT</span> <span class="tok-op">/</span> <span class="tok-str">&quot;tools/myext&quot;</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">as_posix</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">sim_app_launcher</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">create_simulation_app</span>
+
+<span class="tok-comment"># 方法 A: 起動設定で headless と disable_viewport_updates を同時に True にする</span>
+<span class="tok-var">app</span> <span class="tok-op">=</span> <span class="tok-func">create_simulation_app</span><span class="tok-op">(</span>
+    <span class="tok-op">{</span>
+        <span class="tok-str">&quot;headless&quot;</span><span class="tok-op">:</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+        <span class="tok-str">&quot;disable_viewport_updates&quot;</span><span class="tok-op">:</span> <span class="tok-kw-decl">True</span><span class="tok-op">,</span>
+    <span class="tok-op">}</span>
+<span class="tok-op">)</span>
+
+<span class="tok-kw-ctrl">try</span><span class="tok-op">:</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+    <span class="tok-kw-ctrl">from</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">viewport</span><span class="tok-op">.</span><span class="tok-type">utility</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">get_active_viewport</span>
+
+    <span class="tok-comment"># 方法 B: 起動後に動的に ON/OFF を切り替えたい場合は get_active_viewport() を使う</span>
+    <span class="tok-type">viewport</span> <span class="tok-op">=</span> <span class="tok-func">get_active_viewport</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-type">viewport</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-type">viewport</span><span class="tok-op">.</span><span class="tok-var">updates_enabled</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>
+
+    <span class="tok-comment"># レート制限も解除して最速で app.update() を回す（実測 約 1,790 FPS）</span>
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/rendering_0/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/present/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">300</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">finally</span><span class="tok-op">:</span>
+    <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">close</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+      </div>
+    </section>
+
+    <!-- ==================== Section 5 ==================== -->
+    <section id="sec-settings">
+      <h2>5. フレームレート・待機挙動を制御する主要設定一覧（1 行 1 項目）</h2>
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th style="min-width:290px;">設定キーまたは API</th>
+              <th style="width:120px;">Full GUI 初期値</th>
+              <th>役割と変更時の効果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="table-group-row">
+              <td colspan="3">A. ループ周波数制限とスリープ方式（omni.kit.loop-isaac）</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/app/runLoops/main/rateLimitEnabled</span></td>
+              <td><span class="code-chip">true</span></td>
+              <td>メインスレッドの最大フレームレート制限の有効・無効を切り替える。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/app/runLoops/main/rateLimitFrequency</span></td>
+              <td><span class="code-chip">120</span>（環境設定依存）</td>
+              <td>メインスレッドの目標周波数 [Hz] を指定する（ベース `.kit` 定義は <span class="code-chip">60</span>、エディタ設定で <span class="code-chip">120</span>）。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/app/runLoops/main/rateLimitUseBusyLoop</span></td>
+              <td><span class="code-chip">false</span></td>
+              <td><span class="code-chip">false</span> だと OS スリープによる約 <span class="code-chip">+1.15 ms</span> の起床遅延が入る。<span class="code-chip">true</span> にするとスピン待機で目標周波数へ正確に一致する。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/app/runLoops/rendering_0/rateLimitEnabled</span></td>
+              <td><span class="code-chip">true</span></td>
+              <td>描画スレッド側の最大フレームレート制限の有効・無効を切り替える。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/app/runLoops/rendering_0/rateLimitUseBusyLoop</span></td>
+              <td><span class="code-chip">false</span></td>
+              <td>描画スレッド側の待機を OS スリープからスピン待機へ切り替える。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/app/runLoops/present/rateLimitEnabled</span></td>
+              <td><span class="code-chip">true</span>（<span class="code-chip">60 Hz</span>）</td>
+              <td>画面提示ループのレート制限を切り替える。上限測定時は <span class="code-chip">false</span> にする。</td>
+            </tr>
+
+            <tr class="table-group-row">
+              <td colspan="3">B. レンダリングモード・省電力・Viewport 更新制御</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/rtx/ecoMode/enabled</span></td>
+              <td><span class="code-chip">true</span>（Stop 時）</td>
+              <td>シーンに変化がないとき Viewport の再描画を自動停止して GPU 電力を下げる。HUD FPS が低く見える主因の 1 つ（Play 時は自動で <span class="code-chip">false</span>）。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/app/asyncRendering</span></td>
+              <td><span class="code-chip">true</span>（Stop 時）</td>
+              <td>メインスレッドと描画スレッドの非同期並列実行を切り替える。<span class="code-chip">Play</span> 中は <span class="code-chip">isaacsim.core.throttling</span> が自動で <span class="code-chip">false</span> に落とす。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">/app/renderer/sleepMsOutOfFocus</span></td>
+              <td><span class="code-chip">0</span>（base.kit）</td>
+              <td>ウィンドウが非アクティブなときに挿入される追加スリープ時間 [ms] を指定する。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">viewport.updates_enabled</span></td>
+              <td><span class="code-chip">True</span></td>
+              <td><span class="code-chip">False</span> にすると RTX / Hydra の描画パイプライン自体を停止し、Headless 時の約 <span class="code-chip">5 ms</span> の固定コストを除去する。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== Section 6 ==================== -->
+    <section id="sec-sources">
+      <h2>6. 出典一覧（ローカル公式設定・実装コードおよび公開公式ドキュメント）</h2>
+      <h3>6-1. ローカル同梱の公式設定ファイル・実装コード（<span class="code-chip">C:\isaacsim-6.2.0</span>）</h3>
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th style="min-width:300px;">ローカル公式ファイルパス（<span class="code-chip">C:\isaacsim-6.2.0\</span> 基準）</th>
+              <th>裏付けている仕様・事実</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="code-chip">apps/isaacsim.exp.full.kit</span></td>
+              <td>Full GUI における <span class="code-chip">runLoops.main.rateLimitEnabled = true</span> および <span class="code-chip">isaacsim.core.throttling</span> の有効化定義。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">kit/apps/omni.app.editor.base.kit</span></td>
+              <td><span class="code-chip">rtx.ecoMode.enabled = true</span>、および <span class="code-chip">main</span>・<span class="code-chip">present</span>・<span class="code-chip">rendering_0</span> 各ループの既定周波数定義。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">exts/isaacsim.core.throttling/isaacsim/core/throttling/extension.py</span></td>
+              <td>タイムラインの <span class="code-chip">Play</span> / <span class="code-chip">Stop</span> に連動して <span class="code-chip">/app/asyncRendering</span> と <span class="code-chip">/rtx/ecoMode/enabled</span> を自動切替する公式実装。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">exts/isaacsim.core.throttling/docs/Overview.md</span></td>
+              <td>再生中に決定論性を保つため非同期描画を無効化し、停止後に 10 フレーム遅延で再有効化する公式設計解説。</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py</span></td>
+              <td><span class="code-chip">headless=True</span> でも既定では Viewport が動くこと、および <span class="code-chip">disable_viewport_updates=True</span> が内部で <span class="code-chip">viewport.updates_enabled = False</span> を呼ぶ実装。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>6-2. 公開 Web 公式ドキュメント（全件 HTTP 200 確認済み）</h3>
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th style="min-width:280px;">公式ドキュメント名</th>
+              <th>確認できる公式仕様</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="https://docs.omniverse.nvidia.com/kit/docs/omni.kit.loop-default/latest/SETTINGS.html" target="_blank" rel="noopener">Omniverse Kit: Run Loop Settings (omni.kit.loop-default)</a></td>
+              <td><span class="code-chip">rateLimitEnabled</span>・<span class="code-chip">rateLimitFrequency</span>・<span class="code-chip">rateLimitUseBusyLoop</span>（OS スリープとスピン待機のトレードオフ）の公式定義。</td>
+            </tr>
+            <tr>
+              <td><a href="https://docs.isaacsim.omniverse.nvidia.com/6.1.0/py/source/extensions/omni.kit.loop-isaac/docs/SETTINGS.html" target="_blank" rel="noopener">Isaac Sim Docs: omni.kit.loop-isaac Settings</a></td>
+              <td>Isaac Sim 専用ループランナーにおける各 <span class="code-chip">runLoops</span> 設定キーのリファレンス。</td>
+            </tr>
+            <tr>
+              <td><a href="https://docs.isaacsim.omniverse.nvidia.com/6.2.0/reference_material/rendering_modes.html" target="_blank" rel="noopener">Isaac Sim 6.2.0 Docs: Rendering Modes</a></td>
+              <td>Isaac Sim 6.2.0 における RTX レンダリングモードと描画負荷設定の公式解説。</td>
+            </tr>
+            <tr>
+              <td><a href="https://docs.omniverse.nvidia.com/materials-and-rendering/latest/rtx-renderer_rt.html" target="_blank" rel="noopener">Omniverse Docs: RTX Real-Time Mode &amp; Eco Mode</a></td>
+              <td><span class="code-chip">/rtx/ecoMode/enabled</span> が静止シーンで描画を停止して GPU 負荷を抑える公式仕様。</td>
+            </tr>
+            <tr>
+              <td><a href="https://docs.isaacsim.omniverse.nvidia.com/6.0.1/py/source/extensions/isaacsim.simulation_app/docs/index.html" target="_blank" rel="noopener">Isaac Sim API: isaacsim.simulation_app.SimulationApp</a></td>
+              <td><span class="code-chip">SimulationApp</span> の起動辞書パラメータ（<span class="code-chip">headless</span>・<span class="code-chip">disable_viewport_updates</span> 等）の公式 API 仕様。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+<button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+
+<script>
+(() => {
+  const svgLayer = document.getElementById('ref-connector-layer');
+  const returnBtn = document.getElementById('ref-return-btn');
+  let savedScrollY = null;
+
+  const isInViewport = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 &&
+           r.top >= 0 && r.bottom <= window.innerHeight &&
+           r.left >= 0 && r.right <= window.innerWidth;
+  };
+
+  const clearLines = () => { if (svgLayer) svgLayer.innerHTML = ''; };
+
+  const drawConnector = (fromEl, toEl) => {
+    if (!svgLayer || !isInViewport(fromEl) || !isInViewport(toEl)) return;
+    const a = fromEl.getBoundingClientRect();
+    const b = toEl.getBoundingClientRect();
+    const x1 = a.left + a.width / 2;
+    const y1 = a.top + a.height / 2;
+    const x2 = b.left + b.width / 2;
+    const y2 = b.top + b.height / 2;
+    const mx = (x1 + x2) / 2;
+    const color = getComputedStyle(fromEl).backgroundColor || '#2563eb';
+    const stroke = (color === 'rgba(0, 0, 0, 0)' || color === 'transparent') ? '#2563eb' : color;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', stroke);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-dasharray', '4 3');
+    path.setAttribute('opacity', '0.75');
+    svgLayer.appendChild(path);
+  };
+
+  const setActive = (refId, originEl) => {
+    const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+    const scopes = new Set();
+    peers.forEach((el) => {
+      el.classList.add('is-active');
+      const sc = el.closest('[data-ref-scope]');
+      if (sc) scopes.add(sc);
+    });
+    scopes.forEach((sc) => sc.classList.add('is-dimming'));
+    clearLines();
+    if (originEl) {
+      peers.filter((el) => el !== originEl).forEach((peer) => drawConnector(originEl, peer));
+    }
+  };
+
+  const clearActive = () => {
+    document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+    document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+    clearLines();
+  };
+
+  document.querySelectorAll('[data-ref]').forEach((el) => {
+    const refId = el.dataset.ref;
+    el.addEventListener('mouseenter', () => setActive(refId, el));
+    el.addEventListener('mouseleave', clearActive);
+    el.addEventListener('focus', () => setActive(refId, el));
+    el.addEventListener('blur', clearActive);
+
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`))
+        .filter((p) => p !== el);
+      if (peers.length === 0) return;
+      const target = peers.find((p) => p.dataset.refRole !== el.dataset.refRole) || peers[0];
+      const wasOffscreen = !isInViewport(target);
+      if (wasOffscreen && returnBtn) {
+        savedScrollY = window.scrollY;
+        returnBtn.classList.add('is-visible');
+      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('is-pulsing');
+      void target.offsetWidth;
+      target.classList.add('is-pulsing');
+    });
+  });
+
+  if (returnBtn) {
+    returnBtn.addEventListener('click', () => {
+      if (savedScrollY !== null) {
+        window.scrollTo({ top: savedScrollY, behavior: 'smooth' });
+        savedScrollY = null;
+      }
+      returnBtn.classList.remove('is-visible');
+    });
+  }
+
+  // ScrollSpy 目次連動
+  const tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
+  const sections = tocLinks
+    .map((a) => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+  if (sections.length > 0) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        tocLinks.forEach((a) => {
+          a.classList.toggle('is-current', a.getAttribute('href') === `#${id}`);
+        });
+      });
+    }, { rootMargin: '-12% 0px -72% 0px' });
+    sections.forEach((sec) => observer.observe(sec));
+  }
+})();
+</script>
+</body>
+</html>

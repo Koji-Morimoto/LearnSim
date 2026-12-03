@@ -1,0 +1,207 @@
+{
+  "has_pinocchio": false,
+  "verification": {
+    "total_steps_without_app_update": 200,
+    "exact_collision_classification_steps": 200,
+    "robots_checked_per_step": 64,
+    "total_robot_pose_evaluations_verified": 12800,
+    "min_tip_position_change_between_steps_m": 1.4188,
+    "max_diff_cpu_fk_vs_newton_gpu_fk_m": 2.4135363219102146e-06,
+    "max_diff_cpu_fk_vs_fabric_world_m": 2.232783713473907e-08,
+    "env_obstacle_zero_lag_hits": 3,
+    "sample_self_collision_pairs": [
+      [
+        [
+          "base_link",
+          "forearm_link"
+        ],
+        -0.01429
+      ],
+      [
+        [
+          "forearm_link",
+          "shoulder_link"
+        ],
+        -0.02039
+      ],
+      [
+        [
+          "upper_arm_link",
+          "wrist_1_link"
+        ],
+        -0.01813
+      ],
+      [
+        [
+          "upper_arm_link",
+          "wrist_2_link"
+        ],
+        -0.00515
+      ],
+      [
+        [
+          "upper_arm_link",
+          "wrist_3_link"
+        ],
+        -0.02783
+      ]
+    ]
+  },
+  "scaling_no_app_update": [
+    {
+      "n": 1,
+      "total_hits_across_150_iters": 750,
+      "mode_a_view_with_fabric": {
+        "set_median_ms": 0.2261,
+        "col_median_ms": 1.9164,
+        "total": {
+          "median_ms": 2.1573,
+          "mean_ms": 2.3631,
+          "p95_ms": 4.1466,
+          "min_ms": 1.6445,
+          "max_ms": 4.9393,
+          "measured_hz_from_median": 463.5,
+          "measured_hz_from_wall": 423.2
+        },
+        "effective_us_per_pose": 2157.3
+      },
+      "mode_b_newton_gpu_only_no_fabric": {
+        "total": {
+          "median_ms": 1.5827,
+          "mean_ms": 1.6799,
+          "p95_ms": 2.6134,
+          "min_ms": 1.1838,
+          "max_ms": 4.0266,
+          "measured_hz_from_median": 631.8,
+          "measured_hz_from_wall": 595.3
+        },
+        "effective_us_per_pose": 1582.7
+      },
+      "cpu_numpy_fk_only_ms": 0.0414
+    },
+    {
+      "n": 16,
+      "total_hits_across_150_iters": 6000,
+      "mode_a_view_with_fabric": {
+        "set_median_ms": 0.6307,
+        "col_median_ms": 2.185,
+        "total": {
+          "median_ms": 2.8455,
+          "mean_ms": 3.1117,
+          "p95_ms": 5.1759,
+          "min_ms": 2.4147,
+          "max_ms": 5.326,
+          "measured_hz_from_median": 351.4,
+          "measured_hz_from_wall": 321.4
+        },
+        "effective_us_per_pose": 177.84
+      },
+      "mode_b_newton_gpu_only_no_fabric": {
+        "total": {
+          "median_ms": 2.2193,
+          "mean_ms": 2.3388,
+          "p95_ms": 3.5293,
+          "min_ms": 1.8804,
+          "max_ms": 4.1906,
+          "measured_hz_from_median": 450.6,
+          "measured_hz_from_wall": 427.6
+        },
+        "effective_us_per_pose": 138.71
+      },
+      "cpu_numpy_fk_only_ms": 0.0721
+    },
+    {
+      "n": 64,
+      "total_hits_across_150_iters": 24000,
+      "mode_a_view_with_fabric": {
+        "set_median_ms": 1.0266,
+        "col_median_ms": 6.2553,
+        "total": {
+          "median_ms": 7.3113,
+          "mean_ms": 7.5897,
+          "p95_ms": 9.3131,
+          "min_ms": 6.8859,
+          "max_ms": 14.8778,
+          "measured_hz_from_median": 136.8,
+          "measured_hz_from_wall": 131.8
+        },
+        "effective_us_per_pose": 114.24
+      },
+      "mode_b_newton_gpu_only_no_fabric": {
+        "total": {
+          "median_ms": 5.8929,
+          "mean_ms": 6.5072,
+          "p95_ms": 8.716,
+          "min_ms": 5.42,
+          "max_ms": 12.6668,
+          "measured_hz_from_median": 169.7,
+          "measured_hz_from_wall": 153.7
+        },
+        "effective_us_per_pose": 92.08
+      },
+      "cpu_numpy_fk_only_ms": 0.1598
+    },
+    {
+      "n": 256,
+      "total_hits_across_150_iters": 96000,
+      "mode_a_view_with_fabric": {
+        "set_median_ms": 2.1654,
+        "col_median_ms": 18.3591,
+        "total": {
+          "median_ms": 20.5471,
+          "mean_ms": 20.8986,
+          "p95_ms": 23.2319,
+          "min_ms": 19.8338,
+          "max_ms": 25.5804,
+          "measured_hz_from_median": 48.7,
+          "measured_hz_from_wall": 47.9
+        },
+        "effective_us_per_pose": 80.26
+      },
+      "mode_b_newton_gpu_only_no_fabric": {
+        "total": {
+          "median_ms": 19.6372,
+          "mean_ms": 19.9797,
+          "p95_ms": 22.8106,
+          "min_ms": 17.3399,
+          "max_ms": 25.0067,
+          "measured_hz_from_median": 50.9,
+          "measured_hz_from_wall": 50.1
+        },
+        "effective_us_per_pose": 76.71
+      },
+      "cpu_numpy_fk_only_ms": 0.4998
+    },
+    {
+      "n": 512,
+      "total_hits_across_150_iters": 192000,
+      "mode_a_view_with_fabric": {
+        "set_median_ms": 3.719,
+        "col_median_ms": 36.241,
+        "total": {
+          "median_ms": 39.97,
+          "mean_ms": 41.8024,
+          "p95_ms": 42.7231,
+          "min_ms": 36.432,
+          "max_ms": 335.511,
+          "measured_hz_from_median": 25.0,
+          "measured_hz_from_wall": 23.9
+        },
+        "effective_us_per_pose": 78.07
+      },
+      "mode_b_newton_gpu_only_no_fabric": {
+        "total": {
+          "median_ms": 33.9391,
+          "mean_ms": 37.839,
+          "p95_ms": 36.9031,
+          "min_ms": 31.7193,
+          "max_ms": 300.7352,
+          "measured_hz_from_median": 29.5,
+          "measured_hz_from_wall": 26.4
+        },
+        "effective_us_per_pose": 66.29
+      },
+      "cpu_numpy_fk_only_ms": 0.9817
+    }
+  ]
+}

@@ -36,7 +36,7 @@ from typing import Any, Callable, Iterator, Literal, Mapping, Sequence, get_args
 import numpy as np
 from pxr import Sdf, Tf, Usd, UsdGeom, UsdPhysics
 
-from ..usd.layer import GeometricLayer, GeometricLayerOptions, LayerTarget, _setting, is_authoring
+from ..usd.layer import GeometricLayer, GeometricLayerOptions, LayerTarget, _setting, is_authoring, profile_zone
 from ..model import (
     AngleUnit,
     DHParameters,
@@ -592,6 +592,7 @@ class GeometricRobot:
         self._ensure_current()
         return GeometricDofBinder(self, dof_names, ignore_unknown=ignore_unknown)
 
+    @profile_zone("GeometricRobot.set_dof_positions")
     def set_dof_positions(
         self,
         positions,
@@ -1111,6 +1112,7 @@ class GeometricRobot:
             return pos, None
         return pos, tf.matrix_to_quat(inv[:3, :3] @ tf.quat_to_matrix(np.asarray(orientation, dtype=float).reshape(4)))
 
+    @profile_zone("GeometricRobot.solve_ik")
     def solve_ik(self, solver: IKSolver, target_position, target_orientation=None, *, apply: bool = True):
         """ワールド座標の目標へ手先を合わせる。初期値 (`seed`) は現在の関節値、`apply=True` で成功時に反映する。
 
@@ -1224,6 +1226,7 @@ class GeometricRobot:
         """
         self.set_variants({(prim, variant_set): variant})
 
+    @profile_zone("GeometricRobot.set_variants")
     def set_variants(self, selections: Mapping[tuple[str | None, str], str], *, _patterns: Sequence[str] | None = None) -> None:
         """複数の VariantSet をまとめて切り替え、作り直しは 1 回だけ行う。selections = {(prim, VariantSet 名): Variant 名}。
 
@@ -1327,6 +1330,7 @@ class GeometricRobot:
         self._require_source("rebuild")
         self._rebuild("manual", self._structure_signature())
 
+    @profile_zone("GeometricRobot._rebuild")
     def _rebuild(self, reason: str, signature: tuple) -> None:
         """USD からモデルを再読込し、Sublayer・ライター・Newton シーンを整合した状態へ入れ替える。
 
@@ -1771,6 +1775,7 @@ class GeometricRobot:
             return "environment"
         return "all"
 
+    @profile_zone("GeometricRobot.check_collisions")
     def check_collisions(
         self,
         scope=None,
@@ -1806,6 +1811,7 @@ class GeometricRobot:
             raise ValueError('clearance > 0 は collision_backend="newton" でのみ使える')
         return self.collision_checker.touching_pairs(self.link_set)
 
+    @profile_zone("GeometricRobot.compute_clearances")
     def compute_clearances(
         self,
         scope=None,
@@ -1995,12 +2001,14 @@ class GeometricRobot:
         """
         return self._fk_backend == "newton"
 
+    @profile_zone("GeometricRobot._compute_world")
     def _compute_world(self) -> np.ndarray:
         """現在の `self._q` (mimic 解決済み) と `self._base` から全リンクのワールド行列 `(L, 4, 4)` を計算する。"""
         if self._use_newton_fk():
             return self.scene.eval_fk(self, self._q, base_matrix=self._base, resolve_mimic=False)
         return self._base @ self._model.forward_kinematics(self._q, resolve_mimic=False)
 
+    @profile_zone("GeometricRobot._push")
     def _push(self) -> None:
         """FK を評価し、幾何モードが有効であれば `write_target` に従ってステージへ書き込む。
 
@@ -2030,6 +2038,7 @@ class GeometricRobot:
         elif fabric is not None:
             fabric.write(self._solver, world)
 
+    @profile_zone("GeometricRobot.flush_to_usd")
     def flush_to_usd(self) -> bool:
         """Fabric にのみ書いてある姿勢を USD (無名 Sublayer) へ書き出す。実際に書いたら `True`。
 

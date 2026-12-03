@@ -34,7 +34,7 @@ from typing import Literal, Sequence
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom
 
-from .layer import GeometricLayer
+from .layer import GeometricLayer, profile_zone
 from ..model import transforms as tf
 from .reader import _np, split_scale_batch
 
@@ -194,6 +194,7 @@ class GeometricUsdWriter(GeometricTransformWriter):
         self._specs: list[Sdf.AttributeSpec] | None = None
         self._specs_layer: Sdf.Layer | None = None
 
+    @profile_zone("GeometricUsdWriter.write")
     def write(self, solver: LocalPoseSolver, world: np.ndarray) -> None:
         layer = self._layer.sdf_layer
         if layer is None:
@@ -241,6 +242,7 @@ class GeometricFabricWriter(GeometricTransformWriter):
         self._usdrt = usdrt
         self._view = None
 
+    @profile_zone("GeometricFabricWriter.write")
     def write(self, solver: LocalPoseSolver, world: np.ndarray) -> None:
         if self._batch:
             self._write_batch(solver, world)
@@ -392,6 +394,7 @@ class GeometricGpuFabricWriter:
                 except Exception:
                     pass
 
+    @profile_zone("GeometricGpuFabricWriter.write_body_q")
     def write_body_q(self, body_q_wp, body_count: int) -> None:
         """Newton の `state.body_q` (`wp.array[wp.transform]`) を GPU カーネルで直接 Fabric へ書き込む。
 

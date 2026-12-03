@@ -9,6 +9,7 @@ from pxr import Usd, UsdGeom, UsdPhysics
 
 from ..model import GeometricCollisionFilter, GeometricRobotModel
 from ..model import transforms as tf
+from ..usd.layer import profile_zone
 from ..usd.reader import _np, split_scale
 from .newton_scene import GeometricScene, _EnvShapeEntry
 from .newton_shapes import (
@@ -311,6 +312,7 @@ class BatchedNewtonScene:
             self._joint_q_np[:, self._dof_to_local_q] = q_batch.astype(np.float32)
         wp.copy(self._joint_q_wp, wp.array(self._joint_q_np.reshape(-1), dtype=wp.float32, device="cpu"))
 
+    @profile_zone("BatchedNewtonScene.eval_fk_batch")
     def eval_fk_batch(
         self,
         q_batch: np.ndarray,
@@ -336,6 +338,7 @@ class BatchedNewtonScene:
         bq_ordered = bq[:, self._local_link_to_body, :]
         return _wp_body_q_to_mat4(bq_ordered)
 
+    @profile_zone("BatchedNewtonScene.sync_environment")
     def sync_environment(self, *, use_fabric: bool | Literal["auto"] = "auto") -> None:
         """共有環境障害物 (`world=-1`) の姿勢を `model.shape_transform` でその場更新する。
 
@@ -387,6 +390,7 @@ class BatchedNewtonScene:
                 self._model.shape_gap.fill_(target)
             self._current_gap = target
 
+    @profile_zone("BatchedNewtonScene.check_collisions_batch")
     def check_collisions_batch(
         self,
         q_batch: np.ndarray,
@@ -507,6 +511,7 @@ class BatchedNewtonScene:
             results.append(combined)
         return results
 
+    @profile_zone("BatchedNewtonScene.compute_clearances_batch")
     def compute_clearances_batch(
         self,
         q_batch: np.ndarray,

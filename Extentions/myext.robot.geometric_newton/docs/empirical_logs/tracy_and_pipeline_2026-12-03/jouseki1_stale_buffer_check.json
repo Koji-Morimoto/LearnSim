@@ -1,0 +1,16 @@
+{
+  "before_move_at_home": [
+    {
+      "type": "CONTACT_PERSIST",
+      "actor0": "/World/Robot/upper_arm_link",
+      "actor1": "/World/Obstacle"
+    }
+  ],
+  "after_crash_into_obstacle": [
+    {
+      "type": "CONTACT_PERSIST",
+      "actor0": "/World/Robot/upper_arm_link",
+      "actor1": "/World/Obstacle"
+    }
+  ]
+}

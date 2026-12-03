@@ -45,6 +45,7 @@ from pxr import Gf, Usd, UsdGeom, UsdPhysics
 
 from ..model import GeometricJointSpec, GeometricLinkSpec, GeometricMimicSpec, GeometricRobotModel
 from ..model import transforms as tf
+from .layer import profile_zone
 
 __all__ = ["UsdArticulationSource", "UsdRobotInfo", "read_articulation", "UnsupportedJointPolicy", "WorldJointPolicy", "WORLD_LINK"]
 
@@ -527,6 +528,7 @@ def _resolve_root_prim(
 # ==============================================================================
 
 
+@profile_zone("usd.read_articulation")
 def read_articulation(stage: Usd.Stage, source: UsdArticulationSource | str) -> tuple[GeometricRobotModel, UsdRobotInfo]:
     """USD ステージから既存ロボットを読み取り、`(GeometricRobotModel, UsdRobotInfo)` を返す (ステージ非破壊)。"""
     import time

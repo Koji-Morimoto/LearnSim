@@ -1,0 +1,623 @@
+{
+  "init_info": {
+    "renderer_default": "RealTimePathTracing",
+    "rate_limit_enabled": false,
+    "rate_limit_freq": 120,
+    "present_rate_limit": true,
+    "viewport_updates_enabled": true,
+    "resolution": [
+      1280,
+      720
+    ]
+  },
+  "part1_app_update_dissection": [
+    {
+      "scene": "empty_stop",
+      "id": "U0_default_rtpt_vp_on",
+      "desc": "既定: RealTimePathTracing (1280x720) + Viewport更新ON",
+      "step_ms": {
+        "median": 0.0009,
+        "mean": 0.0009,
+        "p95": 0.0013,
+        "min": 0.0004,
+        "max": 0.0018
+      },
+      "upd_ms": {
+        "median": 4.6309,
+        "mean": 4.6063,
+        "p95": 5.3639,
+        "min": 3.5413,
+        "max": 6.5524
+      },
+      "total_ms": {
+        "median": 4.632,
+        "mean": 4.6072,
+        "p95": 5.3648,
+        "min": 3.5425,
+        "max": 6.5533
+      }
+    },
+    {
+      "scene": "empty_stop",
+      "id": "U1_rtx_lighting_vp_on",
+      "desc": "RaytracedLighting (1280x720) + Viewport更新ON",
+      "step_ms": {
+        "median": 0.0009,
+        "mean": 0.0009,
+        "p95": 0.0012,
+        "min": 0.0006,
+        "max": 0.0014
+      },
+      "upd_ms": {
+        "median": 4.5526,
+        "mean": 5.1779,
+        "p95": 5.3637,
+        "min": 3.2937,
+        "max": 64.9157
+      },
+      "total_ms": {
+        "median": 4.5535,
+        "mean": 5.1788,
+        "p95": 5.3645,
+        "min": 3.2944,
+        "max": 64.9164
+      }
+    },
+    {
+      "scene": "empty_stop",
+      "id": "U2_minimal_norender_vp_on",
+      "desc": "MinimalRendering (mode=4: No Rendering) + Viewport更新ON",
+      "step_ms": {
+        "median": 0.0009,
+        "mean": 0.0009,
+        "p95": 0.0011,
+        "min": 0.0004,
+        "max": 0.0016
+      },
+      "upd_ms": {
+        "median": 3.4589,
+        "mean": 3.4863,
+        "p95": 4.2515,
+        "min": 2.512,
+        "max": 5.1611
+      },
+      "total_ms": {
+        "median": 3.4598,
+        "mean": 3.4871,
+        "p95": 4.2524,
+        "min": 2.5124,
+        "max": 5.1621
+      }
+    },
+    {
+      "scene": "empty_stop",
+      "id": "U3_viewport_updates_off",
+      "desc": "viewport.updates_enabled = False (disable_viewport_updates=True)",
+      "step_ms": {
+        "median": 0.0005,
+        "mean": 0.0005,
+        "p95": 0.0007,
+        "min": 0.0003,
+        "max": 0.001
+      },
+      "upd_ms": {
+        "median": 0.5813,
+        "mean": 0.5949,
+        "p95": 0.7416,
+        "min": 0.4674,
+        "max": 0.9225
+      },
+      "total_ms": {
+        "median": 0.5817,
+        "mean": 0.5955,
+        "p95": 0.7423,
+        "min": 0.4677,
+        "max": 0.9232
+      }
+    },
+    {
+      "scene": "ur10e_64_moving_play",
+      "id": "U0_default_rtpt_vp_on",
+      "desc": "既定: RealTimePathTracing (1280x720) + Viewport更新ON",
+      "step_ms": {
+        "median": 1.1863,
+        "mean": 1.1958,
+        "p95": 1.2944,
+        "min": 1.1115,
+        "max": 1.3829
+      },
+      "upd_ms": {
+        "median": 8.542,
+        "mean": 8.6085,
+        "p95": 9.5588,
+        "min": 7.4829,
+        "max": 10.1852
+      },
+      "total_ms": {
+        "median": 9.7386,
+        "mean": 9.8043,
+        "p95": 10.757,
+        "min": 8.6083,
+        "max": 11.3706
+      }
+    },
+    {
+      "scene": "ur10e_64_moving_play",
+      "id": "U1_rtx_lighting_vp_on",
+      "desc": "RaytracedLighting (1280x720) + Viewport更新ON",
+      "step_ms": {
+        "median": 1.1937,
+        "mean": 1.2142,
+        "p95": 1.3381,
+        "min": 1.106,
+        "max": 1.8504
+      },
+      "upd_ms": {
+        "median": 8.5305,
+        "mean": 8.6114,
+        "p95": 9.4571,
+        "min": 7.3487,
+        "max": 10.5241
+      },
+      "total_ms": {
+        "median": 9.7482,
+        "mean": 9.8256,
+        "p95": 10.6684,
+        "min": 8.4547,
+        "max": 12.2032
+      }
+    },
+    {
+      "scene": "ur10e_64_moving_play",
+      "id": "U2_minimal_norender_vp_on",
+      "desc": "MinimalRendering (mode=4: No Rendering) + Viewport更新ON",
+      "step_ms": {
+        "median": 1.1806,
+        "mean": 1.1949,
+        "p95": 1.2878,
+        "min": 1.093,
+        "max": 1.4956
+      },
+      "upd_ms": {
+        "median": 7.7082,
+        "mean": 7.7311,
+        "p95": 8.6316,
+        "min": 6.3881,
+        "max": 9.372
+      },
+      "total_ms": {
+        "median": 8.8963,
+        "mean": 8.926,
+        "p95": 9.8546,
+        "min": 7.5033,
+        "max": 10.6113
+      }
+    },
+    {
+      "scene": "ur10e_64_moving_play",
+      "id": "U3_viewport_updates_off",
+      "desc": "viewport.updates_enabled = False (disable_viewport_updates=True)",
+      "step_ms": {
+        "median": 1.1711,
+        "mean": 1.1758,
+        "p95": 1.2884,
+        "min": 0.973,
+        "max": 1.7911
+      },
+      "upd_ms": {
+        "median": 3.8847,
+        "mean": 3.862,
+        "p95": 4.3991,
+        "min": 2.9089,
+        "max": 4.6889
+      },
+      "total_ms": {
+        "median": 5.0676,
+        "mean": 5.0378,
+        "p95": 5.7504,
+        "min": 3.897,
+        "max": 6.1586
+      }
+    }
+  ],
+  "part2_n64_isolated_2x2": [
+    {
+      "vp": "vp_on",
+      "id": "physx_cpu_default",
+      "write_target": null,
+      "collision_mode": null,
+      "set_ms": {
+        "median": 0.3557,
+        "mean": 0.3658,
+        "p95": 0.459,
+        "min": 0.3301,
+        "max": 0.5519
+      },
+      "upd_ms": {
+        "median": 47.4576,
+        "mean": 50.3649,
+        "p95": 52.3751,
+        "min": 44.0049,
+        "max": 215.6304
+      },
+      "total_ms": {
+        "median": 47.8321,
+        "mean": 50.7307,
+        "p95": 52.7164,
+        "min": 44.3866,
+        "max": 215.9787
+      }
+    },
+    {
+      "vp": "vp_on",
+      "id": "physx_gpu_dynamics",
+      "write_target": null,
+      "collision_mode": null,
+      "set_ms": {
+        "median": 0.3583,
+        "mean": 0.3685,
+        "p95": 0.4081,
+        "min": 0.3323,
+        "max": 0.5947
+      },
+      "upd_ms": {
+        "median": 51.9144,
+        "mean": 55.3503,
+        "p95": 73.0014,
+        "min": 47.7344,
+        "max": 216.4562
+      },
+      "total_ms": {
+        "median": 52.2796,
+        "mean": 55.7189,
+        "p95": 73.3918,
+        "min": 48.0888,
+        "max": 216.8112
+      }
+    },
+    {
+      "vp": "vp_on",
+      "id": "view_safe_usd_static",
+      "write_target": "usd",
+      "collision_mode": "static",
+      "set_ms": {
+        "median": 20.2473,
+        "mean": 19.9467,
+        "p95": 21.3433,
+        "min": 17.126,
+        "max": 23.1722
+      },
+      "upd_ms": {
+        "median": 13.0678,
+        "mean": 13.0491,
+        "p95": 14.5862,
+        "min": 11.5826,
+        "max": 15.6979
+      },
+      "total_ms": {
+        "median": 33.118,
+        "mean": 32.9958,
+        "p95": 36.1361,
+        "min": 28.975,
+        "max": 36.7312
+      }
+    },
+    {
+      "vp": "vp_on",
+      "id": "view_safe_usd_none",
+      "write_target": "usd",
+      "collision_mode": "none",
+      "set_ms": {
+        "median": 20.6291,
+        "mean": 20.6729,
+        "p95": 21.5802,
+        "min": 19.8261,
+        "max": 22.6967
+      },
+      "upd_ms": {
+        "median": 12.8165,
+        "mean": 12.8738,
+        "p95": 14.2366,
+        "min": 11.2026,
+        "max": 16.9699
+      },
+      "total_ms": {
+        "median": 33.4107,
+        "mean": 33.5467,
+        "p95": 35.5329,
+        "min": 31.1157,
+        "max": 39.2691
+      }
+    },
+    {
+      "vp": "vp_on",
+      "id": "view_safe_fabric_static",
+      "write_target": "fabric",
+      "collision_mode": "static",
+      "set_ms": {
+        "median": 1.2247,
+        "mean": 1.2385,
+        "p95": 1.3467,
+        "min": 1.0686,
+        "max": 1.7762
+      },
+      "upd_ms": {
+        "median": 8.7694,
+        "mean": 8.7234,
+        "p95": 9.5598,
+        "min": 7.307,
+        "max": 9.8993
+      },
+      "total_ms": {
+        "median": 10.0164,
+        "mean": 9.9619,
+        "p95": 10.797,
+        "min": 8.4227,
+        "max": 11.6111
+      }
+    },
+    {
+      "vp": "vp_on",
+      "id": "view_safe_fabric_none",
+      "write_target": "fabric",
+      "collision_mode": "none",
+      "set_ms": {
+        "median": 1.1865,
+        "mean": 1.1954,
+        "p95": 1.2761,
+        "min": 1.1155,
+        "max": 1.3288
+      },
+      "upd_ms": {
+        "median": 8.7566,
+        "mean": 8.7769,
+        "p95": 9.3201,
+        "min": 7.9671,
+        "max": 10.356
+      },
+      "total_ms": {
+        "median": 9.9482,
+        "mean": 9.9723,
+        "p95": 10.5286,
+        "min": 9.1504,
+        "max": 11.5845
+      }
+    },
+    {
+      "vp": "vp_off",
+      "id": "physx_cpu_default",
+      "write_target": null,
+      "collision_mode": null,
+      "set_ms": {
+        "median": 0.3476,
+        "mean": 0.3494,
+        "p95": 0.3841,
+        "min": 0.3224,
+        "max": 0.4253
+      },
+      "upd_ms": {
+        "median": 42.3983,
+        "mean": 44.2758,
+        "p95": 44.481,
+        "min": 38.2784,
+        "max": 205.3088
+      },
+      "total_ms": {
+        "median": 42.7372,
+        "mean": 44.6253,
+        "p95": 44.8391,
+        "min": 38.6083,
+        "max": 205.6439
+      }
+    },
+    {
+      "vp": "vp_off",
+      "id": "physx_gpu_dynamics",
+      "write_target": null,
+      "collision_mode": null,
+      "set_ms": {
+        "median": 0.3529,
+        "mean": 0.3569,
+        "p95": 0.387,
+        "min": 0.3214,
+        "max": 0.4877
+      },
+      "upd_ms": {
+        "median": 57.7393,
+        "mean": 59.779,
+        "p95": 63.3628,
+        "min": 51.5702,
+        "max": 219.1688
+      },
+      "total_ms": {
+        "median": 58.0863,
+        "mean": 60.1359,
+        "p95": 63.7207,
+        "min": 51.9185,
+        "max": 219.5224
+      }
+    },
+    {
+      "vp": "vp_off",
+      "id": "view_safe_usd_static",
+      "write_target": "usd",
+      "collision_mode": "static",
+      "set_ms": {
+        "median": 20.2448,
+        "mean": 20.1844,
+        "p95": 20.8144,
+        "min": 16.9982,
+        "max": 21.9944
+      },
+      "upd_ms": {
+        "median": 7.8797,
+        "mean": 7.8562,
+        "p95": 8.9442,
+        "min": 6.5152,
+        "max": 9.0458
+      },
+      "total_ms": {
+        "median": 28.0522,
+        "mean": 28.0406,
+        "p95": 29.4935,
+        "min": 24.3646,
+        "max": 30.4136
+      }
+    },
+    {
+      "vp": "vp_off",
+      "id": "view_safe_usd_none",
+      "write_target": "usd",
+      "collision_mode": "none",
+      "set_ms": {
+        "median": 20.3347,
+        "mean": 20.3719,
+        "p95": 20.7489,
+        "min": 19.8051,
+        "max": 21.3067
+      },
+      "upd_ms": {
+        "median": 7.9713,
+        "mean": 7.8895,
+        "p95": 8.6938,
+        "min": 6.7339,
+        "max": 9.4986
+      },
+      "total_ms": {
+        "median": 28.2941,
+        "mean": 28.2614,
+        "p95": 29.3935,
+        "min": 26.72,
+        "max": 30.1057
+      }
+    },
+    {
+      "vp": "vp_off",
+      "id": "view_safe_fabric_static",
+      "write_target": "fabric",
+      "collision_mode": "static",
+      "set_ms": {
+        "median": 1.2042,
+        "mean": 1.2279,
+        "p95": 1.4732,
+        "min": 1.0696,
+        "max": 1.8741
+      },
+      "upd_ms": {
+        "median": 3.8957,
+        "mean": 3.9623,
+        "p95": 4.5423,
+        "min": 3.1054,
+        "max": 5.1136
+      },
+      "total_ms": {
+        "median": 5.1046,
+        "mean": 5.1902,
+        "p95": 5.8899,
+        "min": 4.2449,
+        "max": 6.9877
+      }
+    },
+    {
+      "vp": "vp_off",
+      "id": "view_safe_fabric_none",
+      "write_target": "fabric",
+      "collision_mode": "none",
+      "set_ms": {
+        "median": 1.2009,
+        "mean": 1.2932,
+        "p95": 1.8497,
+        "min": 1.0278,
+        "max": 2.3456
+      },
+      "upd_ms": {
+        "median": 4.3061,
+        "mean": 4.8114,
+        "p95": 7.7272,
+        "min": 3.1708,
+        "max": 7.9805
+      },
+      "total_ms": {
+        "median": 5.5214,
+        "mean": 6.1046,
+        "p95": 9.1999,
+        "min": 4.2339,
+        "max": 10.3261
+      }
+    }
+  ],
+  "part3_collider_shape_types": [
+    {
+      "n": 1,
+      "shape_id": "primitive_capsule",
+      "desc": "基本プリミティブ（カプセル 7 個/台）",
+      "check_collisions_ms": {
+        "median": 0.9651,
+        "mean": 1.0935,
+        "p95": 1.627,
+        "min": 0.9015,
+        "max": 2.7332
+      }
+    },
+    {
+      "n": 1,
+      "shape_id": "mesh_convex_hull",
+      "desc": "メッシュの単一凸包（convex_meshes=True・既定）",
+      "check_collisions_ms": {
+        "median": 1.1857,
+        "mean": 1.2159,
+        "p95": 1.38,
+        "min": 1.1126,
+        "max": 1.9616
+      }
+    },
+    {
+      "n": 1,
+      "shape_id": "mesh_raw_triangles",
+      "desc": "元の三角形メッシュ（convex_meshes=False）",
+      "check_collisions_ms": {
+        "median": 2.021,
+        "mean": 2.0736,
+        "p95": 2.4045,
+        "min": 1.7883,
+        "max": 3.6306
+      }
+    },
+    {
+      "n": 16,
+      "shape_id": "primitive_capsule",
+      "desc": "基本プリミティブ（カプセル 7 個/台）",
+      "check_collisions_ms": {
+        "median": 0.8245,
+        "mean": 0.8761,
+        "p95": 1.1213,
+        "min": 0.4145,
+        "max": 3.3392
+      }
+    },
+    {
+      "n": 16,
+      "shape_id": "mesh_convex_hull",
+      "desc": "メッシュの単一凸包（convex_meshes=True・既定）",
+      "check_collisions_ms": {
+        "median": 1.1869,
+        "mean": 1.4542,
+        "p95": 3.4086,
+        "min": 0.7619,
+        "max": 5.1133
+      }
+    },
+    {
+      "n": 16,
+      "shape_id": "mesh_raw_triangles",
+      "desc": "元の三角形メッシュ（convex_meshes=False）",
+      "check_collisions_ms": {
+        "median": 0.7226,
+        "mean": 1.5492,
+        "p95": 5.9278,
+        "min": 0.6053,
+        "max": 14.4939
+      }
+    }
+  ]
+}
