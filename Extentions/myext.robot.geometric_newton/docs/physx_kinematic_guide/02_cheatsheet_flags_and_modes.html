@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>チートシート：GeometricRobot × PhysX Kinematic × Show By Type 早見表</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-2: #f1f5f9;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --c1: #2563eb; --c1-bg: #dbeafe;
+      --c2: #059669; --c2-bg: #d1fae5;
+      --c3: #d97706; --c3-bg: #fef3c7;
+      --c4: #7c3aed; --c4-bg: #ede9fe;
+      --err: #dc2626; --err-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
+    .top-nav .brand { font-weight: 700; font-size: 0.92rem; color: #f8fafc; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .nav-links a {
+      text-decoration: none;
+      color: #cbd5e1;
+      font-size: 0.84rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid #334155;
+    }
+    .nav-links a:hover { background: #1e293b; color: #ffffff; }
+    .nav-links a.active { background: var(--c2); border-color: var(--c2); color: #ffffff; font-weight: 700; }
+
+    .container { max-width: 1260px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
+    header.doc-header { border-bottom: 2px solid var(--border); padding-bottom: 0.9rem; margin-bottom: 1.35rem; }
+    .doc-type-pill {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.16rem 0.6rem;
+      border-radius: 999px;
+      background: var(--c2-bg);
+      color: var(--c2);
+      margin-bottom: 0.4rem;
+    }
+    h1 { margin: 0.15rem 0 0.35rem; font-size: 1.55rem; color: #0f172a; }
+    .lead { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.3rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+    @media (max-width: 960px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem 1.05rem;
+    }
+    .card h2 {
+      margin: 0 0 0.55rem;
+      font-size: 1rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .ref-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.4em;
+      height: 1.4em;
+      padding: 0 0.25em;
+      border-radius: 999px;
+      font-size: 0.8em;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .ref-badge[data-color="1"] { background: var(--c1); }
+    .ref-badge[data-color="2"] { background: var(--c2); }
+    .ref-badge[data-color="3"] { background: var(--c3); }
+    .ref-badge[data-color="4"] { background: var(--c4); }
+
+    .ui-chip {
+      display: inline-block;
+      padding: 0.03em 0.4em;
+      border-radius: 5px;
+      border: 1px solid #94a3b8;
+      background: var(--surface-2);
+      font-weight: 600;
+      font-size: 0.88em;
+      color: #0f172a;
+    }
+    .code-chip {
+      display: inline-block;
+      padding: 0.03em 0.34em;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86em;
+      color: #0f172a;
+    }
+
+    .badge-ok { display: inline-block; padding: 0.08rem 0.45rem; border-radius: 4px; background: var(--c2-bg); color: #065f46; font-weight: 700; font-size: 0.8rem; }
+    .badge-no { display: inline-block; padding: 0.08rem 0.45rem; border-radius: 4px; background: var(--err-bg); color: #991b1b; font-weight: 700; font-size: 0.8rem; }
+    .badge-warn { display: inline-block; padding: 0.08rem 0.45rem; border-radius: 4px; background: var(--c3-bg); color: #92400e; font-weight: 700; font-size: 0.8rem; }
+
+    table.ergo-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    table.ergo-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      border-bottom: 2px solid var(--border);
+      text-align: left;
+      padding: 0.55rem 0.7rem;
+      color: #0f172a;
+    }
+    table.ergo-table tbody tr:hover { background: #eff6ff; }
+    table.ergo-table td { padding: 0.5rem 0.7rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    table.ergo-table tr.table-group-row td { background: #e2e8f0; font-weight: 700; color: #0f172a; font-size: 0.82rem; padding: 0.35rem 0.7rem; }
+
+    pre {
+      margin: 0.45rem 0 0;
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      overflow-x: auto;
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    [data-ref-scope].is-dimming [data-ref]:not(.is-active),
+    [data-ref-scope].is-dimming .dim-candidate:not(.is-active) {
+      opacity: 0.28;
+      transition: opacity 0.15s ease;
+    }
+    [data-ref].is-active {
+      outline: 2px solid var(--c2);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.2);
+    }
+    @keyframes ref-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.55); }
+      100% { box-shadow: 0 0 0 12px rgba(5, 150, 105, 0); }
+    }
+    .is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+    #ref-return-btn {
+      position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9999; display: none;
+      padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid #1e293b;
+      background: #0f172a; color: #ffffff; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    #ref-return-btn.is-visible { display: inline-flex; align-items: center; }
+  
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+  <nav class="top-nav">
+    <span class="brand">myext.robot.geometric_newton / PhysX Kinematic &amp; Fabric 資料セット</span>
+    <div class="nav-links">
+      <a href="01_explanation_physx_kinematic_and_fabric.html">01 解説（Explanation）</a>
+      <a href="02_cheatsheet_flags_and_modes.html" class="active">02 チートシート（Cheatsheet）</a>
+      <a href="03_howto_tip_kinematic_recipes.html">03 ハウツー（How-to）</a>
+      <a href="04_reference_flags_and_attributes.html">04 リファレンス（Reference）</a>
+    </div>
+  </nav>
+
+  <main class="container" data-ref-scope data-ref-group="cheat-main">
+    <header class="doc-header">
+      <span class="doc-type-pill">文書類型：チートシート（Cheatsheet）— 1 画面で即判断する早見表</span>
+      <h1>GeometricRobot × PhysX Kinematic × Show By Type 早見表</h1>
+      <p class="lead">用途別の設定選択・自作フラグと本体フラグの役割・コライダー枠線追従マトリクス・最小スニペットを 1 枚に凝縮しています。</p>
+    </header>
+
+    <!-- 3-card quick decision -->
+    <section class="grid-3">
+      <div class="card dim-candidate" data-ref="opt-all" data-color="1" tabindex="0">
+        <h2><span class="ref-badge" data-ref="opt-all" data-color="1">1</span> ロボット全体で押したい</h2>
+        <p style="margin:0 0 0.45rem;">全リンクをキネマティック剛体にする標準構成です。</p>
+        <p style="margin:0;"><strong>設定：</strong><span class="code-chip">GeometricLayerOptions(collision_mode="kinematic")</span></p>
+        <p style="margin:0.35rem 0 0;color:var(--muted);font-size:0.82rem;">注意：前腕や肘も周囲の動的プリムを弾き飛ばします。</p>
+      </div>
+      <div class="card dim-candidate" data-ref="opt-tip" data-color="2" tabindex="0">
+        <h2><span class="ref-badge" data-ref="opt-tip" data-color="2">2</span> 先端だけで押したい（推奨）</h2>
+        <p style="margin:0 0 0.45rem;">既定 <span class="code-chip">collision_mode="none"</span> のまま上位 Sublayer で先端 1 リンクだけ有効化します。</p>
+        <p style="margin:0;"><strong>追加負荷：</strong><span class="badge-ok">0.00 ms</span>（<span class="code-chip">write_target="fabric"</span> 維持）</p>
+        <p style="margin:0.35rem 0 0;color:var(--muted);font-size:0.82rem;">前腕はすり抜け、先端だけが反力変位 0.000000 m で押し出します。</p>
+      </div>
+      <div class="card dim-candidate" data-ref="opt-vis" data-color="3" tabindex="0">
+        <h2><span class="ref-badge" data-ref="opt-vis" data-color="3">3</span> Show By Type 枠線も動かしたい</h2>
+        <p style="margin:0 0 0.45rem;"><span class="ui-chip">Show By Type</span> &gt; <span class="ui-chip">Physics</span> &gt; <span class="ui-chip">Colliders</span> の緑枠を毎フレーム追従させる条件です。</p>
+        <p style="margin:0;"><strong>方法：</strong><span class="code-chip">write_target="both"</span> にするか、<span class="code-chip">/physics/fabricEnabled=true</span>（<span class="code-chip">omni.physx.fabric</span>）を有効化します。</p>
+      </div>
+    </section>
+
+    <!-- Matrix -->
+    <section>
+      <h2 style="font-size:1.05rem;margin:0 0 0.55rem;color:#0f172a;">自作フラグ（書き込み側）× 本体フラグ（読み込み側）の組み合わせ挙動マトリクス</h2>
+      <table class="ergo-table">
+        <thead>
+          <tr>
+            <th>write_target（自作）</th>
+            <th>execution_mode（自作）</th>
+            <th>/physics/fabricEnabled（本体）</th>
+            <th>PhysX 押し出し</th>
+            <th>Show By Type 緑枠</th>
+            <th>1 ステップ速度目安（UR10e）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="table-group-row"><td colspan="6">単体起動 SimulationApp 既定（omni.physx.fabric なし・/physics/fabricEnabled = false）</td></tr>
+          <tr class="dim-candidate" data-ref="opt-tip" data-color="2">
+            <td><span class="code-chip">"fabric"</span></td>
+            <td><span class="code-chip">"safe"</span></td>
+            <td><span class="code-chip">false</span></td>
+            <td><span class="badge-ok">動く（0.66 m）</span></td>
+            <td><span class="badge-no">止まる（USD 未更新）</span></td>
+            <td class="num">0.21 ms（最速・本番向け）</td>
+          </tr>
+          <tr>
+            <td><span class="code-chip">"fabric"</span></td>
+            <td><span class="code-chip">"gpu_batch"</span></td>
+            <td><span class="code-chip">false</span></td>
+            <td><span class="badge-ok">動く（0.66 m）</span></td>
+            <td><span class="badge-no">止まる（Fabric 未参照）</span></td>
+            <td class="num">4.97 ms（単体 6 軸では固定費大）</td>
+          </tr>
+          <tr class="dim-candidate" data-ref="opt-vis" data-color="3">
+            <td><span class="code-chip">"both"</span></td>
+            <td><span class="code-chip">"safe"</span></td>
+            <td><span class="code-chip">false</span></td>
+            <td><span class="badge-ok">動く（0.66 m）</span></td>
+            <td><span class="badge-ok">動く（USD 追従）</span></td>
+            <td class="num">0.64 ms（デバッグ確認向け）</td>
+          </tr>
+          <tr class="table-group-row"><td colspan="6">omni.physx.fabric 有効構成（/physics/updateToUsd = false・/physics/fabricEnabled = true）</td></tr>
+          <tr class="dim-candidate" data-ref="opt-vis" data-color="3">
+            <td><span class="code-chip">"fabric"</span></td>
+            <td><span class="code-chip">"safe"</span></td>
+            <td><span class="code-chip">true</span></td>
+            <td><span class="badge-ok">動く（0.66 m）</span></td>
+            <td><span class="badge-ok">動く（Fabric 追従）</span></td>
+            <td class="num">0.21 ms（USD 非更新＋枠線追従）</td>
+          </tr>
+          <tr>
+            <td><span class="code-chip">"fabric"</span></td>
+            <td><span class="code-chip">"gpu_batch"</span></td>
+            <td><span class="code-chip">true</span></td>
+            <td><span class="badge-ok">動く（0.66 m）</span></td>
+            <td><span class="badge-ok">動く（Fabric 追従）</span></td>
+            <td class="num">多軸・多台数向け（localMatrix 削除）</td>
+          </tr>
+          <tr class="table-group-row"><td colspan="6">避けるべき同期方法</td></tr>
+          <tr class="dim-candidate" data-ref="opt-all" data-color="1">
+            <td><span class="code-chip">RigidPrim.set_world_poses</span></td>
+            <td>手動上書き</td>
+            <td>任意</td>
+            <td><span class="badge-warn">半減（0.36 m）</span></td>
+            <td>瞬間移動扱い</td>
+            <td class="num">0.57 ms（速度伝達が減衰）</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Minimal snippets -->
+    <section class="grid-2">
+      <div class="card">
+        <h2><span class="ref-badge" data-ref="snip-tip" data-color="2">A</span> 先端だけキネマティック化（非破壊・最小）</h2>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Sdf</span><span class="tok-op">,</span> <span class="tok-type">Usd</span><span class="tok-op">,</span> <span class="tok-type">UsdPhysics</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricRobot</span>
+
+<span class="tok-type">robot</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobot</span><span class="tok-op">.</span><span class="tok-func">from_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/UR10e&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">tip_path</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">[</span><span class="tok-str">&quot;wrist_3_link&quot;</span><span class="tok-op">]</span>
+
+<span class="tok-var">tip_layer</span> <span class="tok-op">=</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">Layer</span><span class="tok-op">.</span><span class="tok-type">CreateAnonymous</span><span class="tok-op">(</span><span class="tok-str">&quot;tip_kinematic.usda&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetSessionLayer</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">subLayerPaths</span><span class="tok-op">.</span><span class="tok-func">insert</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-var">tip_layer</span><span class="tok-op">.</span><span class="tok-var">identifier</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">with</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">EditContext</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">tip_layer</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">rb</span> <span class="tok-op">=</span> <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">RigidBodyAPI</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">tip_path</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">rb</span><span class="tok-op">.</span><span class="tok-type">CreateRigidBodyEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-var">rb</span><span class="tok-op">.</span><span class="tok-type">CreateKinematicEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">col</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-var">collider_paths</span><span class="tok-op">[</span><span class="tok-str">&quot;wrist_3_link&quot;</span><span class="tok-op">]</span><span class="tok-op">:</span>
+        <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">CollisionAPI</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">col</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">CreateCollisionEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span></code></pre>
+      </div>
+      <div class="card">
+        <h2><span class="ref-badge" data-ref="snip-clean" data-color="4">B</span> 終了時クリーンアップ（完全復元）</h2>
+        <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span>
+
+<span class="tok-type">timeline</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">get_timeline_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">stop</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetSessionLayer</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">subLayerPaths</span><span class="tok-op">.</span><span class="tok-func">remove</span><span class="tok-op">(</span><span class="tok-var">tip_layer</span><span class="tok-op">.</span><span class="tok-var">identifier</span><span class="tok-op">)</span>
+<span class="tok-var">robot</span><span class="tok-op">.</span><span class="tok-func">close</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-comment"># Fabric の omni:fabric:localMatrix は USD 再同期で自動再生成されるため</span>
+<span class="tok-comment"># 手動で AddAttribute を呼ぶ必要はありません。</span></code></pre>
+        <p style="margin:0.55rem 0 0;font-size:0.82rem;color:var(--muted);">
+          <span class="ref-badge" data-ref="snip-tip" data-color="2">A</span> の設定と <span class="ref-badge" data-ref="snip-clean" data-color="4">B</span> の解除は必ずタイムライン停止中に行います。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+  <button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+  <script>
+    (() => {
+      const returnBtn = document.getElementById('ref-return-btn');
+      let savedScrollY = null;
+      const setActive = (refId) => {
+        const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+        const scopes = new Set();
+        peers.forEach((el) => { el.classList.add('is-active'); const sc = el.closest('[data-ref-scope]'); if (sc) scopes.add(sc); });
+        scopes.forEach((sc) => sc.classList.add('is-dimming'));
+      };
+      const clearActive = () => {
+        document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+        document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+      };
+      document.querySelectorAll('[data-ref]').forEach((el) => {
+        const refId = el.dataset.ref;
+        el.addEventListener('mouseenter', () => setActive(refId));
+        el.addEventListener('mouseleave', clearActive);
+        el.addEventListener('click', () => {
+          const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`)).filter((p) => p !== el);
+          if (!peers.length) return;
+          const t = peers[0];
+          const r = t.getBoundingClientRect();
+          if (r.top < 0 || r.bottom > window.innerHeight) {
+            savedScrollY = window.scrollY;
+            returnBtn.classList.add('is-visible');
+            t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          t.classList.remove('is-pulsing'); void t.offsetWidth; t.classList.add('is-pulsing');
+        });
+      });
+      returnBtn.addEventListener('click', () => {
+        if (savedScrollY !== null) { window.scrollTo({ top: savedScrollY, behavior: 'smooth' }); savedScrollY = null; }
+        returnBtn.classList.remove('is-visible');
+      });
+    })();
+  </script>
+</body>
+</html>

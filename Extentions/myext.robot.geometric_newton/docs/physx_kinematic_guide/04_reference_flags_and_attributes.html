@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>リファレンス：GeometricRobot × PhysX × Fabric 設定フラグ・属性仕様一覧</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-2: #f1f5f9;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --c1: #2563eb; --c1-bg: #dbeafe;
+      --c2: #059669; --c2-bg: #d1fae5;
+      --c3: #d97706; --c3-bg: #fef3c7;
+      --c4: #7c3aed; --c4-bg: #ede9fe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .top-nav {
+      position: sticky; top: 0; z-index: 100;
+      background: #0f172a; color: #e2e8f0;
+      padding: 0.65rem 1.5rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
+    .top-nav .brand { font-weight: 700; font-size: 0.92rem; color: #f8fafc; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .nav-links a {
+      text-decoration: none; color: #cbd5e1; font-size: 0.84rem;
+      padding: 0.3rem 0.7rem; border-radius: 6px; border: 1px solid #334155;
+    }
+    .nav-links a:hover { background: #1e293b; color: #ffffff; }
+    .nav-links a.active { background: var(--c4); border-color: var(--c4); color: #ffffff; font-weight: 700; }
+
+    .container { max-width: 1260px; margin: 0 auto; padding: 1.8rem 1.5rem 4rem; }
+    header.doc-header { border-bottom: 2px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+    .doc-type-pill {
+      display: inline-block; font-size: 0.78rem; font-weight: 700;
+      padding: 0.18rem 0.65rem; border-radius: 999px;
+      background: var(--c4-bg); color: var(--c4); margin-bottom: 0.45rem;
+    }
+    h1 { margin: 0.2rem 0 0.45rem; font-size: 1.65rem; color: #0f172a; }
+    .lead { max-width: 68ch; margin: 0; color: var(--muted); }
+
+    h2 {
+      margin-top: 2.2rem; margin-bottom: 0.65rem;
+      font-size: 1.18rem; color: #0f172a;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+
+    .ref-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 1.4em; height: 1.4em; padding: 0 0.25em; border-radius: 999px;
+      font-size: 0.8em; font-weight: 700; color: #ffffff; cursor: pointer;
+    }
+    .ref-badge[data-color="1"] { background: var(--c1); }
+    .ref-badge[data-color="2"] { background: var(--c2); }
+    .ref-badge[data-color="3"] { background: var(--c3); }
+    .ref-badge[data-color="4"] { background: var(--c4); }
+
+    .code-chip {
+      display: inline-block; padding: 0.03em 0.35em; border-radius: 4px;
+      border: 1px solid #cbd5e1; background: #f8fafc;
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86em; color: #0f172a;
+    }
+    .ui-chip {
+      display: inline-block; padding: 0.03em 0.4em; border-radius: 5px;
+      border: 1px solid #94a3b8; background: var(--surface-2);
+      font-weight: 600; font-size: 0.86em; color: #0f172a;
+    }
+
+    .sec-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.4rem; }
+    .sec-nav a {
+      text-decoration: none; font-size: 0.84rem; font-weight: 600;
+      padding: 0.32rem 0.7rem; border-radius: 6px;
+      background: var(--surface); border: 1px solid var(--border); color: #0f172a;
+    }
+    .sec-nav a:hover { background: var(--c4-bg); border-color: var(--c4); }
+
+    table.ergo-table {
+      width: 100%; border-collapse: collapse; background: #ffffff;
+      border: 1px solid var(--border); font-size: 0.85rem; margin-bottom: 1.4rem;
+    }
+    table.ergo-table thead th {
+      position: sticky; top: 0; background: var(--surface-2);
+      border-bottom: 2px solid var(--border); text-align: left;
+      padding: 0.55rem 0.7rem; color: #0f172a; white-space: nowrap;
+    }
+    table.ergo-table tbody tr:hover { background: #f5f3ff; }
+    table.ergo-table td { padding: 0.52rem 0.7rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    table.ergo-table tr.table-group-row td { background: #e2e8f0; font-weight: 700; color: #0f172a; font-size: 0.82rem; padding: 0.35rem 0.7rem; }
+
+    [data-ref-scope].is-dimming [data-ref]:not(.is-active) { opacity: 0.3; transition: opacity 0.15s ease; }
+    [data-ref].is-active { outline: 2px solid var(--c4); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.2); }
+    @keyframes ref-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.55); }
+      100% { box-shadow: 0 0 0 12px rgba(124, 58, 237, 0); }
+    }
+    .is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+    #ref-return-btn {
+      position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9999; display: none;
+      padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid #1e293b;
+      background: #0f172a; color: #ffffff; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    #ref-return-btn.is-visible { display: inline-flex; align-items: center; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <span class="brand">myext.robot.geometric_newton / PhysX Kinematic &amp; Fabric 資料セット</span>
+    <div class="nav-links">
+      <a href="01_explanation_physx_kinematic_and_fabric.html">01 解説（Explanation）</a>
+      <a href="02_cheatsheet_flags_and_modes.html">02 チートシート（Cheatsheet）</a>
+      <a href="03_howto_tip_kinematic_recipes.html">03 ハウツー（How-to）</a>
+      <a href="04_reference_flags_and_attributes.html" class="active">04 リファレンス（Reference）</a>
+    </div>
+  </nav>
+
+  <main class="container" data-ref-scope data-ref-group="ref-tables">
+    <header class="doc-header">
+      <span class="doc-type-pill">文書類型：リファレンス（Reference）— フラグ・属性・実装箇所の仕様辞書</span>
+      <h1>GeometricRobot × PhysX × Fabric 設定フラグ・属性リファレンス</h1>
+      <p class="lead">
+        対象バージョン：Isaac Sim 6.2.0 / PhysX 110.3 / OpenUSD 25.11 / <span class="code-chip">myext.robot.geometric_newton</span>。各表は 1 行 1 項目で構成し、引数デフォルト値と未指定（<span class="code-chip">None</span>）時の適用値を明確に分離して記載しています。
+      </p>
+    </header>
+
+    <div class="sec-nav">
+      <a href="#sec-ext-flags" data-ref="sec1" data-color="1">1. 自作拡張フラグ（Write 側）</a>
+      <a href="#sec-kit-flags" data-ref="sec2" data-color="2">2. Isaac Sim 本体設定キー（Read / Sync 側）</a>
+      <a href="#sec-attrs" data-ref="sec3" data-color="3">3. USD / Fabric 属性仕様</a>
+      <a href="#sec-sources" data-ref="sec4" data-color="4">4. 一次根拠ソース箇所</a>
+    </div>
+
+    <!-- Section 1 -->
+    <h2 id="sec-ext-flags"><span class="ref-badge" data-ref="sec1" data-color="1" tabindex="0">1</span> 自作拡張（<span class="code-chip">myext.robot.geometric_newton</span>）フラグ仕様</h2>
+    <table class="ergo-table">
+      <thead>
+        <tr>
+          <th>パラメータ名</th>
+          <th>配置場所</th>
+          <th>型・取り得る値</th>
+          <th>引数デフォルト</th>
+          <th>未指定（None）時の適用値</th>
+          <th>役割と副作用</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="code-chip">write_target</span></td>
+          <td><span class="code-chip">GeometricRobot</span></td>
+          <td><span class="code-chip">"fabric"</span>・<span class="code-chip">"usd"</span>・<span class="code-chip">"both"</span></td>
+          <td><span class="code-chip">None</span></td>
+          <td>Kit 設定または <span class="code-chip">"fabric"</span></td>
+          <td>姿勢の書き込み先を切り替える。<span class="code-chip">"fabric"</span> は USD へ書かず最速。<span class="code-chip">"both"</span> は Fabric と USD Sublayer の両方へ書き、USD 参照型の <span class="ui-chip">Show By Type</span> 枠線も追従させる。実行時 setter あり。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">execution_mode</span></td>
+          <td><span class="code-chip">GeometricRobot</span></td>
+          <td><span class="code-chip">"safe"</span>・<span class="code-chip">"gpu_batch"</span></td>
+          <td><span class="code-chip">None</span></td>
+          <td>Kit 設定または <span class="code-chip">"safe"</span></td>
+          <td>構築時に <span class="code-chip">fk_backend</span> と <span class="code-chip">use_gpu_fabric_writer</span> へ展開する。<span class="code-chip">"safe"</span> は NumPy 順運動学＋<span class="code-chip">localMatrix</span> 書込。<span class="code-chip">"gpu_batch"</span> は Newton GPU 順運動学＋<span class="code-chip">localMatrix</span> 削除＋<span class="code-chip">worldMatrix</span> 直接書込。実行時 setter なし。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">collision_mode</span></td>
+          <td><span class="code-chip">GeometricLayerOptions</span></td>
+          <td><span class="code-chip">"none"</span>・<span class="code-chip">"static"</span>・<span class="code-chip">"kinematic"</span></td>
+          <td><span class="code-chip">"none"</span></td>
+          <td><span class="code-chip">"none"</span></td>
+          <td><span class="code-chip">"none"</span> は全リンクの PhysX 剛体とコライダーを無効化。<span class="code-chip">"static"</span> は静的コライダー化。<span class="code-chip">"kinematic"</span> は全リンクを一括でキネマティック剛体化し、隣接ペアへ <span class="code-chip">FilteredPairsAPI</span> を付与する。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">layer_target</span></td>
+          <td><span class="code-chip">GeometricLayerOptions</span></td>
+          <td><span class="code-chip">"session"</span>・<span class="code-chip">"root"</span></td>
+          <td><span class="code-chip">"session"</span></td>
+          <td><span class="code-chip">"session"</span></td>
+          <td><span class="code-chip">GeometricLayer</span> の差し込み先。<span class="code-chip">"session"</span> は匿名 Sublayer を <span class="code-chip">Session Layer</span> 配下へ挿入し、ステージ保存時に元ファイルへ混入させない。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Section 2 -->
+    <h2 id="sec-kit-flags"><span class="ref-badge" data-ref="sec2" data-color="2" tabindex="0">2</span> Isaac Sim 本体（PhysX / <span class="code-chip">omni.physx.ui</span>）設定キー仕様</h2>
+    <table class="ergo-table">
+      <thead>
+        <tr>
+          <th>carb.settings キー</th>
+          <th>型・値域</th>
+          <th>単体 SimulationApp 既定</th>
+          <th>必要な拡張機能</th>
+          <th>挙動と影響範囲</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="code-chip">/physics/updateToUsd</span></td>
+          <td><span class="code-chip">bool</span></td>
+          <td><span class="code-chip">true</span></td>
+          <td><span class="code-chip">omni.physx</span></td>
+          <td><span class="code-chip">true</span> のとき PhysX が動的剛体の計算結果を USD へ毎ステップ書き戻す。<span class="code-chip">false</span> にすると USD への書き戻しを止める。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">/physics/fabricEnabled</span></td>
+          <td><span class="code-chip">bool</span></td>
+          <td><span class="code-chip">false</span></td>
+          <td><span class="code-chip">omni.physx.fabric</span></td>
+          <td><span class="code-chip">omni.physx.ui</span> の <span class="code-chip">mQueryFabricWhileSim</span> を制御する。<span class="code-chip">false</span> では <span class="ui-chip">Show By Type</span> 枠線は USD のみ参照。<span class="code-chip">true</span> にすると再生中に Fabric の <span class="code-chip">omni:fabric:worldMatrix</span> を参照する。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">/persistent/physics/visualizationDisplayColliders</span></td>
+          <td><span class="code-chip">int</span>（<span class="code-chip">0</span>・<span class="code-chip">1</span>・<span class="code-chip">2</span>）</td>
+          <td><span class="code-chip">0</span></td>
+          <td><span class="code-chip">omni.usdphysics.ui</span>・<span class="code-chip">omni.physx.ui</span></td>
+          <td><span class="ui-chip">Show By Type</span> &gt; <span class="ui-chip">Physics</span> &gt; <span class="ui-chip">Colliders</span> の表示切替。<span class="code-chip">0</span>＝<span class="ui-chip">None</span>、<span class="code-chip">1</span>＝<span class="ui-chip">Selected</span>、<span class="code-chip">2</span>＝<span class="ui-chip">All</span>。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">/exts/isaacsim.physics.newton/auto_switch_on_startup</span></td>
+          <td><span class="code-chip">bool</span></td>
+          <td><span class="code-chip">true</span>（Full 構成）</td>
+          <td><span class="code-chip">isaacsim.physics.newton</span></td>
+          <td><span class="code-chip">true</span> の場合、起動時に物理エンジンが自動で Newton へ切り替わる。PhysX 配下の動的プリムと相互作用させるときは <span class="code-chip">false</span> または <span class="code-chip">SimulationManager.switch_physics_engine("physx")</span> を指定する。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Section 3 -->
+    <h2 id="sec-attrs"><span class="ref-badge" data-ref="sec3" data-color="3" tabindex="0">3</span> USD / Fabric 属性仕様</h2>
+    <table class="ergo-table">
+      <thead>
+        <tr>
+          <th>属性名</th>
+          <th>存在する領域</th>
+          <th>型</th>
+          <th>主な書き込み元</th>
+          <th>ライフサイクルと復元挙動</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="table-group-row"><td colspan="5">USD レイヤー上の属性（Session Layer / Sublayer / Root Layer）</td></tr>
+        <tr>
+          <td><span class="code-chip">physics:rigidBodyEnabled</span></td>
+          <td>USD レイヤー</td>
+          <td><span class="code-chip">bool</span></td>
+          <td><span class="code-chip">GeometricLayer</span> / 上位 Sublayer</td>
+          <td>上位 Sublayer（index 0）で先端リンクのみ <span class="code-chip">True</span> にすると、<span class="code-chip">GeometricLayer</span>（index 1）の <span class="code-chip">False</span> を非破壊で上書きする。Sublayer 削除で元に戻る。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">physics:kinematicEnabled</span></td>
+          <td>USD レイヤー</td>
+          <td><span class="code-chip">bool</span></td>
+          <td><span class="code-chip">GeometricLayer</span> / 上位 Sublayer</td>
+          <td><span class="code-chip">True</span> の剛体は PhysX 上で質量無限大の位置指令剛体となる。再生開始前（停止中）に設定する必要がある。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">physics:collisionEnabled</span></td>
+          <td>USD レイヤー</td>
+          <td><span class="code-chip">bool</span></td>
+          <td><span class="code-chip">GeometricLayer</span> / 上位 Sublayer</td>
+          <td>コライダー形状 prim ごとに当たり判定の有効・無効を制御する。先端リンク配下だけ <span class="code-chip">True</span> にすれば他リンクは非干渉のままになる。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">xformOp:transform:geometric</span></td>
+          <td>USD Sublayer</td>
+          <td><span class="code-chip">matrix4d</span></td>
+          <td><span class="code-chip">GeometricUsdWriter</span></td>
+          <td><span class="code-chip">write_target</span> が <span class="code-chip">"usd"</span> または <span class="code-chip">"both"</span> のとき毎ステップ更新される。行ベクトル形式（並進は第 3 行）。</td>
+        </tr>
+        <tr class="table-group-row"><td colspan="5">Fabric（USDRT）メモリ上の属性（USD ファイルには保存されない）</td></tr>
+        <tr>
+          <td><span class="code-chip">omni:fabric:localMatrix</span></td>
+          <td>Fabric メモリ</td>
+          <td><span class="code-chip">matrix4d</span></td>
+          <td><span class="code-chip">GeometricFabricWriter</span>（<span class="code-chip">safe</span>）</td>
+          <td><span class="code-chip">gpu_batch</span> 初期化時に <span class="code-chip">RemoveAttribute</span> で削除される。USD 再同期（<span class="code-chip">layer.remove()</span> 等）または <span class="code-chip">set_local_xform</span> 実行時に自動再生成されるため手動復元は不要。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">omni:fabric:worldMatrix</span></td>
+          <td>Fabric メモリ</td>
+          <td><span class="code-chip">matrix4d</span></td>
+          <td><span class="code-chip">IFabricHierarchy</span> / <span class="code-chip">GeometricGpuFabricWriter</span></td>
+          <td><span class="code-chip">safe</span> では <span class="code-chip">app.update()</span> 内で <span class="code-chip">localMatrix</span> から自動算出され、<span class="code-chip">gpu_batch</span> では Warp カーネルが直接書く。<span class="code-chip">omni.physx.ui</span> の ChangeTracker が監視する属性。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Section 4 -->
+    <h2 id="sec-sources"><span class="ref-badge" data-ref="sec4" data-color="4" tabindex="0">4</span> 一次根拠ソースコード一覧</h2>
+    <table class="ergo-table">
+      <thead>
+        <tr>
+          <th>コンポーネント</th>
+          <th>ファイルパス</th>
+          <th>確認できる仕様</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="code-chip">GeometricLayer</span></td>
+          <td><span class="code-chip">extsUser/Extentions/myext.robot.geometric_newton/myext/robot/geometric_newton/usd/layer.py</span></td>
+          <td><span class="code-chip">collision_mode</span> の上書き処理（<span class="code-chip">_author</span>）、instanceable の一時展開と復元。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">GeometricGpuFabricWriter</span></td>
+          <td><span class="code-chip">extsUser/Extentions/myext.robot.geometric_newton/myext/robot/geometric_newton/usd/writer.py</span></td>
+          <td><span class="code-chip">omni:fabric:localMatrix</span> の <span class="code-chip">RemoveAttribute</span> と <span class="code-chip">omni:fabric:worldMatrix</span> への Warp GPU 書込。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">GeometricRobot</span></td>
+          <td><span class="code-chip">extsUser/Extentions/myext.robot.geometric_newton/myext/robot/geometric_newton/runtime/robot.py</span></td>
+          <td><span class="code-chip">_structure_signature</span> の剛体監視、<span class="code-chip">_push</span> の書き込み振り分け、<span class="code-chip">_on_update</span> の再送分岐。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">omni.physx.ui</span>（C++）</td>
+          <td><span class="code-chip">C:/isaac/src/PhysX-omni-110.3/omni/ovexts/extensions/ux/source/omni.physx.ui/plugins/DebugVisualization.cpp</span></td>
+          <td><span class="ui-chip">Show By Type</span> コライダー枠線の <span class="code-chip">GetLocalToWorldTransform</span>（USD 対 Fabric 切替）と ChangeTracker 監視。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">omni.physx.ui</span>（C++）</td>
+          <td><span class="code-chip">C:/isaac/src/PhysX-omni-110.3/omni/ovexts/extensions/ux/source/omni.physx.ui/plugins/PhysXUI.cpp</span></td>
+          <td><span class="code-chip">kSettingFabricEnabled</span>（<span class="code-chip">/physics/fabricEnabled</span>）から <span class="code-chip">setQueryFabricWhileSimEnabled</span> への反映。</td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+
+  <svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+  <button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+  <script>
+    (() => {
+      const returnBtn = document.getElementById('ref-return-btn');
+      let savedScrollY = null;
+      const setActive = (refId) => {
+        const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+        const scopes = new Set();
+        peers.forEach((el) => { el.classList.add('is-active'); const sc = el.closest('[data-ref-scope]'); if (sc) scopes.add(sc); });
+        scopes.forEach((sc) => sc.classList.add('is-dimming'));
+      };
+      const clearActive = () => {
+        document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+        document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+      };
+      document.querySelectorAll('[data-ref]').forEach((el) => {
+        const refId = el.dataset.ref;
+        el.addEventListener('mouseenter', () => setActive(refId));
+        el.addEventListener('mouseleave', clearActive);
+        el.addEventListener('click', () => {
+          const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`)).filter((p) => p !== el);
+          if (!peers.length) return;
+          const t = peers[0];
+          const r = t.getBoundingClientRect();
+          if (r.top < 0 || r.bottom > window.innerHeight) {
+            savedScrollY = window.scrollY;
+            returnBtn.classList.add('is-visible');
+            t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          t.classList.remove('is-pulsing'); void t.offsetWidth; t.classList.add('is-pulsing');
+        });
+      });
+      returnBtn.addEventListener('click', () => {
+        if (savedScrollY !== null) { window.scrollTo({ top: savedScrollY, behavior: 'smooth' }); savedScrollY = null; }
+        returnBtn.classList.remove('is-visible');
+      });
+    })();
+  </script>
+</body>
+</html>

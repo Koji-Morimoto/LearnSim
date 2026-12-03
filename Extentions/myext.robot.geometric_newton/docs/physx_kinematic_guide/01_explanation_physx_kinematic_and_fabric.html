@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>解説：GeometricRobot の先端キネマティック化と USD / Fabric の書き込み・読み込み経路</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-2: #f1f5f9;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --c1: #2563eb; --c1-bg: #dbeafe;
+      --c2: #059669; --c2-bg: #d1fae5;
+      --c3: #d97706; --c3-bg: #fef3c7;
+      --c4: #7c3aed; --c4-bg: #ede9fe;
+      --err: #dc2626; --err-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+      font-size: 15px;
+      line-height: 1.75;
+    }
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
+    .top-nav .brand { font-weight: 700; font-size: 0.92rem; color: #f8fafc; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .nav-links a {
+      text-decoration: none;
+      color: #cbd5e1;
+      font-size: 0.84rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      transition: background 0.15s ease;
+    }
+    .nav-links a:hover { background: #1e293b; color: #ffffff; }
+    .nav-links a.active { background: var(--c1); border-color: var(--c1); color: #ffffff; font-weight: 700; }
+
+    .container { max-width: 1220px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    header.doc-header { border-bottom: 2px solid var(--border); padding-bottom: 1.25rem; margin-bottom: 2rem; }
+    .doc-type-pill {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.18rem 0.65rem;
+      border-radius: 999px;
+      background: var(--c1-bg);
+      color: var(--c1);
+      margin-bottom: 0.5rem;
+    }
+    h1 { margin: 0.2rem 0 0.6rem; font-size: 1.75rem; line-height: 1.3; color: #0f172a; }
+    .lead { max-width: 68ch; color: var(--muted); margin: 0; font-size: 0.98rem; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 68ch) minmax(320px, 1fr);
+      gap: 2.2rem;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .two-col { grid-template-columns: 1fr; }
+      .sticky-panel { position: static !important; }
+    }
+    .sticky-panel {
+      position: sticky;
+      top: 4.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem;
+    }
+
+    .prose { max-width: 68ch; }
+    .prose h2 { margin-top: 2.5rem; margin-bottom: 0.65rem; font-size: 1.32rem; color: #0f172a; border-left: 4px solid var(--c1); padding-left: 0.65rem; }
+    .prose h3 { margin-top: 1.7rem; margin-bottom: 0.45rem; font-size: 1.06rem; color: #0f172a; }
+    .prose p { margin-top: 0; margin-bottom: 1rem; }
+    .prose ul, .prose ol { margin-top: 0; margin-bottom: 1.1rem; padding-left: 1.4rem; }
+    .prose li { margin-bottom: 0.45rem; }
+
+    .ref-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.4em;
+      height: 1.4em;
+      padding: 0 0.25em;
+      border-radius: 999px;
+      font-size: 0.82em;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      vertical-align: 0.08em;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .ref-badge[data-color="1"] { background: var(--c1); }
+    .ref-badge[data-color="2"] { background: var(--c2); }
+    .ref-badge[data-color="3"] { background: var(--c3); }
+    .ref-badge[data-color="4"] { background: var(--c4); }
+
+    .ui-chip {
+      display: inline-block;
+      padding: 0.04em 0.45em;
+      border-radius: 6px;
+      border: 1px solid #94a3b8;
+      background: var(--surface-2);
+      font-weight: 600;
+      font-size: 0.9em;
+      color: #0f172a;
+    }
+    .code-chip {
+      display: inline-block;
+      padding: 0.04em 0.36em;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      color: #0f172a;
+    }
+
+    [data-ref-scope].is-dimming [data-ref]:not(.is-active),
+    [data-ref-scope].is-dimming .dim-candidate:not(.is-active) {
+      opacity: 0.28;
+      transition: opacity 0.15s ease;
+    }
+    [data-ref].is-active {
+      outline: 2px solid var(--c1);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+    }
+    @keyframes ref-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+      100% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+    }
+    .is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+
+    .callout {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--c3);
+      border-radius: 8px;
+      padding: 0.9rem 1.05rem;
+      margin: 1.2rem 0;
+    }
+    .callout-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 0.35rem; color: #92400e; }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      margin: 1.5rem 0;
+    }
+    .chart-title { font-weight: 700; font-size: 1rem; color: #0f172a; margin-bottom: 0.25rem; }
+    .chart-sub { font-size: 0.84rem; color: var(--muted); margin-bottom: 0.85rem; }
+    .chart-cond {
+      margin-top: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      overflow-x: auto;
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+
+    .diagram-title { font-weight: 700; font-size: 0.94rem; margin-bottom: 0.4rem; color: #0f172a; }
+    .diagram-hint { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.7rem; }
+
+    #ref-return-btn {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 9999;
+      display: none;
+      padding: 0.55rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid #1e293b;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+    }
+    #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.4rem; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <span class="brand">myext.robot.geometric_newton / PhysX Kinematic &amp; Fabric 資料セット</span>
+    <div class="nav-links">
+      <a href="01_explanation_physx_kinematic_and_fabric.html" class="active">01 解説（Explanation）</a>
+      <a href="02_cheatsheet_flags_and_modes.html">02 チートシート（Cheatsheet）</a>
+      <a href="03_howto_tip_kinematic_recipes.html">03 ハウツー（How-to）</a>
+      <a href="04_reference_flags_and_attributes.html">04 リファレンス（Reference）</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="doc-header">
+      <span class="doc-type-pill">文書類型：解説（Explanation）— 仕組み・境界・トレードオフの理解</span>
+      <h1>GeometricRobot の先端キネマティック化と USD / Fabric 経路の全体構造</h1>
+      <p class="lead">
+        Isaac Sim 6.2.0 の拡張機能 <span class="code-chip">myext.robot.geometric_newton</span> において、ロボットの先端リンクだけを PhysX のキネマティック剛体として動かして動的プリムへ一方的に力を加える仕組みと、自作フラグ（書き込み側）と Isaac Sim 本体フラグ（読み込み側）の境界を解説します。
+      </p>
+    </header>
+
+    <div class="two-col" data-ref-scope data-ref-group="arch-flow">
+      <article class="prose">
+        <h2>1. 全体骨格：書き込み側と読み込み側を 4 要素で分離して考える</h2>
+        <p>
+          ロボットの姿勢更新、PhysX の物理押し出し、そしてビューポートの <span class="ui-chip">Show By Type</span> によるコライダー枠線表示がそれぞれどのデータを読み書きしているかを把握するには、処理を 4 つの役割へ切り分けて捉える必要があります。
+        </p>
+        <ul>
+          <li>
+            <span class="ref-badge" data-ref="el-layer" data-color="1" tabindex="0">1</span>
+            <strong>レイヤーによる物理属性の上書き（<span class="code-chip">GeometricLayer</span> と上位 Sublayer）</strong>：既定の <span class="code-chip">collision_mode="none"</span> は <span class="code-chip">Session Layer</span> 配下の匿名 Sublayer 上で全関節と全コライダーを無効化し、PhysX からロボット全体を消します。その Sublayer よりさらに先頭（インデックス <span class="code-chip">0</span>）へ別の匿名 Sublayer を差し込み、先端リンク 1 個だけに <span class="code-chip">physics:rigidBodyEnabled = True</span>・<span class="code-chip">physics:kinematicEnabled = True</span>・<span class="code-chip">physics:collisionEnabled = True</span> を書くと、元の USD ファイルを一切書き換えずに先端リンクだけを PhysX へ戻せます。
+          </li>
+          <li>
+            <span class="ref-badge" data-ref="el-write" data-color="2" tabindex="0">2</span>
+            <strong>自作拡張の書き込み先制御（<span class="code-chip">write_target</span> と <span class="code-chip">execution_mode</span>）</strong>：<span class="code-chip">GeometricRobot.set_dof_positions()</span> は、順運動学で計算した全リンクの姿勢をどこへ書き出すかを <span class="code-chip">write_target</span> で振り分けます。<span class="code-chip">"fabric"</span> はメモリ上の Fabric キャッシュだけを更新し、<span class="code-chip">"usd"</span> は USD Sublayer の <span class="code-chip">xformOp:transform:geometric</span> を更新し、<span class="code-chip">"both"</span> は両方へ書き込みます。
+          </li>
+          <li>
+            <span class="ref-badge" data-ref="el-physx" data-color="3" tabindex="0">3</span>
+            <strong>PhysX ソルバーによるキネマティック目標姿勢の読み取り</strong>：タイムライン再生中（<span class="code-chip">Play=ON</span>）の PhysX エンジンは、キネマティック剛体の姿勢変化を Fabric から読み取り、1 ステップあたりの移動量と時間刻みから移動速度を算出します。キネマティック剛体は質量無限大の位置指令剛体として扱われるため、動的プリムへ速度と力を一方的に与え、ロボット先端側は反力で押し戻されません。
+          </li>
+          <li>
+            <span class="ref-badge" data-ref="el-vis" data-color="4" tabindex="0">4</span>
+            <strong>デバッグ枠線の読み込み先スイッチ（<span class="code-chip">/physics/fabricEnabled</span>）</strong>：<span class="ui-chip">Show By Type</span> &gt; <span class="ui-chip">Physics</span> &gt; <span class="ui-chip">Colliders</span> の緑色ワイヤーフレームを描画する <span class="code-chip">omni.physx.ui</span> プラグインは、PhysX ソルバー内部の座標ではなく「USD レイヤー」または「Fabric の <span class="code-chip">omni:fabric:worldMatrix</span>」を参照します。どちらを読むかを切り替えるスイッチが Isaac Sim 本体側の <span class="code-chip">/physics/fabricEnabled</span> です。
+          </li>
+        </ul>
+
+        <h2>2. なぜ「先端リンク自身」をキネマティック化するのか</h2>
+        <p>
+          ロボットの先端だけで動的プリムを押す方法には、「ロボットの外に独立したプロキシ剛体（例：<span class="code-chip">/World/TipPusher</span>）を置いて毎フレーム手先座標をコピーする構成」と、「ロボット自身の先端リンク 1 個を上位 Sublayer でキネマティック化する構成」の 2 通りがあります。
+        </p>
+        <p>
+          ロボットの外に独立したプロキシ剛体を置くと、<span class="code-chip">robot.check_collisions("environment")</span>（ロボットと環境障害物の干渉判定）を呼んだ際に、手先と同じ座標にあるプロキシ剛体を環境障害物と誤認して毎回衝突扱いにしてしまいます。また、毎ステップ追加でプロキシ剛体の姿勢を書き換える処理時間も増えます。先端リンク自身（または先端リンクの子プリム）のコライダーを有効化する構成であれば、<span class="code-chip">GeometricRobot</span> はそのコライダーを先端リンクの所有物として認識するため誤検知が起きず、毎ステップの追加コードも不要になります。
+        </p>
+
+        <div class="callout">
+          <div class="callout-title">専用コライダー形状を先端へ追加するときの USD 親子ルール</div>
+          <p style="margin-bottom:0;">
+            USD と PhysX では、物理剛体を表す <span class="code-chip">UsdPhysics.RigidBodyAPI</span> と当たり判定形状を表す <span class="code-chip">UsdPhysics.CollisionAPI</span> が分かれています。Articulation 由来の先端リンク（例：<span class="code-chip">wrist_3_link</span>）は最初から <span class="code-chip">RigidBodyAPI</span> を持っているため、専用の球コライダーを子プリムとして追加するときは子プリムに <span class="code-chip">CollisionAPI</span> だけを付与します。子プリムに新しく <span class="code-chip">RigidBodyAPI</span> を付けると、親リンクの移動に追従しなくなるうえ、<span class="code-chip">GeometricRobot</span> の構造監視（<span class="code-chip">_structure_signature</span>）が剛体数の増加を検知して不要な再構築を走らせます。
+          </p>
+        </div>
+
+        <h2>3. Fabric の <span class="code-chip">localMatrix</span> 削除と自動再生成の仕組み</h2>
+        <p>
+          <span class="code-chip">write_target="fabric"</span> には、Fabric への書き込み方式を決める 2 つの <span class="code-chip">execution_mode</span> があります。
+        </p>
+        <ul>
+          <li>
+            <strong><span class="code-chip">execution_mode="safe"</span></strong>：<span class="code-chip">GeometricFabricWriter</span> が各リンクの <span class="code-chip">omni:fabric:localMatrix</span> を書き換え、親から子へのワールド姿勢計算（<span class="code-chip">omni:fabric:worldMatrix</span> の更新）を Kit の <span class="code-chip">IFabricHierarchy</span> に任せます。
+          </li>
+          <li>
+            <strong><span class="code-chip">execution_mode="gpu_batch"</span></strong>：<span class="code-chip">GeometricGpuFabricWriter</span> が Warp の GPU カーネルから <span class="code-chip">omni:fabric:worldMatrix</span> へ直接書き込みます。このとき <span class="code-chip">omni:fabric:localMatrix</span> が残っていると次の <span class="code-chip">app.update()</span> で <span class="code-chip">IFabricHierarchy</span> が古い <span class="code-chip">localMatrix</span> から <span class="code-chip">worldMatrix</span> を計算し直して上書きしてしまうため、初期化時に <span class="code-chip">rt_prim.RemoveAttribute("omni:fabric:localMatrix")</span> で属性自体を削除します。
+          </li>
+        </ul>
+        <p>
+          ここで重要な点は、<span class="code-chip">omni:fabric:localMatrix</span> は USD の Session Layer や Sublayer に保存される属性ではなく、Kit 実行中のメモリ空間である Fabric（USDRT）だけに存在するキャッシュ属性であることです。<span class="code-chip">robot.layer.remove()</span> で幾何モードを解除したときや、<span class="code-chip">GeometricFabricWriter</span> がローカル姿勢を書き込んだときは、Fabric 側が <span class="code-chip">omni:fabric:localMatrix</span> を自動で再生成するため、利用者が手動で属性を <span class="code-chip">Add</span> し直す必要はありません。
+        </p>
+
+        <h2>4. なぜ <span class="ui-chip">Show By Type</span> のコライダー枠線だけ止まって見えることがあるのか</h2>
+        <p>
+          <span class="code-chip">omni.physx.ui</span> の C++ 実装（<span class="code-chip">DebugVisualization.cpp</span> および <span class="code-chip">PhysXUI.cpp</span>）では、<span class="ui-chip">Show By Type</span> &gt; <span class="ui-chip">Physics</span> &gt; <span class="ui-chip">Colliders</span> の描画は停止中（Authoring 中）からも使える USD ベースのプレビューとして作られています。再生中に Fabric を参照するかどうかは、自作フラグの <span class="code-chip">execution_mode</span> ではなく、Isaac Sim 本体側の <span class="code-chip">/physics/fabricEnabled</span> が <span class="code-chip">true</span> かどうかで決まります。
+        </p>
+        <ul>
+          <li>
+            <strong><span class="code-chip">/physics/fabricEnabled = false</span> のとき（単体起動 <span class="code-chip">SimulationApp</span> の既定）</strong>：<span class="code-chip">omni.physx.ui</span> は USD の <span class="code-chip">UsdGeomXformCache</span> しか読みません。そのため <span class="code-chip">write_target="fabric"</span> のままにすると、見た目のメッシュと PhysX 内部の押し出しは正常に動いていても、緑色の枠線だけが初期位置に置き去りになります（<span class="code-chip">execution_mode="gpu_batch"</span> にしても同様です）。枠線を追従させるには <span class="code-chip">write_target="both"</span>（または <span class="code-chip">"usd"</span>）にします。
+          </li>
+          <li>
+            <strong><span class="code-chip">/physics/fabricEnabled = true</span> のとき（<span class="code-chip">omni.physx.fabric</span> 有効）</strong>：<span class="code-chip">omni.physx.ui</span> が Fabric の <span class="code-chip">omni:fabric:worldMatrix</span> を読む経路へ切り替わります。この状態であれば <span class="code-chip">/physics/updateToUsd = false</span> かつ <span class="code-chip">write_target="fabric"</span> のままでも、<span class="code-chip">execution_mode="gpu_batch"</span> と <span class="code-chip">execution_mode="safe"</span> の両方で枠線が追従します。
+          </li>
+        </ul>
+
+        <h2>5. 実測データで見る方式別の押し出し挙動と 1 ステップ処理時間</h2>
+        <p>
+          UR10e 1 台（回転 6 関節）に対して、前腕のスイング軌道上と先端（<span class="code-chip">wrist_3_link</span>）のスイング軌道上の 2 箇所に PhysX 配下の動的球体（質量 <span class="code-chip">0.2 kg</span>・半径 <span class="code-chip">0.045 m</span>）を配置し、同一軌道でスイングしたときの実測結果を示します。
+        </p>
+
+        <div class="chart-card">
+          <div class="chart-title">上位 Sublayer で先端リンクだけを有効化すると、前腕はすり抜けたまま先端だけが 0.66 m 押し出す</div>
+          <div class="chart-sub">60 ステップ後の動的球体の中心変位 [m]（前腕軌道上の球は 0.00 m が理想、先端軌道上の球は押し出し量）</div>
+          <svg viewBox="0 0 640 205" style="width:100%;height:auto;display:block;" role="img" aria-label="方式別の前腕球と先端球の移動距離比較">
+            <line x1="250" y1="12" x2="250" y2="180" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="250" y="196" text-anchor="middle" font-size="11" fill="#64748b">0.00 m</text>
+            <line x1="415" y1="12" x2="415" y2="180" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="1" />
+            <text x="415" y="196" text-anchor="middle" font-size="11" fill="#64748b">0.35 m</text>
+            <line x1="580" y1="12" x2="580" y2="180" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="1" />
+            <text x="580" y="196" text-anchor="middle" font-size="11" fill="#64748b">0.70 m</text>
+
+            <text x="242" y="30" text-anchor="end" font-size="11.5" fill="#64748b">既定（collision_mode="none"）</text>
+            <rect x="250" y="18" width="2" height="8" fill="#94a3b8" />
+            <text x="258" y="26" font-size="10.5" fill="#64748b">前腕球 0.00 m</text>
+            <rect x="250" y="28" width="2" height="8" fill="#94a3b8" />
+            <text x="258" y="36" font-size="10.5" fill="#64748b">先端球 0.00 m（接触なし）</text>
+
+            <text x="242" y="74" text-anchor="end" font-size="11.5" fill="#1e293b">全体 collision_mode="kinematic"</text>
+            <rect x="250" y="60" width="240" height="9" rx="2" fill="#dc2626" />
+            <text x="495" y="68" font-size="10.5" font-weight="700" fill="#dc2626">前腕球 0.51 m（2.89 m/s）</text>
+            <rect x="250" y="72" width="311" height="9" rx="2" fill="#059669" opacity="0.7" />
+            <text x="566" y="80" font-size="10.5" fill="#1e293b">先端球 0.66 m</text>
+
+            <text x="242" y="118" text-anchor="end" font-size="11.5" font-weight="700" fill="#0f172a">上位 Sublayer で先端のみ有効化</text>
+            <rect x="250" y="105" width="2" height="9" fill="#64748b" />
+            <text x="258" y="113" font-size="10.5" fill="#64748b">前腕球 0.00 m（非干渉）</text>
+            <rect x="250" y="117" width="311" height="10" rx="2" fill="#059669" />
+            <text x="566" y="126" font-size="10.5" font-weight="700" fill="#059669">先端球 0.66 m</text>
+
+            <text x="242" y="162" text-anchor="end" font-size="11.5" fill="#64748b">RigidPrim.set_world_poses 同期</text>
+            <rect x="250" y="149" width="2" height="9" fill="#94a3b8" />
+            <text x="258" y="157" font-size="10.5" fill="#64748b">前腕球 0.00 m</text>
+            <rect x="250" y="160" width="171" height="9" rx="2" fill="#d97706" />
+            <text x="427" y="169" font-size="10.5" fill="#b45309">先端球 0.36 m（瞬間移動扱いで速度低下）</text>
+          </svg>
+          <div class="chart-cond">
+            実験条件：対象は UR10e 1 台（回転 6 関節）・PhysX 60 Hz。固定条件は同一 USD ステージ・同一軌道（第 1 関節を -0.15 rad から +0.55 rad へ 45 ステップ等速駆動＋慣性 15 ステップ）・ロボット先端の反力変位 0.000000 m。変えた条件はコライダー有効化範囲と姿勢更新経路のみ。
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">write_target="fabric" のまま先端のみ有効化すれば、毎ステップの追加負荷は発生しない</div>
+          <div class="chart-sub">1 ステップあたりの姿勢更新＋同期の CPU 実行時間中央値 [ms / ステップ]（45 ステップ計測、短いほど高速）</div>
+          <svg viewBox="0 0 640 198" style="width:100%;height:auto;display:block;" role="img" aria-label="方式別の1ステップ姿勢更新時間比較">
+            <line x1="270" y1="10" x2="270" y2="174" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="270" y="190" text-anchor="middle" font-size="11" fill="#64748b">0.00 ms</text>
+            <line x1="420" y1="10" x2="420" y2="174" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="1" />
+            <text x="420" y="190" text-anchor="middle" font-size="11" fill="#64748b">0.50 ms</text>
+            <line x1="570" y1="10" x2="570" y2="174" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="1" />
+            <text x="570" y="190" text-anchor="middle" font-size="11" fill="#64748b">1.00 ms</text>
+
+            <text x="262" y="28" text-anchor="end" font-size="11.5" font-weight="700" fill="#0f172a">先端既存コライダー有効化（Fabric）</text>
+            <rect x="270" y="16" width="64" height="14" rx="2" fill="#059669" />
+            <text x="340" y="27" font-size="11" font-weight="700" fill="#059669">0.21 ms</text>
+
+            <text x="262" y="55" text-anchor="end" font-size="11.5" fill="#64748b">既定構成（PhysX 接触なし・Fabric）</text>
+            <rect x="270" y="43" width="65" height="14" rx="2" fill="#94a3b8" />
+            <text x="341" y="54" font-size="11" fill="#64748b">0.22 ms（基準）</text>
+
+            <text x="262" y="82" text-anchor="end" font-size="11.5" font-weight="700" fill="#0f172a">先端に専用球コライダー追加（Fabric）</text>
+            <rect x="270" y="70" width="84" height="14" rx="2" fill="#059669" opacity="0.85" />
+            <text x="360" y="81" font-size="11" font-weight="700" fill="#059669">0.28 ms</text>
+
+            <text x="262" y="109" text-anchor="end" font-size="11.5" fill="#64748b">外部プロキシ剛体（Fabric XformPrim）</text>
+            <rect x="270" y="97" width="157" height="14" rx="2" fill="#2563eb" opacity="0.75" />
+            <text x="433" y="108" font-size="11" fill="#64748b">0.52 ms</text>
+
+            <text x="262" y="136" text-anchor="end" font-size="11.5" fill="#64748b">全リンク USD 書込（write_target="usd"）</text>
+            <rect x="270" y="124" width="193" height="14" rx="2" fill="#d97706" opacity="0.85" />
+            <text x="469" y="135" font-size="11" fill="#b45309">0.64 ms（基準比 3.0 倍）</text>
+
+            <text x="262" y="163" text-anchor="end" font-size="11.5" fill="#64748b">外部プロキシ剛体（USD xformOp 同期）</text>
+            <rect x="270" y="151" width="251" height="14" rx="2" fill="#dc2626" opacity="0.85" />
+            <text x="527" y="162" font-size="11" fill="#dc2626">0.84 ms（基準比 3.9 倍）</text>
+          </svg>
+          <div class="chart-cond">
+            測定値の範囲：各ステップにおける <span class="code-chip">robot.set_dof_positions(q)</span> および方式別の同期呼び出し 1 回分の合計 CPU 時間の中央値 [ms / ステップ]（描画・物理ステップ時間は除く）。
+          </div>
+        </div>
+      </article>
+
+      <aside class="sticky-panel">
+        <div class="diagram-title">データフロー図：書き込み側（Write）と読み込み側（Read）の境界</div>
+        <div class="diagram-hint">番号バッジ ❶〜❹ にホバーまたはクリックすると、本文と図の対応箇所が連動して強調されます。</div>
+        <svg viewBox="0 0 380 435" style="width:100%;height:auto;display:block;" role="img" aria-label="GeometricRobotとPhysXとShowByTypeのデータフロー図">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+          </defs>
+
+          <!-- Box 1: Layer -->
+          <g class="dim-candidate" data-ref="el-layer" data-color="1" tabindex="0" style="cursor:pointer;">
+            <rect x="14" y="12" width="352" height="74" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6" />
+            <circle cx="32" cy="32" r="11" fill="#2563eb" />
+            <text x="32" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">1</text>
+            <text x="50" y="35" font-size="12" font-weight="700" fill="#1e3a8a">USD レイヤー合成（非破壊）</text>
+            <text x="24" y="55" font-size="10.5" fill="#1e293b">index 0: 先端のみ kinematicEnabled=True（上位 Sublayer）</text>
+            <text x="24" y="72" font-size="10.5" fill="#475569">index 1: GeometricLayer（全体 rigidBody/collision 無効）</text>
+          </g>
+
+          <line x1="190" y1="86" x2="190" y2="112" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)" />
+
+          <!-- Box 2: Write side -->
+          <g class="dim-candidate" data-ref="el-write" data-color="2" tabindex="0" style="cursor:pointer;">
+            <rect x="14" y="114" width="352" height="86" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6" />
+            <circle cx="32" cy="134" r="11" fill="#059669" />
+            <text x="32" y="138" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">2</text>
+            <text x="50" y="137" font-size="12" font-weight="700" fill="#065f46">自作拡張の書き込み制御（Write 側）</text>
+            <text x="24" y="157" font-size="10.5" fill="#1e293b">write_target: "fabric" / "usd" / "both"</text>
+            <text x="24" y="174" font-size="10.5" fill="#1e293b">safe → localMatrix 書込（IFabricHierarchy が world 算出）</text>
+            <text x="24" y="190" font-size="10.5" fill="#1e293b">gpu_batch → localMatrix 削除＋worldMatrix 直接書込</text>
+          </g>
+
+          <!-- Split arrows -->
+          <line x1="105" y1="200" x2="105" y2="232" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)" />
+          <line x1="275" y1="200" x2="275" y2="232" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)" />
+          <text x="98" y="220" text-anchor="end" font-size="10" fill="#475569">Fabric</text>
+          <text x="282" y="220" text-anchor="start" font-size="10" fill="#475569">USD Sublayer</text>
+
+          <!-- Storage pills -->
+          <rect x="20" y="234" width="164" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" />
+          <text x="102" y="254" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Fabric メモリ（USDRT）</text>
+
+          <rect x="196" y="234" width="164" height="32" rx="6" fill="#f1f5f9" stroke="#64748b" />
+          <text x="278" y="254" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">USD Stage（XformCache）</text>
+
+          <!-- Box 3: PhysX -->
+          <line x1="102" y1="266" x2="102" y2="294" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)" />
+          <g class="dim-candidate" data-ref="el-physx" data-color="3" tabindex="0" style="cursor:pointer;">
+            <rect x="14" y="296" width="174" height="122" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" />
+            <circle cx="32" cy="316" r="11" fill="#d97706" />
+            <text x="32" y="320" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">3</text>
+            <text x="48" y="319" font-size="11.5" font-weight="700" fill="#92400e">PhysX 物理ソルバー</text>
+            <text x="24" y="340" font-size="10" fill="#1e293b">Play=ON 中に先端の移動を</text>
+            <text x="24" y="355" font-size="10" fill="#1e293b">速度付きで読み取り、動的</text>
+            <text x="24" y="370" font-size="10" fill="#1e293b">プリムへ一方的に力を加える</text>
+            <text x="24" y="392" font-size="10" font-weight="600" fill="#b45309">先端反力変位：0.000000 m</text>
+          </g>
+
+          <!-- Box 4: Show By Type -->
+          <line x1="278" y1="266" x2="278" y2="294" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)" />
+          <path d="M 155 266 L 230 294" fill="none" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arr)" />
+          <g class="dim-candidate" data-ref="el-vis" data-color="4" tabindex="0" style="cursor:pointer;">
+            <rect x="196" y="296" width="170" height="122" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6" />
+            <circle cx="214" cy="316" r="11" fill="#7c3aed" />
+            <text x="214" y="320" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">4</text>
+            <text x="230" y="319" font-size="11.5" font-weight="700" fill="#5b21b6">Show By Type 枠線</text>
+            <text x="204" y="340" font-size="10" fill="#1e293b">本体フラグで読込先を切替</text>
+            <text x="204" y="358" font-size="10" fill="#1e293b">fabricEnabled=false → USD</text>
+            <text x="204" y="375" font-size="10" fill="#5b21b6">fabricEnabled=true → Fabric</text>
+            <text x="204" y="394" font-size="9.5" fill="#475569">(omni.physx.ui プラグイン)</text>
+          </g>
+        </svg>
+      </aside>
+    </div>
+  </main>
+
+  <svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+  <button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+
+  <script>
+    (() => {
+      const svgLayer = document.getElementById('ref-connector-layer');
+      const returnBtn = document.getElementById('ref-return-btn');
+      let savedScrollY = null;
+
+      const isInViewport = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 &&
+               r.top >= 0 && r.bottom <= window.innerHeight &&
+               r.left >= 0 && r.right <= window.innerWidth;
+      };
+      const clearLines = () => { if (svgLayer) svgLayer.innerHTML = ''; };
+      const drawConnector = (fromEl, toEl) => {
+        if (!svgLayer || !isInViewport(fromEl) || !isInViewport(toEl)) return;
+        const a = fromEl.getBoundingClientRect();
+        const b = toEl.getBoundingClientRect();
+        const x1 = a.left + a.width / 2, y1 = a.top + a.height / 2;
+        const x2 = b.left + b.width / 2, y2 = b.top + b.height / 2;
+        const mx = (x1 + x2) / 2;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', '#2563eb');
+        path.setAttribute('stroke-width', '2');
+        path.setAttribute('stroke-dasharray', '4 3');
+        path.setAttribute('opacity', '0.7');
+        svgLayer.appendChild(path);
+      };
+      const setActive = (refId, originEl) => {
+        const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+        const scopes = new Set();
+        peers.forEach((el) => {
+          el.classList.add('is-active');
+          const sc = el.closest('[data-ref-scope]');
+          if (sc) scopes.add(sc);
+        });
+        scopes.forEach((sc) => sc.classList.add('is-dimming'));
+        clearLines();
+        if (originEl) peers.filter((el) => el !== originEl).forEach((peer) => drawConnector(originEl, peer));
+      };
+      const clearActive = () => {
+        document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+        document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+        clearLines();
+      };
+      document.querySelectorAll('[data-ref]').forEach((el) => {
+        const refId = el.dataset.ref;
+        el.addEventListener('mouseenter', () => setActive(refId, el));
+        el.addEventListener('mouseleave', clearActive);
+        el.addEventListener('focus', () => setActive(refId, el));
+        el.addEventListener('blur', clearActive);
+        el.addEventListener('click', () => {
+          const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`)).filter((p) => p !== el);
+          if (!peers.length) return;
+          const target = peers[0];
+          if (!isInViewport(target)) {
+            savedScrollY = window.scrollY;
+            returnBtn.classList.add('is-visible');
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          target.classList.remove('is-pulsing');
+          void target.offsetWidth;
+          target.classList.add('is-pulsing');
+        });
+      });
+      returnBtn.addEventListener('click', () => {
+        if (savedScrollY !== null) {
+          window.scrollTo({ top: savedScrollY, behavior: 'smooth' });
+          savedScrollY = null;
+        }
+        returnBtn.classList.remove('is-visible');
+      });
+    })();
+  </script>
+</body>
+</html>

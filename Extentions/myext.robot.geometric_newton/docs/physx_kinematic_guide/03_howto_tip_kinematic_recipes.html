@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ハウツー：GeometricRobot の先端キネマティック化と Show By Type 追従レシピ集</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-2: #f1f5f9;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --c1: #2563eb; --c1-bg: #dbeafe;
+      --c2: #059669; --c2-bg: #d1fae5;
+      --c3: #d97706; --c3-bg: #fef3c7;
+      --c4: #7c3aed; --c4-bg: #ede9fe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+      font-size: 15px;
+      line-height: 1.72;
+    }
+    .top-nav {
+      position: sticky; top: 0; z-index: 100;
+      background: #0f172a; color: #e2e8f0;
+      padding: 0.65rem 1.5rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
+    .top-nav .brand { font-weight: 700; font-size: 0.92rem; color: #f8fafc; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .nav-links a {
+      text-decoration: none; color: #cbd5e1; font-size: 0.84rem;
+      padding: 0.3rem 0.7rem; border-radius: 6px; border: 1px solid #334155;
+    }
+    .nav-links a:hover { background: #1e293b; color: #ffffff; }
+    .nav-links a.active { background: var(--c3); border-color: var(--c3); color: #ffffff; font-weight: 700; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    header.doc-header { border-bottom: 2px solid var(--border); padding-bottom: 1.15rem; margin-bottom: 1.8rem; }
+    .doc-type-pill {
+      display: inline-block; font-size: 0.78rem; font-weight: 700;
+      padding: 0.18rem 0.65rem; border-radius: 999px;
+      background: var(--c3-bg); color: #92400e; margin-bottom: 0.5rem;
+    }
+    h1 { margin: 0.2rem 0 0.5rem; font-size: 1.7rem; color: #0f172a; }
+    .lead { max-width: 68ch; margin: 0; color: var(--muted); }
+
+    .toc-row {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.8rem;
+    }
+    .toc-row a {
+      text-decoration: none; font-size: 0.85rem; font-weight: 600;
+      padding: 0.35rem 0.75rem; border-radius: 8px;
+      background: var(--surface); border: 1px solid var(--border); color: #0f172a;
+    }
+    .toc-row a:hover { background: var(--c3-bg); border-color: var(--c3); }
+
+    .recipe {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1.8rem;
+    }
+    .recipe h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.22rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .recipe p { max-width: 68ch; margin: 0 0 0.85rem; }
+    .steps-list { max-width: 68ch; margin: 0 0 0.9rem; padding-left: 1.3rem; }
+    .steps-list li { margin-bottom: 0.35rem; }
+
+    .ref-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 1.4em; height: 1.4em; padding: 0 0.25em; border-radius: 999px;
+      font-size: 0.8em; font-weight: 700; color: #ffffff; cursor: pointer;
+    }
+    .ref-badge[data-color="1"] { background: var(--c1); }
+    .ref-badge[data-color="2"] { background: var(--c2); }
+    .ref-badge[data-color="3"] { background: var(--c3); }
+    .ref-badge[data-color="4"] { background: var(--c4); }
+
+    .ui-chip {
+      display: inline-block; padding: 0.03em 0.42em; border-radius: 6px;
+      border: 1px solid #94a3b8; background: var(--surface-2);
+      font-weight: 600; font-size: 0.88em; color: #0f172a;
+    }
+    .code-chip {
+      display: inline-block; padding: 0.03em 0.36em; border-radius: 4px;
+      border: 1px solid #cbd5e1; background: #ffffff;
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em; color: #0f172a;
+    }
+
+    pre {
+      background: #1e1e1e; color: #d4d4d4; border-radius: 8px;
+      padding: 0.9rem 1rem; overflow-x: auto; margin: 0.6rem 0 0.8rem;
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem; line-height: 1.55;
+    }
+
+    .verify-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--c2);
+      border-radius: 6px;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.88rem;
+    }
+    .verify-box strong { color: #065f46; }
+
+    [data-ref-scope].is-dimming [data-ref]:not(.is-active) { opacity: 0.3; transition: opacity 0.15s ease; }
+    [data-ref].is-active { outline: 2px solid var(--c3); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.22); }
+    @keyframes ref-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55); }
+      100% { box-shadow: 0 0 0 12px rgba(217, 119, 6, 0); }
+    }
+    .is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+    #ref-return-btn {
+      position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9999; display: none;
+      padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid #1e293b;
+      background: #0f172a; color: #ffffff; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    #ref-return-btn.is-visible { display: inline-flex; align-items: center; }
+  
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+  <nav class="top-nav">
+    <span class="brand">myext.robot.geometric_newton / PhysX Kinematic &amp; Fabric 資料セット</span>
+    <div class="nav-links">
+      <a href="01_explanation_physx_kinematic_and_fabric.html">01 解説（Explanation）</a>
+      <a href="02_cheatsheet_flags_and_modes.html">02 チートシート（Cheatsheet）</a>
+      <a href="03_howto_tip_kinematic_recipes.html" class="active">03 ハウツー（How-to）</a>
+      <a href="04_reference_flags_and_attributes.html">04 リファレンス（Reference）</a>
+    </div>
+  </nav>
+
+  <main class="container" data-ref-scope data-ref-group="howto-recipes">
+    <header class="doc-header">
+      <span class="doc-type-pill">文書類型：ハウツー / レシピ（How-to）— 目的別の最短手順と動くコード</span>
+      <h1>GeometricRobot 先端キネマティック化 実装レシピ集</h1>
+      <p class="lead">
+        前提条件：Isaac Sim 6.2.0、物理エンジンが <span class="code-chip">"physx"</span> に切り替わっていること、ステージ上に <span class="code-chip">UsdPhysics.Scene</span> と Articulation 由来のロボット（例：<span class="code-chip">/World/UR10e</span>）が配置されていること。
+      </p>
+    </header>
+
+    <div class="toc-row">
+      <a href="#recipe-1">レシピ 1：先端の既存コライダーだけ有効化する</a>
+      <a href="#recipe-2">レシピ 2：先端の子に専用球コライダーだけ追加する</a>
+      <a href="#recipe-3">レシピ 3：Show By Type の緑枠も毎フレーム追従させる</a>
+      <a href="#recipe-4">レシピ 4：元の USD 状態へ完全復元する</a>
+    </div>
+
+    <!-- Recipe 1 -->
+    <section id="recipe-1" class="recipe">
+      <h2><span class="ref-badge" data-ref="r1" data-color="1" tabindex="0">1</span> レシピ 1：先端リンクの既存コライダーだけキネマティック化して動的プリムを押し出す</h2>
+      <p>
+        前腕や肘は PhysX の動的プリムをすり抜けさせつつ、先端リンク（<span class="code-chip">wrist_3_link</span>）が元々持つメッシュコライダーだけで動的プリムを押し出す最短手順です。
+      </p>
+      <ol class="steps-list">
+        <li>タイムライン停止中に物理エンジンを <span class="code-chip">"physx"</span> へ切り替え、<span class="code-chip">GeometricRobot.from_articulation()</span> を既定設定（<span class="code-chip">collision_mode="none"</span>・<span class="code-chip">write_target="fabric"</span>）で生成します。</li>
+        <li>新しい匿名 Sublayer を <span class="code-chip">stage.GetSessionLayer().subLayerPaths.insert(0, ...)</span> で先頭へ差し込みます。</li>
+        <li>先端リンクの <span class="code-chip">RigidBodyAPI</span> をキネマティック化し、先端リンク配下の既存コライダーだけ <span class="code-chip">collisionEnabled = True</span> に上書きします。</li>
+        <li><span class="code-chip">timeline.play()</span> を開始し、通常の <span class="code-chip">robot.set_dof_positions(q)</span> で駆動します。</li>
+      </ol>
+      <pre data-ref="r1" data-color="1" class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">isaacsim</span><span class="tok-op">.</span><span class="tok-type">core</span><span class="tok-op">.</span><span class="tok-type">simulation_manager</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">SimulationManager</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Sdf</span><span class="tok-op">,</span> <span class="tok-type">Usd</span><span class="tok-op">,</span> <span class="tok-type">UsdPhysics</span>
+
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricRobot</span>
+
+<span class="tok-type">SimulationManager</span><span class="tok-op">.</span><span class="tok-func">switch_physics_engine</span><span class="tok-op">(</span><span class="tok-str">&quot;physx&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">timeline</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">get_timeline_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">app</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">get_app</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 1. 停止中に既定設定 (collision_mode=&quot;none&quot;, write_target=&quot;fabric&quot;) で生成する</span>
+<span class="tok-type">robot</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobot</span><span class="tok-op">.</span><span class="tok-func">from_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/UR10e&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">tip_path</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">[</span><span class="tok-str">&quot;wrist_3_link&quot;</span><span class="tok-op">]</span>
+
+<span class="tok-comment"># 2. GeometricLayer より強い Session Layer 先頭 (index 0) に匿名 Sublayer を差し込む</span>
+<span class="tok-var">tip_layer</span> <span class="tok-op">=</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">Layer</span><span class="tok-op">.</span><span class="tok-type">CreateAnonymous</span><span class="tok-op">(</span><span class="tok-str">&quot;tip_kinematic_orig.usda&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetSessionLayer</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">subLayerPaths</span><span class="tok-op">.</span><span class="tok-func">insert</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-var">tip_layer</span><span class="tok-op">.</span><span class="tok-var">identifier</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 3. 先端リンクの RigidBodyAPI と既存コライダーだけを有効化する</span>
+<span class="tok-kw-ctrl">with</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">EditContext</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">tip_layer</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">tip_prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">tip_path</span><span class="tok-op">)</span>
+    <span class="tok-var">rb</span> <span class="tok-op">=</span> <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">RigidBodyAPI</span><span class="tok-op">(</span><span class="tok-var">tip_prim</span><span class="tok-op">)</span>
+    <span class="tok-var">rb</span><span class="tok-op">.</span><span class="tok-type">CreateRigidBodyEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-var">rb</span><span class="tok-op">.</span><span class="tok-type">CreateKinematicEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">col_path</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-var">collider_paths</span><span class="tok-op">[</span><span class="tok-str">&quot;wrist_3_link&quot;</span><span class="tok-op">]</span><span class="tok-op">:</span>
+        <span class="tok-var">col_prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">col_path</span><span class="tok-op">)</span>
+        <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">CollisionAPI</span><span class="tok-op">(</span><span class="tok-var">col_prim</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">CreateCollisionEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 4. Play=ON 中は通常の set_dof_positions だけで先端が動的プリムを押し出す</span>
+<span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">play</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">for</span> <span class="tok-var">step</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">45</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">q0</span> <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-num">0.15</span> <span class="tok-op">+</span> <span class="tok-num">0.70</span> <span class="tok-op">*</span> <span class="tok-op">(</span><span class="tok-var">step</span> <span class="tok-op">+</span> <span class="tok-num">1</span><span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-num">45.0</span>
+    <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-var">q0</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">0.35</span><span class="tok-op">,</span> <span class="tok-num">0.35</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+      <div class="verify-box">
+        <strong>期待される動作：</strong>前腕軌道上の動的プリムは一切動かず（変位 <span class="code-chip">0.00 m</span>）、先端軌道上の動的プリムだけが速度を受けて押し出されます。ロボット先端側は反力で押し戻されません。
+      </div>
+    </section>
+
+    <!-- Recipe 2 -->
+    <section id="recipe-2" class="recipe">
+      <h2><span class="ref-badge" data-ref="r2" data-color="2" tabindex="0">2</span> レシピ 2：元のメッシュを使わず先端リンクの子に専用球コライダーだけを追加する</h2>
+      <p>
+        複雑なフランジ形状の代わりに、指定半径の単純な球コライダーだけを先端に付けて動的プリムを押し出す手順です。追加する子プリムには <span class="code-chip">RigidBodyAPI</span> を付けず、<span class="code-chip">CollisionAPI</span> だけを付与します。
+      </p>
+      <pre data-ref="r2" data-color="2" class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Sdf</span><span class="tok-op">,</span> <span class="tok-type">Usd</span><span class="tok-op">,</span> <span class="tok-type">UsdGeom</span><span class="tok-op">,</span> <span class="tok-type">UsdPhysics</span>
+
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricRobot</span>
+
+<span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">robot</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobot</span><span class="tok-op">.</span><span class="tok-func">from_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/UR10e&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">tip_path</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">[</span><span class="tok-str">&quot;wrist_3_link&quot;</span><span class="tok-op">]</span>
+
+<span class="tok-var">tip_layer</span> <span class="tok-op">=</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">Layer</span><span class="tok-op">.</span><span class="tok-type">CreateAnonymous</span><span class="tok-op">(</span><span class="tok-str">&quot;tip_kinematic_sphere.usda&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetSessionLayer</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">subLayerPaths</span><span class="tok-op">.</span><span class="tok-func">insert</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-var">tip_layer</span><span class="tok-op">.</span><span class="tok-var">identifier</span><span class="tok-op">)</span>
+
+<span class="tok-kw-ctrl">with</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">EditContext</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">tip_layer</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-comment"># 先端リンク自身が元々持つ RigidBodyAPI だけをキネマティック化する</span>
+    <span class="tok-var">tip_prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">tip_path</span><span class="tok-op">)</span>
+    <span class="tok-var">rb</span> <span class="tok-op">=</span> <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">RigidBodyAPI</span><span class="tok-op">(</span><span class="tok-var">tip_prim</span><span class="tok-op">)</span>
+    <span class="tok-var">rb</span><span class="tok-op">.</span><span class="tok-type">CreateRigidBodyEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-var">rb</span><span class="tok-op">.</span><span class="tok-type">CreateKinematicEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 子プリムには CollisionAPI だけを付与する (RigidBodyAPI は付けない)</span>
+    <span class="tok-var">sphere_path</span> <span class="tok-op">=</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">tip_path</span><span class="tok-kw-decl">}</span><span class="tok-str">/CustomTipSphere</span><span class="tok-str">&quot;</span>
+    <span class="tok-var">sph</span> <span class="tok-op">=</span> <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Sphere</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">sphere_path</span><span class="tok-op">)</span>
+    <span class="tok-var">sph</span><span class="tok-op">.</span><span class="tok-type">CreateRadiusAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-num">0.065</span><span class="tok-op">)</span>
+    <span class="tok-comment"># purpose=&quot;guide&quot; にすると通常描画では非表示、Show By Type &gt; Colliders で枠線だけ見える</span>
+    <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Imageable</span><span class="tok-op">(</span><span class="tok-var">sph</span><span class="tok-op">.</span><span class="tok-type">GetPrim</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">CreatePurposeAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Tokens</span><span class="tok-op">.</span><span class="tok-var">guide</span><span class="tok-op">)</span>
+    <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">CollisionAPI</span><span class="tok-op">.</span><span class="tok-type">Apply</span><span class="tok-op">(</span><span class="tok-var">sph</span><span class="tok-op">.</span><span class="tok-type">GetPrim</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">CreateCollisionEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 新規追加した子コライダーを Newton 側の干渉判定キャッシュにも反映する</span>
+<span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">reload_colliders</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+      <div class="verify-box">
+        <strong>確認ポイント：</strong><span class="code-chip">robot.structure_version</span> が増加せず（不要な再構築が走らない）、<span class="code-chip">robot.check_collisions("environment")</span> でも追加球を環境障害物と誤認しません。
+      </div>
+    </section>
+
+    <!-- Recipe 3 -->
+    <section id="recipe-3" class="recipe">
+      <h2><span class="ref-badge" data-ref="r3" data-color="3" tabindex="0">3</span> レシピ 3：Show By Type の緑色コライダー枠線も毎フレーム追従させる</h2>
+      <p>
+        デバッグ中に <span class="ui-chip">Show By Type</span> &gt; <span class="ui-chip">Physics</span> &gt; <span class="ui-chip">Colliders</span> &gt; <span class="ui-chip">All</span> で緑色のコライダー枠線をロボットと一緒に動かす手順です。環境に合わせて 2 通りのどちらかを選びます。
+      </p>
+      <pre data-ref="r3" data-color="3" class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricRobot</span>
+
+<span class="tok-comment"># 1. 単体 SimulationApp で Show By Type &gt; Physics &gt; Colliders を使うため UI 拡張を有効化する</span>
+<span class="tok-var">mgr</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">get_app</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_extension_manager</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">mgr</span><span class="tok-op">.</span><span class="tok-func">set_extension_enabled_immediate</span><span class="tok-op">(</span><span class="tok-str">&quot;omni.usdphysics.ui&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-var">mgr</span><span class="tok-op">.</span><span class="tok-func">set_extension_enabled_immediate</span><span class="tok-op">(</span><span class="tok-str">&quot;omni.physx.ui&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. Show By Type &gt; Physics &gt; Colliders &gt; All (0=None, 1=Selected, 2=All) を有効化する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set_int</span><span class="tok-op">(</span><span class="tok-str">&quot;/persistent/physics/visualizationDisplayColliders&quot;</span><span class="tok-op">,</span> <span class="tok-num">2</span><span class="tok-op">)</span>
+
+<span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 選択 A: 標準の SimulationApp (/physics/fabricEnabled=false) で確実に動かす場合</span>
+<span class="tok-var">robot_debug</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobot</span><span class="tok-op">.</span><span class="tok-func">from_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/UR10e&quot;</span><span class="tok-op">,</span> <span class="tok-var">write_target</span><span class="tok-op">=</span><span class="tok-str">&quot;both&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 選択 B: USD 書き込み無し (write_target=&quot;fabric&quot;) のまま枠線も動かす場合</span>
+<span class="tok-comment"># mgr.set_extension_enabled_immediate(&quot;omni.physx.fabric&quot;, True)</span>
+<span class="tok-comment"># settings.set_bool(&quot;/physics/updateToUsd&quot;, False)</span>
+<span class="tok-comment"># settings.set_bool(&quot;/physics/fabricEnabled&quot;, True)</span>
+<span class="tok-comment"># robot_fast = GeometricRobot.from_articulation(stage, &quot;/World/UR10e&quot;, write_target=&quot;fabric&quot;)</span></code></pre>
+      <div class="verify-box">
+        <strong>確認ポイント：</strong>選択 A では USD Sublayer 経由で、選択 B では Fabric の <span class="code-chip">omni:fabric:worldMatrix</span> 経由で緑色のコライダー枠線が毎フレームロボットに追従します。
+      </div>
+    </section>
+
+    <!-- Recipe 4 -->
+    <section id="recipe-4" class="recipe">
+      <h2><span class="ref-badge" data-ref="r4" data-color="4" tabindex="0">4</span> レシピ 4：元の USD ステージと Fabric を汚さずに完全復元する</h2>
+      <p>
+        終了時はタイムラインを停止してから、上位 Sublayer と <span class="code-chip">GeometricRobot</span> を順に外します。Fabric の <span class="code-chip">omni:fabric:localMatrix</span> は自動で再生成されるため、手動の属性復元は不要です。
+      </p>
+      <pre data-ref="r4" data-color="4" class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+
+<span class="tok-type">timeline</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">get_timeline_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">app</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">get_app</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-kw-ctrl">if</span> <span class="tok-kw-decl">not</span> <span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">is_stopped</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">stop</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 1. 上位 Sublayer を Session Layer から外す</span>
+<span class="tok-var">sub_paths</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetSessionLayer</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">subLayerPaths</span>
+<span class="tok-kw-ctrl">if</span> <span class="tok-var">tip_layer</span><span class="tok-op">.</span><span class="tok-var">identifier</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">sub_paths</span><span class="tok-op">:</span>
+    <span class="tok-var">sub_paths</span><span class="tok-op">.</span><span class="tok-func">remove</span><span class="tok-op">(</span><span class="tok-var">tip_layer</span><span class="tok-op">.</span><span class="tok-var">identifier</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. GeometricLayer を外し、購読とライターを解放する</span>
+<span class="tok-var">robot</span><span class="tok-op">.</span><span class="tok-func">close</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 3. コライダー枠線表示を元に戻す</span>
+<span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">set_int</span><span class="tok-op">(</span><span class="tok-str">&quot;/persistent/physics/visualizationDisplayColliders&quot;</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span>
+<span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+      <div class="verify-box">
+        <strong>確認ポイント：</strong>Root Layer には 1 バイトも変更が残らず、ロボットは元の Articulation 構成へ戻ります。
+      </div>
+    </section>
+  </main>
+
+  <svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+  <button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+  <script>
+    (() => {
+      const returnBtn = document.getElementById('ref-return-btn');
+      let savedScrollY = null;
+      const setActive = (refId) => {
+        const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+        const scopes = new Set();
+        peers.forEach((el) => { el.classList.add('is-active'); const sc = el.closest('[data-ref-scope]'); if (sc) scopes.add(sc); });
+        scopes.forEach((sc) => sc.classList.add('is-dimming'));
+      };
+      const clearActive = () => {
+        document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+        document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+      };
+      document.querySelectorAll('[data-ref]').forEach((el) => {
+        const refId = el.dataset.ref;
+        el.addEventListener('mouseenter', () => setActive(refId));
+        el.addEventListener('mouseleave', clearActive);
+        el.addEventListener('click', () => {
+          const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`)).filter((p) => p !== el);
+          if (!peers.length) return;
+          const t = peers[0];
+          const r = t.getBoundingClientRect();
+          if (r.top < 0 || r.bottom > window.innerHeight) {
+            savedScrollY = window.scrollY;
+            returnBtn.classList.add('is-visible');
+            t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          t.classList.remove('is-pulsing'); void t.offsetWidth; t.classList.add('is-pulsing');
+        });
+      });
+      returnBtn.addEventListener('click', () => {
+        if (savedScrollY !== null) { window.scrollTo({ top: savedScrollY, behavior: 'smooth' }); savedScrollY = null; }
+        returnBtn.classList.remove('is-visible');
+      });
+    })();
+  </script>
+</body>
+</html>
