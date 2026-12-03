@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ハンズオン：生 API の要素技術を効果順に 1 つずつ追加して速度変化を体感する</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-2: #f1f5f9;
+      --text: #1e293b;
+      --text-strong: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --c1: #2563eb; --c1-bg: #dbeafe;
+      --c2: #059669; --c2-bg: #d1fae5;
+      --c3: #d97706; --c3-bg: #fef3c7;
+      --c4: #7c3aed; --c4-bg: #ede9fe;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+      font-size: 15px; line-height: 1.78;
+    }
+    .top-nav {
+      position: sticky; top: 0; z-index: 100;
+      background: #0f172a; color: #e2e8f0; padding: 0.65rem 1.5rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
+    .top-nav .brand { font-weight: 700; font-size: 0.92rem; color: #f8fafc; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .nav-links a {
+      text-decoration: none; color: #cbd5e1; font-size: 0.83rem;
+      padding: 0.3rem 0.68rem; border-radius: 6px; border: 1px solid #334155;
+    }
+    .nav-links a:hover { background: #1e293b; color: #ffffff; }
+    .nav-links a.active { background: var(--c2); border-color: var(--c2); color: #ffffff; font-weight: 700; }
+
+    .page-layout {
+      max-width: 1320px; margin: 0 auto;
+      display: grid; grid-template-columns: 250px minmax(0, 1fr);
+      gap: 2.2rem; padding: 1.8rem 1.5rem 4.5rem;
+    }
+    @media (max-width: 1020px) {
+      .page-layout { grid-template-columns: 1fr; }
+      .toc-rail { display: none; }
+    }
+    .toc-rail { position: sticky; top: 4.5rem; align-self: start; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+    .toc-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); margin: 0 0 0.5rem; }
+    .toc ul { list-style: none; margin: 0; padding: 0; }
+    .toc li { margin: 0.16rem 0; }
+    .toc a {
+      display: block; padding: 0.28rem 0.6rem; border-left: 2px solid var(--border-light);
+      color: var(--muted); text-decoration: none; font-size: 0.82rem; line-height: 1.42;
+    }
+    .toc a:hover { color: var(--text-strong); border-left-color: var(--border); }
+    .toc a.is-current {
+      color: var(--c2); border-left-color: var(--c2);
+      background: var(--c2-bg); font-weight: 700; border-radius: 0 6px 6px 0;
+    }
+
+    header.doc-header { border-bottom: 2px solid var(--border); padding-bottom: 1.2rem; margin-bottom: 2rem; }
+    .doc-type-pill {
+      display: inline-block; font-size: 0.78rem; font-weight: 700;
+      padding: 0.18rem 0.65rem; border-radius: 999px;
+      background: var(--c2-bg); color: #065f46; margin-bottom: 0.5rem;
+    }
+    h1 { margin: 0.2rem 0 0.6rem; font-size: 1.72rem; line-height: 1.32; color: var(--text-strong); }
+    .lead { max-width: 68ch; color: var(--muted); margin: 0; font-size: 0.96rem; }
+
+    .prose { max-width: 68ch; }
+    section { scroll-margin-top: 4.8rem; }
+    h2 {
+      margin-top: 2.8rem; margin-bottom: 0.65rem; font-size: 1.32rem;
+      color: var(--text-strong); border-left: 4px solid var(--c2); padding-left: 0.65rem;
+    }
+    h3 { margin-top: 1.6rem; margin-bottom: 0.45rem; font-size: 1.05rem; color: var(--text-strong); }
+    p { margin-top: 0; margin-bottom: 0.95rem; }
+    ul, ol { margin-top: 0; margin-bottom: 1.1rem; padding-left: 1.4rem; }
+    li { margin-bottom: 0.42rem; }
+
+    .ref-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 1.4em; height: 1.4em; padding: 0 0.28em; border-radius: 999px;
+      font-size: 0.8em; font-weight: 700; color: #ffffff; cursor: pointer;
+      vertical-align: 0.06em; margin-right: 0.18em;
+    }
+    .ref-badge[data-color="1"] { background: var(--c1); }
+    .ref-badge[data-color="2"] { background: var(--c2); }
+    .ref-badge[data-color="3"] { background: var(--c3); }
+    .ref-badge[data-color="4"] { background: var(--c4); }
+
+    .code-chip {
+      display: inline-block; padding: 0.04em 0.36em; border-radius: 4px;
+      border: 1px solid #cbd5e1; background: var(--surface);
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86em; color: var(--text-strong);
+    }
+
+    pre {
+      background: #1f1f1f; color: #d4d4d4; border-radius: 8px;
+      padding: 0.95rem 1.05rem; overflow-x: auto; margin: 0.65rem 0 0.9rem;
+      font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.83rem; line-height: 1.56;
+    }
+    pre[data-plain-code="true"] { background: #0f172a; color: #e2e8f0; }
+
+    .expect-box {
+      background: #ecfdf5; border: 1px solid #a7f3d0; border-left: 4px solid var(--c2);
+      border-radius: 0 8px 8px 0; padding: 0.75rem 1rem; margin: 0.6rem 0 1.4rem;
+      max-width: 72ch; font-size: 0.89rem;
+    }
+    .expect-box strong { color: #065f46; }
+
+    .svg-box {
+      width: 100%; overflow-x: auto; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem; margin: 1rem 0 1.5rem;
+    }
+
+    [data-ref-scope].is-dimming [data-ref]:not(.is-active) { opacity: 0.28; transition: opacity 0.15s ease; }
+    [data-ref].is-active { outline: 2px solid var(--c2); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.22); }
+    @keyframes ref-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.55); }
+      100% { box-shadow: 0 0 0 12px rgba(5, 150, 105, 0); }
+    }
+    .is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+    #ref-return-btn {
+      position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9999; display: none;
+      padding: 0.52rem 0.92rem; border-radius: 999px; border: 1px solid #1e293b;
+      background: #0f172a; color: #ffffff; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+  
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+  <nav class="top-nav">
+    <span class="brand">myext.robot.geometric_newton / 段階別高速化ガイド</span>
+    <div class="nav-links">
+      <a href="../index.html">← ポータルへ戻る</a>
+      <a href="01_explanation_ranking_and_causes.html">01 解説（ランキング・真因）</a>
+      <a href="02_hands_on_step_by_step.html" class="active">02 ハンズオン（段階追加）</a>
+      <a href="03_howto_copy_paste_recipes.html">03 ハウツー（コピペレシピ）</a>
+      <a href="04_cheatsheet_decision_matrix.html">04 チートシート（早見表）</a>
+    </div>
+  </nav>
+
+  <div class="page-layout">
+    <aside class="toc-rail" aria-label="ページ内目次">
+      <p class="toc-label">ハンズオン進行順</p>
+      <nav class="toc">
+        <ul>
+          <li><a href="#sec-roadmap">0. 全体ロードマップと実行方法</a></li>
+          <li><a href="#sec-part1-step1">Step 1：標準 GPU PhysX の基準計測</a></li>
+          <li><a href="#sec-part1-step2">Step 2：CPU PhysX＋USD 書き戻し停止</a></li>
+          <li><a href="#sec-part1-step3">Step 3：手動順運動学（干渉判定なし）</a></li>
+          <li><a href="#sec-part2-step4">Step 4：自前 Newton（最適化ゼロ基準）</a></li>
+          <li><a href="#sec-part2-step5">Step 5：広域衝突判定のペア除外を追加</a></li>
+          <li><a href="#sec-part2-step6">Step 6：ChangeBlock → Fabric 直接書き込み</a></li>
+          <li><a href="#sec-part2-step7">Step 7：単一凸包近似＋CUDA Graph</a></li>
+          <li><a href="#sec-part2-step8">Step 8：画面描画 OFF と台数 N の確認</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main data-ref-scope data-ref-group="handson">
+      <header class="doc-header">
+        <span class="doc-type-pill">文書類型：ハンズオン / チュートリアル（Hands-on）— 効果順に手元で動かして体得する教材</span>
+        <h1>生 API の要素技術を効果順に 1 つずつ追加して速度変化を体感する</h1>
+        <p class="lead">
+          専用ラッパー（<span class="code-chip">GeometricRobot</span>）に頼らず、OpenUSD・USDRT Fabric・PhysX 設定・Newton・Warp の生 API だけを使って簡単なフラグ変更から順番に 1 要素ずつ追加し、1 フレーム処理時間が段階的に縮む過程を自分の PC 上で確認します。
+        </p>
+      </header>
+
+      <section id="sec-roadmap">
+        <h2>0. 全体ロードマップと実行コマンド</h2>
+        <div class="prose">
+          <p>
+            本ハンズオンは 2 つのコースに分かれています。前半（<span class="ref-badge" data-ref="hs-p1" data-color="1" data-ref-role="source">❶</span> Step 1〜Step 3）は標準の PhysX パイプラインを残したまま数行の設定変更で高速化する手順、後半（<span class="ref-badge" data-ref="hs-p2" data-color="2" data-ref-role="source">❷</span> Step 4〜Step 8）は PhysX を外して Newton 衝突判定と Fabric 直接書き込みを 1 段階ずつ組み上げる手順です。
+          </p>
+          <p>
+            各ステップのコードはファイル先頭の <span class="code-chip">NUM_ROBOTS = 16</span>（<code>1</code> に変えれば単体ロボット計測）や <span class="code-chip">ROBOT_USD_PATH</span> を自分のアセットへ書き換えるだけでそのまま動きます。作業フォルダに <code>step_run.py</code> として保存し、以下のコマンドで実行してください。
+          </p>
+        </div>
+
+        <pre data-plain-code="true">cmd /c "set PYTHONPATH=& set PYTHONUTF8=1& C:\isaacsim-6.2.0\tools\myext\run_sim.bat step_run.py"</pre>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 860 198" style="width:100%;min-width:700px;display:block;" role="img" aria-label="ハンズオン8ステップでの1フレーム時間短縮推移（N=16台）">
+            <text x="16" y="22" fill="#0f172a" font-size="13" font-weight="700">本ハンズオンで手元再現する 1 フレーム処理時間の推移（N = 16 台・UR10e + Robotiq_2F_85）</text>
+            <g data-ref="hs-p1" data-color="1" data-ref-role="target">
+              <rect x="16" y="34" width="398" height="150" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" />
+              <text x="28" y="54" fill="#1e40af" font-size="12" font-weight="700">❶ 前半：標準 PhysX のまま設定を追加（Step 1 → Step 3）</text>
+              <text x="28" y="78" fill="#1e293b" font-size="12">Step 1 標準 GPU PhysX 基準</text>
+              <rect x="210" y="66" width="124" height="14" rx="2" fill="#94a3b8" />
+              <text x="340" y="78" fill="#0f172a" font-size="12" font-weight="700">15.45 ms</text>
+
+              <text x="28" y="106" fill="#1e293b" font-size="12">Step 2 ＋CPU PhysX＋USD 停止</text>
+              <rect x="210" y="94" width="61" height="14" rx="2" fill="#2563eb" />
+              <text x="277" y="106" fill="#065f46" font-size="12" font-weight="700">7.57 ms</text>
+
+              <text x="28" y="134" fill="#1e293b" font-size="12">Step 3 手動順運動学（干渉なし）</text>
+              <rect x="210" y="122" width="44" height="14" rx="2" fill="#2563eb" />
+              <text x="260" y="134" fill="#065f46" font-size="12" font-weight="700">5.54 ms</text>
+
+              <text x="28" y="162" fill="#1e293b" font-size="12">（参考）Step 2 ＋ 画面描画 OFF</text>
+              <rect x="210" y="150" width="28" height="14" rx="2" fill="#059669" />
+              <text x="244" y="162" fill="#065f46" font-size="12" font-weight="700">3.48 ms</text>
+            </g>
+
+            <g data-ref="hs-p2" data-color="2" data-ref-role="target">
+              <rect x="430" y="34" width="414" height="150" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" />
+              <text x="442" y="54" fill="#065f46" font-size="12" font-weight="700">❷ 後半：自前順運動学＋Newton 生 API を順番に追加（Step 4 → Step 8）</text>
+              <text x="442" y="76" fill="#1e293b" font-size="12">Step 4 最適化ゼロ基準</text>
+              <rect x="606" y="64" width="160" height="12" rx="2" fill="#dc2626" />
+              <text x="772" y="75" fill="#dc2626" font-size="12" font-weight="700">148.24 ms</text>
+
+              <text x="442" y="98" fill="#1e293b" font-size="12">Step 5 ＋広域ペア除外</text>
+              <rect x="606" y="86" width="56" height="12" rx="2" fill="#059669" />
+              <text x="668" y="97" fill="#065f46" font-size="12" font-weight="700">51.55 ms</text>
+
+              <text x="442" y="120" fill="#1e293b" font-size="12">Step 6 ＋Fabric 直接書込</text>
+              <rect x="606" y="108" width="16" height="12" rx="2" fill="#059669" />
+              <text x="628" y="119" fill="#065f46" font-size="12" font-weight="700">14.69 ms</text>
+
+              <text x="442" y="142" fill="#1e293b" font-size="12">Step 7 ＋凸包＋CUDA Graph</text>
+              <rect x="606" y="130" width="12" height="12" rx="2" fill="#059669" />
+              <text x="624" y="141" fill="#065f46" font-size="12" font-weight="700">11.40 ms</text>
+
+              <text x="442" y="164" fill="#1e293b" font-size="12">Step 8 ＋画面描画 OFF</text>
+              <rect x="606" y="152" width="7" height="12" rx="2" fill="#059669" />
+              <text x="619" y="163" fill="#065f46" font-size="12" font-weight="700">6.41 ms</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <section id="sec-part1-step1">
+        <h2>Step 1：インストール直後の標準 GPU PhysX 状態を計測する（前半の基準）</h2>
+        <div class="prose">
+          <p>
+            まず何も最適化フラグを入れない標準状態（GPU PhysX 有効・<code>/physics/updateToUsd=True</code>・全リンク接触報告あり・画面描画 ON）を <code>step_run.py</code> として保存し、自分のマシンでの基準時間を記録します。
+          </p>
+        </div>
+
+        <pre class="pg-code" data-lang="python"><code><span class="tok-kw-ctrl">from</span> <span class="tok-type">pathlib</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Path</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">sys</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">time</span>
+
+<span class="tok-comment"># Isaac Sim 必須ランチャー（FPS 表示・UTF-8・必須拡張を一括有効化する）</span>
+<span class="tok-var">ISAAC_ROOT</span> <span class="tok-op">=</span> <span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-str">r&quot;C:\isaacsim-6.2.0&quot;</span><span class="tok-op">)</span>
+<span class="tok-type">sys</span><span class="tok-op">.</span><span class="tok-var">path</span><span class="tok-op">.</span><span class="tok-func">insert</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-var">ISAAC_ROOT</span> <span class="tok-op">/</span> <span class="tok-str">&quot;tools/myext&quot;</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">as_posix</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">sim_app_launcher</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">create_simulation_app</span>
+
+<span class="tok-comment"># 自分のロボット USD と同時制御台数 N をここで指定する（1 または 16 に変更して試せる）</span>
+<span class="tok-var">ROBOT_USD_PATH</span> <span class="tok-op">=</span> <span class="tok-var">ISAAC_ROOT</span> <span class="tok-op">/</span> <span class="tok-str">&quot;exts/isaacsim.asset.transformer.rules/data/tests/ur10e/ur10e.usd&quot;</span>
+<span class="tok-var">NUM_ROBOTS</span> <span class="tok-op">=</span> <span class="tok-num">16</span>
+
+<span class="tok-var">app</span> <span class="tok-op">=</span> <span class="tok-func">create_simulation_app</span><span class="tok-op">(</span><span class="tok-op">{</span><span class="tok-str">&quot;headless&quot;</span><span class="tok-op">:</span> <span class="tok-kw-decl">False</span><span class="tok-op">}</span><span class="tok-op">,</span> <span class="tok-var">extra_extensions</span><span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-str">&quot;omni.physx.fabric&quot;</span><span class="tok-op">,</span><span class="tok-op">)</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">try</span><span class="tok-op">:</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">physx</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+    <span class="tok-kw-ctrl">from</span> <span class="tok-type">isaacsim</span><span class="tok-op">.</span><span class="tok-type">core</span><span class="tok-op">.</span><span class="tok-type">experimental</span><span class="tok-op">.</span><span class="tok-type">prims</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Articulation</span>
+    <span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Gf</span><span class="tok-op">,</span> <span class="tok-type">PhysxSchema</span><span class="tok-op">,</span> <span class="tok-type">Usd</span><span class="tok-op">,</span> <span class="tok-type">UsdGeom</span><span class="tok-op">,</span> <span class="tok-type">UsdPhysics</span>
+
+    <span class="tok-comment"># 120 FPS などのフレームレート上限キャップだけを外して純粋な処理時間を測れるようにする</span>
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/rendering_0/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/vsync&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># ステージを新規作成し、標準の GPU PhysX シーンを定義する</span>
+    <span class="tok-var">ctx</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-func">new_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">SetStageUpAxis</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Tokens</span><span class="tok-op">.</span><span class="tok-var">z</span><span class="tok-op">)</span>
+    <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">SetStageMetersPerUnit</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">)</span>
+    <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Xform</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-var">scene</span> <span class="tok-op">=</span> <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">Scene</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/PhysicsScene&quot;</span><span class="tok-op">)</span>
+    <span class="tok-var">physx_scene</span> <span class="tok-op">=</span> <span class="tok-type">PhysxSchema</span><span class="tok-op">.</span><span class="tok-type">PhysxSceneAPI</span><span class="tok-op">.</span><span class="tok-type">Apply</span><span class="tok-op">(</span><span class="tok-var">scene</span><span class="tok-op">.</span><span class="tok-type">GetPrim</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-comment"># --- 【Step 1 基準】標準の GPU PhysX を使う ---</span>
+    <span class="tok-var">physx_scene</span><span class="tok-op">.</span><span class="tok-type">CreateEnableGPUDynamicsAttr</span><span class="tok-op">(</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-var">physx_scene</span><span class="tok-op">.</span><span class="tok-type">CreateBroadphaseTypeAttr</span><span class="tok-op">(</span><span class="tok-str">&quot;GPU&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># NUM_ROBOTS 台のロボットと障害物箱を格子状に配置する</span>
+    <span class="tok-var">cols</span> <span class="tok-op">=</span> <span class="tok-func">max</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-type">int</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">ceil</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">sqrt</span><span class="tok-op">(</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">ROBOT_PRIM_PATHS</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">i</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">env_path</span> <span class="tok-op">=</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">/World/Env_</span><span class="tok-kw-decl">{</span><span class="tok-var">i</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span>
+        <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Xform</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">env_path</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">AddTranslateOp</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Vec3d</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-var">i</span> <span class="tok-op">%</span> <span class="tok-var">cols</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">1.8</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-var">i</span> <span class="tok-op">//</span> <span class="tok-var">cols</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">1.8</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">cube</span> <span class="tok-op">=</span> <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Cube</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">env_path</span><span class="tok-kw-decl">}</span><span class="tok-str">/Obstacle</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+        <span class="tok-var">cube</span><span class="tok-op">.</span><span class="tok-type">CreateSizeAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-num">0.22</span><span class="tok-op">)</span>
+        <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Xformable</span><span class="tok-op">(</span><span class="tok-var">cube</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">AddTranslateOp</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Vec3d</span><span class="tok-op">(</span><span class="tok-num">0.65</span><span class="tok-op">,</span> <span class="tok-num">0.20</span><span class="tok-op">,</span> <span class="tok-num">0.45</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">CollisionAPI</span><span class="tok-op">.</span><span class="tok-type">Apply</span><span class="tok-op">(</span><span class="tok-var">cube</span><span class="tok-op">.</span><span class="tok-type">GetPrim</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+
+        <span class="tok-var">rpath</span> <span class="tok-op">=</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">env_path</span><span class="tok-kw-decl">}</span><span class="tok-str">/Robot</span><span class="tok-str">&quot;</span>
+        <span class="tok-var">prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">DefinePrim</span><span class="tok-op">(</span><span class="tok-var">rpath</span><span class="tok-op">,</span> <span class="tok-str">&quot;Xform&quot;</span><span class="tok-op">)</span>
+        <span class="tok-var">prim</span><span class="tok-op">.</span><span class="tok-type">GetReferences</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">AddReference</span><span class="tok-op">(</span><span class="tok-var">ROBOT_USD_PATH</span><span class="tok-op">.</span><span class="tok-func">as_posix</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">prim</span><span class="tok-op">.</span><span class="tok-type">GetVariantSets</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">GetVariantSet</span><span class="tok-op">(</span><span class="tok-str">&quot;Gripper&quot;</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">SetVariantSelection</span><span class="tok-op">(</span><span class="tok-str">&quot;Robotiq_2F_85&quot;</span><span class="tok-op">)</span>
+        <span class="tok-var">ROBOT_PRIM_PATHS</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-var">rpath</span><span class="tok-op">)</span>
+
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># Session Layer（ファイル保存しても元 USD を汚さない一時レイヤー）へ編集先を切り替えて接触報告 API を付与する</span>
+    <span class="tok-kw-ctrl">with</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">EditContext</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetSessionLayer</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">for</span> <span class="tok-var">rpath</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">ROBOT_PRIM_PATHS</span><span class="tok-op">:</span>
+            <span class="tok-kw-ctrl">for</span> <span class="tok-var">p</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">PrimRange</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">rpath</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">TraverseInstanceProxies</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                <span class="tok-kw-ctrl">if</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">HasAPI</span><span class="tok-op">(</span><span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">RigidBodyAPI</span><span class="tok-op">)</span> <span class="tok-kw-decl">and</span> <span class="tok-kw-decl">not</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">IsInstanceProxy</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                    <span class="tok-type">PhysxSchema</span><span class="tok-op">.</span><span class="tok-type">PhysxContactReportAPI</span><span class="tok-op">.</span><span class="tok-type">Apply</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">CreateThresholdAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># Play を開始して Articulation バッチラッパーと接触報告インターフェースを取得する</span>
+    <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">get_timeline_interface</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">play</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">15</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-var">art</span> <span class="tok-op">=</span> <span class="tok-type">Articulation</span><span class="tok-op">(</span><span class="tok-var">ROBOT_PRIM_PATHS</span><span class="tok-op">)</span>
+    <span class="tok-var">sim_if</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">physx</span><span class="tok-op">.</span><span class="tok-func">get_physx_simulation_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">q</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">zeros</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-op">,</span> <span class="tok-var">art</span><span class="tok-op">.</span><span class="tok-var">num_dofs</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">float32</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># ウォームアップ 30 フレームのあと 60 フレームの中央値を計測する</span>
+    <span class="tok-var">timings_ms</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">frame</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">90</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">t0</span> <span class="tok-op">=</span> <span class="tok-type">time</span><span class="tok-op">.</span><span class="tok-func">perf_counter</span><span class="tok-op">(</span><span class="tok-op">)</span>
+        <span class="tok-var">ang</span> <span class="tok-op">=</span> <span class="tok-num">0.35</span> <span class="tok-op">*</span> <span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">sin</span><span class="tok-op">(</span><span class="tok-var">frame</span> <span class="tok-op">*</span> <span class="tok-num">0.05</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">q</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">ang</span>
+        <span class="tok-var">q</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-num">1.1</span> <span class="tok-op">+</span> <span class="tok-num">0.15</span> <span class="tok-op">*</span> <span class="tok-var">ang</span>
+        <span class="tok-var">q</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-num">0.25</span>
+        <span class="tok-var">art</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">)</span>
+        <span class="tok-var">sim_if</span><span class="tok-op">.</span><span class="tok-func">get_contact_report</span><span class="tok-op">(</span><span class="tok-op">)</span>
+        <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">if</span> <span class="tok-var">frame</span> <span class="tok-op">&gt;=</span> <span class="tok-num">30</span><span class="tok-op">:</span>
+            <span class="tok-var">timings_ms</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-type">time</span><span class="tok-op">.</span><span class="tok-func">perf_counter</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-</span> <span class="tok-var">t0</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">1000.0</span><span class="tok-op">)</span>
+
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">[Step 1 標準 GPU PhysX] N=</span><span class="tok-kw-decl">{</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-kw-decl">}</span><span class="tok-str"> 台: 1フレーム中央値 = </span><span class="tok-kw-decl">{</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">median</span><span class="tok-op">(</span><span class="tok-var">timings_ms</span><span class="tok-op">)</span><span class="tok-op">:</span><span class="tok-str">.2f</span><span class="tok-kw-decl">}</span><span class="tok-str"> ms</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">finally</span><span class="tok-op">:</span>
+    <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">close</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+
+        <div class="expect-box">
+          <strong>期待される出力目安（RTX 3060）：</strong><br>
+          <code>[Step 1 標準 GPU PhysX] N=16 台: 1フレーム中央値 = 15.45 ms</code>（<code>NUM_ROBOTS = 1</code> のときは約 <code>13.67 ms</code>）
+        </div>
+      </section>
+
+      <section id="sec-part1-step2">
+        <h2>Step 2：CPU PhysX（MBP）切り替え＋USD 書き戻し停止を追加する</h2>
+        <div class="prose">
+          <p>
+            <code>N = 1〜16</code> 台規模で干渉判定を維持したまま最も大きく効くのは、毎フレーム約 <code>3.7 ms</code> の起動固定費がかかる GPU PhysX を CPU PhysX（広域判定アルゴリズム <code>"MBP"</code>）へ切り替え、さらに CPU PhysX から USD への毎フレーム書き戻しを止める 4 行の変更です。Step 1 の該当箇所を次の 4 行に書き換えて再実行します。
+          </p>
+        </div>
+
+        <pre class="pg-code" data-lang="python"><code><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">PhysxSchema</span><span class="tok-op">,</span> <span class="tok-type">UsdPhysics</span>
+
+<span class="tok-comment"># PhysicsScene の取得または定義後に GPU ダイナミクスを切り、CPU 用の広域衝突判定 &quot;MBP&quot; を設定する</span>
+<span class="tok-var">scene</span> <span class="tok-op">=</span> <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">Scene</span><span class="tok-op">.</span><span class="tok-type">Get</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/PhysicsScene&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">physx_scene</span> <span class="tok-op">=</span> <span class="tok-type">PhysxSchema</span><span class="tok-op">.</span><span class="tok-type">PhysxSceneAPI</span><span class="tok-op">.</span><span class="tok-type">Apply</span><span class="tok-op">(</span><span class="tok-var">scene</span><span class="tok-op">.</span><span class="tok-type">GetPrim</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+<span class="tok-var">physx_scene</span><span class="tok-op">.</span><span class="tok-type">CreateEnableGPUDynamicsAttr</span><span class="tok-op">(</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-var">physx_scene</span><span class="tok-op">.</span><span class="tok-type">CreateBroadphaseTypeAttr</span><span class="tok-op">(</span><span class="tok-str">&quot;MBP&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># CPU PhysX が毎フレーム全リンクの姿勢と速度を OpenUSD 側へ書き戻す処理を停止する（描画は Fabric 経由で維持される）</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateVelocitiesToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span></code></pre>
+
+        <div class="expect-box">
+          <strong>期待される変化（RTX 3060）：</strong><br>
+          <code>N = 16</code> 台で <code>15.45 ms → 7.57 ms</code>（<strong><code>-7.89 ms</code> 短縮 / 2.0 倍高速</strong>）、<code>N = 1</code> 台で <code>13.67 ms → 4.92〜5.04 ms</code>（<strong><code>-8.6 ms</code> 短縮 / 2.7 倍高速</strong>）。
+        </div>
+      </section>
+
+      <section id="sec-part1-step3">
+        <h2>Step 3：干渉判定が不要なときに手動順運動学更新へ切り替える（別枠）</h2>
+        <div class="prose">
+          <p>
+            軌道を再生して見た目を確認する用途など「干渉判定も連動関節も不要で、見た目だけ高速に動かしたい」場合に限り、<code>Play</code> 開始後に物理ソルバー自体を止め、順運動学と Fabric 転送の 2 関数だけを手動で呼びます。Step 1 の <code>art = Articulation(ROBOT_PRIM_PATHS)</code> の直後からループ部分を次のように書き換えます。
+          </p>
+        </div>
+
+        <pre class="pg-code" data-lang="python"><code><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">isaacsim</span><span class="tok-op">.</span><span class="tok-type">core</span><span class="tok-op">.</span><span class="tok-type">experimental</span><span class="tok-op">.</span><span class="tok-type">prims</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Articulation</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">isaacsim</span><span class="tok-op">.</span><span class="tok-type">core</span><span class="tok-op">.</span><span class="tok-type">simulation_manager</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">SimulationManager</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">physxfabric</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">get_physx_fabric_interface</span>
+
+<span class="tok-comment"># 注意：必ず timeline.play() と数フレームの app.update() でテンソル初期化を済ませた「後」に False にする</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/player/playSimulations&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+<span class="tok-var">art</span> <span class="tok-op">=</span> <span class="tok-type">Articulation</span><span class="tok-op">(</span><span class="tok-var">ROBOT_PRIM_PATHS</span><span class="tok-op">)</span>
+<span class="tok-comment"># 物理テンソル全体の管理ビューと、PhysX から Fabric へ姿勢をコピーするインターフェースを取得する</span>
+<span class="tok-var">sim_view</span> <span class="tok-op">=</span> <span class="tok-type">SimulationManager</span><span class="tok-op">.</span><span class="tok-func">get_physics_sim_view</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">physx_fabric</span> <span class="tok-op">=</span> <span class="tok-func">get_physx_fabric_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 毎フレームのループ内（物理ソルバーも接触判定も回らず、順運動学と描画キャッシュ更新だけが走る）</span>
+<span class="tok-var">art</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-var">q</span><span class="tok-op">)</span>
+<span class="tok-comment"># 1. 関節角度バッファから各リンクのワールド座標だけを順運動学で再計算させる</span>
+<span class="tok-var">sim_view</span><span class="tok-op">.</span><span class="tok-func">update_articulations_kinematic</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-comment"># 2. PhysX 内のリンク座標を描画キャッシュ Fabric へ即時コピーする（引数は経過時間 dt と現在時刻）</span>
+<span class="tok-var">physx_fabric</span><span class="tok-op">.</span><span class="tok-func">force_update</span><span class="tok-op">(</span><span class="tok-num">1.0</span> <span class="tok-op">/</span> <span class="tok-num">60.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span>
+<span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+
+        <div class="expect-box">
+          <strong>期待される変化（RTX 3060）：</strong><br>
+          <code>N = 16</code> 台で <code>15.45 ms → 5.54 ms</code>（画面描画 OFF も足せば <code>1.65 ms</code>）。ただし <code>get_contact_report()</code> と <code>PhysxMimicJointAPI</code> は更新されなくなります。
+        </div>
+      </section>
+
+      <section id="sec-part2-step4">
+        <h2>Step 4：PhysX を外し、自前順運動学＋Newton 生 API の最小基準（全最適化 OFF）を作る</h2>
+        <div class="prose">
+          <p>
+            ここから後半コースに入ります。<code>Stop</code> 中の即時干渉判定や <code>N = 64〜256</code> 台の大規模バッチに対応するため、対象ロボットの PhysX を匿名 Sublayer 上で無効化し、Newton の衝突判定パイプライン（<code>newton.ModelBuilder</code> / <code>CollisionPipeline</code>）を生 API で組みます。まずは高速化要素をすべて OFF にした基準コード（<code>step4_newton_raw.py</code>）を動かして、最適化を入れる前は <code>148 ms</code> かかることを確認します。
+          </p>
+        </div>
+
+        <pre class="pg-code" data-lang="python"><code><span class="tok-kw-ctrl">from</span> <span class="tok-type">pathlib</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Path</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">sys</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">time</span>
+
+<span class="tok-var">ISAAC_ROOT</span> <span class="tok-op">=</span> <span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-str">r&quot;C:\isaacsim-6.2.0&quot;</span><span class="tok-op">)</span>
+<span class="tok-type">sys</span><span class="tok-op">.</span><span class="tok-var">path</span><span class="tok-op">.</span><span class="tok-func">insert</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-var">ISAAC_ROOT</span> <span class="tok-op">/</span> <span class="tok-str">&quot;tools/myext&quot;</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">as_posix</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">sim_app_launcher</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">create_simulation_app</span>
+
+<span class="tok-var">ROBOT_USD_PATH</span> <span class="tok-op">=</span> <span class="tok-var">ISAAC_ROOT</span> <span class="tok-op">/</span> <span class="tok-str">&quot;exts/isaacsim.asset.transformer.rules/data/tests/ur10e/ur10e.usd&quot;</span>
+<span class="tok-var">NUM_ROBOTS</span> <span class="tok-op">=</span> <span class="tok-num">16</span>
+
+<span class="tok-comment"># Step 4〜Step 8 の要素技術比較スイッチ（Step 4 ではすべて False / &quot;raw_usd&quot; にする）</span>
+<span class="tok-var">WRITE_MODE</span> <span class="tok-op">=</span> <span class="tok-str">&quot;raw_usd&quot;</span>          <span class="tok-comment"># &quot;raw_usd&quot; | &quot;changeblock&quot; | &quot;fabric&quot;</span>
+<span class="tok-var">USE_BROADPHASE_FILTER</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>   <span class="tok-comment"># Step 5 で True に変更する</span>
+<span class="tok-var">USE_CONVEX_HULL</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>         <span class="tok-comment"># Step 7 で True に変更する</span>
+<span class="tok-var">USE_CUDA_GRAPH</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>          <span class="tok-comment"># Step 7 で True に変更する</span>
+<span class="tok-var">DISABLE_VIEWPORT</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>        <span class="tok-comment"># Step 8 で True に変更する</span>
+
+<span class="tok-var">app</span> <span class="tok-op">=</span> <span class="tok-func">create_simulation_app</span><span class="tok-op">(</span>
+    <span class="tok-op">{</span><span class="tok-str">&quot;headless&quot;</span><span class="tok-op">:</span> <span class="tok-kw-decl">False</span><span class="tok-op">}</span><span class="tok-op">,</span>
+    <span class="tok-var">extra_extensions</span><span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-str">&quot;omni.physx.fabric&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;myext.robot.geometric_newton&quot;</span><span class="tok-op">)</span><span class="tok-op">,</span>
+<span class="tok-op">)</span>
+<span class="tok-kw-ctrl">try</span><span class="tok-op">:</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">newton</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">usdrt</span>
+    <span class="tok-kw-ctrl">import</span> <span class="tok-type">warp</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">wp</span>
+    <span class="tok-kw-ctrl">from</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">viewport</span><span class="tok-op">.</span><span class="tok-type">utility</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">get_active_viewport</span>
+    <span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Gf</span><span class="tok-op">,</span> <span class="tok-type">PhysxSchema</span><span class="tok-op">,</span> <span class="tok-type">Sdf</span><span class="tok-op">,</span> <span class="tok-type">Usd</span><span class="tok-op">,</span> <span class="tok-type">UsdGeom</span><span class="tok-op">,</span> <span class="tok-type">UsdPhysics</span><span class="tok-op">,</span> <span class="tok-type">UsdUtils</span><span class="tok-op">,</span> <span class="tok-type">Vt</span>
+    <span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-type">reader</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">read_articulation</span>
+    <span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-type">writer</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">LocalPoseSolver</span>
+    <span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">collision</span><span class="tok-op">.</span><span class="tok-type">newton_shapes</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">_add_usd_collider_shape</span>
+
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/rendering_0/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/vsync&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+    <span class="tok-var">ctx</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-func">new_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-var">ctx</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">SetStageUpAxis</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Tokens</span><span class="tok-op">.</span><span class="tok-var">z</span><span class="tok-op">)</span>
+    <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">SetStageMetersPerUnit</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-num">1.0</span><span class="tok-op">)</span>
+    <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Xform</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World&quot;</span><span class="tok-op">)</span>
+    <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">Scene</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/PhysicsScene&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-var">cols</span> <span class="tok-op">=</span> <span class="tok-func">max</span><span class="tok-op">(</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-type">int</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">ceil</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">sqrt</span><span class="tok-op">(</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">ROBOT_PRIM_PATHS</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">i</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">ep</span> <span class="tok-op">=</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">/World/Env_</span><span class="tok-kw-decl">{</span><span class="tok-var">i</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span>
+        <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Xform</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">ep</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">AddTranslateOp</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Vec3d</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-var">i</span> <span class="tok-op">%</span> <span class="tok-var">cols</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">1.8</span><span class="tok-op">,</span> <span class="tok-op">(</span><span class="tok-var">i</span> <span class="tok-op">//</span> <span class="tok-var">cols</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">1.8</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">obs</span> <span class="tok-op">=</span> <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Cube</span><span class="tok-op">.</span><span class="tok-type">Define</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">ep</span><span class="tok-kw-decl">}</span><span class="tok-str">/Obstacle</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+        <span class="tok-var">obs</span><span class="tok-op">.</span><span class="tok-type">CreateSizeAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-num">0.22</span><span class="tok-op">)</span>
+        <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Xformable</span><span class="tok-op">(</span><span class="tok-var">obs</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">AddTranslateOp</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Vec3d</span><span class="tok-op">(</span><span class="tok-num">0.65</span><span class="tok-op">,</span> <span class="tok-num">0.20</span><span class="tok-op">,</span> <span class="tok-num">0.45</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">CollisionAPI</span><span class="tok-op">.</span><span class="tok-type">Apply</span><span class="tok-op">(</span><span class="tok-var">obs</span><span class="tok-op">.</span><span class="tok-type">GetPrim</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">rp</span> <span class="tok-op">=</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">ep</span><span class="tok-kw-decl">}</span><span class="tok-str">/Robot</span><span class="tok-str">&quot;</span>
+        <span class="tok-var">prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">DefinePrim</span><span class="tok-op">(</span><span class="tok-var">rp</span><span class="tok-op">,</span> <span class="tok-str">&quot;Xform&quot;</span><span class="tok-op">)</span>
+        <span class="tok-var">prim</span><span class="tok-op">.</span><span class="tok-type">GetReferences</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">AddReference</span><span class="tok-op">(</span><span class="tok-var">ROBOT_USD_PATH</span><span class="tok-op">.</span><span class="tok-func">as_posix</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">prim</span><span class="tok-op">.</span><span class="tok-type">GetVariantSets</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">GetVariantSet</span><span class="tok-op">(</span><span class="tok-str">&quot;Gripper&quot;</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">SetVariantSelection</span><span class="tok-op">(</span><span class="tok-str">&quot;Robotiq_2F_85&quot;</span><span class="tok-op">)</span>
+        <span class="tok-var">ROBOT_PRIM_PATHS</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-var">rp</span><span class="tok-op">)</span>
+
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 1. 元ファイルを一切汚さない匿名 Sdf.Layer を作り、Session Layer の先頭（最強位置）へ差し込む</span>
+    <span class="tok-var">anon_layer</span> <span class="tok-op">=</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">Layer</span><span class="tok-op">.</span><span class="tok-type">CreateAnonymous</span><span class="tok-op">(</span><span class="tok-str">&quot;hands_on_geom.usda&quot;</span><span class="tok-op">)</span>
+    <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetSessionLayer</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">subLayerPaths</span><span class="tok-op">.</span><span class="tok-func">insert</span><span class="tok-op">(</span><span class="tok-num">0</span><span class="tok-op">,</span> <span class="tok-var">anon_layer</span><span class="tok-op">.</span><span class="tok-var">identifier</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 1 台目の USD 構造から運動学モデルとリンクパスを読み取る</span>
+    <span class="tok-var">infos</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-func">read_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">rp</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">rp</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">ROBOT_PRIM_PATHS</span><span class="tok-op">]</span>
+    <span class="tok-var">model</span> <span class="tok-op">=</span> <span class="tok-var">infos</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">.</span><span class="tok-var">model</span>
+    <span class="tok-var">all_link_paths</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-var">lp</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">info</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">infos</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">lp</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">info</span><span class="tok-op">.</span><span class="tok-var">link_prim_paths</span><span class="tok-op">.</span><span class="tok-func">values</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">]</span>
+
+    <span class="tok-comment"># 2. Usd.EditContext の第 2 引数に anon_layer を渡し、with ブロック内の編集先を匿名 Sublayer に固定する</span>
+    <span class="tok-kw-ctrl">with</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">EditContext</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">anon_layer</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">for</span> <span class="tok-var">rp</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">ROBOT_PRIM_PATHS</span><span class="tok-op">:</span>
+            <span class="tok-var">root_prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">rp</span><span class="tok-op">)</span>
+            <span class="tok-comment"># PhysX がリンク姿勢を上書きしないよう Articulation と RigidBody を匿名 Sublayer 上で無効化する</span>
+            <span class="tok-kw-ctrl">for</span> <span class="tok-var">p</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">PrimRange</span><span class="tok-op">(</span><span class="tok-var">root_prim</span><span class="tok-op">,</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">TraverseInstanceProxies</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                <span class="tok-kw-ctrl">if</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">IsInstanceProxy</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                    <span class="tok-kw-ctrl">continue</span>
+                <span class="tok-kw-ctrl">if</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">HasAPI</span><span class="tok-op">(</span><span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">ArticulationRootAPI</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                    <span class="tok-type">PhysxSchema</span><span class="tok-op">.</span><span class="tok-type">PhysxArticulationAPI</span><span class="tok-op">.</span><span class="tok-type">Apply</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">CreateArticulationEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+                <span class="tok-kw-ctrl">if</span> <span class="tok-var">p</span><span class="tok-op">.</span><span class="tok-type">HasAPI</span><span class="tok-op">(</span><span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">RigidBodyAPI</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                    <span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">RigidBodyAPI</span><span class="tok-op">(</span><span class="tok-var">p</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">CreateRigidBodyEnabledAttr</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 各リンクに単一行列 xformOp:transform:hands_on を用意し、Sdf.AttributeSpec と UsdGeom.XformOp を保持する</span>
+    <span class="tok-var">solver</span> <span class="tok-op">=</span> <span class="tok-type">LocalPoseSolver</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">all_link_paths</span><span class="tok-op">)</span>
+    <span class="tok-var">sdf_specs</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span>
+    <span class="tok-var">usd_ops</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span>
+    <span class="tok-kw-ctrl">with</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">ChangeBlock</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">for</span> <span class="tok-var">lp</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">all_link_paths</span><span class="tok-op">:</span>
+            <span class="tok-var">pspec</span> <span class="tok-op">=</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">CreatePrimInLayer</span><span class="tok-op">(</span><span class="tok-var">anon_layer</span><span class="tok-op">,</span> <span class="tok-var">lp</span><span class="tok-op">)</span>
+            <span class="tok-var">aspec</span> <span class="tok-op">=</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">AttributeSpec</span><span class="tok-op">(</span><span class="tok-var">pspec</span><span class="tok-op">,</span> <span class="tok-str">&quot;xformOp:transform:hands_on&quot;</span><span class="tok-op">,</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">ValueTypeNames</span><span class="tok-op">.</span><span class="tok-type">Matrix4d</span><span class="tok-op">)</span>
+            <span class="tok-var">aspec</span><span class="tok-op">.</span><span class="tok-var">default</span> <span class="tok-op">=</span> <span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Matrix4d</span><span class="tok-op">(</span><span class="tok-num">1.0</span><span class="tok-op">)</span>
+            <span class="tok-var">ospec</span> <span class="tok-op">=</span> <span class="tok-var">pspec</span><span class="tok-op">.</span><span class="tok-var">attributes</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;xformOpOrder&quot;</span><span class="tok-op">)</span> <span class="tok-kw-decl">or</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">AttributeSpec</span><span class="tok-op">(</span>
+                <span class="tok-var">pspec</span><span class="tok-op">,</span> <span class="tok-str">&quot;xformOpOrder&quot;</span><span class="tok-op">,</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">ValueTypeNames</span><span class="tok-op">.</span><span class="tok-type">TokenArray</span><span class="tok-op">,</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">VariabilityUniform</span>
+            <span class="tok-op">)</span>
+            <span class="tok-var">ospec</span><span class="tok-op">.</span><span class="tok-var">default</span> <span class="tok-op">=</span> <span class="tok-type">Vt</span><span class="tok-op">.</span><span class="tok-type">TokenArray</span><span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-str">&quot;xformOp:transform:hands_on&quot;</span><span class="tok-op">]</span><span class="tok-op">)</span>
+            <span class="tok-var">sdf_specs</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-var">aspec</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">lp</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">all_link_paths</span><span class="tok-op">:</span>
+        <span class="tok-var">usd_ops</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">Xformable</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">lp</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">GetOrderedXformOps</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># Fabric 直接書き込み用のインターフェースも準備しておく（Step 6 で使用）</span>
+    <span class="tok-var">stage_id</span> <span class="tok-op">=</span> <span class="tok-type">UsdUtils</span><span class="tok-op">.</span><span class="tok-type">StageCache</span><span class="tok-op">.</span><span class="tok-type">Get</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">GetId</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">ToLongInt</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">stage_id</span> <span class="tok-op">&lt;</span> <span class="tok-num">0</span><span class="tok-op">:</span>
+        <span class="tok-var">stage_id</span> <span class="tok-op">=</span> <span class="tok-type">UsdUtils</span><span class="tok-op">.</span><span class="tok-type">StageCache</span><span class="tok-op">.</span><span class="tok-type">Get</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Insert</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">ToLongInt</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">rt_stage</span> <span class="tok-op">=</span> <span class="tok-type">usdrt</span><span class="tok-op">.</span><span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">Stage</span><span class="tok-op">.</span><span class="tok-type">Attach</span><span class="tok-op">(</span><span class="tok-var">stage_id</span><span class="tok-op">)</span>
+    <span class="tok-var">fab_hier</span> <span class="tok-op">=</span> <span class="tok-type">usdrt</span><span class="tok-op">.</span><span class="tok-var">hierarchy</span><span class="tok-op">.</span><span class="tok-type">IFabricHierarchy</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_fabric_hierarchy</span><span class="tok-op">(</span>
+        <span class="tok-var">rt_stage</span><span class="tok-op">.</span><span class="tok-type">GetFabricId</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">rt_stage</span><span class="tok-op">.</span><span class="tok-type">GetStageIdAsStageId</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-op">)</span>
+    <span class="tok-var">rt_paths</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-type">usdrt</span><span class="tok-op">.</span><span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-var">lp</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">lp</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">all_link_paths</span><span class="tok-op">]</span>
+
+    <span class="tok-comment"># 3. Newton の ModelBuilder で 1 台分のロボット形状テンプレートを組み、NUM_ROBOTS ワールドへ複製する</span>
+    <span class="tok-var">tmpl</span> <span class="tok-op">=</span> <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">ModelBuilder</span><span class="tok-op">(</span><span class="tok-var">up_axis</span><span class="tok-op">=</span><span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">Axis</span><span class="tok-op">.</span><span class="tok-var">Z</span><span class="tok-op">,</span> <span class="tok-var">gravity</span><span class="tok-op">=</span><span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">vec3</span><span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">shape_cfg</span> <span class="tok-op">=</span> <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">ModelBuilder</span><span class="tok-op">.</span><span class="tok-type">ShapeConfig</span><span class="tok-op">(</span><span class="tok-var">has_shape_collision</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-var">xc</span> <span class="tok-op">=</span> <span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">XformCache</span><span class="tok-op">(</span><span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">TimeCode</span><span class="tok-op">.</span><span class="tok-type">Default</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">link_to_body</span> <span class="tok-op">=</span> <span class="tok-op">{</span><span class="tok-op">}</span>
+    <span class="tok-var">link_shapes</span> <span class="tok-op">=</span> <span class="tok-op">{</span><span class="tok-op">}</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">li</span><span class="tok-op">,</span> <span class="tok-var">link</span> <span class="tok-kw-ctrl">in</span> <span class="tok-func">enumerate</span><span class="tok-op">(</span><span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-var">links</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">bid</span> <span class="tok-op">=</span> <span class="tok-var">tmpl</span><span class="tok-op">.</span><span class="tok-func">add_body</span><span class="tok-op">(</span><span class="tok-var">label</span><span class="tok-op">=</span><span class="tok-var">link</span><span class="tok-op">.</span><span class="tok-var">name</span><span class="tok-op">)</span>
+        <span class="tok-var">link_to_body</span><span class="tok-op">[</span><span class="tok-var">li</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">bid</span>
+        <span class="tok-var">lp</span> <span class="tok-op">=</span> <span class="tok-var">infos</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span><span class="tok-op">.</span><span class="tok-var">link_prim_paths</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-var">link</span><span class="tok-op">.</span><span class="tok-var">name</span><span class="tok-op">)</span>
+        <span class="tok-var">sids</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span>
+        <span class="tok-kw-ctrl">if</span> <span class="tok-var">lp</span><span class="tok-op">:</span>
+            <span class="tok-var">lprim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">lp</span><span class="tok-op">)</span>
+            <span class="tok-var">lw_inv</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">linalg</span><span class="tok-op">.</span><span class="tok-func">inv</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-var">xc</span><span class="tok-op">.</span><span class="tok-type">GetLocalToWorldTransform</span><span class="tok-op">(</span><span class="tok-var">lprim</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">float</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">T</span><span class="tok-op">)</span>
+            <span class="tok-kw-ctrl">for</span> <span class="tok-var">sub</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">PrimRange</span><span class="tok-op">(</span><span class="tok-var">lprim</span><span class="tok-op">,</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">TraverseInstanceProxies</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                <span class="tok-kw-ctrl">if</span> <span class="tok-var">sub</span><span class="tok-op">.</span><span class="tok-type">HasAPI</span><span class="tok-op">(</span><span class="tok-type">UsdPhysics</span><span class="tok-op">.</span><span class="tok-type">CollisionAPI</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                    <span class="tok-var">rel</span> <span class="tok-op">=</span> <span class="tok-var">lw_inv</span> <span class="tok-op">@</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-var">xc</span><span class="tok-op">.</span><span class="tok-type">GetLocalToWorldTransform</span><span class="tok-op">(</span><span class="tok-var">sub</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">float</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">T</span>
+                    <span class="tok-var">sid</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-op">=</span> <span class="tok-func">_add_usd_collider_shape</span><span class="tok-op">(</span>
+                        <span class="tok-var">tmpl</span><span class="tok-op">,</span> <span class="tok-var">bid</span><span class="tok-op">,</span> <span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-type">str</span><span class="tok-op">(</span><span class="tok-var">sub</span><span class="tok-op">.</span><span class="tok-type">GetPath</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">rel</span><span class="tok-op">,</span> <span class="tok-var">shape_cfg</span><span class="tok-op">,</span> <span class="tok-var">xc</span><span class="tok-op">,</span> <span class="tok-var">convex_meshes</span><span class="tok-op">=</span><span class="tok-var">USE_CONVEX_HULL</span>
+                    <span class="tok-op">)</span>
+                    <span class="tok-kw-ctrl">if</span> <span class="tok-var">sid</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+                        <span class="tok-var">sids</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-var">sid</span><span class="tok-op">)</span>
+        <span class="tok-var">link_shapes</span><span class="tok-op">[</span><span class="tok-var">li</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">sids</span>
+
+    <span class="tok-comment"># Step 5 で ON にする「広域衝突判定での隣接・初期接触リンク除外」</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">USE_BROADPHASE_FILTER</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">for</span> <span class="tok-var">j</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-var">joints</span><span class="tok-op">:</span>
+            <span class="tok-var">pa</span><span class="tok-op">,</span> <span class="tok-var">ch</span> <span class="tok-op">=</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-func">get_link_index</span><span class="tok-op">(</span><span class="tok-var">j</span><span class="tok-op">.</span><span class="tok-var">parent_link</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-func">get_link_index</span><span class="tok-op">(</span><span class="tok-var">j</span><span class="tok-op">.</span><span class="tok-var">child_link</span><span class="tok-op">)</span>
+            <span class="tok-kw-ctrl">for</span> <span class="tok-var">sa</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">link_shapes</span><span class="tok-op">[</span><span class="tok-var">pa</span><span class="tok-op">]</span><span class="tok-op">:</span>
+                <span class="tok-kw-ctrl">for</span> <span class="tok-var">sb</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">link_shapes</span><span class="tok-op">[</span><span class="tok-var">ch</span><span class="tok-op">]</span><span class="tok-op">:</span>
+                    <span class="tok-var">tmpl</span><span class="tok-op">.</span><span class="tok-func">add_shape_collision_filter_pair</span><span class="tok-op">(</span><span class="tok-var">sa</span><span class="tok-op">,</span> <span class="tok-var">sb</span><span class="tok-op">)</span>
+
+    <span class="tok-var">wb</span> <span class="tok-op">=</span> <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">ModelBuilder</span><span class="tok-op">(</span><span class="tok-var">up_axis</span><span class="tok-op">=</span><span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">Axis</span><span class="tok-op">.</span><span class="tok-var">Z</span><span class="tok-op">,</span> <span class="tok-var">gravity</span><span class="tok-op">=</span><span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">vec3</span><span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">wb</span><span class="tok-op">.</span><span class="tok-func">replicate</span><span class="tok-op">(</span><span class="tok-var">tmpl</span><span class="tok-op">,</span> <span class="tok-var">world_count</span><span class="tok-op">=</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-op">,</span> <span class="tok-var">spacing</span><span class="tok-op">=</span><span class="tok-op">(</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">nw_model</span> <span class="tok-op">=</span> <span class="tok-var">wb</span><span class="tok-op">.</span><span class="tok-func">finalize</span><span class="tok-op">(</span><span class="tok-var">device</span><span class="tok-op">=</span><span class="tok-str">&quot;cuda:0&quot;</span><span class="tok-op">)</span>
+    <span class="tok-var">nw_model</span><span class="tok-op">.</span><span class="tok-var">shape_gap</span><span class="tok-op">.</span><span class="tok-func">zero_</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">nw_state</span> <span class="tok-op">=</span> <span class="tok-var">nw_model</span><span class="tok-op">.</span><span class="tok-func">state</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">pipeline</span> <span class="tok-op">=</span> <span class="tok-type">newton</span><span class="tok-op">.</span><span class="tok-type">CollisionPipeline</span><span class="tok-op">(</span><span class="tok-var">nw_model</span><span class="tok-op">,</span> <span class="tok-var">broad_phase</span><span class="tok-op">=</span><span class="tok-str">&quot;explicit&quot;</span><span class="tok-op">,</span> <span class="tok-var">include_static_kinematic_pairs</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-var">contacts</span> <span class="tok-op">=</span> <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">contacts</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># Step 7 で ON にする「CUDA Graph キャプチャ」</span>
+    <span class="tok-var">collide_graph</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">USE_CUDA_GRAPH</span><span class="tok-op">:</span>
+        <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">collide</span><span class="tok-op">(</span><span class="tok-var">nw_state</span><span class="tok-op">,</span> <span class="tok-var">contacts</span><span class="tok-op">)</span>
+        <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">synchronize_device</span><span class="tok-op">(</span><span class="tok-str">&quot;cuda:0&quot;</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">with</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-type">ScopedCapture</span><span class="tok-op">(</span><span class="tok-var">device</span><span class="tok-op">=</span><span class="tok-str">&quot;cuda:0&quot;</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">as</span> <span class="tok-var">cap</span><span class="tok-op">:</span>
+            <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">collide</span><span class="tok-op">(</span><span class="tok-var">nw_state</span><span class="tok-op">,</span> <span class="tok-var">contacts</span><span class="tok-op">)</span>
+        <span class="tok-var">collide_graph</span> <span class="tok-op">=</span> <span class="tok-var">cap</span><span class="tok-op">.</span><span class="tok-var">graph</span>
+
+    <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">timeline</span><span class="tok-op">.</span><span class="tok-func">get_timeline_interface</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">play</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">vp</span> <span class="tok-op">=</span> <span class="tok-func">get_active_viewport</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">vp</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-var">vp</span><span class="tok-op">.</span><span class="tok-var">updates_enabled</span> <span class="tok-op">=</span> <span class="tok-kw-decl">not</span> <span class="tok-var">DISABLE_VIEWPORT</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">10</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-var">bases</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span>
+        <span class="tok-op">[</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-var">xc</span><span class="tok-op">.</span><span class="tok-type">GetLocalToWorldTransform</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">rp</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">float</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">T</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">rp</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">ROBOT_PRIM_PATHS</span><span class="tok-op">]</span>
+    <span class="tok-op">)</span>
+    <span class="tok-var">q_batch</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">zeros</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-op">,</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-var">num_dofs</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">float64</span><span class="tok-op">)</span>
+    <span class="tok-var">timings_ms</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span>
+
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">frame</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">60</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-var">t0</span> <span class="tok-op">=</span> <span class="tok-type">time</span><span class="tok-op">.</span><span class="tok-func">perf_counter</span><span class="tok-op">(</span><span class="tok-op">)</span>
+        <span class="tok-var">ang</span> <span class="tok-op">=</span> <span class="tok-num">0.35</span> <span class="tok-op">*</span> <span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">sin</span><span class="tok-op">(</span><span class="tok-var">frame</span> <span class="tok-op">*</span> <span class="tok-num">0.05</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">q_batch</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">ang</span>
+        <span class="tok-var">q_batch</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">1</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">-</span><span class="tok-num">1.1</span> <span class="tok-op">+</span> <span class="tok-num">0.15</span> <span class="tok-op">*</span> <span class="tok-var">ang</span>
+        <span class="tok-var">q_batch</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-num">0.25</span>
+        <span class="tok-comment"># NumPy による深さ別バッチ順運動学で全台・全リンクのワールド行列を一括計算する</span>
+        <span class="tok-var">q_full</span> <span class="tok-op">=</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-func">resolve_mimic</span><span class="tok-op">(</span><span class="tok-var">q_batch</span><span class="tok-op">)</span>
+        <span class="tok-var">world_mats</span> <span class="tok-op">=</span> <span class="tok-var">bases</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-kw-decl">None</span><span class="tok-op">]</span> <span class="tok-op">@</span> <span class="tok-var">model</span><span class="tok-op">.</span><span class="tok-func">forward_kinematics</span><span class="tok-op">(</span><span class="tok-var">q_full</span><span class="tok-op">,</span> <span class="tok-var">resolve_mimic</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+        <span class="tok-var">flat_local</span> <span class="tok-op">=</span> <span class="tok-var">solver</span><span class="tok-op">.</span><span class="tok-func">local_matrices</span><span class="tok-op">(</span><span class="tok-var">world_mats</span><span class="tok-op">.</span><span class="tok-func">reshape</span><span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">reshape</span><span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">16</span><span class="tok-op">)</span>
+
+        <span class="tok-kw-ctrl">if</span> <span class="tok-var">WRITE_MODE</span> <span class="tok-op">==</span> <span class="tok-str">&quot;raw_usd&quot;</span><span class="tok-op">:</span>
+            <span class="tok-comment"># Step 4：Sdf.ChangeBlock 無しで毎リンク UsdGeom.XformOp.Set を呼ぶ（毎回通知が発火する）</span>
+            <span class="tok-kw-ctrl">with</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">EditContext</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">anon_layer</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                <span class="tok-kw-ctrl">for</span> <span class="tok-var">op</span><span class="tok-op">,</span> <span class="tok-var">row</span> <span class="tok-kw-ctrl">in</span> <span class="tok-func">zip</span><span class="tok-op">(</span><span class="tok-var">usd_ops</span><span class="tok-op">,</span> <span class="tok-var">flat_local</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                    <span class="tok-var">op</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Matrix4d</span><span class="tok-op">(</span><span class="tok-op">*</span><span class="tok-var">row</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">elif</span> <span class="tok-var">WRITE_MODE</span> <span class="tok-op">==</span> <span class="tok-str">&quot;changeblock&quot;</span><span class="tok-op">:</span>
+            <span class="tok-comment"># Step 6 前半：Sdf.ChangeBlock 内で Sdf.AttributeSpec.default を一括代入し通知を 1 回に集約する</span>
+            <span class="tok-kw-ctrl">with</span> <span class="tok-type">Sdf</span><span class="tok-op">.</span><span class="tok-type">ChangeBlock</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                <span class="tok-kw-ctrl">for</span> <span class="tok-var">spec</span><span class="tok-op">,</span> <span class="tok-var">row</span> <span class="tok-kw-ctrl">in</span> <span class="tok-func">zip</span><span class="tok-op">(</span><span class="tok-var">sdf_specs</span><span class="tok-op">,</span> <span class="tok-var">flat_local</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                    <span class="tok-var">spec</span><span class="tok-op">.</span><span class="tok-var">default</span> <span class="tok-op">=</span> <span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Matrix4d</span><span class="tok-op">(</span><span class="tok-op">*</span><span class="tok-var">row</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">elif</span> <span class="tok-var">WRITE_MODE</span> <span class="tok-op">==</span> <span class="tok-str">&quot;fabric&quot;</span><span class="tok-op">:</span>
+            <span class="tok-comment"># Step 6 後半：OpenUSD に一切触れず Fabric のローカル行列へ直接書き込む</span>
+            <span class="tok-var">mat_cls</span> <span class="tok-op">=</span> <span class="tok-type">usdrt</span><span class="tok-op">.</span><span class="tok-type">Gf</span><span class="tok-op">.</span><span class="tok-type">Matrix4d</span>
+            <span class="tok-kw-ctrl">for</span> <span class="tok-var">rtp</span><span class="tok-op">,</span> <span class="tok-var">row</span> <span class="tok-kw-ctrl">in</span> <span class="tok-func">zip</span><span class="tok-op">(</span><span class="tok-var">rt_paths</span><span class="tok-op">,</span> <span class="tok-var">flat_local</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                <span class="tok-var">fab_hier</span><span class="tok-op">.</span><span class="tok-func">set_local_xform</span><span class="tok-op">(</span><span class="tok-var">rtp</span><span class="tok-op">,</span> <span class="tok-func">mat_cls</span><span class="tok-op">(</span><span class="tok-op">*</span><span class="tok-var">row</span><span class="tok-op">)</span><span class="tok-op">)</span>
+
+        <span class="tok-comment"># Newton の body_q を更新して衝突判定を実行する</span>
+        <span class="tok-var">pos</span> <span class="tok-op">=</span> <span class="tok-var">world_mats</span><span class="tok-op">.</span><span class="tok-func">reshape</span><span class="tok-op">(</span><span class="tok-op">-</span><span class="tok-num">1</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-num">4</span><span class="tok-op">)</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">,</span> <span class="tok-num">3</span><span class="tok-op">]</span><span class="tok-op">.</span><span class="tok-func">astype</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">float32</span><span class="tok-op">)</span>
+        <span class="tok-comment"># 簡略化のため並進と単位四元数を body_q へ転送して衝突判定を回す</span>
+        <span class="tok-var">bq</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">zeros</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-var">nw_model</span><span class="tok-op">.</span><span class="tok-var">body_count</span><span class="tok-op">,</span> <span class="tok-num">7</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-var">float32</span><span class="tok-op">)</span>
+        <span class="tok-var">bq</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-op">:</span><span class="tok-num">3</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-var">pos</span>
+        <span class="tok-var">bq</span><span class="tok-op">[</span><span class="tok-op">:</span><span class="tok-op">,</span> <span class="tok-num">6</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-num">1.0</span>
+        <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">copy</span><span class="tok-op">(</span><span class="tok-var">nw_state</span><span class="tok-op">.</span><span class="tok-var">body_q</span><span class="tok-op">,</span> <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-var">bq</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-var">transformf</span><span class="tok-op">,</span> <span class="tok-var">device</span><span class="tok-op">=</span><span class="tok-str">&quot;cpu&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">if</span> <span class="tok-var">collide_graph</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+            <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">capture_launch</span><span class="tok-op">(</span><span class="tok-var">collide_graph</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">else</span><span class="tok-op">:</span>
+            <span class="tok-var">pipeline</span><span class="tok-op">.</span><span class="tok-func">collide</span><span class="tok-op">(</span><span class="tok-var">nw_state</span><span class="tok-op">,</span> <span class="tok-var">contacts</span><span class="tok-op">)</span>
+        <span class="tok-type">wp</span><span class="tok-op">.</span><span class="tok-func">synchronize_device</span><span class="tok-op">(</span><span class="tok-str">&quot;cuda:0&quot;</span><span class="tok-op">)</span>
+
+        <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">update</span><span class="tok-op">(</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">if</span> <span class="tok-var">frame</span> <span class="tok-op">&gt;=</span> <span class="tok-num">15</span><span class="tok-op">:</span>
+            <span class="tok-var">timings_ms</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-type">time</span><span class="tok-op">.</span><span class="tok-func">perf_counter</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-</span> <span class="tok-var">t0</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">1000.0</span><span class="tok-op">)</span>
+
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">[計測結果] N=</span><span class="tok-kw-decl">{</span><span class="tok-var">NUM_ROBOTS</span><span class="tok-kw-decl">}</span><span class="tok-str">, mode=</span><span class="tok-kw-decl">{</span><span class="tok-var">WRITE_MODE</span><span class="tok-kw-decl">}</span><span class="tok-str">: 1フレーム中央値 = </span><span class="tok-kw-decl">{</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">median</span><span class="tok-op">(</span><span class="tok-var">timings_ms</span><span class="tok-op">)</span><span class="tok-op">:</span><span class="tok-str">.2f</span><span class="tok-kw-decl">}</span><span class="tok-str"> ms</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">finally</span><span class="tok-op">:</span>
+    <span class="tok-var">app</span><span class="tok-op">.</span><span class="tok-func">close</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+
+        <div class="expect-box">
+          <strong>Step 4（全スイッチ OFF）の期待出力目安：</strong><br>
+          <code>N = 16</code> 台で約 <code>148 ms</code>（標準 GPU PhysX <code>15.45 ms</code> より約 9.6 倍遅い状態からスタートします）。
+        </div>
+      </section>
+
+      <section id="sec-part2-step5">
+        <h2>Step 5：効果 1 位 — 広域衝突判定での隣接・常時接触ペア除外を ON にする</h2>
+        <div class="prose">
+          <p>
+            Step 4 のスクリプト先頭にある <code>USE_BROADPHASE_FILTER</code> を <code>True</code> に 1 行変更して再実行します（なお実運用では関節でつながった親子リンクに加えて、初期姿勢 <code>q = 0</code> で最初から接しているグリッパ指の根元ペアも同様に <code>add_shape_collision_filter_pair</code> へ登録します）。
+          </p>
+        </div>
+
+        <pre class="pg-code" data-lang="python"><code><span class="tok-comment"># Step 4 スクリプトの先頭スイッチを 1 箇所だけ True に変更する</span>
+<span class="tok-var">WRITE_MODE</span> <span class="tok-op">=</span> <span class="tok-str">&quot;raw_usd&quot;</span>
+<span class="tok-var">USE_BROADPHASE_FILTER</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span>    <span class="tok-comment"># False → True：隣接リンク同士のペアを広域判定の段階で除外する</span>
+<span class="tok-var">USE_CONVEX_HULL</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>
+<span class="tok-var">USE_CUDA_GRAPH</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>
+<span class="tok-var">DISABLE_VIEWPORT</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span></code></pre>
+
+        <div class="expect-box">
+          <strong>期待される変化（RTX 3060）：</strong><br>
+          常時接触ペアの三角形メッシュ狭域判定が消え、<code>N = 16</code> 台で <code>148.24 ms → 51.55 ms</code>（<strong><code>-96.69 ms</code> 短縮</strong>）、<code>N = 1</code> 台で <code>25.04 ms → 10.53 ms</code>（<strong><code>-14.51 ms</code> 短縮</strong>）まで一気に下がります。
+        </div>
+      </section>
+
+      <section id="sec-part2-step6">
+        <h2>Step 6：効果 2 位 — Sdf.ChangeBlock 一括書き込みと Fabric 直接書き込みへ切り替える</h2>
+        <div class="prose">
+          <p>
+            <code>N = 16</code> 台で残っている <code>51.55 ms</code> の大半は、272 リンク分の <code>UsdGeom.XformOp.Set()</code> が毎回発火させる OpenUSD の変更通知です。まず <code>WRITE_MODE = "changeblock"</code> に変えて <code>with Sdf.ChangeBlock():</code> の効果を確認し、続けて <code>WRITE_MODE = "fabric"</code> に変えて USD 書き込み自体をゼロにした効果を確認します（なお 24 リンク以上では <code>isaacsim.core.experimental.prims.XformPrim.set_local_poses</code> で一括書き込みするとさらに CPU ループも減ります）。
+          </p>
+        </div>
+
+        <pre class="pg-code" data-lang="python"><code><span class="tok-comment"># 1 回目の確認：&quot;changeblock&quot; にして Sdf.ChangeBlock による通知集約（-23 ms 相当）を測る</span>
+<span class="tok-comment"># 2 回目の確認：&quot;fabric&quot; にして USD 書き込み停止＋Fabric 直接書き込み（-36.86 ms）を測る</span>
+<span class="tok-var">WRITE_MODE</span> <span class="tok-op">=</span> <span class="tok-str">&quot;fabric&quot;</span>           <span class="tok-comment"># &quot;raw_usd&quot; → &quot;changeblock&quot; → &quot;fabric&quot; の順に試す</span>
+<span class="tok-var">USE_BROADPHASE_FILTER</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span>
+<span class="tok-var">USE_CONVEX_HULL</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>
+<span class="tok-var">USE_CUDA_GRAPH</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span>
+<span class="tok-var">DISABLE_VIEWPORT</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span></code></pre>
+
+        <div class="expect-box">
+          <strong>期待される変化（RTX 3060）：</strong><br>
+          <code>N = 16</code> 台で <code>51.55 ms → 14.69 ms</code>（<strong>前段比 <code>-36.86 ms</code> 短縮</strong>）となり、ここで前半 Step 1 の標準 GPU PhysX（<code>15.45 ms</code>）を逆転します。
+        </div>
+      </section>
+
+      <section id="sec-part2-step7">
+        <h2>Step 7：効果 3・4 位 — 単一凸包近似（convex_meshes）と CUDA Graph を追加する</h2>
+        <div class="prose">
+          <p>
+            残る非隣接リンクや障害物とのメッシュ衝突計算を軽くするため <code>USE_CONVEX_HULL = True</code> を追加し、さらに毎フレームの CUDA カーネル起動オーバーヘッドを消すため <code>USE_CUDA_GRAPH = True</code> を追加します。
+          </p>
+        </div>
+
+        <pre class="pg-code" data-lang="python"><code><span class="tok-var">WRITE_MODE</span> <span class="tok-op">=</span> <span class="tok-str">&quot;fabric&quot;</span>
+<span class="tok-var">USE_BROADPHASE_FILTER</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span>
+<span class="tok-var">USE_CONVEX_HULL</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span>          <span class="tok-comment"># False → True：残る非隣接メッシュ判定を単一凸包へ近似する</span>
+<span class="tok-var">USE_CUDA_GRAPH</span> <span class="tok-op">=</span> <span class="tok-kw-decl">True</span>           <span class="tok-comment"># False → True：衝突判定カーネル群を CUDA Graph 1 回の起動にまとめる</span>
+<span class="tok-var">DISABLE_VIEWPORT</span> <span class="tok-op">=</span> <span class="tok-kw-decl">False</span></code></pre>
+
+        <div class="expect-box">
+          <strong>期待される変化（RTX 3060）：</strong><br>
+          画面描画 ON のまま <code>N = 16</code> 台で <code>14.69 ms → 11.40 ms</code>、<code>N = 1</code> 台で <code>10.15 ms → 7.53 ms</code> に到達します。
+        </div>
+      </section>
+
+      <section id="sec-part2-step8">
+        <h2>Step 8：画面描画 OFF の追加と、N = 1 台に変えたときの順位逆転を確認する</h2>
+        <div class="prose">
+          <p>
+            最後に 2 つの実験を行って理解を固めます。
+          </p>
+          <ol>
+            <li>
+              <strong>実験 A（画面描画 OFF）</strong>：<code>DISABLE_VIEWPORT = True</code> に変更して再実行します。<code>app.update()</code> 内の Hydra 同期と RTX 描画が止まり、<code>N = 16</code> 台で <strong><code>6.41 ms</code></strong>、<code>N = 1</code> 台で <strong><code>2.34 ms</code></strong> まで下がることを確認します。
+            </li>
+            <li>
+              <strong>実験 B（台数 <code>N = 1</code> での効果差の確認）</strong>：<code>NUM_ROBOTS = 1</code>、<code>DISABLE_VIEWPORT = False</code> にした状態で、<code>WRITE_MODE</code> を <code>"raw_usd"</code> と <code>"fabric"</code> で比べてみます。17 リンクしか書かない <code>N = 1</code> 台では差が約 <code>0.4 ms</code> しか出ず、<code>N = 16</code> 台（272 リンク）の <code>36.9 ms</code> 差とは劇的に異なることが手元で確認できます。
+            </li>
+          </ol>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+  <button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+
+  <script>
+  (() => {
+    const svgLayer = document.getElementById('ref-connector-layer');
+    const returnBtn = document.getElementById('ref-return-btn');
+    let savedScrollY = null;
+    const colorMap = { '1': '#2563eb', '2': '#059669', '3': '#d97706', '4': '#7c3aed' };
+    const isInViewport = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+    };
+    const clearLines = () => { if (svgLayer) svgLayer.innerHTML = ''; };
+    const drawConnector = (fromEl, toEl) => {
+      if (!svgLayer || !isInViewport(fromEl) || !isInViewport(toEl)) return;
+      const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+      const x1 = a.left + a.width / 2, y1 = a.top + a.height / 2;
+      const x2 = b.left + b.width / 2, y2 = b.top + b.height / 2;
+      const mx = (x1 + x2) / 2;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', colorMap[fromEl.dataset.color] || '#059669');
+      path.setAttribute('stroke-width', '2');
+      path.setAttribute('stroke-dasharray', '4 3');
+      path.setAttribute('opacity', '0.72');
+      svgLayer.appendChild(path);
+    };
+    const setActive = (refId, originEl) => {
+      const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+      const scopes = new Set();
+      peers.forEach((el) => { el.classList.add('is-active'); const sc = el.closest('[data-ref-scope]'); if (sc) scopes.add(sc); });
+      scopes.forEach((sc) => sc.classList.add('is-dimming'));
+      clearLines();
+      if (originEl) peers.filter((el) => el !== originEl).forEach((peer) => drawConnector(originEl, peer));
+    };
+    const clearActive = () => {
+      document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+      document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+      clearLines();
+    };
+    document.querySelectorAll('[data-ref]').forEach((el) => {
+      const refId = el.dataset.ref;
+      el.addEventListener('mouseenter', () => setActive(refId, el));
+      el.addEventListener('mouseleave', clearActive);
+      el.addEventListener('click', () => {
+        const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`)).filter((p) => p !== el);
+        if (!peers.length) return;
+        const target = peers.find((p) => p.dataset.refRole !== el.dataset.refRole) || peers[0];
+        if (!isInViewport(target) && returnBtn) { savedScrollY = window.scrollY; returnBtn.classList.add('is-visible'); }
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.remove('is-pulsing'); void target.offsetWidth; target.classList.add('is-pulsing');
+      });
+    });
+    if (returnBtn) {
+      returnBtn.addEventListener('click', () => {
+        if (savedScrollY !== null) { window.scrollTo({ top: savedScrollY, behavior: 'smooth' }); savedScrollY = null; }
+        returnBtn.classList.remove('is-visible');
+      });
+    }
+    const tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
+    const sections = tocLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    if (sections.length) {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          tocLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${e.target.id}`));
+        });
+      }, { rootMargin: '-15% 0px -75% 0px' });
+      sections.forEach((s) => obs.observe(s));
+    }
+  })();
+  </script>
+</body>
+</html>
