@@ -398,12 +398,16 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
       <p>CPU NumPy（配列添字コピー・1 MB 確保境界）、CUDA Graph、Newton 内部仕様（shape_flags 構築時固定・複数腕 Variant 組合せ爆発）、USD / Fabric 同期のハード制約と切り分け道具箱を網羅しています。</p>
     </a>
     <a class="nav-card" href="play_simulations_pipeline_explanation.html">
-      <h3>playSimulations 停止範囲と定石 1（ContactReport / Mimic）解説</h3>
-      <p>標準 PhysX パイプラインで playSimulations=False が止める計算範囲と、update_articulations_kinematic + force_update（定石 1）で ContactReport や Mimic 関節が更新されない理由を同梱 C++ ソースと実測で解説しています。</p>
+      <h3>playSimulations=False の停止範囲と ContactReport・Mimic 関節の挙動解説</h3>
+      <p>標準 PhysX パイプラインで playSimulations=False が止める計算範囲と、update_articulations_kinematic() + force_update() を手動で呼び出して姿勢を更新する構成でも ContactReport や Mimic 関節が更新されない理由を同梱 C++ ソースと実測で解説しています。</p>
     </a>
     <a class="nav-card" href="empty_scene_120fps_bottleneck_explanation.html">
       <h3>空シーン 110 FPS 頭打ち原因と GUI / Headless 到達上限解説</h3>
-      <p>RTX 5090 でも 120 FPS 設定で 105〜110 FPS に頭打ちする原因（OS スリープ起床遅延 +1.15 ms）、GUI の CPU 固定コスト（約 6〜8 ms）とゲームとの設計差、Headless で Viewport 更新を止めて 1,000 FPS 超を出す手順を解説しています。</p>
+      <p>GPU 負荷が極小の空シーンでも 120 FPS 設定で 105〜110 FPS に頭打ちする原因（OS スリープ起床遅延 +1.15 ms）、GUI の CPU 固定コスト（約 6〜8 ms）とゲームとの設計差、Headless で Viewport 更新を止めて 1,000 FPS 超を出す手順を解説しています。</p>
+    </a>
+    <a class="nav-card" href="step_by_step_optimization/01_explanation_ranking_and_causes.html">
+      <h3>段階別高速化ガイド（全 4 部：解説・ハンズオン・レシピ集・早見表）</h3>
+      <p>標準 PhysX 初期構成と自前 Newton 構成の全 8 通り効果ランキング、原因の重なり方（劣モジュラ・加法的・優モジュラ）と真因の切り分け、生 API を 1 つずつ追加して体感するハンズオン、ROBOT_PRIM_PATH 対応コピペレシピ集を収録しています。</p>
     </a>
   </div>
 </section>
