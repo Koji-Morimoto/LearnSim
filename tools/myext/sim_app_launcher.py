@@ -66,6 +66,31 @@ def _bool_arg(value: bool) -> str:
     return "true" if value else "false"
 
 
+# profile-isaac-sim スキル（tools/profiling/tracy_capture.py）と同じ Tracy バックエンド起動引数。
+# 環境変数 ISAAC_TRACY_PROFILE=1 が指定された場合のみ extra_args へ追加し、
+# 既存の検証スクリプトを改変せずに CPU / GPU ゾーンの Tracy キャプチャを可能にする。
+TRACY_KIT_ARGS: tuple[str, ...] = (
+    "--/app/profilerBackend=tracy",
+    "--/app/profileFromStart=true",
+    "--/profiler/gpu/tracyInject/enabled=true",
+    "--/plugins/carb.profiler-tracy.plugin/fibersAsThreads=false",
+    "--/profiler/gpu/tracyInject/msBetweenClockCalibration=0",
+    "--/rtx/addTileGpuAnnotations=true",
+    "--/profiler/channels/carb.events/enabled=false",
+    "--/profiler/channels/carb.tasking/enabled=false",
+    "--/app/profilerMask=1",
+    "--/plugins/carb.profiler-tracy.plugin/instantEventsAsMessages=true",
+)
+
+# Nsight Systems 向け NVTX バックエンド起動引数。
+# 環境変数 ISAAC_NVTX_PROFILE=1 が指定された場合のみ extra_args へ追加し、
+# 既存の検証スクリプトや argparse 引数を壊さずに Kit の NVTX 区間出力を有効化する。
+NVTX_KIT_ARGS: tuple[str, ...] = (
+    "--/app/profilerBackend=nvtx",
+    "--/app/profileFromStart=true",
+)
+
+
 def build_config(config: dict[str, Any] | None = None, extra_extensions: Iterable[str] = ()) -> dict[str, Any]:
     """SimulationApp に渡す config に必須設定をマージして返す."""
     cfg = dict(config or {})
@@ -78,6 +103,10 @@ def build_config(config: dict[str, Any] | None = None, extra_extensions: Iterabl
     args += [f"--{key}={_bool_arg(val)}" for key, val in HUD_SETTINGS.items()]
     for ext in (*REQUIRED_EXTENSIONS, *extra_extensions):
         args += ["--enable", ext]
+    if os.environ.get("ISAAC_TRACY_PROFILE", "").strip() in ("1", "true", "TRUE", "yes"):
+        args += list(TRACY_KIT_ARGS)
+    elif os.environ.get("ISAAC_NVTX_PROFILE", "").strip() in ("1", "true", "TRUE", "yes"):
+        args += list(NVTX_KIT_ARGS)
     cfg["extra_args"] = args
     return cfg
 

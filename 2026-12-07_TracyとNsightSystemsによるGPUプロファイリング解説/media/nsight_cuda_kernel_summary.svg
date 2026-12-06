@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 275" width="820" height="275">
+  <rect width="820" height="275" rx="10" fill="#0f172a"/>
+  <text x="24" y="32" fill="#f8fafc" font-family="Meiryo, sans-serif" font-size="16" font-weight="700">Nsight Systems 実測：CUDA カーネル累計実行時間の上位 6 件</text>
+  <text x="24" y="54" fill="#94a3b8" font-family="Meiryo, sans-serif" font-size="12">条件：定常 40 フレーム合計 / GeForce RTX 3060 / 剛体 48 個 + UR10e + Warp CUDA</text>
+
+  <g stroke="#334155" stroke-width="1">
+    <line x1="360" y1="70" x2="360" y2="238"/>
+    <line x1="450" y1="70" x2="450" y2="238" stroke-dasharray="3,3"/>
+    <line x1="540" y1="70" x2="540" y2="238" stroke-dasharray="3,3"/>
+    <line x1="630" y1="70" x2="630" y2="238" stroke-dasharray="3,3"/>
+  </g>
+  <g fill="#94a3b8" font-family="Consolas, monospace" font-size="12">
+    <text x="350" y="256">0 ms</text>
+    <text x="434" y="256">15 ms</text>
+    <text x="524" y="256">30 ms</text>
+    <text x="614" y="256">45 ms</text>
+  </g>
+
+  <g font-family="Meiryo, sans-serif" font-size="13">
+    <text x="24" y="92" fill="#f8fafc">solveBlockUnified（剛体・接触ソルバ）</text>
+    <rect x="360" y="76" width="290" height="20" rx="3" fill="#38bdf8"/>
+    <text x="658" y="91" fill="#e2e8f0" font-family="Consolas, monospace" font-size="12">48.27 ms (29.6% / 8,151回)</text>
+
+    <text x="24" y="120" fill="#f8fafc">artiSolveInternalConstraintsTGS1T（内部拘束）</text>
+    <rect x="360" y="104" width="193" height="20" rx="3" fill="#38bdf8"/>
+    <text x="561" y="119" fill="#e2e8f0" font-family="Consolas, monospace" font-size="12">32.21 ms (19.7% / 1,320回)</text>
+
+    <text x="24" y="148" fill="#f8fafc">stepArticulation1TTGS（多関節の時間積分）</text>
+    <rect x="360" y="132" width="63" height="20" rx="3" fill="#38bdf8"/>
+    <text x="431" y="147" fill="#e2e8f0" font-family="Consolas, monospace" font-size="12">10.55 ms ( 6.5% / 1,280回)</text>
+
+    <text x="24" y="176" fill="#f8fafc">artiPropagateImpulses2TGS（撃力伝播）</text>
+    <rect x="360" y="160" width="63" height="20" rx="3" fill="#38bdf8"/>
+    <text x="431" y="175" fill="#e2e8f0" font-family="Consolas, monospace" font-size="12">10.51 ms ( 6.4% / 4,257回)</text>
+
+    <text x="24" y="204" fill="#f8fafc">artiPropagateVelocityTGS（速度伝播）</text>
+    <rect x="360" y="188" width="54" height="20" rx="3" fill="#38bdf8"/>
+    <text x="422" y="203" fill="#e2e8f0" font-family="Consolas, monospace" font-size="12"> 8.92 ms ( 5.5% / 4,257回)</text>
+
+    <text x="24" y="232" fill="#f8fafc">radixSortMultiCalculateRanksLaunchWithCount</text>
+    <rect x="360" y="216" width="29" height="20" rx="3" fill="#38bdf8"/>
+    <text x="397" y="231" fill="#e2e8f0" font-family="Consolas, monospace" font-size="12"> 4.83 ms ( 3.0% /   320回)</text>
+  </g>
+</svg>

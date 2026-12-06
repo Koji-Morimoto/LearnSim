@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 265" width="820" height="265">
+  <rect width="820" height="265" rx="10" fill="#0f172a"/>
+  <text x="24" y="30" fill="#f8fafc" font-family="Meiryo, sans-serif" font-size="16" font-weight="700">定常 1 フレーム（45.39 ms）の CPU 待ち時間と GPU 実稼働の対応図</text>
+  <text x="24" y="51" fill="#94a3b8" font-family="Meiryo, sans-serif" font-size="12">出典：isaac_physx_warp_gpu.nsys-rep 第 20 フレーム（黄＝CPU 同期待ち / 青＝CUDA 実稼働 / 緑＝CPU 実処理）</text>
+
+  <g stroke="#334155" stroke-width="1">
+    <line x1="180" y1="68" x2="180" y2="228"/>
+    <line x1="312" y1="68" x2="312" y2="228" stroke-dasharray="3,3"/>
+    <line x1="444" y1="68" x2="444" y2="228" stroke-dasharray="3,3"/>
+    <line x1="576" y1="68" x2="576" y2="228" stroke-dasharray="3,3"/>
+    <line x1="708" y1="68" x2="708" y2="228" stroke-dasharray="3,3"/>
+    <line x1="780" y1="68" x2="780" y2="228"/>
+  </g>
+  <g fill="#94a3b8" font-family="Consolas, monospace" font-size="12">
+    <text x="170" y="248">0 ms</text>
+    <text x="296" y="248">10 ms</text>
+    <text x="428" y="248">20 ms</text>
+    <text x="560" y="248">30 ms</text>
+    <text x="692" y="248">40 ms</text>
+    <text x="752" y="248">45.4 ms</text>
+  </g>
+
+  <text x="24" y="92" fill="#f8fafc" font-family="Meiryo, sans-serif" font-size="13" font-weight="700">① CPU メインスレッド</text>
+  <rect x="180" y="74" width="600" height="32" rx="4" fill="#1e293b" stroke="#334155"/>
+  <rect x="196" y="76" width="441" height="28" rx="3" fill="#f59e0b"/>
+  <text x="268" y="95" fill="#0f172a" font-family="Meiryo, sans-serif" font-size="12" font-weight="700">Thread waiting... (33.39 ms：物理ワーカー完了待ち)</text>
+  <rect x="639" y="76" width="37" height="28" rx="3" fill="#10b981"/>
+  <text x="644" y="95" fill="#0f172a" font-family="Meiryo, sans-serif" font-size="12" font-weight="700">USD</text>
+  <rect x="694" y="76" width="62" height="28" rx="3" fill="#1e293b" stroke="#94a3b8" stroke-dasharray="4,3"/>
+  <text x="701" y="95" fill="#e2e8f0" font-family="Meiryo, sans-serif" font-size="12">描画 4.7</text>
+
+  <text x="24" y="148" fill="#f8fafc" font-family="Meiryo, sans-serif" font-size="13" font-weight="700">② CPU 物理ワーカー</text>
+  <rect x="180" y="130" width="600" height="32" rx="4" fill="#1e293b" stroke="#334155"/>
+  <rect x="204" y="132" width="110" height="28" rx="3" fill="#f59e0b"/>
+  <text x="210" y="151" fill="#0f172a" font-family="Meiryo, sans-serif" font-size="12" font-weight="700">①大まかな衝突 8.3</text>
+  <rect x="319" y="132" width="101" height="28" rx="3" fill="#f59e0b"/>
+  <text x="325" y="151" fill="#0f172a" font-family="Meiryo, sans-serif" font-size="12" font-weight="700">②詳細接触 7.6</text>
+  <rect x="430" y="132" width="62" height="28" rx="3" fill="#10b981"/>
+  <text x="437" y="151" fill="#0f172a" font-family="Meiryo, sans-serif" font-size="12" font-weight="700">発行 4.7</text>
+  <rect x="493" y="132" width="142" height="28" rx="3" fill="#f59e0b"/>
+  <text x="502" y="151" fill="#0f172a" font-family="Meiryo, sans-serif" font-size="12" font-weight="700">③ソルバ完了待ち 10.7</text>
+
+  <text x="24" y="204" fill="#f8fafc" font-family="Meiryo, sans-serif" font-size="13" font-weight="700">③ GPU (CUDA HW 行)</text>
+  <rect x="180" y="186" width="600" height="32" rx="4" fill="#1e293b" stroke="#334155"/>
+  <rect x="212" y="188" width="3" height="28" fill="#38bdf8"/>
+  <rect x="246" y="188" width="5" height="28" fill="#38bdf8"/>
+  <rect x="280" y="188" width="3" height="28" fill="#38bdf8"/>
+  <rect x="313" y="188" width="3" height="28" fill="#38bdf8"/>
+  <rect x="346" y="188" width="3" height="28" fill="#38bdf8"/>
+  <rect x="380" y="188" width="2" height="28" fill="#38bdf8"/>
+  <rect x="415" y="188" width="3" height="28" fill="#38bdf8"/>
+  <rect x="450" y="188" width="2" height="28" fill="#38bdf8"/>
+  <rect x="520" y="188" width="3" height="28" fill="#38bdf8"/>
+  <text x="256" y="206" fill="#94a3b8" font-family="Meiryo, sans-serif" font-size="12">← 約 2.5 ms おきに小出し実行 →</text>
+  <rect x="548" y="188" width="86" height="28" rx="2" fill="#38bdf8"/>
+  <text x="553" y="206" fill="#0f172a" font-family="Meiryo, sans-serif" font-size="12" font-weight="700">ソルバ 3.22 ms</text>
+  <rect x="694" y="188" width="62" height="28" rx="3" fill="none" stroke="#94a3b8" stroke-dasharray="4,3"/>
+  <text x="699" y="206" fill="#94a3b8" font-family="Meiryo, sans-serif" font-size="12">Vulkan 描画</text>
+</svg>
