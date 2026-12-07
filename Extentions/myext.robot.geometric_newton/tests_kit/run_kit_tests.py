@@ -916,6 +916,10 @@ def test_view_matches_articulation_shapes_and_single_robots():
             reader = GeometricFabricWriter(stage, [p for r in view.robots for p in r.link_paths])
             fab = np.array([split_scale(m)[0] for m in reader.read_world()]).reshape(4, 7, 4, 4)
             assert_poses(fab, world, atol=1e-5, label="view fabric")
+            # 初期 USD 同期窓 (`_usd_sync_pending`) を抜けた定常フレームの書き込みは Fabric のみへ行き USD は dirty になる
+            q[:, 0] += 0.05
+            view.set_dof_positions(q)
+            world = view.get_link_world_matrices()
             # Newton バックエンド(既定)では USD へ flush せずに干渉チェックできる
             assert view.robots[2].check_collisions("within") is not None
             assert view._usd_dirty is True, "Newton バックエンドは不要な flush_to_usd() を呼ばないはず"
@@ -1591,6 +1595,330 @@ def test_newton_playon_view_batch_and_gpu_fabric():
     )
     harness.stop(2)
     view.close()
+
+
+@harness.test
+def test_nested_prims_fabric_safe_and_gpu_batch_with_child_visuals():
+    """3 段入れ子リンクと各リンク配下の子 visual prim が safe / gpu_batch の両方で追従し、close() でタグが消えることを確かめる。"""
+    import usdrt
+    from pxr import Gf, UsdGeom, UsdPhysics, UsdUtils
+
+    vis_offset = np.eye(4)
+    vis_offset[2, 3] = 0.05
+    q_steps = [
+        np.array([0.8, 0.7, -0.9]),
+        np.array([-1.1, -0.5, 1.2]),
+        np.array([0.3, 1.0, 0.4]),
+    ]
+
+    def build_nested_robot_stage():
+        stage = harness.new_stage(gravity=9.81)
+        root = UsdGeom.Xform.Define(stage, "/World/NestedRobot").GetPrim()
+        UsdPhysics.ArticulationRootAPI.Apply(root)
+
+        def add_link(path: str, local_pos: tuple[float, float, float]):
+            xf = UsdGeom.Xform.Define(stage, path)
+            xf.AddTranslateOp().Set(Gf.Vec3d(*local_pos))
+            prim = xf.GetPrim()
+            UsdPhysics.RigidBodyAPI.Apply(prim)
+            # 各リンク prim の子として視覚メッシュ (Z +0.05 m オフセット) をぶら下げる
+            vis = UsdGeom.Cube.Define(stage, f"{path}/visual")
+            vis.CreateSizeAttr(0.1)
+            vis.AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 0.05))
+            UsdPhysics.CollisionAPI.Apply(vis.GetPrim())
+            return prim
+
+        p_cart = add_link("/World/NestedRobot/cart", (0.0, 0.0, 0.3))
+        p_arm = add_link("/World/NestedRobot/cart/arm", (0.0, 0.0, 0.3))
+        p_hand = add_link("/World/NestedRobot/cart/arm/hand", (0.2, 0.0, 0.0))
+
+        j0 = UsdPhysics.RevoluteJoint.Define(stage, "/World/NestedRobot/base_yaw")
+        j0.CreateAxisAttr().Set("Z")
+        j0.CreateBody1Rel().SetTargets([p_cart.GetPath()])
+        j0.CreateLocalPos0Attr().Set(Gf.Vec3f(0.0, 0.0, 0.3))
+        j0.CreateLocalPos1Attr().Set(Gf.Vec3f(0.0, 0.0, 0.0))
+
+        j1 = UsdPhysics.RevoluteJoint.Define(stage, "/World/NestedRobot/shoulder")
+        j1.CreateAxisAttr().Set("Y")
+        j1.CreateBody0Rel().SetTargets([p_cart.GetPath()])
+        j1.CreateBody1Rel().SetTargets([p_arm.GetPath()])
+        j1.CreateLocalPos0Attr().Set(Gf.Vec3f(0.0, 0.0, 0.3))
+        j1.CreateLocalPos1Attr().Set(Gf.Vec3f(0.0, 0.0, 0.0))
+
+        j2 = UsdPhysics.RevoluteJoint.Define(stage, "/World/NestedRobot/wrist")
+        j2.CreateAxisAttr().Set("X")
+        j2.CreateBody0Rel().SetTargets([p_arm.GetPath()])
+        j2.CreateBody1Rel().SetTargets([p_hand.GetPath()])
+        j2.CreateLocalPos0Attr().Set(Gf.Vec3f(0.2, 0.0, 0.0))
+        j2.CreateLocalPos1Attr().Set(Gf.Vec3f(0.0, 0.0, 0.0))
+
+        harness.update(3)
+        return stage
+
+    def read_world(rt_stage, path: str) -> np.ndarray:
+        p = rt_stage.GetPrimAtPath(usdrt.Sdf.Path(path))
+        assert p.IsValid() and p.HasAttribute("omni:fabric:worldMatrix"), f"worldMatrix が無い: {path}"
+        return np.array(p.GetAttribute("omni:fabric:worldMatrix").Get(), dtype=float).reshape(4, 4).T
+
+    summary = {}
+    for mode in ("safe", "gpu_batch"):
+        stage = build_nested_robot_stage()
+        stage_id = UsdUtils.StageCache.Get().GetId(stage).ToLongInt()
+        rt_stage = usdrt.Usd.Stage.Attach(stage_id)
+        source = UsdArticulationSource("/World/NestedRobot", world_joints="dof")
+        robot = GeometricRobot.from_articulation(stage, source, write_target="fabric", execution_mode=mode)
+        harness.update(3)
+
+        worst_link = 0.0
+        worst_vis = 0.0
+        # Stop で 2 ステップ、Play=ON で 1 ステップ連続検証する
+        for step_idx, q in enumerate(q_steps):
+            if step_idx == 2:
+                harness.play(2)
+            robot.set_dof_positions(q)
+            expected = robot.get_link_world_matrices()
+            harness.update(2)
+            for name, path in robot.link_path_map.items():
+                idx = robot.model.get_link_index(name)
+                exp_m = expected[idx]
+                got_m = read_world(rt_stage, path)
+                worst_link = max(worst_link, float(np.max(np.abs(got_m - exp_m))))
+
+                exp_vis = exp_m @ vis_offset
+                got_vis = read_world(rt_stage, f"{path}/visual")
+                worst_vis = max(worst_vis, float(np.max(np.abs(got_vis - exp_vis))))
+
+                # どちらのモードでも omni:fabric:localMatrix は保持されること
+                rp = rt_stage.GetPrimAtPath(usdrt.Sdf.Path(path))
+                assert rp.HasAttribute("omni:fabric:localMatrix"), f"{mode}: localMatrix が消えている: {path}"
+
+        assert worst_link < 1e-4, f"{mode}: 入れ子リンクの誤差が大きい: {worst_link}"
+        assert worst_vis < 1e-4, f"{mode}: 入れ子リンク配下の子 visual 誤差が大きい: {worst_vis}"
+
+        tag_attr = robot._gpu_fabric_writer._tag_idx if robot._gpu_fabric_writer is not None else None
+        link_paths = list(robot.link_path_map.values())
+        harness.stop(2)
+        robot.close()
+        if tag_attr is not None:
+            leaked = [p for p in link_paths if rt_stage.GetPrimAtPath(usdrt.Sdf.Path(p)).HasAttribute(tag_attr)]
+            assert not leaked, f"{mode}: close() 後にカスタムタグ {tag_attr} がリークしている: {leaked}"
+        summary[mode] = {"worst_link_err": round(worst_link, 7), "worst_vis_err": round(worst_vis, 7)}
+
+    harness.note("nested_prims_fabric_safe_and_gpu_batch", summary)
+
+
+@harness.test
+def test_view_gpu_batch_no_flicker_and_tag_cleanup():
+    """GeometricRobotView (gpu_batch) の初期化直後・flush_to_usd() 直後に 1F 戻りが起きず、close() でタグが消えることを確かめる。"""
+    import usdrt
+    from pxr import UsdUtils
+
+    stage = harness.new_stage(gravity=9.81)
+    paths = [f"/World/UR_{i}" for i in range(2)]
+    for i, p in enumerate(paths):
+        add_ur10e(stage, path=p, position=(0.0, i * 2.0, 0.0))
+    harness.update(3)
+    stage_id = UsdUtils.StageCache.Get().GetId(stage).ToLongInt()
+    rt_stage = usdrt.Usd.Stage.Attach(stage_id)
+    hier = usdrt.hierarchy.IFabricHierarchy().get_fabric_hierarchy(
+        rt_stage.GetFabricId(), rt_stage.GetStageIdAsStageId()
+    )
+
+    view = GeometricRobotView.from_articulations(
+        stage,
+        paths,
+        write_target="fabric",
+        collision_backend="newton",
+        execution_mode="gpu_batch",
+    )
+    q1 = np.array([0.0, -np.pi / 2, 0.0, -np.pi / 2, 0.0, 0.0])
+    q2 = np.array([1.2, -0.7, 1.5, -1.1, 0.8, -0.5])
+    q3 = np.array([-0.8, -1.3, 0.9, -0.6, -1.0, 0.4])
+
+    def max_pos_err() -> float:
+        exp = view.get_link_world_matrices()[:, view._prim_link_indices].reshape(-1, 4, 4)
+        errs = []
+        for i, p in enumerate(view._prim_paths):
+            m = np.array(
+                rt_stage.GetPrimAtPath(usdrt.Sdf.Path(p)).GetAttribute("omni:fabric:worldMatrix").Get(), dtype=float
+            ).reshape(4, 4).T
+            errs.append(float(np.linalg.norm(m[:3, 3] - exp[i, :3, 3])))
+        return max(errs)
+
+    # 1. 初期化直後に即 set_dof_positions() したときの f0..f3 で 1F 戻りが起きないこと
+    view.set_dof_positions(np.stack([q1, q2]))
+    init_errs = [max_pos_err()]
+    for _ in range(3):
+        harness.update(1)
+        init_errs.append(max_pos_err())
+    assert max(init_errs) < 1e-4, f"初期化直後に 1F 戻りが発生: {init_errs}"
+
+    # 2. flush_to_usd() 直後に別姿勢へ移動したときの f0..f3 で 1F 戻りが起きないこと
+    view.flush_to_usd()
+    view.set_dof_positions(np.stack([q2, q3]))
+    flush_errs = [max_pos_err()]
+    for _ in range(3):
+        harness.update(1)
+        flush_errs.append(max_pos_err())
+    assert max(flush_errs) < 1e-4, f"flush_to_usd() 直後に 1F 戻りが発生: {flush_errs}"
+
+    # 3. omni:fabric:localMatrix が保持され、get_local_xform() が単位行列へ壊れていないこと
+    link_paths = list(view._prim_paths)
+    missing_local = [p for p in link_paths if not rt_stage.GetPrimAtPath(usdrt.Sdf.Path(p)).HasAttribute("omni:fabric:localMatrix")]
+    assert not missing_local, f"localMatrix が欠落している: {missing_local}"
+    wrist_path = [p for p in link_paths if p.endswith("wrist_3_link")][0]
+    wrist_local = np.array(hier.get_local_xform(usdrt.Sdf.Path(wrist_path)), dtype=float).reshape(4, 4).T
+    assert not np.allclose(wrist_local, np.eye(4), atol=1e-6), "wrist_3_link の localMatrix が単位行列のまま"
+
+    # 4. close() でカスタムタグ属性が全リンクから削除されること
+    gpu_writer = view._gpu_fabric()
+    assert gpu_writer is not None
+    tag_attr = gpu_writer._tag_idx
+    view.close()
+    leaked_tags = [p for p in link_paths if rt_stage.GetPrimAtPath(usdrt.Sdf.Path(p)).HasAttribute(tag_attr)]
+    assert not leaked_tags, f"close() 後にカスタムタグ {tag_attr} がリークしている: {leaked_tags}"
+
+    harness.note(
+        "view_gpu_batch_no_flicker_and_tag_cleanup",
+        {"init_max_err_m": round(max(init_errs), 7), "flush_max_err_m": round(max(flush_errs), 7)},
+    )
+
+
+@harness.test
+def test_gpu_batch_lazy_readback_and_tip_child_camera():
+    """gpu_batch の遅延 CPU 読み戻しと、GPU localMatrix 書込による末端リンク子カメラ即時追従・親スケール補正を確かめる。"""
+    import usdrt
+    from pxr import Gf, UsdGeom, UsdPhysics, UsdUtils
+
+    stage = harness.new_stage(gravity=9.81)
+    paths = [f"/World/UR_{i}" for i in range(2)]
+    cam_offset = np.eye(4)
+    cam_offset[:3, 3] = [0.08, -0.04, 0.12]
+    cam_paths = []
+    for i, p in enumerate(paths):
+        add_ur10e(stage, path=p, position=(0.0, i * 2.0, 0.0))
+        # 各ロボットの末端リンク (wrist_3_link) に純粋な子 Camera prim をぶら下げる (RigidBodyAPI なし・Joint なし)
+        cpath = f"{p}/wrist_3_link/TipCamera"
+        cam = UsdGeom.Camera.Define(stage, cpath)
+        UsdGeom.Xformable(cam).AddTranslateOp().Set(Gf.Vec3d(0.08, -0.04, 0.12))
+        cam_paths.append(cpath)
+    harness.update(3)
+
+    stage_id = UsdUtils.StageCache.Get().GetId(stage).ToLongInt()
+    rt_stage = usdrt.Usd.Stage.Attach(stage_id)
+
+    view = GeometricRobotView.from_articulations(
+        stage,
+        paths,
+        write_target="fabric",
+        collision_backend="newton",
+        execution_mode="gpu_batch",
+    )
+    # 初期の _usd_sync_pending (3 フレーム) を消化して定常の遅延読み戻しパスへ入れる
+    for _ in range(4):
+        harness.update(1)
+
+    q_a = np.array([0.6, -1.1, 1.3, -0.8, 0.9, -0.4])
+    q_b = np.array([-0.9, -0.7, 0.8, -1.2, -0.6, 0.7])
+    view.set_dof_positions(np.stack([q_a, q_b]))
+
+    # 定常フレームでは CPU 側 self._world の読み戻しが遅延されていること
+    assert view._world_dirty is True, "定常 gpu_batch で CPU 側 _world の読み戻しが省略されていない"
+    assert view.robots[0]._world_dirty is True and view.robots[1]._world_dirty is True
+
+    # app.update() を呼ぶ前の 0 フレーム時点で、末端リンクの子カメラ worldMatrix がすでに伝播済みであること
+    expected_from_cpu_fk = np.stack([
+        view._base[i] @ view._model.forward_kinematics(q, resolve_mimic=False)
+        for i, q in enumerate([q_a, q_b])
+    ])
+    tip_idx = view._model.get_link_index("wrist_3_link")
+    cam_errs_before_update = []
+    for i, cpath in enumerate(cam_paths):
+        exp_cam = expected_from_cpu_fk[i, tip_idx] @ cam_offset
+        rt_cam = rt_stage.GetPrimAtPath(usdrt.Sdf.Path(cpath))
+        got_cam = np.array(rt_cam.GetAttribute("omni:fabric:worldMatrix").Get(), dtype=float).reshape(4, 4).T
+        cam_errs_before_update.append(float(np.linalg.norm(got_cam[:3, 3] - exp_cam[:3, 3])))
+    assert max(cam_errs_before_update) < 1e-4, f"app.update() 前に末端リンク子カメラが追従していない: {cam_errs_before_update}"
+
+    # View に属する単体ロボットからの読み取りで遅延同期が自動発火し、View 側とも完全一致すること
+    r0_world = view.robots[0].get_link_world_matrices()
+    assert view._world_dirty is False and view.robots[0]._world_dirty is False and view.robots[1]._world_dirty is False
+    v_world = view.get_link_world_matrices()
+    assert np.allclose(r0_world, expected_from_cpu_fk[0], atol=1e-4)
+    assert np.allclose(v_world, expected_from_cpu_fk, atol=1e-4)
+
+    # もう 1 ステップ進めて _world_dirty=True の状態から直接 flush_to_usd() しても最新姿勢が USD へ書かれること
+    q_c = np.array([1.1, -0.9, 1.0, -0.5, 0.4, 0.3])
+    view.set_dof_positions(np.stack([q_c, q_a]))
+    assert view._world_dirty is True
+    assert view.flush_to_usd() is True
+    assert view._world_dirty is False
+    exp_tip_c = (view._base[0] @ view._model.forward_kinematics(q_c, resolve_mimic=False))[tip_idx]
+    got_usd_tip = usd_world(stage, f"{paths[0]}/wrist_3_link")
+    assert float(np.linalg.norm(got_usd_tip[:3, 3] - exp_tip_c[:3, 3])) < 1e-4
+
+    harness.note(
+        "gpu_batch_lazy_readback_and_tip_child_camera",
+        {"cam_errs_before_update_m": [round(e, 7) for e in cam_errs_before_update]},
+    )
+    view.close()
+
+
+@harness.test
+def test_view_with_articulations_incremental_add_remove_and_reposition():
+    """`view.with_articulations` で既存台と Sublayer を維持したまま `+N` 増設・再配置・`-N` 削減が正しく動作すること。"""
+    stage = harness.new_stage()
+    paths_2 = [f"/World/UR_{i:04d}" for i in range(2)]
+    for i, p in enumerate(paths_2):
+        add_ur10e(stage, p, position=(0.0, 1.5 * i, 0.0))
+
+    view2 = GeometricRobotView.from_articulations(
+        stage,
+        paths_2,
+        execution_mode="gpu_batch",
+        write_target="fabric",
+    )
+    q0 = np.array([0.4, -0.8, 1.1, -0.5, 0.3, -0.2], dtype=np.float32)
+    q1 = np.array([-0.5, -0.9, 0.9, -0.4, -0.2, 0.5], dtype=np.float32)
+    view2.set_dof_positions(np.stack([q0, q1]))
+    kept_r0 = view2.robots[0]
+    shared_layer = view2.layer
+
+    # +2 台増設しつつ既存 2 台のステージ上 translate も移動
+    paths_4 = [f"/World/UR_{i:04d}" for i in range(4)]
+    for i in range(2):
+        UsdGeom.Xformable(stage.GetPrimAtPath(paths_4[i])).ClearXformOpOrder()
+        UsdGeom.Xformable(stage.GetPrimAtPath(paths_4[i])).AddTranslateOp().Set(Gf.Vec3d(2.0, 1.5 * i, 0.0))
+    for i in range(2, 4):
+        add_ur10e(stage, paths_4[i], position=(2.0, 1.5 * i, 0.0))
+
+    view4 = view2.with_articulations(paths_4)
+    assert len(view4) == 4 and view4.layer is shared_layer and view4.robots[0] is kept_r0
+    # 旧 View は失効していること
+    try:
+        view2.get_dof_positions()
+        raise AssertionError("引き継ぎ元の古い View が失効していない")
+    except GeometricStructureChangedError:
+        pass
+    # 継続ロボットの関節値が維持され、移動後のベース座標 (x=2.0) が反映されていること
+    got_q4 = view4.get_dof_positions().numpy()
+    np.testing.assert_allclose(got_q4[0], q0, atol=1e-6)
+    np.testing.assert_allclose(got_q4[1], q1, atol=1e-6)
+    pos4, _ = view4.get_world_poses()
+    np.testing.assert_allclose(pos4.numpy()[:, 0], [2.0, 2.0, 2.0, 2.0], atol=1e-5)
+    assert len(view4.check_collisions_batch("within")) == 4
+
+    # -1 台削減 (ステージから UR_0003 を先に削除してから with_articulations を呼んでも破綻せず孤児 over も残らないこと)
+    stage.RemovePrim(paths_4[3])
+    paths_3 = paths_4[:3]
+    view3 = view4.with_articulations(paths_3)
+    assert len(view3) == 3 and view3.layer is shared_layer
+    assert orphan_overs(view3.robots[0]) == []
+    assert len(view3.check_collisions_batch("within")) == 3
+
+    view3.close()
+    harness.update(2)
+    assert len(stage.GetSessionLayer().subLayerPaths) == 0
 
 
 harness.finish()

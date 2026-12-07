@@ -38,6 +38,19 @@ PairRule = Callable[[str, str], bool]
 class GeometricCollisionFilter:
     """リンク名ペア単位の衝突除外フィルタ (順不同・`reason` タグ付き・JSON 永続化対応)。"""
 
+    # 全フィルタ共通の変更世代カウンタ (`GeometricRobotView.newton_scene` が 256 台分の
+    # Python 走査を行わずに O(1) で未変更を判定するための高速トークン)
+    _global_version: int = 0
+
+    @classmethod
+    def global_version(cls) -> int:
+        """いずれかの `GeometricCollisionFilter` が生成または変更されるたびに増える世代番号。"""
+        return cls._global_version
+
+    def _bump_version(self) -> None:
+        self._version += 1
+        GeometricCollisionFilter._global_version += 1
+
     def __init__(self) -> None:
         # 順序に依存しないよう `frozenset((a, b))` をキーにする
         self._pairs: dict[frozenset[str], str] = {}
@@ -45,6 +58,7 @@ class GeometricCollisionFilter:
         self._rules: list[tuple[PairRule, str]] = []
         # 変更世代カウンタ (`GeometricScene` / `GeometricRobotView` が Broad Phase 再焼き込み要否を O(1) 判定するため)
         self._version: int = 0
+        GeometricCollisionFilter._global_version += 1
 
     @property
     def version(self) -> int:
@@ -95,24 +109,24 @@ class GeometricCollisionFilter:
         key = frozenset((link_a, link_b))
         if self._pairs.get(key) != reason:
             self._pairs[key] = reason
-            self._version += 1
+            self._bump_version()
 
     def remove_pair(self, link_a: str, link_b: str) -> bool:
         """名指しペアを削除する。存在して削除できたら `True`。"""
         removed = self._pairs.pop(frozenset((link_a, link_b)), None) is not None
         if removed:
-            self._version += 1
+            self._bump_version()
         return removed
 
     def add_pattern(self, pattern_a: str, pattern_b: str, reason: str = "user") -> None:
         """`fnmatch` パターン組 `(pattern_a, pattern_b)` を無視対象に追加する (評価時は順不同)。"""
         self._patterns.append((pattern_a, pattern_b, reason))
-        self._version += 1
+        self._bump_version()
 
     def add_rule(self, rule: PairRule, reason: str = "user") -> None:
         """述語関数 `rule(link_a, link_b) -> bool` を追加する (評価時は `(a, b)` と `(b, a)` の両順で判定)。"""
         self._rules.append((rule, reason))
-        self._version += 1
+        self._bump_version()
 
     def remove_by_reason(self, reason: str) -> int:
         """`reason` タグが一致するルール (ペア・パターン・関数のすべて) を一括削除し、削除件数を返す。"""
@@ -122,7 +136,7 @@ class GeometricCollisionFilter:
         self._rules = [r for r in self._rules if r[1] != reason]
         removed = before - (len(self._pairs) + len(self._patterns) + len(self._rules))
         if removed > 0:
-            self._version += 1
+            self._bump_version()
         return removed
 
     def clear(self) -> None:
@@ -130,7 +144,7 @@ class GeometricCollisionFilter:
             self._pairs.clear()
             self._patterns.clear()
             self._rules.clear()
-            self._version += 1
+            self._bump_version()
 
     # ==========================================================================
     # 評価・照会

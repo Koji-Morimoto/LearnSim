@@ -457,14 +457,15 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr><th>項目</th><th>構成・条件</th><th class="num">実測値</th><th>備考</th></tr>
       </thead>
       <tbody>
-        <tr><td>純粋テストスイート（<span class="code-chip">tests_pure/</span>）</td><td>NumPy モデル + OpenUSD + Newton</td><td class="num">82 PASS / 4 SKIP</td><td><span class="code-chip">execution_mode</span>・<span class="code-chip">IKSolver</span> 分離・Variant ガード・<span class="code-chip">bind_dofs()</span> を網羅</td></tr>
-        <tr><td>Kit 統合テスト（<span class="code-chip">tests_kit/</span>）</td><td>Isaac Sim 6.2.0 headless / Play=ON</td><td class="num">34 / 34 PASS</td><td>PhysX Articulation 姿勢・mimic・Variant 切替・GPU Fabric の一致を検証</td></tr>
+        <tr><td>純粋テストスイート（<span class="code-chip">tests_pure/</span>）</td><td>NumPy モデル + OpenUSD + Newton</td><td class="num">83 PASS / 4 SKIP</td><td><span class="code-chip">execution_mode</span>・<span class="code-chip">IKSolver</span> 分離・Variant ガード・<span class="code-chip">merge_variant_components</span>・<span class="code-chip">clip_length</span>・<span class="code-chip">bind_dofs()</span> を網羅</td></tr>
+        <tr><td>Kit 統合テスト（<span class="code-chip">tests_kit/</span>）</td><td>Isaac Sim 6.2.0 headless / Play=ON</td><td class="num">37 / 37 PASS</td><td>PhysX Articulation 姿勢・mimic・Variant 切替・GPU Fabric 遅延読戻・子カメラ追従を検証</td></tr>
         <tr><td>USD 書込直後の Fabric 1F 戻り防止（Pair 01）</td><td><span class="code-chip">flush_to_usd</span> / <span class="code-chip">set_variant</span> / <span class="code-chip">apply</span> 直後</td><td class="num">1.32〜1.48 m → 0.000000 m</td><td><span class="code-chip">_usd_sync_pending</span> と <span class="code-chip">_repush_frames</span> により frame +0〜+4 の全フレームで誤差 0 m</td></tr>
         <tr><td>Newton Broad Phase フィルタ登録（Pair 02）</td><td>UR10e + 2F-85（17 リンク・200 反復平均）</td><td class="num">42 → 0 接触 / 2.71 → 2.19 ms</td><td>常時除外ペアを Broad Phase で弾き、Narrow Phase の無駄接触をゼロ化（約 20% 短縮）</td></tr>
         <tr><td>PhysX コライダー無効化（Pair 03）</td><td><span class="code-chip">collision_mode="static"</span> vs <span class="code-chip">"none"</span></td><td class="num">PhysX 7 → 0 個</td><td>PhysX 側のロボットコライダーを 0 個にしつつ、Newton 側は 7 個すべて認識・正常検知</td></tr>
         <tr><td>毎フレーム書込先比較（Pair 04）</td><td><span class="code-chip">write_target="usd"</span> vs <span class="code-chip">"fabric"</span>（120f）</td><td class="num">0.847 → 0.380 ms/f</td><td><span class="code-chip">"fabric"</span> は USD 書込 0 回/120f で 2.23 倍高速</td></tr>
         <tr><td>54 DOF 4 アームの部位別更新（Pair 05）</td><td>5 部位を <span class="code-chip">batch_update()</span> なし vs あり</td><td class="num">2.70 → 0.63 ms/f（Binder 0.61 ms）</td><td>一括 54 DOF 配列（0.53〜0.56 ms）との差はわずか +0.06 ms。付け忘れ比 5.13 倍高速</td></tr>
         <tr><td>VariantSet 同一値ガード（Pair 06）</td><td>現在と同じ Variant 値を再設定した場合</td><td class="num">再構築・Resync 0 回</td><td>Session Layer へ一切書き込まずに即座に戻り、不要な再構築とちらつきを防止</td></tr>
+        <tr><td>GPU Fabric localMatrix ＋ 遅延読戻（Pair 07）</td><td>6 軸ロボット N=256 台（1,792 リンク＋末端子カメラ）</td><td class="num">2.606 → 1.402 ms / DtoH 0 B</td><td><span class="code-chip">omni:fabric:localMatrix</span> GPU 書込・GPU 階層伝播・遅延 CPU 読戻により子カメラ誤差 0.000000 m のまま高速化（nsys 全パス監査後に 0.975 ms/回・干渉 DtoH 32.5 MB → 2.3 KB まで削減）</td></tr>
         <tr><td>U 字凹メッシュ対（閉じた 28 三角形）</td><td><span class="code-chip">convex_meshes=True</span> vs <span class="code-chip">False</span>（CUDA）</td><td class="num">2.35 / 2.39 ms</td><td><span class="code-chip">False</span> で溝の誤検知 0 件、5 cm 貫通時の距離は −0.0500 m（誤差 4 nm）</td></tr>
       </tbody>
     </table>

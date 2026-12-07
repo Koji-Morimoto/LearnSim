@@ -1,0 +1,27 @@
+[package]
+version = "0.1.0"
+title = "MyExt Geometric Robot Explorer (Newton)"
+description = "myext.robot.geometric_newton の全容を GUI 操作とリアルタイム生成 Python コードで体験・理解するための対話型パネル。サンプルステージ 1 クリック構築、GeometricLayer 付け外し、部位 (Component)・関節スライダー操作、VariantSet 切替、0 フレーム遅延の干渉・クリアランス判定、現在姿勢の自己干渉ペアをワンクリックで除外登録・個別解除するフィルタ管理、逆運動学 (IK)、describe() JSON 表示を統合。"
+category = "MyExt"
+keywords = ["myext", "robot", "geometric", "newton", "gui", "explorer", "collision", "filter", "variant", "ik"]
+authors = ["myext"]
+readme = "README.md"
+
+[dependencies]
+"omni.ui" = {}
+"omni.kit.menu.utils" = {}
+"omni.kit.actions.core" = {}
+"omni.usd" = {}
+"omni.timeline" = {}
+"myext.robot.geometric_newton" = {}
+
+[[python.module]]
+name = "myext.robot.geometric_newton_explorer"
+
+[settings]
+# 拡張機能を有効化した時点で Explorer ウィンドウを自動的に開くか
+exts."myext.robot.geometric_newton_explorer".open_window_on_startup = true
+# 関節スライダー操作時に自動で干渉判定を更新するか
+exts."myext.robot.geometric_newton_explorer".auto_check_on_dof_change = true
+# 干渉判定の更新時に Newton コライダーのワイヤーフレーム (DebugDraw) を自動描画するか
+exts."myext.robot.geometric_newton_explorer".auto_draw_colliders = true

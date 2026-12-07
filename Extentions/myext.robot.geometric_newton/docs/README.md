@@ -16,7 +16,7 @@
 | 複数台並列評価 | NumPy バッチ順運動学 + CPU Fabric 書き込み | `execution_mode="gpu_batch"` により `BatchedNewtonScene`（multi-world + CUDA Graph）+ `GeometricGpuFabricWriter`（GPU 直接 Fabric 書き込み）を一括有効化 |
 | PhysX コライダーの既定扱い | `collision_mode="static"`（PhysX に静的コライダーが残る） | **`collision_mode="none"`（既定）**で PhysX ロボットコライダーを完全無効化し、Newton のみで判定（`layer.remove()` で完全復元） |
 | 除外ペアの Broad Phase 反映 | Python 側での後処理 | `robot.collision_filter` 全体を Newton Broad Phase へ自動登録し、Narrow Phase の無駄計算をゼロ化 |
-| 軸リミット・Variant・IK 拡張 | クランプのみ・`KinematicChain` 固定 | `limit_policy="clip"` / `"reject"`＋超過リンク取得、`describe()` の JSON 出力、VariantSet 同一値ガード、`merge_variant_components`、`bind_dofs()`、`KinematicChain` 非依存の独自 `IKSolver` アダプタ対応 |
+| 軸リミット・Variant・IK 拡張 | クランプのみ・`KinematicChain` 固定 | `limit_policy="clip"` / `"reject"`＋超過リンク取得、`describe()` の JSON 出力、VariantSet 同一値ガード、`merge_variant_components`、`set_dof_positions(..., clip_length=True)`、`bind_dofs()`、`KinematicChain` 非依存の独自 `IKSolver` アダプタ対応 |
 | 実行モードと互換切替 | — | `execution_mode="safe"`（CPU NumPy 順運動学＋通常 Fabric 書込・既定） / `"gpu_batch"`。PhysX 互換が必要な場合は `collision_backend="physx"`（`collision_mode="static"` 併用）へ切替可能 |
 
 ## クイックスタート

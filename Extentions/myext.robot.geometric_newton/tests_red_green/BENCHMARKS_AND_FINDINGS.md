@@ -193,3 +193,39 @@
    - **最初から最後まで Isaac Sim 上での可視化も USD ステージ連携も不要な純粋計算**であれば、Isaac Sim（Kit）を起動せず C++ 製の **Pinocchio + Coal（旧 HPP-FCL）** を単体プロセスで回す方が圧倒的に高速です（単体 `N=1` で数 µs〜数十 µs のため、GPU 起動固定費約 `1.6 ms` のある Newton より 1〜2 桁速くなります）。
    - 本拡張 `myext.robot.geometric_newton` の存在価値は、あくまで **Isaac Sim の USD ステージを使う前提の場面** にあります：① 画面描画ありで PhysX ソルバーの重さ（64 台で `47.8 ms`）・発散・1〜2 フレーム遅延を消し `9.95 ms`（約 100 FPS）で動かせること、② 開いている USD ステージの `VariantSet`・インスタンス・環境障害物・Play=ON の動的剛体を URDF 等へ変換・二重管理せずにそのまま 0 フレーム遅延で干渉・距離評価できること、③ GUI 表示の 1 フレームの裏で 16〜64 個の候補姿勢（IK 解候補・軌道補間点）を `2.2〜5.9 ms` で一括チェックして採用姿勢だけその場で描画できることです。
 
+---
+
+## 11. `gpu_batch` の `omni:fabric:localMatrix` GPU 移行・遅延 CPU 読戻・Nsight Systems 全パス機械監査（Pair 07・2026-12-05）
+
+- **再現ペア（WinMerge 1 行差分）**: `tests_red_green/07_gpu_fabric_local_matrix_Red.py` / `07_gpu_fabric_local_matrix_Green.py`
+- **計測環境**: Windows 11 Pro / Intel Core i7-13700K / NVIDIA GeForce RTX 3060 (12 GB, Driver 610.88, CUDA 13.3) / Isaac Sim 6.2.0 / Warp 1.17.0 / Newton 1.6.1（headless・Viewport 更新 OFF・`gc.disable()`・ウォームアップ 30 回後に 100 反復・GPU クロック固定なし）
+- **対象モデル**: 6 自由度ロボット `N = 256` 台（合計 `1,792` リンク、各ロボットの末端リンク直下に子 `UsdGeom.Camera` を配置）
+
+### 11.1 Pair 07（Red → Green・別プロセス実測）
+
+| 構成（`N = 256` 台 / 1,792 リンク・100 反復） | 1 回の姿勢更新 中央値 | 95 パーセンタイル（p95） | 先端リンク子カメラ追従誤差 | 定常 100 反復の GPU→CPU 転送（`nsys`） | 定常 100 反復の CPU→GPU 転送（`nsys`） |
+|---|---:|---:|---:|---:|---:|
+| **Red**: `worldMatrix` 直接書込＋毎フレーム CPU 読戻＋CPU `update_world_xforms()` | `2.606 ms` | `3.444 ms` | `0.000000 m` | `27.955 MB`（200 回） | `24.284 MB`（800 回） |
+| **Green**: `localMatrix` GPU 書込＋遅延 CPU 読戻＋GPU `update_world_xforms_gpu()` | **`1.402〜1.482 ms`**（約 1.8 倍高速） | `4.448〜7.415 ms` | **`0.000000 m`** | **`0.000 MB`（0 回・完全消滅）** | **`1.346 MB`（700 回・-94.5%）** |
+
+- **階層伝播 CPU / GPU の自動切替閾値（`GPU_HIERARCHY_MIN_PRIMS = 512`）**: 降順計測（`N = 512 → 256 → 64 → 1`・100 反復中央値）により、`N = 1`（7 リンク：`CPU 0.066 ms` vs `GPU 0.092 ms`）・`N = 64`（448 リンク：`CPU 0.573 ms` vs `GPU 0.857 ms`）では CPU 版 `update_world_xforms()` が速く、`N = 256`（1,792 リンク：`CPU 0.958 ms` vs `GPU 0.323 ms`）・`N = 512`（3,584 リンク：`CPU 1.570 ms` vs `GPU 0.376 ms`）では GPU 版 `update_world_xforms_gpu()` が 3〜4 倍速いことを確認し、512 プリムを切替境界に設定しました。
+- **Green でのスパイク（p95）の正体**: Nsight Systems（`--cuda-graph-trace=node`・50 kHz GPU ハードウェアカウンタ `ga10x`）で最遅反復を解析したところ、GPU カーネル 3 本の実行時間（`eval_articulation_fk_tile` 平均 `121.0 µs`・`_write_fabric_local_matrices` 平均 `56.3 µs`・`update_kernel` 平均 `225.8 µs`、合計 `403.1 µs`）自体は変化しておらず、CPU 投入から GPU 着手前の空白（`1.74 ms`）中に Graphics エンジン稼働率 `99.3%`・DRAM Read `36.9%`（最大 `69%`）・Pixel/Vertex Warp が検出され、共有デスクトップ GPU 上の別描画処理による占有待ちであることが確認されました。また全 3 カーネル実行中の BAR1 読み書きは 0 回で、隠れたゼロコピー PCIe 転送は発生していません。
+
+### 11.2 Nsight Systems 全パス機械監査で見つかった無駄の解消（機能維持）
+
+全 10 区間（単体・256 台 View の `safe` / `gpu_batch` / 遅延読戻 1・2 回目 / 干渉チェック / クリアランス計測）を `nsys --cuda-graph-trace=node` で監査し、元の機能・出力を変えずに以下 4 箇所を修正しました。
+
+1. **接触バッファの GPU 側先スライス（`[:n].numpy()`）**: `BatchedNewtonScene.check_collisions_batch()` および `GeometricScene._run_collide()` で `.numpy()[:n]` と書いていたため、接触が数件でも `rigid_contact_max` 全体（数 MB）を毎回 DtoH していた問題を修正。
+2. **`sync_environment()` の環境スライス限定転送**: 全シェイプの `shape_transform` を毎回 DtoH＋HtoD していた処理を改め、環境障害物スライスのみ CPU キャッシュして姿勢変化時だけ HtoD 転送する形へ変更。
+3. **`GeometricRobotView.newton_scene` の O(1) 世代判定**: 毎フレーム 256 台の `r.collision_filter`（内部で `_ensure_current()`）を走査していた `221.7 µs` を、`GeometricCollisionFilter.global_version()` による O(1) 高速トークン照合へ置換（フィルタやコライダーが変化した回だけ従来の全台照合を実行）。
+4. **`writer.py` の `update_world_xforms_gpu()` 分岐内のみの二重同期削除**: `update_world_xforms_gpu()` 内部で `update_kernel` と同一ストリームの `cuStreamSynchronize` が 100/100 回完了してから返ることを SQLite で確認し、分岐内末尾の重複 `wp.synchronize_device()` のみを削除（直前の必須同期 1 重目は保持）。
+
+| 計測区間（`nsys` 監査・同一スクリプト比較） | 修正前 所要時間 | 修正後 所要時間 | 修正前 GPU→CPU 転送 | 修正後 GPU→CPU 転送 |
+|---|---:|---:|---:|---:|
+| View `N=256` `gpu_batch` 姿勢更新（20 回） | `22.417 ms`（`1.121 ms/回`） | **`19.492 ms`（`0.975 ms/回`）** | `0 B` | `0 B`（`cuCtxSync` 40→20 回） |
+| View `N=256` 干渉チェック・接触なし（20 回） | `19.571 ms`（`0.979 ms/回`） | **`14.058 ms`（`0.703 ms/回`）** | `1.004 MB` | **`80 B`**（件数 4 B×20 回のみ） |
+| View `N=256` 干渉チェック・接触あり（20 回） | `38.946 ms`（`1.947 ms/回`） | **`30.018 ms`（`1.501 ms/回`）** | `32.543 MB` | **`2.32 KB`**（約 1/14,000） |
+| View `N=256` クリアランス計測 `0.15 m`（20 回） | `351.135 ms` | `357.066 ms`（Python 詰替が支配） | `32.543 MB` | **`1.438 MB`**（-95.6%） |
+| 単体 `check_collisions`（他 255 台共存・30 回） | `5,694.2 ms`（USD 1,786 prim 走査） | `5,887.4 ms` | `106.649 MB` | **`3.48 KB`**（約 1/30,600） |
+
+

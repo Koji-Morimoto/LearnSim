@@ -84,8 +84,39 @@ class LocalPoseSolver:
 
     @property
     def world_scales(self) -> np.ndarray:
-        """各 prim のワールドスケール `(K, 3)`。`GeometricGpuFabricWriter` がワールド行列再構成に使う。"""
+        """各 prim のワールドスケール `(K, 3)`。"""
         return self._world_scale.copy()
+
+    def gpu_local_params(self) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """GPU カーネルで `omni:fabric:localMatrix` を計算するための親変換・スケール情報を返す。
+
+        戻り値:
+            `(ancestor_prim_indices (K,), rel_xforms_xyzw (K, 7), parent_scales (K, 3), local_scales (K, 3))`。
+            - `ancestor_prim_indices[k]`: 祖先にある管理対象リンクの `prim_paths` 上インデックス（無ければ `-1`）。
+            - `rel_xforms_xyzw[k]`: `self._rel[k]`（剛体変換）を Warp `wp.transform` 規約 `[px, py, pz, qx, qy, qz, qw]` へ変換した配列。
+            - `parent_scales[k]` / `local_scales[k]`: 親 prim のワールドスケールと、親スケール打ち消し済みのローカルスケール。
+        """
+        k = len(self._paths)
+        if k == 0:
+            return (
+                np.zeros((0,), dtype=np.int32),
+                np.zeros((0, 7), dtype=np.float32),
+                np.ones((0, 3), dtype=np.float32),
+                np.ones((0, 3), dtype=np.float32),
+            )
+        q_wxyz = tf.matrix_to_quat(self._rel[:, :3, :3])
+        rel_xyzw = np.empty((k, 7), dtype=np.float32)
+        rel_xyzw[:, :3] = self._rel[:, :3, 3]
+        rel_xyzw[:, 3] = q_wxyz[:, 1]
+        rel_xyzw[:, 4] = q_wxyz[:, 2]
+        rel_xyzw[:, 5] = q_wxyz[:, 3]
+        rel_xyzw[:, 6] = q_wxyz[:, 0]
+        return (
+            self._ancestor.astype(np.int32, copy=True),
+            rel_xyzw,
+            self._parent_scale.astype(np.float32, copy=True),
+            self._local_scale.astype(np.float32, copy=True),
+        )
 
     def refresh(self) -> None:
         """USD から親 prim と祖先リンクの姿勢・スケールを読み直す。
@@ -286,53 +317,73 @@ class GeometricFabricWriter(GeometricTransformWriter):
 # GPU Fabric 直接ライター (GeometricGpuFabricWriter)
 # ==============================================================================
 
-_GPU_FABRIC_KERNEL = None
+# `GeometricGpuFabricWriter` が `IFabricHierarchy.update_world_xforms_gpu()` (GPU 階層伝播) を使うか、
+# `update_world_xforms()` (CPU 階層伝播) を使うかの境界 prim 数。
+# 実測 (RTX 3060 / 降順 100 反復): 7〜448 prim 帯では CPU 側 (0.07〜0.57 ms) が GPU 側 (0.09〜0.86 ms) より速く、
+# 1,792〜7,040 prim では GPU 側 (0.32〜0.49 ms) が CPU 側 (0.96〜1.82 ms) の 3〜4 倍高速になる。
+GPU_HIERARCHY_MIN_PRIMS = 512
+
+_GPU_FABRIC_LOCAL_KERNEL = None
 
 
-def _get_gpu_fabric_kernel():
-    """`newton_body_q` から `omni:fabric:worldMatrix` を直接生成する Warp カーネルを遅延コンパイルして返す。"""
-    global _GPU_FABRIC_KERNEL
-    if _GPU_FABRIC_KERNEL is None:
+def _get_gpu_fabric_local_kernel():
+    """`newton_body_q` から `omni:fabric:localMatrix` を GPU 上で直接生成する Warp カーネルを遅延コンパイルして返す。
+
+    フラット配置 (親が固定 prim)・中間 Xform 挟み・ネスト配置 (祖先が別の管理対象リンク)・
+    非単位スケールのすべてを `LocalPoseSolver` と同じ数式で 1 パス並列計算する。
+    """
+    global _GPU_FABRIC_LOCAL_KERNEL
+    if _GPU_FABRIC_LOCAL_KERNEL is None:
         import warp as wp
 
         @wp.kernel(enable_backward=False)
-        def _write_fabric_world_matrices(
-            fabric_transforms: wp.fabricarray(dtype=wp.mat44d),
+        def _write_fabric_local_matrices(
+            fabric_local: wp.fabricarray(dtype=wp.mat44d),
             newton_indices: wp.fabricarray(dtype=wp.uint32),
-            body_scales: wp.array(ndim=1, dtype=wp.vec3f),
+            ancestor_body_indices: wp.array(ndim=1, dtype=wp.int32),
+            rel_xforms: wp.array(ndim=1, dtype=wp.transformf),
+            parent_scales: wp.array(ndim=1, dtype=wp.vec3f),
+            local_scales: wp.array(ndim=1, dtype=wp.vec3f),
             newton_body_q: wp.array(ndim=1, dtype=wp.transformf),
             body_count: int,
         ):
             i = int(wp.tid())
             idx = int(newton_indices[i])
             if idx < body_count:
-                xform = newton_body_q[idx]
-                s = body_scales[idx]
-                # `wp.transform_compose(p, q, s)` は列ベクトル形式の `mat44f` (並進が第 3 列) を返す。
-                # 一方 Fabric の `omni:fabric:worldMatrix` は `Gf.Matrix4d` 準拠の行ベクトル形式 (並進が第 3 行)
-                # であるため、必ず `wp.transpose(...)` して倍精度 `wp.mat44d` へ変換して書き込む。
-                fabric_transforms[i] = wp.mat44d(wp.transpose(wp.transform_compose(xform.p, xform.q, s)))
+                anc = ancestor_body_indices[idx]
+                if anc >= 0 and anc < body_count:
+                    parent_xform = wp.transform_multiply(newton_body_q[anc], rel_xforms[idx])
+                else:
+                    parent_xform = rel_xforms[idx]
+                local_xform = wp.transform_multiply(wp.transform_inverse(parent_xform), newton_body_q[idx])
+                ps = parent_scales[idx]
+                lp = wp.vec3f(local_xform.p[0] / ps[0], local_xform.p[1] / ps[1], local_xform.p[2] / ps[2])
+                # `wp.transform_compose` は列ベクトル形式 (`mat44f`)、Fabric の `omni:fabric:localMatrix` は
+                # `Gf.Matrix4d` 準拠の行ベクトル形式であるため、転置して倍精度 `wp.mat44d` へ変換して書き込む。
+                fabric_local[i] = wp.mat44d(wp.transpose(wp.transform_compose(lp, local_xform.q, local_scales[idx])))
 
-        _GPU_FABRIC_KERNEL = _write_fabric_world_matrices
-    return _GPU_FABRIC_KERNEL
+        _GPU_FABRIC_LOCAL_KERNEL = _write_fabric_local_matrices
+    return _GPU_FABRIC_LOCAL_KERNEL
 
 
 class GeometricGpuFabricWriter:
-    """Newton の `state.body_q` (Warp GPU 配列) を CPU を経由せず直接 Fabric に書くライター。
+    """Newton の `state.body_q` (Warp GPU 配列) を CPU を経由せず直接 Fabric の `omni:fabric:localMatrix` へ書くライター。
 
-    NVIDIA の `isaacsim.physics.newton` (`FabricManager.update_fabric`) と同じ設計を採用している。
+    なぜ `omni:fabric:worldMatrix` ではなく `omni:fabric:localMatrix` へ書き込むのか:
+        1. Kit 109+ の Fabric Scene Delegate (FSD) では `omni:fabric:localMatrix` が正規の編集口、
+           `omni:fabric:worldMatrix` は `IFabricHierarchy` が算出する読み取り専用キャッシュである。
+        2. `worldMatrix` へ直接書き込むと、次フレームで `IFabricHierarchy` が CPU 側で
+           `worldMatrix -> localMatrix` の逆算を強制実行して大台数ほど著しく遅くなり
+           (54 軸 × 128 台 = 7,040 リンクで逆算だけで 4.46 ms)、ネスト階層では逆算順序不定リスクも伴う。
+        3. `localMatrix` へ書き込んで `IFabricHierarchy.update_world_xforms_gpu()` (大規模時) または
+           `update_world_xforms()` (小規模時) を呼ぶことで、GPU 上のまま全子孫 prim
+           (末端リンクの子カメラ・センサー・見た目メッシュ等) へ正しく `worldMatrix` が伝播し、
+           かつ 7,040 リンク規模で逆算方式の約 3.5〜4.3 倍高速になる。
 
-    なぜ `__init__` で `SelectPrims` や `wp.fabricarray` をキャッシュしないのか:
-        Kit の `app.update()`・`timeline.play()`・`flush_to_usd()` のタイミングで Fabric の内部バケットが
-        再配置されたり、新しい prim 属性が追加されたりすると、過去に取得した `SelectPrims` / `wp.fabricarray`
-        が古いバッファを指したまま陳腐化し、書き込んでもビューポートや読み戻しに反映されなくなる。
-        そのため毎回の `write_body_q()` で `SelectPrims` と `wp.fabricarray("omni:fabric:worldMatrix")` を
-        フレッシュ取得し、選択件数が不足していれば `_tag_prims()` で自動再タグする。
-
-    なぜ `_tag_prims()` で `omni:fabric:localMatrix` を除去するのか:
-        `omni:fabric:localMatrix` が prim に残っていると、次の `app.update()` で `IFabricHierarchy` が
-        古い `localMatrix` から `omni:fabric:worldMatrix` を再計算して上書きしてしまう。
-        `localMatrix` を除去することで、GPU カーネルが書いた `omni:fabric:worldMatrix` をそのまま描画へ通す。
+    なぜ `SelectPrims` をキャッシュせず毎回取得するのか:
+        `app.update()`・`timeline.play()`・`flush_to_usd()` のタイミングで Fabric 内部バケットが
+        再配置されるため、`SelectPrims` を `PrepareForReuse()` なしで使い回すと書き込んでも反映されない
+        (実測で 0.4〜0.7 m ズレる)。一方、毎回のフレッシュ取得は 3,584 prim でも約 0.18 ms と一定で軽量。
     """
 
     def __init__(
@@ -341,13 +392,14 @@ class GeometricGpuFabricWriter:
         prim_paths: Sequence[str],
         body_indices: Sequence[int],
         *,
+        solver: LocalPoseSolver | None = None,
         world_scales: np.ndarray | None = None,
         device: str = "cuda:0",
     ) -> None:
         import usdrt
-        import warp as wp
         from pxr import UsdUtils
 
+        self._stage = stage
         self._paths = list(prim_paths)
         self._body_indices = [int(i) for i in body_indices]
         self._device = str(device)
@@ -358,25 +410,65 @@ class GeometricGpuFabricWriter:
         if stage_id < 0:
             stage_id = cache.Insert(stage).ToLongInt()
         self._rt_stage = usdrt.Usd.Stage.Attach(stage_id)
-        self._usdrt = usdrt
-
-        # `SelectPrims` が返す prim 順は `self._paths` の順とは限らないため、
-        # Fabric 側にカスタム scale 属性を足すのではなく Newton の body インデックスで引く GPU 配列として持つ
-        scales = (
-            np.ones((len(self._paths), 3), dtype=np.float32)
-            if world_scales is None
-            else np.asarray(world_scales, dtype=np.float32)
+        self._hierarchy = usdrt.hierarchy.IFabricHierarchy().get_fabric_hierarchy(
+            self._rt_stage.GetFabricId(), self._rt_stage.GetStageIdAsStageId()
         )
-        max_idx = max(self._body_indices) if self._body_indices else -1
-        scales_by_body = np.ones((max_idx + 1, 3), dtype=np.float32) if max_idx >= 0 else np.ones((1, 3), dtype=np.float32)
-        for nb_idx, sc in zip(self._body_indices, scales):
-            if nb_idx >= 0:
-                scales_by_body[nb_idx] = sc
-        self._body_scales = wp.array(scales_by_body, dtype=wp.vec3f, device=self._device)
+        self._usdrt = usdrt
+        self._hierarchy_needs_rebuild = True
+        self._closed = False
+
+        self._ancestor_body_indices = None
+        self._rel_xforms = None
+        self._parent_scales = None
+        self._local_scales = None
+        self._alloc_size = 0
+
+        if solver is not None:
+            self.sync_from_solver(solver)
+        else:
+            self.sync_from_solver(LocalPoseSolver(stage, self._paths), world_scales_override=world_scales)
         self._tag_prims()
 
+    def sync_from_solver(
+        self,
+        solver: LocalPoseSolver,
+        *,
+        world_scales_override: np.ndarray | None = None,
+    ) -> None:
+        """`LocalPoseSolver` が持つ親 prim 相対変換・祖先リンク・スケール情報を GPU 配列へ転送する。"""
+        import warp as wp
+
+        anc_prim_idx, rel_xyzw, p_scales, l_scales = solver.gpu_local_params()
+        if world_scales_override is not None and len(l_scales) > 0:
+            ws = np.asarray(world_scales_override, dtype=np.float32)
+            l_scales = ws / p_scales
+
+        max_idx = max(self._body_indices) if self._body_indices else -1
+        size = max(max_idx + 1, 1)
+        anc_by_body = np.full((size,), -1, dtype=np.int32)
+        rel_by_body = np.zeros((size, 7), dtype=np.float32)
+        rel_by_body[:, 6] = 1.0  # 単位四元数 (x=0, y=0, z=0, w=1)
+        ps_by_body = np.ones((size, 3), dtype=np.float32)
+        ls_by_body = np.ones((size, 3), dtype=np.float32)
+
+        for k, nb_idx in enumerate(self._body_indices):
+            if nb_idx < 0:
+                continue
+            ap = int(anc_prim_idx[k])
+            anc_by_body[nb_idx] = int(self._body_indices[ap]) if ap >= 0 else -1
+            rel_by_body[nb_idx] = rel_xyzw[k]
+            ps_by_body[nb_idx] = p_scales[k]
+            ls_by_body[nb_idx] = l_scales[k]
+
+        self._alloc_size = size
+        self._ancestor_body_indices = wp.array(anc_by_body, dtype=wp.int32, device=self._device)
+        self._rel_xforms = wp.array(rel_by_body, dtype=wp.transformf, device=self._device)
+        self._parent_scales = wp.array(ps_by_body, dtype=wp.vec3f, device=self._device)
+        self._local_scales = wp.array(ls_by_body, dtype=wp.vec3f, device=self._device)
+        self._hierarchy_needs_rebuild = True
+
     def _tag_prims(self) -> None:
-        """対象 prim に Newton body インデックスのタグと `omni:fabric:worldMatrix` を準備し、`localMatrix` を除去する。"""
+        """対象 prim に Newton body インデックスのタグと Fabric 階層行列属性 (`localMatrix` / `worldMatrix`) を準備する。"""
         usdrt = self._usdrt
         for prim_path, nb_idx in zip(self._paths, self._body_indices):
             rt_prim = self._rt_stage.GetPrimAtPath(usdrt.Sdf.Path(prim_path))
@@ -385,30 +477,49 @@ class GeometricGpuFabricWriter:
             rt_prim.CreateAttribute(self._tag_idx, usdrt.Sdf.ValueTypeNames.UInt, True)
             rt_prim.GetAttribute(self._tag_idx).Set(int(nb_idx))
             xf = usdrt.Rt.Xformable(rt_prim)
-            if not xf.HasWorldXform():
-                xf.SetWorldXformFromUsd()
-            # `omni:fabric:localMatrix` が残っていると `IFabricHierarchy` が `worldMatrix` を古い値で上書きするため除去する
-            if rt_prim.HasAttribute("omni:fabric:localMatrix"):
-                try:
-                    rt_prim.RemoveAttribute("omni:fabric:localMatrix")
-                except Exception:
-                    pass
+            # `SetWorldXformFromUsd()` は旧 OmniHydra 用の `_worldPosition/_worldOrientation/_worldScale` を
+            # 生成して 1 フレーム巻き戻りを起こすため使わず、FSD 用の行列属性のみ必要時に作成する。
+            if not rt_prim.HasAttribute("omni:fabric:localMatrix"):
+                xf.CreateFabricHierarchyLocalMatrixAttr()
+            if not rt_prim.HasAttribute("omni:fabric:worldMatrix"):
+                xf.CreateFabricHierarchyWorldMatrixAttr()
+        self._hierarchy_needs_rebuild = True
+
+    def _ensure_capacity(self, body_count: int) -> None:
+        """Newton の `body_count` が初期化時の最大 body 番号を上回った場合のみ GPU 配列を拡張する。"""
+        if body_count <= self._alloc_size:
+            return
+        import warp as wp
+
+        new_size = int(body_count)
+        anc = np.full((new_size,), -1, dtype=np.int32)
+        rel = np.zeros((new_size, 7), dtype=np.float32)
+        rel[:, 6] = 1.0
+        ps = np.ones((new_size, 3), dtype=np.float32)
+        ls = np.ones((new_size, 3), dtype=np.float32)
+        old_n = self._alloc_size
+        anc[:old_n] = self._ancestor_body_indices.numpy()
+        rel[:old_n] = self._rel_xforms.numpy()
+        ps[:old_n] = self._parent_scales.numpy()
+        ls[:old_n] = self._local_scales.numpy()
+        self._alloc_size = new_size
+        self._ancestor_body_indices = wp.array(anc, dtype=wp.int32, device=self._device)
+        self._rel_xforms = wp.array(rel, dtype=wp.transformf, device=self._device)
+        self._parent_scales = wp.array(ps, dtype=wp.vec3f, device=self._device)
+        self._local_scales = wp.array(ls, dtype=wp.vec3f, device=self._device)
 
     @profile_zone("GeometricGpuFabricWriter.write_body_q")
     def write_body_q(self, body_q_wp, body_count: int) -> None:
-        """Newton の `state.body_q` (`wp.array[wp.transform]`) を GPU カーネルで直接 Fabric へ書き込む。
-
-        カーネル起動後に `wp.synchronize_device(self._device)` を呼ぶ理由:
-            Warp のカーネル起動は非同期であり、同期せずに戻ると直後の Kit 描画スレッドや
-            テスト・ユーザーコードによる Fabric 読み取りが未完了バッファを読んでしまうため。
+        """Newton の `state.body_q` (`wp.array[wp.transform]`) を GPU カーネルで `omni:fabric:localMatrix` へ書き込み、
+        続けて `IFabricHierarchy` で全子孫 prim へ `omni:fabric:worldMatrix` を伝播する。
         """
-        if not self._paths:
+        if self._closed or not self._paths:
             return
         import warp as wp
 
         usdrt = self._usdrt
         require_attrs = [
-            (usdrt.Sdf.ValueTypeNames.Matrix4d, "omni:fabric:worldMatrix", usdrt.Usd.Access.ReadWrite),
+            (usdrt.Sdf.ValueTypeNames.Matrix4d, "omni:fabric:localMatrix", usdrt.Usd.Access.ReadWrite),
             (usdrt.Sdf.ValueTypeNames.UInt, self._tag_idx, usdrt.Usd.Access.Read),
         ]
         # 毎回フレッシュに `SelectPrims` を取得し、Play=ON 切替やバケット再配置による陳腐化を防ぐ
@@ -419,30 +530,61 @@ class GeometricGpuFabricWriter:
         count = int(selection.GetCount())
         if count == 0:
             return
-        fabric_transforms = wp.fabricarray(selection, "omni:fabric:worldMatrix")
+        fabric_local = wp.fabricarray(selection, "omni:fabric:localMatrix")
         newton_indices = wp.fabricarray(selection, self._tag_idx)
-        if self._body_scales.shape[0] < body_count:
-            pad = np.ones((body_count, 3), dtype=np.float32)
-            old = self._body_scales.numpy()
-            pad[: old.shape[0]] = old
-            self._body_scales = wp.array(pad, dtype=wp.vec3f, device=self._device)
+        self._ensure_capacity(body_count)
         wp.launch(
-            _get_gpu_fabric_kernel(),
+            _get_gpu_fabric_local_kernel(),
             dim=count,
-            inputs=[fabric_transforms, newton_indices, self._body_scales, body_q_wp, int(body_count)],
+            inputs=[
+                fabric_local,
+                newton_indices,
+                self._ancestor_body_indices,
+                self._rel_xforms,
+                self._parent_scales,
+                self._local_scales,
+                body_q_wp,
+                int(body_count),
+            ],
             device=self._device,
         )
-        # Kit 描画・後続の Fabric 読み戻しとのデータ競合を防ぐためデバイス同期を明示する
+        # 後続の `IFabricHierarchy` が未完了の `localMatrix` を読まないよう GPU 完了を同期する (必須・1 重目)
         wp.synchronize_device(self._device)
+        # 大規模 prim 数は GPU 階層伝播、小規模は固定費の小さい CPU 階層伝播を選択する。
+        # `update_world_xforms_gpu()` は内部で `update_kernel` と同一ストリームの `cuStreamSynchronize` まで
+        # 完了してから返るため (nsys で 100/100 回確認済み)、直後の追加 `wp.synchronize_device` は不要。
+        if count >= GPU_HIERARCHY_MIN_PRIMS:
+            no_struct_changes = not self._hierarchy_needs_rebuild
+            if self._hierarchy.update_world_xforms_gpu(no_struct_changes):
+                self._hierarchy_needs_rebuild = False
+                return
+        self._hierarchy.update_world_xforms()
+        self._hierarchy_needs_rebuild = False
 
     def close(self) -> None:
-        """Fabric 上に付与したカスタムタグ属性 `self._tag_idx` とスケール配列を解放する。"""
+        """Fabric 上に付与したカスタムタグ属性 `self._tag_idx` と GPU 配列を解放する。
+
+        `usdrt.Usd.Prim` の属性削除 API は `RemoveAttribute` ではなく `RemoveProperty` であるため、
+        必ず `RemoveProperty` で削除し、ステージ破棄以外の予期しない例外は警告ログへ出す。
+        """
+        if self._closed:
+            return
+        self._closed = True
         try:
             usdrt = self._usdrt
             for prim_path in self._paths:
                 rt_prim = self._rt_stage.GetPrimAtPath(usdrt.Sdf.Path(prim_path))
                 if rt_prim.IsValid() and rt_prim.HasAttribute(self._tag_idx):
-                    rt_prim.RemoveAttribute(self._tag_idx)
-        except Exception:
-            pass
-        self._body_scales = None
+                    rt_prim.RemoveProperty(self._tag_idx)
+        except Exception as exc:
+            try:
+                import carb
+
+                carb.log_warn(f"[myext.robot.geometric_newton] GeometricGpuFabricWriter.close() のタグ削除に失敗した: {exc}")
+            except ImportError:
+                print(f"[myext.robot.geometric_newton] 警告: GeometricGpuFabricWriter.close() のタグ削除に失敗した: {exc}")
+        self._ancestor_body_indices = None
+        self._rel_xforms = None
+        self._parent_scales = None
+        self._local_scales = None
+        self._alloc_size = 0

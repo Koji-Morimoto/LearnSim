@@ -462,7 +462,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr class="table-group-row"><td colspan="3">構成ロボット・内部オブジェクト</td></tr>
         <tr><td><span class="code-chip">robots</span></td><td><span class="code-chip">tuple[GeometricRobot, ...]</span></td><td>配下の <span class="code-chip">N</span> 台のロボットタプルです。</td></tr>
         <tr><td><span class="code-chip">layer</span></td><td><span class="code-chip">GeometricLayer</span></td><td>全 <span class="code-chip">N</span> 台が共有する幾何モード用 Sublayer です。</td></tr>
-        <tr><td><span class="code-chip">newton_scene</span></td><td><span class="code-chip">BatchedNewtonScene</span></td><td>全 <span class="code-chip">N</span> 台を一括評価するバッチ Newton シーンです（初回アクセス時に遅延生成します）。</td></tr>
+        <tr><td><span class="code-chip">newton_scene</span></td><td><span class="code-chip">BatchedNewtonScene</span></td><td>全 <span class="code-chip">N</span> 台を一括評価するバッチ Newton シーンです（初回アクセス時に遅延生成します）。定常フレームでは <span class="code-chip">GeometricCollisionFilter.global_version()</span> とコライダー世代の O(1) 比較で未変更を判定し、変更があった回だけ全ロボットのフィルタ照合と再構築を行います。</td></tr>
         <tr class="table-group-row"><td colspan="3">実行設定・バックエンド</td></tr>
         <tr><td><span class="code-chip">angle_unit</span>（読み書き可）</td><td><span class="code-chip">"rad" | "deg"</span></td><td>設定すると配下の全ロボットの <span class="code-chip">angle_unit</span> を同期変更します。</td></tr>
         <tr><td><span class="code-chip">convex_meshes</span>（読み書き可）</td><td><span class="code-chip">bool</span></td><td>変更すると配下ロボットと <span class="code-chip">BatchedNewtonScene</span> の設定を更新し、次回判定時に再構築します。</td></tr>
@@ -543,12 +543,12 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr>
           <td><span class="code-chip">get_link_world_poses</span></td>
           <td><span class="code-chip">(*, indices=None, link_indices=None)</span></td>
-          <td>指定リンクのワールド位置・姿勢を <span class="code-chip">(wp.array (K, L_sub, 3), wp.array (K, L_sub, 4))</span>（<span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）で返します。</td>
+          <td>指定リンクのワールド位置・姿勢を <span class="code-chip">(wp.array (K, L_sub, 3), wp.array (K, L_sub, 4))</span>（<span class="code-chip">float32</span>, <span class="code-chip">device="cpu"</span>）で返します。<span class="code-chip">gpu_batch</span> の定常更新直後に呼ばれたときは、必要なタイミングで 1 回だけ GPU <span class="code-chip">body_q</span> から CPU へ自動同期します。</td>
         </tr>
         <tr>
           <td><span class="code-chip">get_link_world_matrices</span></td>
           <td><span class="code-chip">()</span></td>
-          <td>全 <span class="code-chip">N</span> 台・全リンクのワールド同次変換行列を <strong>NumPy <span class="code-chip">(N, num_links, 4, 4) float64</span></strong> で返します。</td>
+          <td>全 <span class="code-chip">N</span> 台・全リンクのワールド同次変換行列を <strong>NumPy <span class="code-chip">(N, num_links, 4, 4) float64</span></strong> で返します。<span class="code-chip">gpu_batch</span> 定常更新後の初回呼び出し時のみ GPU から読み戻し、姿勢未変更の 2 回目以降は転送なしで返します。</td>
         </tr>
         <tr class="table-group-row"><td colspan="3">バッチ干渉判定・クリアランス・環境同期</td></tr>
         <tr>
@@ -587,7 +587,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   <div class="callout good">
     <strong>View と単体ロボットの状態共有・大規模バッチ最速設定：</strong><br>
     ・<span class="code-chip">GeometricRobotView</span> と配下の単体ロボット（<span class="code-chip">view.robots[i]</span>）は状態を共有するため、<span class="code-chip">view.robots[i].set_dof_positions(...)</span> と View 側のバッチ操作を混在させても整合が保たれます。<br>
-    ・多数台のロボットに対して毎フレーム干渉判定を行う場合は <span class="code-chip">execution_mode="gpu_batch"</span>（<span class="code-chip">fk_backend="newton"</span> ＋ <span class="code-chip">use_gpu_fabric_writer=True</span>）＋ <span class="code-chip">write_target="fabric"</span> ＋ <span class="code-chip">use_cuda_graph=True</span> により GPU ゼロコピー経路が有効になります。
+    ・多数台のロボットを駆動・干渉判定する場合は <span class="code-chip">execution_mode="gpu_batch"</span>（<span class="code-chip">fk_backend="newton"</span> ＋ <span class="code-chip">use_gpu_fabric_writer=True</span>）＋ <span class="code-chip">write_target="fabric"</span> ＋ <span class="code-chip">use_cuda_graph=True</span> を指定します。定常フレームでは GPU 上の順運動学計算から <span class="code-chip">omni:fabric:localMatrix</span> 書込・<span class="code-chip">IFabricHierarchy.update_world_xforms_gpu()</span> 階層伝播までを GPU → CPU 転送 0 バイトのまま完結させ、末端リンク配下の子カメラや見た目メッシュも 0 フレーム遅延で追従します。
   </div>
   <div class="callout warn">
     <strong>配下ロボットでの VariantSet 切替について：</strong>

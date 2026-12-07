@@ -594,6 +594,16 @@ class GeometricScene:
         self._model.shape_gap.zero_()
         self._current_gap = 0.0
         self._state = self._model.state()
+        # 環境障害物シェイプの範囲を CPU キャッシュし、`sync_environment()` / `set_obstacle_pose()` で
+        # 全シェイプを毎フレーム GPU->CPU->GPU 往復させる無駄を省く
+        if self._env_entries:
+            self._env_shape_start = min(e.shape_id for e in self._env_entries)
+            self._env_shape_end = max(e.shape_id for e in self._env_entries) + 1
+            self._env_xform_np = self._model.shape_transform[self._env_shape_start : self._env_shape_end].numpy().copy()
+        else:
+            self._env_shape_start = 0
+            self._env_shape_end = 0
+            self._env_xform_np = None
 
         bp = self._broad_phase_spec
         if bp == "auto":
@@ -711,8 +721,13 @@ class GeometricScene:
         *,
         base_matrix: np.ndarray | None = None,
         resolve_mimic: bool = True,
-    ) -> np.ndarray:
-        """指定ロボットについて `newton.eval_fk` を実行し、全リンクのワールド行列 `(L, 4, 4)` (列ベクトル形式) を返す。"""
+        return_matrices: bool = True,
+    ) -> np.ndarray | None:
+        """指定ロボットについて `newton.eval_fk` を実行する。
+
+        `return_matrices=False` の場合は GPU 上の `self._state.body_q` のみを更新して `None` を返し、
+        CPU への読み戻しコストを省略する (必要時に `read_robot_world_matrices()` で遅延取得できる)。
+        """
         if id(robot) not in self._robots:
             self.add_robot(robot)
         self._ensure_finalized()
@@ -721,6 +736,24 @@ class GeometricScene:
         self._write_robot_q_to_buffer(rec, q=q, base_matrix=base_matrix, resolve_mimic=resolve_mimic)
         wp.copy(self._joint_q_wp, wp.array(self._joint_q_np, dtype=wp.float32, device="cpu"))
         newton.eval_fk(self._model, self._joint_q_wp, self._joint_qd_wp, self._state)
+        if not return_matrices:
+            return None
+        body_q_np = self._state.body_q.numpy()
+        return _wp_body_q_to_mat4(body_q_np[rec.link_idx_to_body])
+
+    def read_robot_world_matrices(self, robot: Any) -> np.ndarray:
+        """現在の `self._state.body_q` から指定ロボットの全リンクワールド行列 `(L, 4, 4)` を CPU へ読み戻す。
+
+        直前にシーン再構築 (`self._dirty == True`) が入っていた場合は、初期姿勢の読み戻しを防ぐため
+        現在の `robot._q` / `robot._base` で `eval_fk` を評価してから返す。
+        """
+        if id(robot) not in self._robots:
+            self.add_robot(robot)
+        if self._dirty:
+            out = self.eval_fk(robot, robot._q, base_matrix=robot._base, resolve_mimic=False, return_matrices=True)
+            assert out is not None
+            return out
+        rec = self._robots[id(robot)]
         body_q_np = self._state.body_q.numpy()
         return _wp_body_q_to_mat4(body_q_np[rec.link_idx_to_body])
 
@@ -764,7 +797,8 @@ class GeometricScene:
             hier.update_world_xforms()
         xc = UsdGeom.XformCache(Usd.TimeCode.Default())
 
-        st_np = self._model.shape_transform.numpy()
+        if self._env_xform_np is None:
+            self._env_xform_np = self._model.shape_transform[self._env_shape_start : self._env_shape_end].numpy().copy()
         changed = False
         for entry in self._env_entries:
             if entry.manual_override:
@@ -795,10 +829,15 @@ class GeometricScene:
             p = rigid[:3, 3]
             w, x, y, z = tf.matrix_to_quat(rot)
             row = np.array([p[0], p[1], p[2], x, y, z, w], dtype=np.float32)
-            st_np[entry.shape_id] = row
-            changed = True
+            local_idx = entry.shape_id - self._env_shape_start
+            if not np.array_equal(self._env_xform_np[local_idx], row):
+                self._env_xform_np[local_idx] = row
+                changed = True
         if changed:
-            wp.copy(self._model.shape_transform, wp.array(st_np, dtype=wp.transform, device="cpu"))
+            wp.copy(
+                self._model.shape_transform[self._env_shape_start : self._env_shape_end],
+                wp.array(self._env_xform_np, dtype=wp.transform, device="cpu"),
+            )
 
     def set_obstacle_pose(
         self,
@@ -830,7 +869,8 @@ class GeometricScene:
             if target_prim and target_prim.IsValid()
             else np.eye(4)
         )
-        st_np = self._model.shape_transform.numpy()
+        if self._env_xform_np is None:
+            self._env_xform_np = self._model.shape_transform[self._env_shape_start : self._env_shape_end].numpy().copy()
         for entry in matched:
             if entry.prim_path == target:
                 child_mat = obs_mat
@@ -845,9 +885,14 @@ class GeometricScene:
             rot = child_mat[:3, :3] @ entry.axis_rot
             p_c = child_mat[:3, 3]
             w, x, y, z = tf.matrix_to_quat(rot)
-            st_np[entry.shape_id] = np.array([p_c[0], p_c[1], p_c[2], x, y, z, w], dtype=np.float32)
+            self._env_xform_np[entry.shape_id - self._env_shape_start] = np.array(
+                [p_c[0], p_c[1], p_c[2], x, y, z, w], dtype=np.float32
+            )
             entry.manual_override = True
-        wp.copy(self._model.shape_transform, wp.array(st_np, dtype=wp.transform, device="cpu"))
+        wp.copy(
+            self._model.shape_transform[self._env_shape_start : self._env_shape_end],
+            wp.array(self._env_xform_np, dtype=wp.transform, device="cpu"),
+        )
 
     # ==========================================================================
     # 干渉チェックとクリアランス計測 (CollisionPipeline + eval_rigid_contact_kinematics)
@@ -948,29 +993,29 @@ class GeometricScene:
             out_point0_world=p0_buf,
             out_point1_world=p1_buf,
         )
-        s0 = contacts.rigid_contact_shape0.numpy()[:n]
-        s1 = contacts.rigid_contact_shape1.numpy()[:n]
-        dist = dist_buf.numpy()[:n]
-        p0_core = p0_buf.numpy()[:n]
-        p1_core = p1_buf.numpy()[:n]
-        normals = contacts.rigid_contact_normal.numpy()[:n]
-        m0 = contacts.rigid_contact_margin0.numpy()[:n]
-        m1 = contacts.rigid_contact_margin1.numpy()[:n]
+        # GPU 配列を先に `[:n]` でスライスしてから `.numpy()` することで、
+        # `rigid_contact_max` 全体の無駄な GPU -> CPU 転送を排除する
+        s0 = contacts.rigid_contact_shape0[:n].numpy()
+        s1 = contacts.rigid_contact_shape1[:n].numpy()
+        dist = dist_buf[:n].numpy()
+        p0_core = p0_buf[:n].numpy()
+        p1_core = p1_buf[:n].numpy()
+        normals = contacts.rigid_contact_normal[:n].numpy()
+        m0 = contacts.rigid_contact_margin0[:n].numpy()
+        m1 = contacts.rigid_contact_margin1[:n].numpy()
 
         threshold = float(max_distance)
         out = []
-        for i in range(n):
+        valid_indices = np.flatnonzero((s0 >= 0) & (s1 >= 0) & (dist <= threshold))
+        for i in valid_indices:
             a, b = int(s0[i]), int(s1[i])
-            if a < 0 or b < 0:
-                continue
             sep = float(dist[i])
-            if sep <= threshold:
-                nrm = normals[i]
-                # `eval_rigid_contact_kinematics` が返す `p0_core` / `p1_core` はマージン差し引き後のコア点。
-                # 実際のコライダー表面座標を得るため、法線方向に各形状のマージン (`m0`, `m1`) を復元する。
-                pt0 = p0_core[i] + float(m0[i]) * nrm
-                pt1 = p1_core[i] - float(m1[i]) * nrm
-                out.append((a, b, sep, pt0, pt1, nrm))
+            nrm = normals[i]
+            # `eval_rigid_contact_kinematics` が返す `p0_core` / `p1_core` はマージン差し引き後のコア点。
+            # 実際のコライダー表面座標を得るため、法線方向に各形状のマージン (`m0`, `m1`) を復元する。
+            pt0 = p0_core[i] + float(m0[i]) * nrm
+            pt1 = p1_core[i] - float(m1[i]) * nrm
+            out.append((a, b, sep, pt0, pt1, nrm))
         return out
 
     @staticmethod

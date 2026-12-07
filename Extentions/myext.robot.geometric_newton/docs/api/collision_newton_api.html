@@ -497,8 +497,13 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         </tr>
         <tr>
           <td><span class="code-chip">eval_fk</span></td>
-          <td><span class="code-chip">eval_fk(robot, q=None, *, base_matrix=None, resolve_mimic=True)</span></td>
-          <td>登録ロボットの順運動学を Newton 側で評価します。</td>
+          <td><span class="code-chip">eval_fk(robot, q=None, *, base_matrix=None, resolve_mimic=True, return_matrices=True)</span></td>
+          <td>登録ロボットの順運動学を Newton 側で評価します。<span class="code-chip">return_matrices=False</span> を渡すと GPU 上の <span class="code-chip">state.body_q</span> のみを更新して CPU への読み戻しを省き、<span class="code-chip">None</span> を返します。</td>
+        </tr>
+        <tr>
+          <td><span class="code-chip">read_robot_world_matrices</span></td>
+          <td><span class="code-chip">read_robot_world_matrices(robot)</span></td>
+          <td>現在の GPU <span class="code-chip">state.body_q</span> から指定ロボットの全リンクワールド行列 <span class="code-chip">(L, 4, 4) float64</span> を CPU へ読み戻します（遅延読戻の同期時に使用します）。</td>
         </tr>
         <tr>
           <td><span class="code-chip">get_robot_body_indices</span></td>
@@ -508,7 +513,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr>
           <td><span class="code-chip">sync_environment</span></td>
           <td><span class="code-chip">sync_environment(*, use_fabric="auto", reset_manual_overrides=True)</span></td>
-          <td>外部障害物の最新姿勢を Newton へ反映します。<span class="code-chip">use_fabric="auto"</span> は Play=ON や Fabric 更新時は Fabric から、停止時は USD から自動取得します。</td>
+          <td>外部障害物の最新姿勢を Newton へ反映します。<span class="code-chip">use_fabric="auto"</span> は Play=ON や Fabric 更新時は Fabric から、停止時は USD から自動取得します。環境障害物スライスのみを CPU キャッシュと比較し、姿勢が変化したときだけ該当スライスを GPU へ転送します。</td>
         </tr>
         <tr>
           <td><span class="code-chip">set_obstacle_pose</span></td>
@@ -586,7 +591,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
 <tr><td><span class="code-chip">convex_meshes</span></td><td><span class="code-chip">bool</span></td><td><span class="code-chip">True</span></td><td><span class="code-chip">UsdGeom.Mesh</span> を単一凸包化するか（<span class="code-chip">True</span>）、元の三角形メッシュ（<span class="code-chip">GeoType.MESH</span>）のまま判定するか（<span class="code-chip">False</span>）を指定します。</td></tr>
 <tr><td><span class='code-chip'>bake_adjacent_filter</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>True</span> のとき、隣り合うリンクの組を Broad Phase の段階で事前除外して狭域負荷を削減します。</td></tr>
 <tr><td><span class='code-chip'>bake_collision_filter</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td><span class='code-chip'>True</span> のとき、代表ロボットの <span class='code-chip'>collision_filter</span> 全体をテンプレートへ事前登録して全ワールドで Broad Phase 除外します。</td></tr>
-<tr><td><span class='code-chip'>use_cuda_graph</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td>FK / 衝突カーネル列を CUDA Graph にキャプチャして起動オーバーヘッドを最小化します。</td></tr></tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong>プロパティ: <span class='code-chip'>device</span>, <span class='code-chip'>newton_model</span>, <span class='code-chip'>newton_state</span>, <span class='code-chip'>prim_body_indices</span>。<br>主要メソッド: <span class='code-chip'>eval_fk_batch(q_batch, base_batch, *, resolve_mimic=True, return_matrices=True)</span>（<span class='code-chip'>q_batch</span> は <span class='code-chip'>(N, D)</span>、<span class='code-chip'>base_batch</span> は <span class='code-chip'>(N, 4, 4)</span>）、<span class='code-chip'>sync_environment(*, use_fabric='auto')</span>、<span class='code-chip'>check_collisions_batch(...)</span>、<span class='code-chip'>compute_clearances_batch(...)</span>、<span class='code-chip'>close()</span>。</div><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>ロボット間干渉は判定しない：</strong>各ロボットは独立ワールド <span class='code-chip'>0..N-1</span> へ配置されるため、自ロボット内のリンク同士および全ロボット共通障害物（<span class='code-chip'>world=-1</span>）との干渉のみを並列判定する。</div></div></article>
+<tr><td><span class='code-chip'>use_cuda_graph</span></td><td><span class='code-chip'>bool</span></td><td><span class='code-chip'>True</span></td><td>FK / 衝突カーネル列を CUDA Graph にキャプチャして起動オーバーヘッドを最小化します。</td></tr></tbody></table></div><div class="api-meta-grid"><div class="api-meta-box"><strong>戻り値 / 型</strong>プロパティ: <span class='code-chip'>device</span>, <span class='code-chip'>newton_model</span>, <span class='code-chip'>newton_state</span>, <span class='code-chip'>prim_body_indices</span>。<br>主要メソッド: <span class='code-chip'>eval_fk_batch(q_batch, base_batch, *, resolve_mimic=True, return_matrices=True)</span>（<span class='code-chip'>q_batch</span> は <span class='code-chip'>(N, D)</span>、<span class='code-chip'>base_batch</span> は <span class='code-chip'>(N, 4, 4)</span>。<span class='code-chip'>return_matrices=False</span> で CPU 読戻を省略）、<span class='code-chip'>read_world_matrices()</span>（GPU <span class='code-chip'>body_q</span> から <span class='code-chip'>(N, L, 4, 4) float64</span> をオンデマンド読戻）、<span class='code-chip'>sync_environment(*, use_fabric='auto')</span>（環境スライスのみ変更時転送）、<span class='code-chip'>check_collisions_batch(...)</span>（GPU 側で <span class='code-chip'>[:n].numpy()</span> 先スライス読戻）、<span class='code-chip'>compute_clearances_batch(...)</span>、<span class='code-chip'>close()</span>。</div><div class="api-meta-box"><strong>副作用・前提・落とし穴</strong><strong>ロボット間干渉は判定しない：</strong>各ロボットは独立ワールド <span class='code-chip'>0..N-1</span> へ配置されるため、自ロボット内のリンク同士および全ロボット共通障害物（<span class='code-chip'>world=-1</span>）との干渉のみを並列判定する。</div></div></article>
 </section>
 
 <section id="sec-collision-pair">

@@ -509,6 +509,129 @@ class TestIsaacRobotApiAndErgonomicApis(unittest.TestCase):
         finally:
             r_merged.close()
 
+    def test_merge_variant_components_preserves_fixed_arms_with_own_variant_sets(self) -> None:
+        """多段結合 (Base -> 固定結合 Arm1/Arm2 -> VariantSet 結合 Tool) かつ各部品ルートが独自の Physics VariantSet を
+        持つ場合でも、merge_variant_components=True で固定結合の arm1/arm2 が Base へ誤吸収されず
+        ['robot', 'arm1', 'arm2'] になることを検証する。"""
+        stage = Usd.Stage.CreateInMemory()
+        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+        root = UsdGeom.Xform.Define(stage, "/robot").GetPrim()
+        UsdPhysics.ArticulationRootAPI.Apply(root)
+        _add_isaac_robot_api(root)
+        # Base 自身が Physics VariantSet を持つケースを再現
+        pv_root = root.GetVariantSets().AddVariantSet("Physics")
+        pv_root.AddVariant("physx")
+        pv_root.SetVariantSelection("physx")
+
+        b0 = UsdGeom.Xform.Define(stage, "/robot/link0").GetPrim()
+        UsdPhysics.RigidBodyAPI.Apply(b0)
+        b1 = UsdGeom.Xform.Define(stage, "/robot/link1").GetPrim()
+        UsdPhysics.RigidBodyAPI.Apply(b1)
+        jb = UsdPhysics.RevoluteJoint.Define(stage, "/robot/joint1")
+        jb.CreateAxisAttr("Z")
+        jb.CreateBody0Rel().SetTargets(["/robot/link0"])
+        jb.CreateBody1Rel().SetTargets(["/robot/link1"])
+
+        for arm_name in ("arm1", "arm2"):
+            ap = f"/robot/link1/{arm_name}"
+            arm_prim = UsdGeom.Xform.Define(stage, ap).GetPrim()
+            _add_isaac_robot_api(arm_prim)
+            # 固定結合された Arm 自身が Physics VariantSet と下流用の Tool VariantSet を持つケース
+            pv_arm = arm_prim.GetVariantSets().AddVariantSet("Physics")
+            pv_arm.AddVariant("physx")
+            pv_arm.SetVariantSelection("physx")
+
+            al0 = UsdGeom.Xform.Define(stage, f"{ap}/link0").GetPrim()
+            UsdPhysics.RigidBodyAPI.Apply(al0)
+            al1 = UsdGeom.Xform.Define(stage, f"{ap}/link1").GetPrim()
+            UsdPhysics.RigidBodyAPI.Apply(al1)
+            mj_arm = UsdPhysics.FixedJoint.Define(stage, f"{ap}/JoinJoint")
+            mj_arm.CreateBody0Rel().SetTargets(["/robot/link1"])
+            mj_arm.CreateBody1Rel().SetTargets([f"{ap}/link0"])
+            ja = UsdPhysics.RevoluteJoint.Define(stage, f"{ap}/joint1")
+            ja.CreateAxisAttr("Y")
+            ja.CreateBody0Rel().SetTargets([f"{ap}/link0"])
+            ja.CreateBody1Rel().SetTargets([f"{ap}/link1"])
+
+            tv = arm_prim.GetVariantSets().AddVariantSet("Tool")
+            tv.AddVariant("Tool1")
+            tv.AddVariant("None")
+            tv.SetVariantSelection("Tool1")
+            with tv.GetVariantEditContext():
+                tp = UsdGeom.Xform.Define(stage, f"{ap}/link1/tool").GetPrim()
+                _add_isaac_robot_api(tp)
+                UsdPhysics.RigidBodyAPI.Apply(tp)
+                tl1 = UsdGeom.Xform.Define(stage, f"{ap}/link1/tool/link1").GetPrim()
+                UsdPhysics.RigidBodyAPI.Apply(tl1)
+                mjt = UsdPhysics.FixedJoint.Define(stage, f"{ap}/link1/tool/JoinJoint")
+                mjt.CreateBody0Rel().SetTargets([f"{ap}/link1"])
+                mjt.CreateBody1Rel().SetTargets([f"{ap}/link1/tool"])
+                jt = UsdPhysics.PrismaticJoint.Define(stage, f"{ap}/link1/tool/joint1")
+                jt.CreateAxisAttr("Z")
+                jt.CreateBody0Rel().SetTargets([f"{ap}/link1/tool"])
+                jt.CreateBody1Rel().SetTargets([f"{ap}/link1/tool/link1"])
+
+        # 1) merge_variant_components=False: 子構成要素名が 'arm1/tool', 'arm2/tool' になり、
+        #    片腕を Tool="None" に切り替えても反対側の 'arm2/tool' 名が変化しないこと
+        r_sep = GeometricRobot.from_articulation(stage, "/robot", write_target="usd", merge_variant_components=False)
+        try:
+            self.assertEqual(r_sep.component_names, ["robot", "arm1", "arm2", "arm1/tool", "arm2/tool"])
+            r_sep.set_variant("Tool", "None", prim="/robot/link1/arm1")
+            self.assertEqual(r_sep.component_names, ["robot", "arm1", "arm2", "arm2/tool"])
+            r_sep.set_variant("Tool", "Tool1", prim="/robot/link1/arm1")
+        finally:
+            r_sep.close()
+
+        # 2) merge_variant_components=True + clip_length=True:
+        #    固定長配列・短い配列をそのまま渡せ、VariantSet 切替で軸数が減っても隣の腕へ溢れないこと
+        r = GeometricRobot.from_articulation(
+            stage, "/robot", write_target="usd", angle_unit="deg", merge_variant_components=True
+        )
+        try:
+            self.assertEqual(r.component_names, ["robot", "arm1", "arm2"])
+            self.assertEqual(r.get_component("robot").num_dofs, 1)
+            self.assertEqual(r.get_component("arm1").num_dofs, 2)
+            self.assertEqual(r.get_component("arm2").num_dofs, 2)
+
+            arm1 = r.get_component("arm1")
+            arm2 = r.get_component("arm2")
+            # 既定 (clip_length=False) では配列長不一致で ValueError を送出する
+            with self.assertRaises(ValueError):
+                arm1.set_dof_positions([15.0])
+            with self.assertRaises(ValueError):
+                arm1.set_dof_positions([15.0, 0.02, 0.03, 0.04])
+
+            # 基準値として arm2 に初期値を入れておき、arm1 への書き込みで絶対に変更されないことを確認する
+            arm2.set_dof_positions([-25.0, 0.05])
+            arm1.set_dof_positions([10.0, 0.03])
+
+            # 短い配列 (1 要素 < 2 DOF): 先頭の腕関節だけ更新され、ツール関節 0.03 は維持される
+            arm1.set_dof_positions([20.0], clip_length=True)
+            np.testing.assert_allclose(arm1.get_dof_positions(), [20.0, 0.03], atol=1e-6)
+            np.testing.assert_allclose(arm2.get_dof_positions(), [-25.0, 0.05], atol=1e-6)
+
+            # 長い配列 (4 要素 > 2 DOF): 先頭 2 軸だけ適用され、余剰要素は切り捨てられる (arm2 は不変)
+            arm1.set_dof_positions([35.0, 0.07, 99.0, 88.0], clip_length=True)
+            np.testing.assert_allclose(arm1.get_dof_positions(), [35.0, 0.07], atol=1e-6)
+            np.testing.assert_allclose(arm2.get_dof_positions(), [-25.0, 0.05], atol=1e-6)
+
+            # arm1 を Tool="None" (1 DOF) へ切替後も、同じ 4 要素配列をそのまま渡して腕 1 軸だけ更新できる
+            r.set_variant("Tool", "None", prim="/robot/link1/arm1")
+            self.assertEqual(r.component_names, ["robot", "arm1", "arm2"])
+            self.assertEqual(arm1.num_dofs, 1)
+            self.assertEqual(arm2.num_dofs, 2)
+            arm1.set_dof_positions([45.0, 0.09, 77.0, 66.0], clip_length=True)
+            np.testing.assert_allclose(arm1.get_dof_positions(), [45.0], atol=1e-6)
+            np.testing.assert_allclose(arm2.get_dof_positions(), [-25.0, 0.05], atol=1e-6)
+
+            # 空配列および dof_names 指定時の clip_length=True も安全に動作する
+            arm1.set_dof_positions([], clip_length=True)
+            np.testing.assert_allclose(arm1.get_dof_positions(), [45.0], atol=1e-6)
+            r.set_dof_positions([12.0, 999.0], dof_names=["joint1"], clip_length=True)
+            self.assertAlmostEqual(r.get_component("robot").get_dof_positions()[0], 12.0, places=6)
+        finally:
+            r.close()
+
 
 if __name__ == "__main__":
     unittest.main()

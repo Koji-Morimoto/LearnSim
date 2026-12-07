@@ -310,6 +310,23 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   box-shadow: 0 8px 20px rgba(37,99,235,0.3);
 }
 #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
 </style>
 </head>
 <body>
@@ -399,7 +416,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
         <tr><td>全軸を更新する</td><td><span class="code-chip">robot.set_dof_positions(np_arr)</span></td><td><span class="code-chip">robot.set_dof_positions({"j1": 10.0, ...})</span></td><td><a href="robot_api.html#robot-set-dof-positions">robot_api.html</a></td></tr>
         <tr><td>マルチアームの 1 本だけ更新</td><td>事前取得 <span class="code-chip">arm0 = robot.get_component("arm0")</span> → <span class="code-chip">arm0.set_dof_positions(arr)</span></td><td><span class="code-chip">arm0.set_dof_positions({"arm0_s1": 10.0})</span></td><td><a href="robot_api.html#sec-component">robot_api.html</a></td></tr>
         <tr><td>複数アームを同時更新する</td><td><span class="code-chip">with robot.batch_update(): arm0.set_dof_positions(q0); arm1.set_dof_positions(q1)</span>（FK 1 回、54 DOF 実測 0.63 ms）</td><td><span class="code-chip">robot.set_dof_positions(dict_all)</span></td><td><a href="robot_api.html#robot-batch-update">robot_api.html</a></td></tr>
-        <tr><td>異軸数 VariantSet を跨いで更新する</td><td>事前生成 <span class="code-chip">b = robot.bind_dofs(all_names, ignore_unknown=True)</span> → <span class="code-chip">b.set_positions(arr)</span>（54 DOF 実測 0.61 ms）</td><td><span class="code-chip">robot.set_dof_positions(dict_or_names, ignore_unknown=True)</span></td><td><a href="robot_api.html#robot-dof-binder">robot_api.html</a></td></tr>
+        <tr><td>異軸数 VariantSet を跨いで更新する</td><td>部位別なら <span class="code-chip">merge_variant_components=True</span> ＋ <span class="code-chip">arm.set_dof_positions(arr, clip_length=True)</span> ／ 全軸名指定なら <span class="code-chip">b = robot.bind_dofs(all_names, ignore_unknown=True)</span> → <span class="code-chip">b.set_positions(arr)</span>（54 DOF 実測 0.61 ms）</td><td><span class="code-chip">robot.set_dof_positions(dict_or_names, ignore_unknown=True)</span></td><td><a href="robot_api.html#robot-dof-binder">robot_api.html</a></td></tr>
         <tr><td>リミット超過軸と子リンクを取得する</td><td><span class="code-chip">robot.get_limit_violation_links()</span> / <span class="code-chip">robot.get_limit_violations()</span></td><td><span class="code-chip">robot.is_at_limit()</span></td><td><a href="robot_api.html#robot-limit-violations">robot_api.html</a></td></tr>
         <tr><td>独立軸（mimic 除く）だけ扱う</td><td>初期化時に <span class="code-chip">indep = robot.independent_dof_indices</span> → <span class="code-chip">set_dof_positions(q, dof_indices=indep)</span></td><td><span class="code-chip">robot.get_dof_positions_dict(independent_only=True)</span></td><td><a href="robot_api.html#sec-robot-props">robot_api.html</a></td></tr>
         <tr><td>干渉＋クリアランスを両方取得</td><td><span class="code-chip">robot.compute_clearances(max_distance=d)</span> 1 回で <span class="code-chip">sep &lt;= 0</span> と <span class="code-chip">sep &gt; 0</span> を分類</td><td><span class="code-chip">check_collisions()</span> と別呼び出し</td><td><a href="collision_newton_api.html#sec-scene-methods">collision_newton_api.html</a></td></tr>

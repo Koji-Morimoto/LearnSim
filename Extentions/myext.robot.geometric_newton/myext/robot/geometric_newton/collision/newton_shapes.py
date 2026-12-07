@@ -60,12 +60,12 @@ FkBackend = Literal["numpy", "newton"]
 
 # `execution_mode` を内部の `(fk_backend, use_gpu_fabric_writer)` ペアへ展開する対応表。
 # - "safe" (既定):
-#     単体ロボット、干渉判定を伴わない姿勢更新中心の用途、および外部ツールとの安全な共存
-#     (`omni:fabric:localMatrix` を保持する) に適した組み合わせ。
+#     単体ロボット、および干渉判定を伴わない姿勢更新中心の用途に適した組み合わせ
+#     (`GeometricFabricWriter` が `omni:fabric:localMatrix` へ書き込む)。
 # - "gpu_batch":
 #     多数台のロボットに対して毎フレーム一括干渉判定を行う用途向けの組み合わせ。
-#     Newton の GPU 順運動学の結果を CPU へ戻さずに直接 Fabric へ書き込む代わりに、
-#     リンク prim から `omni:fabric:localMatrix` を除去する前提となる。
+#     Newton の GPU 順運動学の結果を CPU へ戻さずに直接 Fabric の `omni:fabric:worldMatrix` へ書き込む
+#     (`omni:fabric:localMatrix` は削除せず保持し、子 prim への伝播は Kit 本体の `IFabricHierarchy` へ委ねる)。
 # 注意:
 #     どの台数や構成から "gpu_batch" が有利になるかは、ロボットのリンク数・木の深さ・
 #     コライダー形状・CPU と GPU の性能比によって変わるため、最終的には対象ロボットと
@@ -367,11 +367,34 @@ def _discover_stage_colliders(
     roots: Sequence[str],
     exclude_prefixes: Sequence[str],
 ) -> list[str]:
-    """`roots` 配下にある有効な `UsdPhysics.CollisionAPI` 付き `Gprim` のパスを収集する (`exclude_prefixes` 配下は除外)。"""
-    excludes = tuple(p.rstrip("/") for p in exclude_prefixes if p)
+    """`roots` 配下にある有効な `UsdPhysics.CollisionAPI` 付き `Gprim` のパスを収集する (`exclude_prefixes` 配下は除外)。
+
+    1,000 台規模のバッチ環境では `exclude_prefixes` が数千要素に達するため、線形走査 (`O(|excludes|)`) ではなく
+    `set` に対して自身のパスと祖先パスを `/` 区切りで照合する `O(階層深さ)` 判定を用い、除外ルート到達時点で
+    即座に `it.PruneChildren()` してロボット配下の数万 prim 走査をスキップする。
+    """
+    exclude_set: set[str] = set()
+    for raw_p in exclude_prefixes:
+        if not raw_p:
+            continue
+        if raw_p == "/":
+            return []
+        norm_p = raw_p.rstrip("/")
+        if norm_p:
+            exclude_set.add(norm_p)
 
     def _is_excluded(path: str) -> bool:
-        return any(path == ex or path.startswith(ex + "/") for ex in excludes)
+        if not exclude_set:
+            return False
+        cur = path.rstrip("/")
+        while cur:
+            if cur in exclude_set:
+                return True
+            slash = cur.rfind("/")
+            if slash <= 0:
+                break
+            cur = cur[:slash]
+        return False
 
     found: list[str] = []
     seen: set[str] = set()

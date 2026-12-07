@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from typing import Literal, Sequence, get_args
 
 import numpy as np
-from pxr import Gf, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, Pcp, Sdf, Usd, UsdGeom, UsdPhysics
 
 from ..model import GeometricJointSpec, GeometricLinkSpec, GeometricMimicSpec, GeometricRobotModel
 from ..model import transforms as tf
@@ -272,23 +272,38 @@ def _has_isaac_robot_api(prim: Usd.Prim) -> bool:
 
 
 def _is_variant_attached_child(stage: Usd.Stage, child_path: str, parent_path: str) -> bool:
-    """`child_path` が `parent_path` 配下に VariantSet 経由で接続されているサブロボットなら `True`。"""
+    """`child_path` が `parent_path` 配下へ VariantSet の選択肢経由で接続されているサブロボットなら `True`。
+
+    なぜ単純な `PrimStack` 走査や `HasVariantSets()` では不十分か:
+        Isaac Sim 6.2 の URDF Importer 出力や多段結合アセットでは、固定結合された子ロボット (`arm1` 等) 自身が
+        ルートに `{Physics=physx}` や下流ツール用の `{Tool=...}` という VariantSet を持っている。
+        単純に `child_prim` の `PrimStack` や両端の `HasVariantSets()` を見ると、固定結合の `arm1` まで親へ誤統合される。
+        そこで OpenUSD のコンポジション木 (`Pcp.PrimIndex`) をたどり、`Pcp.ArcTypeVariant` を導入したホスト prim の
+        ステージ上パス `host_stage` が `parent_path <= host_stage < child_path` (`child_path` 自身ではない上流) に
+        位置するときだけ VariantSet 接続の子と判定する。
+    """
     child_prim = stage.GetPrimAtPath(child_path)
     if not child_prim or not child_prim.IsValid():
         return False
-    # 1) PrimStack に VariantSelection が含まれていれば確実に VariantSet 由来
-    for spec in child_prim.GetPrimStack():
-        if spec.path.ContainsPrimVariantSelection():
-            return True
-    # 2) `parent_path` から `child_path` までのいずれかの prim (両端含む) に VariantSet が定義されていれば Variant 由来とみなす
-    cur = child_prim
-    while cur and cur.IsValid() and not cur.IsPseudoRoot():
-        if cur.HasVariantSets():
-            return True
-        if str(cur.GetPath()) == parent_path:
-            break
-        cur = cur.GetParent()
-    return False
+    c_sdf = Sdf.Path(child_path)
+    p_sdf = Sdf.Path(parent_path)
+
+    def _walk_pcp(node: Pcp.NodeRef) -> bool:
+        if node.arcType == Pcp.ArcTypeVariant:
+            cur = node.path
+            while not cur.isEmpty and cur != Sdf.Path.absoluteRootPath:
+                if cur.IsPrimVariantSelectionPath():
+                    prim_in_node = cur.GetParentPath()
+                    host_stage = node.mapToRoot.MapSourceToTarget(prim_in_node)
+                    if not host_stage.isEmpty and host_stage.HasPrefix(p_sdf) and host_stage != c_sdf:
+                        return True
+                cur = cur.GetParentPath()
+        for ch in node.children:
+            if _walk_pcp(ch):
+                return True
+        return False
+
+    return _walk_pcp(child_prim.GetPrimIndex().rootNode)
 
 
 def _discover_isaac_robot_components(
@@ -308,7 +323,10 @@ def _discover_isaac_robot_components(
            これにより、入れ子ロボット (`/Robot` 配下に `/Robot/arm0`・`/Robot/arm0/gripper` 等) でも
            最深のサブロボットへ正確に帰属する。
         3. 構成要素名は `isaac:namespace` 属性 (空でなければ優先) または prim 名を使う。
-           同名衝突 (例: `/Robot/arm0/gripper` と `/Robot/arm1/gripper`) はルートからの相対パスで一意化する。
+           ルート `IsaacRobotAPI` prim 直下の子サブロボットは `'arm1'`・`'arm2'` のように単体名とし、
+           2 段目以降の入れ子サブロボットは `<親構成要素名>/<子名>` (`'arm1/tool'` 等) で命名する
+           (`myext.robot.assembly_pipeline` の `discover_components` と同一規約。片腕の VariantSet を `"None"` に
+           切り替えても反対側の構成要素名が変化しない)。さらに同一親配下で同名衝突した場合は相対パスで一意化する。
     """
     robot_prims_by_path: dict[str, Usd.Prim] = {}
     queue: list[Usd.Prim] = []
@@ -392,8 +410,13 @@ def _discover_isaac_robot_components(
     if not owner_links:
         return {}, {}
 
-    # 構成要素名の決定 (`isaac:namespace` 優先、衝突時はルートからの相対パスで一意化)
+    # 構成要素名の決定:
+    #   - 探索ルート (`root_prefixes`) 自身である最上位 `IsaacRobotAPI` は自身の名前を名乗り、子へのプレフィックスは空にする。
+    #   - それ以外の入れ子 `IsaacRobotAPI` は `<親構成要素プレフィックス>/<子名>` で命名する (`'arm1'` -> `'arm1/tool'`)。
+    #     これにより `myext.robot.assembly_pipeline` の `discover_components` と同じ名前になり、
+    #     片腕の VariantSet を `"None"` に切り替えても反対側のツール構成要素名が変化しない。
     root_prefixes = [str(r.GetPath()).rstrip("/") for r in roots]
+    root_prefix_set = set(root_prefixes)
 
     def _base_name(rp_path: str) -> str:
         prim = robot_prims_by_path[rp_path]
@@ -403,7 +426,23 @@ def _discover_isaac_robot_components(
             return ns.strip().strip("/")
         return prim.GetName()
 
-    raw_names = {rp_path: _base_name(rp_path) for rp_path in owner_links}
+    all_rp_sorted = sorted(robot_prims_by_path.keys(), key=len)
+    hier_names: dict[str, str] = {}
+    child_prefix: dict[str, str] = {}
+    for rp_path in all_rp_sorted:
+        ancestors = [other for other in all_rp_sorted if other != rp_path and rp_path.startswith(other + "/")]
+        base_nm = _base_name(rp_path)
+        if not ancestors:
+            hier_names[rp_path] = base_nm
+            child_prefix[rp_path] = "" if rp_path.rstrip("/") in root_prefix_set else base_nm
+        else:
+            parent_rp = max(ancestors, key=len)
+            pref = child_prefix[parent_rp]
+            nm = f"{pref}/{base_nm}" if pref else base_nm
+            hier_names[rp_path] = nm
+            child_prefix[rp_path] = nm
+
+    raw_names = {rp_path: hier_names[rp_path] for rp_path in owner_links}
     counts: dict[str, int] = {}
     for nm in raw_names.values():
         counts[nm] = counts.get(nm, 0) + 1

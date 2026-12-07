@@ -417,18 +417,18 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
       <tbody>
         <tr>
           <td><span class="code-chip">LocalPoseSolver</span></td>
-          <td>共通（<span class="code-chip">solve(world)</span> / <span class="code-chip">local_matrices(world)</span> / <span class="code-chip">refresh()</span>）</td>
-          <td>USD 階層上の親 Prim（ロボット外の親を含む）の変換とスケール（<span class="code-chip">world_scales</span>）をキャッシュし、ワールド行列を各リンク Prim のローカル変換へ高速分解する。外部で親 Prim を動かした後は <span class="code-chip">refresh()</span> で再同期。</td>
+          <td>共通（<span class="code-chip">solve(world)</span> / <span class="code-chip">local_matrices(world)</span> / <span class="code-chip">gpu_local_params()</span> / <span class="code-chip">refresh()</span>）</td>
+          <td>USD 階層上の親 Prim（ロボット外の親や中間 Xform を含む）の変換とスケール（<span class="code-chip">world_scales</span>）をキャッシュし、ワールド行列を各リンク Prim のローカル変換へ分解します。<span class="code-chip">gpu_local_params()</span> は GPU カーネル用の祖先リンク番号・相対姿勢・親スケール・ローカルスケール配列を返します。外部で親 Prim を動かした後は <span class="code-chip">refresh()</span> で再同期します。</td>
         </tr>
         <tr>
           <td><span class="code-chip">GeometricFabricWriter</span></td>
           <td><span class="code-chip">write_target="fabric"</span>（既定・CPU 経路）</td>
-          <td>USDRT / Fabric の <span class="code-chip">omni:fabric:worldMatrix</span>（<span class="code-chip">Gf.Matrix4d</span>、行ベクトル規約へ転置して書込）を直接更新し、FSD 経由で Hydra 描画へ反映する。初回タグ付け時に <span class="code-chip">omni:fabric:localMatrix</span> を削除して <span class="code-chip">IFabricHierarchy</span> による上書きを防止する。補助メソッド <span class="code-chip">read_world()</span> で Fabric から現在姿勢を逆読込できる。</td>
+          <td>USDRT / Fabric の <span class="code-chip">omni:fabric:localMatrix</span>（<span class="code-chip">Gf.Matrix4d</span>、行ベクトル規約へ転置して書込）を更新し、<span class="code-chip">IFabricHierarchy.update_world_xforms()</span> で配下の子 Prim へ <span class="code-chip">omni:fabric:worldMatrix</span> を伝播します。補助メソッド <span class="code-chip">read_world()</span> で Fabric から現在姿勢を読み戻せます。</td>
         </tr>
         <tr>
           <td><span class="code-chip">GeometricGpuFabricWriter</span></td>
           <td><span class="code-chip">write_target="fabric"</span> かつ <span class="code-chip">use_gpu_fabric_writer=True</span></td>
-          <td>Warp GPU カーネルで Newton の <span class="code-chip">body_q_wp</span>（GPU 配列）から Fabric GPU バッファの <span class="code-chip">worldMatrix</span> 配列へ直接書き込む。CPU-GPU 同期コピーを排した大規模バッチ最速経路。</td>
+          <td>Warp GPU カーネル（<span class="code-chip">_write_fabric_local_matrices</span>）で Newton の <span class="code-chip">body_q_wp</span>（GPU 配列）から親基準ローカル行列を計算して Fabric GPU バッファの <span class="code-chip">omni:fabric:localMatrix</span> へ書き込み、512 プリム以上（<span class="code-chip">GPU_HIERARCHY_MIN_PRIMS</span>）では <span class="code-chip">IFabricHierarchy.update_world_xforms_gpu()</span>、512 プリム未満では <span class="code-chip">update_world_xforms()</span> で末端リンク配下の子カメラや見た目メッシュまで <span class="code-chip">worldMatrix</span> を 0 フレーム遅延で伝播します。毎フレーム <span class="code-chip">SelectPrims</span> を新規取得し、<span class="code-chip">close()</span> 時は <span class="code-chip">RemoveProperty()</span> でタグ属性を後片付けします。</td>
         </tr>
         <tr>
           <td><span class="code-chip">GeometricUsdWriter</span></td>

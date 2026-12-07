@@ -427,13 +427,13 @@ table.ergo-table tr.table-group-row:hover { background: var(--surface-2); }
 
   <!-- 右カラム: メインコンテンツ -->
   <main>
-    <h1>RTX 5090 でも起動直後の空シーンで 110 FPS 前後に頭打ちする原因と、GUI / Headless それぞれの到達上限</h1>
+    <h1>GPU 負荷が極小の空シーンでも起動直後に 110 FPS 前後で頭打ちする原因と、GUI / Headless それぞれの到達上限</h1>
 
     <!-- ==================== Section 1 ==================== -->
     <section id="sec-summary" data-ref-group>
       <div class="lead-box">
         <p><strong>結論（3 行で把握する全体像）：</strong><br>
-        1. RTX 5090 のような高速 GPU でも既定の 120 FPS 設定で <strong>約 105〜110 FPS</strong> しか出ない直接原因は、GPU 性能不足ではなく <span class="ref-badge" data-color="1" data-ref="f-sleep" data-ref-role="source">❶</span> <strong>Windows のスレッドスリープ起床遅延（約 <span class="code-chip">+1.15 ms</span>）</strong> です（<span class="ref-badge" data-color="2" data-ref="f-unlock" data-ref-role="source">❷</span> <span class="code-chip" data-exact-target="code-busyloop">/app/runLoops/main/rateLimitUseBusyLoop</span> を <span class="code-chip">True</span> に変えるだけで <strong>119.7 FPS</strong> に到達します）。<br>
+        1. GPU 描画時間が 1 ms 未満で終わる空シーンであっても、既定の 120 FPS 設定で <strong>約 105〜110 FPS</strong> しか出ない直接原因は、GPU 性能不足ではなく <span class="ref-badge" data-color="1" data-ref="f-sleep" data-ref-role="source">❶</span> <strong>Windows のスレッドスリープ起床遅延（約 <span class="code-chip">+1.15 ms</span>）</strong> です（<span class="ref-badge" data-color="2" data-ref="f-unlock" data-ref-role="source">❷</span> <span class="code-chip" data-exact-target="code-busyloop">/app/runLoops/main/rateLimitUseBusyLoop</span> を <span class="code-chip">True</span> に変えるだけで <strong>119.7 FPS</strong> に到達します）。<br>
         2. ただしすべてのレート制限を解除しても、ウィンドウと 3D Viewport を有効にしている限り、<span class="ref-badge" data-color="3" data-ref="t-hydra" data-ref-role="source">❸</span> Hydra シーングラフ走査・RTX RenderGraph 準備および <span class="ref-badge" data-color="4" data-ref="t-sync" data-ref-role="source">❹</span> Play 時の同期描画化で <strong>1 フレームあたり約 <span class="code-chip">3.5〜7.5 ms</span> の CPU 固定コスト</strong> が乗るため、ゲームのような 300 FPS 超えは GUI モードでは出ません（平均 <strong>約 127 FPS</strong>、最速単発フレームでも <strong>約 243〜288 FPS</strong> が天井です）。<br>
         3. 一方、<span class="code-chip">headless=True</span> にしたうえで裏で動き続けるオフスクリーン Viewport 更新まで止めると、固定コストが <span class="code-chip">0.53 ms</span> まで消え、空ループで <strong>1,789.9 FPS</strong>、UR10e の順運動学込みでも <strong>1,032.4〜5,254.4 FPS 相当</strong> まで引き上げられます。</p>
       </div>
@@ -473,7 +473,7 @@ table.ergo-table tr.table-group-row:hover { background: var(--surface-2); }
       </div>
 
       <div class="prose">
-        <p>本資料で示す実測値は、GPU 側のラスタライズ・レイトレーシング負荷がボトルネックにならないよう解像度を <span class="code-chip">256×144</span>（GPU 描画時間 <span class="code-chip">&lt; 1 ms</span>、すなわち RTX 5090 で空シーンを描画するときと同等の CPU 律速状態）に固定し、同一マシン（Core i7-13700K + RTX 3060 / Isaac Sim 6.2.0）上で計測条件だけを 1 つずつ切り替えて取得したものです。</p>
+        <p>本資料で示す実測値は、GPU 側のラスタライズ・レイトレーシング負荷がボトルネックにならないよう解像度を <span class="code-chip">256×144</span>（GPU 描画時間 <span class="code-chip">&lt; 1 ms</span> の CPU 律速状態）に固定し、同一マシン（Core i7-13700K + RTX 3060 / Isaac Sim 6.2.0）上で計測条件だけを 1 つずつ切り替えて取得したものです。</p>
       </div>
     </section>
 
@@ -546,8 +546,8 @@ table.ergo-table tr.table-group-row:hover { background: var(--surface-2); }
     <section id="sec-cpu-floor" data-ref-group>
       <h2>3. 空シーンでも乗る CPU 固定コストの内訳と、300 FPS 出るゲームとの違い（<span class="ref-badge" data-color="3" data-ref="t-hydra" data-ref-role="source">❸</span>・<span class="ref-badge" data-color="4" data-ref="t-sync" data-ref-role="source">❹</span>）</h2>
       <div class="prose">
-        <p>次に「すべてのレート制限を外せば、RTX 5090 ならゲームのように 300〜500 FPS 出るのか？」という疑問に対する答えは、<strong>「GUI・Viewport を有効にしたままでは、どれだけ設定を削っても約 130〜250 FPS（1 フレームあたり約 <span class="code-chip">4.0〜7.5 ms</span>）が CPU 側の天井になる」</strong>です。</p>
-        <p>実際にレート制限を全解除した空シーンを Tracy プロファイラ（<span class="code-chip">empty_full_gui.tracy</span>）で採取すると、オブジェクトが 1 個も無い状態でも毎フレーム以下の C++ ゾーンが CPU 時間を消費していることが確認できます。</p>
+        <p>すべてのレート制限を解除した場合でも、<strong>GUI と 3D Viewport を有効にしたままでは 3D ゲームエンジンのような 300 FPS 超にはならず、どれだけ設定を削っても約 130〜250 FPS（1 フレームあたり約 <span class="code-chip">4.0〜7.5 ms</span>）が CPU 側の天井になります</strong>。</p>
+        <p>実際にレート制限を全解除した空シーンを Tracy プロファイラ（<span class="code-chip">empty_full_gui.tracy</span>）で採取すると、オブジェクトが 1 個も無い状態でも毎フレーム次のグラフに示す C++ ゾーンが CPU 時間を消費していることが確認できます。</p>
       </div>
 
       <div class="wide-block diagram-card" data-ref-scope>

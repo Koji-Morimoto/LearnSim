@@ -310,6 +310,23 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
   box-shadow: 0 8px 20px rgba(37,99,235,0.3);
 }
 #ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
 </style>
 </head>
 <body>
@@ -593,9 +610,9 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
       また、<span class="code-chip">write_target="fabric"</span> では Isaac Sim の <span class="ui-chip">Show by Type &gt; Physics &gt; Colliders</span> が追従しないため、デバッグ時に Newton 内部の実形状を 0 フレーム遅延で確認できる <span class="code-chip">robot.draw_colliders()</span> と <span class="code-chip">robot.clear_collider_debug_draw()</span>（通常＝<span class="swatch sw-cyan"><span class="swatch-dot"></span>シアン</span>、干渉中＝<span class="swatch sw-red"><span class="swatch-dot"></span>赤</span>、接触点・めり込み線分＝<span class="swatch sw-orange"><span class="swatch-dot"></span>オレンジ</span>）を用意しています。実測では <span class="code-chip">multi_arm</span>（4,060 線分）の描画だけで 1 回あたり約 12.81 ms（ロボット台数に比例する <span class="code-chip">O(N)</span>）を要するため、姿勢更新や干渉判定のホットパスへ自動混入するフラグは廃止し、確認が必要なフレームだけ利用者が明示的に呼び出す設計に統一しています。
     </p>
 
-    <h3>4.5 なぜ IsaacRobotAPI 自動 Component・batch_update()・GeometricDofBinder を使うのか</h3>
+    <h3>4.5 なぜ IsaacRobotAPI 自動 Component・batch_update()・clip_length・GeometricDofBinder を使うのか</h3>
     <p>
-      並列 4 アーム（54 DOF）のような複合ロボットでは、ロボット全体の <span class="code-chip">dof_names</span> が幅優先（階層順）で入り組むため、長い 1 本の配列を組み立てる負担が大きくなります。Isaac Sim の <span class="code-chip">IsaacRobotAPI</span>（<span class="code-chip">RobotSchema.usda</span>）から <span class="code-chip">auto_components=True</span>（既定）で部位ごとの <span class="code-chip">GeometricRobotComponent</span> を自動生成し（VariantSet 配下の子を親へ統合したい場合は <span class="code-chip">merge_variant_components=True</span>）、<span class="code-chip">with robot.batch_update():</span> の中で部位ごとにセットすれば、54 DOF 実測（Pair 05）で一括配列（0.53〜0.56 ms）との差はわずか +0.067 ms（<span class="code-chip">batch_update()</span> なしの 2.70 ms 比で 5.13 倍高速）に収まります。さらに VariantSet 切替で先端の軸数が変わる場合は、ダミー軸でモデルや IK を汚さずに <span class="code-chip">robot.bind_dofs(..., ignore_unknown=True)</span> を使うことで 0.615 ms/frame のまま駆動できます。
+      並列 4 アーム（54 DOF）のような複合ロボットでは、ロボット全体の <span class="code-chip">dof_names</span> が幅優先（階層順）で入り組むため、長い 1 本の配列を組み立てる負担が大きくなります。Isaac Sim の <span class="code-chip">IsaacRobotAPI</span>（<span class="code-chip">RobotSchema.usda</span>）から <span class="code-chip">auto_components=True</span>（既定）で部位ごとの <span class="code-chip">GeometricRobotComponent</span> を自動生成し（VariantSet 配下の子を親へ統合したい場合は <span class="code-chip">merge_variant_components=True</span>）、<span class="code-chip">with robot.batch_update():</span> の中で部位ごとにセットすれば、54 DOF 実測（Pair 05）で一括配列（0.53〜0.56 ms）との差はわずか +0.067 ms（<span class="code-chip">batch_update()</span> なしの 2.70 ms 比で 5.13 倍高速）に収まります。さらに VariantSet 切替で先端の軸数が変わる場合は、部位ごとであれば <span class="code-chip">merge_variant_components=True</span> と <span class="code-chip">comp.set_dof_positions(..., clip_length=True)</span> の組み合わせで他の腕へ波及させずに固定長配列や腕単体配列をそのまま渡せ、軸名順で束ねたい場合はダミー軸でモデルや IK を汚さずに <span class="code-chip">robot.bind_dofs(..., ignore_unknown=True)</span> で 0.615 ms/frame のまま駆動できます。
     </p>
 
     <h3>4.6 Broad Phase 除外焼き込み・broad_phase 方式・rigid_gap・GPU Fabric</h3>
@@ -603,7 +620,7 @@ table.ergo-table td.num, table.ergo-table th.num { text-align: right; font-varia
       <li><strong><span class="code-chip">robot.collision_filter</span> の Newton Broad Phase 登録</strong>：<span class="code-chip">GeometricScene</span>（既定 <span class="code-chip">bake_adjacent_filter=True</span>, <span class="code-chip">bake_collision_filter=True</span>）と <span class="code-chip">BatchedNewtonScene</span> は、隣接ペアだけでなく <span class="code-chip">ignore_touching_pairs()</span> や <span class="code-chip">add_pair()</span> を含む全除外ペアを <span class="code-chip">builder.add_shape_collision_filter_pair()</span> へ事前登録します（フィルタ変更は <span class="code-chip">collision_filter.version</span> で自動追従します）。実測 Pair 02 では Narrow Phase の無駄な接触数が 42 件から 0 件へ削減されました。<span class="code-chip">broad_phase</span> は既定 <span class="code-chip">"auto"</span> で、小〜中規模は事前有効ペア表のみを判定する <span class="code-chip">"explicit"</span>（除外ペアは AABB 判定すら 0 回）、大規模シーンは <span class="code-chip">"sap"</span>（Sweep and Prune）を自動選択します。</li>
       <li><strong><span class="code-chip">rigid_gap = 0.0</span> と実行時 <span class="code-chip">shape_gap</span> 切替</strong>：Newton 既定 0.1 m を 0 へ落とし、クリアランス計測時のみ <span class="code-chip">0.5 * max_distance + 1e-4</span> へ書き換えて再構築なしで任意距離を計測します。<span class="code-chip">max_distance</span> より遠いペアは Broad Phase の AABB 判定で除外されるため Narrow Phase の距離計算自体が走りません。干渉とクリアランスの両方が必要なら <span class="code-chip">compute_clearances()</span> を 1 回呼んで分類する方が約 2 倍高速です。</li>
       <li><strong><span class="code-chip">sync_environment(use_fabric="auto")</span></strong>：Play 中の動的剛体障害物は Fabric から、静的障害物と Stop 中は USD <span class="code-chip">XformCache</span> から自動で読み分けます。</li>
-      <li><strong><span class="code-chip">GeometricGpuFabricWriter</span></strong>：毎フレーム <span class="code-chip">SelectPrims</span> をフレッシュ取得し、タグ付け時に <span class="code-chip">omni:fabric:localMatrix</span> を除去して <span class="code-chip">IFabricHierarchy</span> の上書きを防ぎ、末尾で <span class="code-chip">wp.synchronize_device()</span> を呼んで描画競合を防ぎます。</li>
+      <li><strong><span class="code-chip">GeometricGpuFabricWriter</span></strong>：毎フレーム <span class="code-chip">SelectPrims</span> を新規取得し、Warp GPU カーネル（<span class="code-chip">_write_fabric_local_matrices</span>）で <span class="code-chip">omni:fabric:localMatrix</span> へ書き込んだ後、512 プリム以上（<span class="code-chip">GPU_HIERARCHY_MIN_PRIMS</span>）では <span class="code-chip">IFabricHierarchy.update_world_xforms_gpu()</span>、512 プリム未満では <span class="code-chip">update_world_xforms()</span> で末端リンク配下の子カメラや見た目メッシュまで 0 フレーム遅延で伝播します。定常フレームでは順運動学の CPU 読戻も遅延させ、GPU → CPU 転送 0 バイトで完結します。</li>
     </ul>
 
     <h3>4.7 なぜ暗黙の fk_backend="auto" を廃し、execution_mode="safe" / "gpu_batch" へ整理したのか</h3>

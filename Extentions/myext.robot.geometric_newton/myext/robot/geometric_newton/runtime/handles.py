@@ -381,11 +381,15 @@ class GeometricRobotComponent:
         dof_names: str | Sequence[str] | None = None,
         unit: AngleUnit | None = None,
         ignore_unknown: bool = False,
+        clip_length: bool = False,
     ) -> None:
         """この構成要素の関節値を更新する。配列 (最速パス)・辞書 `{dof_name: val}`・`dof_names=` に対応。
 
         `ignore_unknown=True` のとき、辞書または `dof_names=` にこの構成要素へ存在しない軸名が含まれていても
         スキップして存在する軸だけを更新する。
+        `clip_length=True` のとき、配列長が対象軸数より短ければ先頭から渡された分だけを更新し、
+        対象軸数より長ければ余った末尾を切り捨てて更新する (`merge_variant_components=True` で
+        先端ツールの VariantSet 切替により構成要素の軸数が変化する場合に、固定長配列や腕単体配列をそのまま渡せる)。
         """
         if isinstance(positions, Mapping):
             if dof_indices is not None or dof_names is not None:
@@ -407,22 +411,36 @@ class GeometricRobotComponent:
             vals = np.fromiter((positions[k] for k in keys), dtype=float, count=len(keys))
             self._robot.set_dof_positions(vals, dof_indices=g_idx, unit=unit)
             return
-        if dof_names is not None and ignore_unknown:
+        if dof_names is not None:
             if dof_indices is not None:
                 raise ValueError("dof_indices と dof_names は同時に指定できない")
-            own = self._resolve()[1]
-            name_to_global = {n: int(g) for n, g in zip(self.dof_names, own)}
             req = [dof_names] if isinstance(dof_names, str) else list(dof_names)
             raw_vals = np.asarray(positions, dtype=float).reshape(-1)
             if raw_vals.shape[0] != len(req):
-                raise ValueError(f"positions の個数 {raw_vals.shape[0]} が DOF の個数 {len(req)} と合わない")
-            keep_src = [i for i, n in enumerate(req) if n in name_to_global]
-            if not keep_src:
+                if not clip_length:
+                    raise ValueError(f"positions の個数 {raw_vals.shape[0]} が DOF の個数 {len(req)} と合わない")
+                n = min(raw_vals.shape[0], len(req))
+                if n == 0:
+                    return
+                raw_vals = raw_vals[:n]
+                req = req[:n]
+            if ignore_unknown:
+                own = self._resolve()[1]
+                name_to_global = {n: int(g) for n, g in zip(self.dof_names, own)}
+                keep_src = [i for i, n in enumerate(req) if n in name_to_global]
+                if not keep_src:
+                    return
+                g_idx = np.fromiter((name_to_global[req[i]] for i in keep_src), dtype=int, count=len(keep_src))
+                self._robot.set_dof_positions(raw_vals[keep_src], dof_indices=g_idx, unit=unit)
                 return
-            g_idx = np.fromiter((name_to_global[req[i]] for i in keep_src), dtype=int, count=len(keep_src))
-            self._robot.set_dof_positions(raw_vals[keep_src], dof_indices=g_idx, unit=unit)
+            self._robot.set_dof_positions(raw_vals, dof_indices=self._map(None, req), unit=unit)
             return
-        self._robot.set_dof_positions(positions, dof_indices=self._map(dof_indices, dof_names), unit=unit)
+        self._robot.set_dof_positions(
+            positions,
+            dof_indices=self._map(dof_indices, None),
+            unit=unit,
+            clip_length=clip_length,
+        )
 
     def get_limit_violations(
         self,

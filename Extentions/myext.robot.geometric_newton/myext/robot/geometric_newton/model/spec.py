@@ -555,10 +555,78 @@ class GeometricRobotModel:
             components=components,
         )
 
-    # ------------------------------------------------------------------ 比較と URDF 出力
+    # ------------------------------------------------------------------ 比較・複製・URDF 出力
+
+    def clone_with_prim_prefix(
+        self,
+        old_prefix: str,
+        new_prefix: str,
+        *,
+        new_name: str | None = None,
+        rename_component: tuple[str, str] | None = None,
+    ) -> "GeometricRobotModel":
+        """同一 USD アセットを参照する複製ロボット向けに、`prim_path` 接頭辞のみを差し替えた軽量クローンを返す。
+
+        なぜ `__post_init__` を通さず `_cache` を共有するか:
+            1,000 台以上の `GeometricRobotView.from_articulations` 構築時、全ロボットのリンク名・関節名・
+            4x4 関節フレーム・回転軸・可動範囲・mimic 行列・深さ別 FK テーブルは完全に同一で不変 (`write=False`) である。
+            不変の `_cache` と 4x4 配列をそのまま共有し `prim_path` 文字列だけを置換することで、
+            台数分の逆行列計算と BFS 木検証の重複実行を省く。
+        """
+        old_p = old_prefix.rstrip("/")
+        new_p = new_prefix.rstrip("/")
+        old_slash = old_p + "/"
+
+        def _remap(p: str | None) -> str | None:
+            if p is None:
+                return None
+            if p == old_p:
+                return new_p
+            if p.startswith(old_slash):
+                return new_p + p[len(old_p) :]
+            return p
+
+        new_links = tuple(
+            GeometricLinkSpec(name=lk.name, prim_path=_remap(lk.prim_path))
+            for lk in self.links
+        )
+        new_joints_list: list[GeometricJointSpec] = []
+        for js in self.joints:
+            j_clone = object.__new__(GeometricJointSpec)
+            object.__setattr__(j_clone, "name", js.name)
+            object.__setattr__(j_clone, "joint_type", js.joint_type)
+            object.__setattr__(j_clone, "parent_link", js.parent_link)
+            object.__setattr__(j_clone, "child_link", js.child_link)
+            object.__setattr__(j_clone, "parent_frame", js.parent_frame)
+            object.__setattr__(j_clone, "child_frame", js.child_frame)
+            object.__setattr__(j_clone, "axis", js.axis)
+            object.__setattr__(j_clone, "lower_limit", js.lower_limit)
+            object.__setattr__(j_clone, "upper_limit", js.upper_limit)
+            object.__setattr__(j_clone, "mimic", js.mimic)
+            object.__setattr__(j_clone, "prim_path", _remap(js.prim_path))
+            new_joints_list.append(j_clone)
+
+        if rename_component is not None and rename_component[0] in self.components:
+            old_c, new_c = rename_component
+            new_comps = {
+                (new_c if k == old_c else k): v for k, v in self.components.items()
+            }
+        else:
+            new_comps = dict(self.components)
+
+        cloned = object.__new__(GeometricRobotModel)
+        object.__setattr__(cloned, "name", self.name if new_name is None else new_name)
+        object.__setattr__(cloned, "links", new_links)
+        object.__setattr__(cloned, "joints", tuple(new_joints_list))
+        object.__setattr__(cloned, "root_link", self.root_link)
+        object.__setattr__(cloned, "components", new_comps)
+        object.__setattr__(cloned, "_cache", self._cache)
+        return cloned
 
     def is_kinematically_equal(self, other: "GeometricRobotModel", tol: float = 1e-9) -> bool:
         """トポロジ・関節種類・フレーム・軸・mimic が許容誤差 `tol` 以内で一致するか判定する (名前と `prim_path` は不問)。"""
+        if self._c is other._c:
+            return True
         if self.num_links != other.num_links or self.num_joints != other.num_joints:
             return False
         a, b = self._c, other._c

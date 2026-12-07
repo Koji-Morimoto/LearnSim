@@ -33,7 +33,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterator, Literal, get_args
+from typing import Any, Callable, Iterator, Literal, Sequence, get_args
 
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, Vt
 
@@ -321,9 +321,37 @@ class GeometricLayer:
         self._entries[token] = entry
         if self._layer is not None:
             with authoring(), Usd.EditContext(self._stage, self._layer):
-                self._author(entry)
+                self._author_entries([entry])
             self._release_physics()
         return token
+
+    def register_many(self, entries_kwargs: Sequence[dict[str, Any]]) -> list[int]:
+        """複数台のロボットをまとめて管理対象へ追加し、識別トークン一覧を返す。
+
+        すでに `apply()` 済みのステージへ `+N` 台を増設する際、1 台ずつの `Sdf.ChangeBlock` と
+        `_release_physics()` を N 回繰り返さず、追加 N 台分を 1 回のバッチ書き込みへ集約するために使う。
+        """
+        if not entries_kwargs:
+            return []
+        tokens: list[int] = []
+        new_entries: list[_Entry] = []
+        for kw in entries_kwargs:
+            entry = _Entry(
+                list(kw.get("articulation_root_paths") or []),
+                list(kw.get("joint_prim_paths") or []),
+                list(kw.get("link_prim_paths") or []),
+                list(kw.get("adjacent_link_paths") or []),
+            )
+            token = self._next_token
+            self._next_token += 1
+            self._entries[token] = entry
+            tokens.append(token)
+            new_entries.append(entry)
+        if self._layer is not None:
+            with authoring(), Usd.EditContext(self._stage, self._layer):
+                self._author_entries(new_entries)
+            self._release_physics()
+        return tokens
 
     def update_entry(
         self,
@@ -393,6 +421,60 @@ class GeometricLayer:
         self.update_entry(token, link_prim_paths=[])
         del self._entries[token]
 
+    def unregister_many(self, tokens: Sequence[int]) -> None:
+        """複数台のロボットを 1 回の `Sdf.ChangeBlock` で管理対象から一括解除する (`-N` 台削減用)。"""
+        valid_tokens = [t for t in tokens if t in self._entries]
+        if not valid_tokens:
+            return
+        remove_set = set(valid_tokens)
+        if self._layer is None:
+            for t in valid_tokens:
+                self._entries.pop(t, None)
+            return
+
+        old_paths: set[str] = set()
+        dropped_pairs: list[tuple[str, str]] = []
+        for t in valid_tokens:
+            old = self._entries[t]
+            old_paths |= (
+                set(old.articulation_root_paths)
+                | set(old.joint_prim_paths)
+                | set(old.link_prim_paths)
+                | set(old.collider_owner_paths)
+            )
+            dropped_pairs.extend(old.adjacent_link_paths)
+
+        still_used: set[str] = set()
+        still_pairs: set[tuple[str, str]] = set()
+        for other_token, other in self._entries.items():
+            if other_token not in remove_set:
+                still_used |= (
+                    set(other.articulation_root_paths)
+                    | set(other.joint_prim_paths)
+                    | set(other.link_prim_paths)
+                    | set(other.collider_owner_paths)
+                )
+                if self._options.collision_mode == "kinematic":
+                    still_pairs |= set(other.adjacent_link_paths)
+
+        gone = sorted(old_paths - still_used, key=lambda p: -p.count("/"))
+        with authoring():
+            if self._options.collision_mode == "kinematic" and dropped_pairs:
+                with Usd.EditContext(self._stage, self._layer):
+                    for a, b in dropped_pairs:
+                        if (a, b) in still_pairs or a in gone:
+                            continue
+                        prim = self._stage.GetPrimAtPath(a)
+                        if prim and prim.HasAPI(UsdPhysics.FilteredPairsAPI):
+                            UsdPhysics.FilteredPairsAPI(prim).GetFilteredPairsRel().RemoveTarget(b)
+            if gone:
+                with Sdf.ChangeBlock():
+                    for path in gone:
+                        self._remove_prim_spec(path)
+        for t in valid_tokens:
+            self._entries.pop(t, None)
+        self._release_physics()
+
     def _remove_prim_spec(self, path: str) -> None:
         """Sublayer から `path` の prim spec を消し、空になった親 over もさかのぼって掃除する (`Sdf.ChangeBlock` 内で呼ぶ)。"""
         assert self._layer is not None
@@ -438,8 +520,7 @@ class GeometricLayer:
             host.subLayerPaths.insert(0, layer.identifier)
             self._layer = layer
             with Usd.EditContext(self._stage, layer):
-                for entry in self._entries.values():
-                    self._author(entry)
+                self._author_entries(list(self._entries.values()))
         self._release_physics()
         for callback in list(self._listeners):
             callback(True)
@@ -530,8 +611,45 @@ class GeometricLayer:
         attr.Set(value)
         self._report.changes.append((str(prim.GetPath()), attr.GetName(), before, value))
 
+    @staticmethod
+    def _prepend_api_schema_sdf(prim_spec: Sdf.PrimSpec, schema_token: str) -> None:
+        """`Sdf.ChangeBlock` 内で `UsdStage` API を呼ばずに `apiSchemas` メタデータへスキーマトークンを追加する。"""
+        op = prim_spec.GetInfo("apiSchemas")
+        prepended = list(op.prependedItems) if op is not None else []
+        if schema_token in prepended:
+            return
+        new_op = Sdf.TokenListOp()
+        if op is not None:
+            if op.isExplicit:
+                explicit = list(op.explicitItems)
+                if schema_token not in explicit:
+                    explicit.insert(0, schema_token)
+                new_op.explicitItems = explicit
+                prim_spec.SetInfo("apiSchemas", new_op)
+                return
+            new_op.addedItems = list(op.addedItems)
+            new_op.deletedItems = list(op.deletedItems)
+            new_op.orderedItems = list(op.orderedItems)
+            new_op.appendedItems = list(op.appendedItems)
+        new_op.prependedItems = [*prepended, schema_token]
+        prim_spec.SetInfo("apiSchemas", new_op)
+
     def _author(self, entry: _Entry, scene_flags: bool = True) -> None:
-        """`Usd.EditContext(stage, self._layer)` の内側で、物理無効化・姿勢 op 上書きを書き込む。"""
+        """単一 `_Entry` 用の互換ラッパー (`_author_entries` へ委譲)。"""
+        self._author_entries([entry], scene_flags=scene_flags)
+
+    def _author_entries(self, entries: Sequence[_Entry], scene_flags: bool = True) -> None:
+        """`Usd.EditContext(stage, self._layer)` の内側で、複数ロボット分の物理無効化・姿勢 op 上書きを一括書き込みする。
+
+        なぜ 1 台ずつの `Usd.Attribute.Set` / `SetInstanceable(False)` ではなく `Sdf.ChangeBlock` へ集約するか:
+            1,000 台規模のステージではリンク・関節・コライダー属性が約 3 万箇所に達し、1 属性ごとに `UsdStage` 変更通知が
+            走ると `Pcp` 再コンポジションと `Usd.Notice.ObjectsChanged` 配信が数万回繰り返されて `O(N^2)` で 90 秒以上を要する。
+            OpenUSD の制約に従い `Sdf.ChangeBlock` の外で `UsdStage` からの読み取りを完了させ、ブロック内では
+            `Sdf.PrimSpec` / `Sdf.AttributeSpec` の書き込みのみを一括実行することで、通知回数を最大 2 回へ削減する。
+        """
+        if not entries:
+            return
+        assert self._layer is not None
         # Pure OpenUSD 環境 (Kit / PhysxSchema なし) でも `GeometricLayer.apply()` が動くよう遅延・任意 import にする
         try:
             from pxr import PhysxSchema
@@ -541,112 +659,209 @@ class GeometricLayer:
         stage, opt = self._stage, self._options
         kinematic = opt.collision_mode == "kinematic"
         disable_physx_colliders = opt.collision_mode == "none"
-        all_links_set = set(entry.link_prim_paths)
-        for path in entry.articulation_root_paths:
-            prim = stage.GetPrimAtPath(path)
-            if prim:
-                if PhysxSchema is not None:
-                    self._put(prim, PhysxSchema.PhysxArticulationAPI.Apply(prim).CreateArticulationEnabledAttr(), False)
-                else:
-                    self._put(prim, prim.CreateAttribute("physxArticulation:articulationEnabled", Sdf.ValueTypeNames.Bool), False)
-        for path in entry.joint_prim_paths:
-            prim = stage.GetPrimAtPath(path)
-            if prim and prim.IsA(UsdPhysics.Joint):
-                self._put(prim, UsdPhysics.Joint(prim).CreateJointEnabledAttr(), False)
-        disabled_owners: list[str] = []
-        for path in entry.link_prim_paths:
-            prim = stage.GetPrimAtPath(path)
-            if not prim:
-                self._report.warnings.append(f"リンクの prim が無い: {path}")
-                continue
-            has_body = prim.HasAPI(UsdPhysics.RigidBodyAPI)
-            if kinematic:
-                body = UsdPhysics.RigidBodyAPI(prim) if has_body else UsdPhysics.RigidBodyAPI.Apply(prim)
-                self._put(prim, body.CreateRigidBodyEnabledAttr(), True)
-                self._put(prim, body.CreateKinematicEnabledAttr(), True)
-                if opt.report_contacts and PhysxSchema is not None:
-                    self._put(prim, PhysxSchema.PhysxContactReportAPI.Apply(prim).CreateThresholdAttr(), opt.contact_threshold)
-            elif has_body:
-                self._put(prim, UsdPhysics.RigidBodyAPI(prim).CreateRigidBodyEnabledAttr(), False)
-            if disable_physx_colliders:
-                # `collision_mode="none"`: PhysX 側の静的/kinematic コライダーを完全に無くし、
-                # PhysX 広域・狭域計算および Show by Type のピンク表示負荷をゼロにする。
-                # Newton バックエンド側は `is_collision_enabled_ignoring_geometric_layer()` で
-                # この Sublayer 上書きを無視して元のコライダー定義をそのまま読み取る。
-                # UR10e 等では `collisions` が instanceable になっているため、CollisionAPI を内包する
-                # instance ルートのみ Session Sublayer 上で一時的に `instanceable=False` に展開してから
-                # `physics:collisionEnabled=False` を上書きする (`remove()` で元の instanceable 状態に完全復帰する)。
-                # `attempted_inst` で展開試行済みパスを記録し、万一 instance proxy 等で
-                # `SetInstanceable(False)` が解除不能な prim があっても無限ループしないよう保証する。
-                attempted_inst: set[str] = set()
-                while True:
-                    inst_to_expand: list[str] = []
-                    it_inst = iter(Usd.PrimRange(prim, Usd.TraverseInstanceProxies()))
-                    for sub in it_inst:
+
+        if kinematic:
+            # `collision_mode="kinematic"` は `RigidBodyAPI` / `PhysxContactReportAPI` / `FilteredPairsAPI` /
+            # `PhysxSceneAPI` のスキーマ適用と Relationship 編集を伴うため `Usd.EditContext` で書き込み、
+            # 末尾の `_author_xforms` のみ全台一括の `Sdf.ChangeBlock` で処理する。
+            all_xform_links: list[str] = []
+            first_entry = True
+            for entry in entries:
+                for path in entry.articulation_root_paths:
+                    prim = stage.GetPrimAtPath(path)
+                    if prim:
+                        if PhysxSchema is not None:
+                            self._put(prim, PhysxSchema.PhysxArticulationAPI.Apply(prim).CreateArticulationEnabledAttr(), False)
+                        else:
+                            self._put(prim, prim.CreateAttribute("physxArticulation:articulationEnabled", Sdf.ValueTypeNames.Bool), False)
+                for path in entry.joint_prim_paths:
+                    prim = stage.GetPrimAtPath(path)
+                    if prim and prim.IsA(UsdPhysics.Joint):
+                        self._put(prim, UsdPhysics.Joint(prim).CreateJointEnabledAttr(), False)
+                for path in entry.link_prim_paths:
+                    prim = stage.GetPrimAtPath(path)
+                    if not prim:
+                        self._report.warnings.append(f"リンクの prim が無い: {path}")
+                        continue
+                    all_xform_links.append(path)
+                    has_body = prim.HasAPI(UsdPhysics.RigidBodyAPI)
+                    body = UsdPhysics.RigidBodyAPI(prim) if has_body else UsdPhysics.RigidBodyAPI.Apply(prim)
+                    self._put(prim, body.CreateRigidBodyEnabledAttr(), True)
+                    self._put(prim, body.CreateKinematicEnabledAttr(), True)
+                    if opt.report_contacts and PhysxSchema is not None:
+                        self._put(prim, PhysxSchema.PhysxContactReportAPI.Apply(prim).CreateThresholdAttr(), opt.contact_threshold)
+                for a, b in entry.adjacent_link_paths:
+                    prim = stage.GetPrimAtPath(a)
+                    if prim and stage.GetPrimAtPath(b):
+                        UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel().AddTarget(b)
+                        self._report.changes.append((a, "physics:filteredPairs", None, f"+{b}"))
+                if opt.report_contacts and scene_flags and first_entry and PhysxSchema is not None:
+                    scenes = [p for p in stage.Traverse() if p.IsA(UsdPhysics.Scene)]
+                    if not scenes:
+                        self._report.warnings.append("PhysicsScene が無いので、kinematic 同士の接触の報告フラグを書けなかった")
+                    for prim in scenes:
+                        api = PhysxSchema.PhysxSceneAPI.Apply(prim)
+                        self._put(prim, api.CreateReportKinematicKinematicPairsAttr(), True)
+                        self._put(prim, api.CreateReportKinematicStaticPairsAttr(), True)
+                first_entry = False
+            if all_xform_links:
+                self._author_xforms(list(dict.fromkeys(all_xform_links)))
+            return
+
+        # ------------------------------------------------------------------
+        # `collision_mode="none"` / `"static"` の高速一括 Sdf 書き込み経路
+        # ------------------------------------------------------------------
+        entry_link_sets = [set(e.link_prim_paths) for e in entries]
+        entry_disabled: list[list[str]] = [[] for _ in entries]
+
+        if disable_physx_colliders:
+            # Phase 1: `CollisionAPI` を内包する `instanceable=True` コンテナを全台まとめて検出し、
+            # 1 回の `Sdf.ChangeBlock` で `instanceable=False` へ展開する。
+            # 同一 Prototype (`/__Prototype_N`) を共有する `visuals` / `collisions` インスタンスは
+            # 初回のみ内部走査して結果を `proto_has_col` にキャッシュし、残り数千台分の重複走査を省く。
+            attempted_inst: set[str] = set()
+            proto_has_col: dict[str, bool] = {}
+            while True:
+                inst_batch: list[tuple[int, str]] = []
+                for e_idx, entry in enumerate(entries):
+                    all_links_set = entry_link_sets[e_idx]
+                    for path in entry.link_prim_paths:
+                        prim = stage.GetPrimAtPath(path)
+                        if not prim:
+                            continue
+                        it_inst = iter(Usd.PrimRange(prim, Usd.TraverseInstanceProxies()))
+                        for sub in it_inst:
+                            sub_path = str(sub.GetPath())
+                            if sub_path != path and sub_path in all_links_set:
+                                it_inst.PruneChildren()
+                                continue
+                            if sub.IsInstance():
+                                if sub_path not in attempted_inst and not sub.IsInstanceProxy():
+                                    sub_prefix = sub_path + "/"
+                                    has_nested_link = any(lp.startswith(sub_prefix) for lp in all_links_set)
+                                    proto = sub.GetPrototype() if not has_nested_link else None
+                                    proto_key = str(proto.GetPath()) if (proto and proto.IsValid()) else ""
+                                    if proto_key and proto_key in proto_has_col:
+                                        has_col = proto_has_col[proto_key]
+                                    else:
+                                        has_col = False
+                                        sub_it = iter(Usd.PrimRange(sub, Usd.TraverseInstanceProxies()))
+                                        for desc in sub_it:
+                                            dp = str(desc.GetPath())
+                                            if dp != path and dp in all_links_set:
+                                                sub_it.PruneChildren()
+                                                continue
+                                            if desc.HasAPI(UsdPhysics.CollisionAPI):
+                                                has_col = True
+                                                break
+                                        if proto_key:
+                                            proto_has_col[proto_key] = has_col
+                                    if has_col:
+                                        inst_batch.append((e_idx, sub_path))
+                                it_inst.PruneChildren()
+                if not inst_batch:
+                    break
+                to_expand: list[tuple[int, str]] = []
+                seen_inst_in_pass: set[str] = set()
+                for e_idx, inst_path in inst_batch:
+                    attempted_inst.add(inst_path)
+                    inst_prim = stage.GetPrimAtPath(inst_path)
+                    if inst_prim and inst_prim.IsValid() and inst_prim.IsInstance() and not inst_prim.IsInstanceProxy():
+                        to_expand.append((e_idx, inst_path))
+                        seen_inst_in_pass.add(inst_path)
+                if not seen_inst_in_pass:
+                    break
+                # `Sdf.ChangeBlock` 内では `UsdStage` API を一切呼ばず、`Sdf` メタデータ設定のみ実行する
+                with Sdf.ChangeBlock():
+                    for inst_path in dict.fromkeys(p for _, p in to_expand):
+                        ps = Sdf.CreatePrimInLayer(self._layer, inst_path)
+                        ps.SetInfo("instanceable", False)
+                for e_idx, inst_path in to_expand:
+                    self._report.changes.append((inst_path, "instanceable", True, False))
+                    entry_disabled[e_idx].append(inst_path)
+
+        # Phase 2: `Sdf.ChangeBlock` へ入る前に、必要なすべての現在値とローカル変換行列を `UsdStage` から読み取る
+        cache = UsdGeom.XformCache(Usd.TimeCode.Default())
+        bool_ops: list[tuple[str, str, Any, bool, str | None]] = []
+        # 要素: `(prim_path, attr_name, before_val, new_bool, optional_api_schema_token)`
+        locals_map: dict[str, Gf.Matrix4d] = {}
+
+        def _attr_before(prim_obj: Usd.Prim, attr_name: str) -> Any:
+            a = prim_obj.GetAttribute(attr_name)
+            return a.Get() if (a and a.IsValid() and a.HasValue()) else None
+
+        apply_physx_art_token = "PhysxArticulationAPI" if PhysxSchema is not None else None
+        for e_idx, entry in enumerate(entries):
+            all_links_set = entry_link_sets[e_idx]
+            for path in entry.articulation_root_paths:
+                prim = stage.GetPrimAtPath(path)
+                if prim:
+                    before = _attr_before(prim, "physxArticulation:articulationEnabled")
+                    bool_ops.append((path, "physxArticulation:articulationEnabled", before, False, apply_physx_art_token))
+            for path in entry.joint_prim_paths:
+                prim = stage.GetPrimAtPath(path)
+                if prim and prim.IsA(UsdPhysics.Joint):
+                    before = _attr_before(prim, "physics:jointEnabled")
+                    bool_ops.append((path, "physics:jointEnabled", before, False, None))
+            for path in entry.link_prim_paths:
+                prim = stage.GetPrimAtPath(path)
+                if not prim:
+                    self._report.warnings.append(f"リンクの prim が無い: {path}")
+                    continue
+                if path not in locals_map:
+                    locals_map[path] = cache.GetLocalTransformation(prim)[0]
+                if prim.HasAPI(UsdPhysics.RigidBodyAPI):
+                    before = _attr_before(prim, "physics:rigidBodyEnabled")
+                    bool_ops.append((path, "physics:rigidBodyEnabled", before, False, None))
+                if disable_physx_colliders:
+                    it = iter(Usd.PrimRange(prim))
+                    for sub in it:
                         sub_path = str(sub.GetPath())
                         if sub_path != path and sub_path in all_links_set:
-                            it_inst.PruneChildren()
+                            it.PruneChildren()
                             continue
-                        if sub.IsInstance():
-                            if sub_path not in attempted_inst and not sub.IsInstanceProxy():
-                                has_col = False
-                                sub_it = iter(Usd.PrimRange(sub, Usd.TraverseInstanceProxies()))
-                                for desc in sub_it:
-                                    dp = str(desc.GetPath())
-                                    if dp != path and dp in all_links_set:
-                                        sub_it.PruneChildren()
-                                        continue
-                                    if desc.HasAPI(UsdPhysics.CollisionAPI):
-                                        has_col = True
-                                        break
-                                if has_col:
-                                    inst_to_expand.append(sub_path)
-                            it_inst.PruneChildren()
-                    if not inst_to_expand:
-                        break
-                    expanded_any = False
-                    for inst_path in inst_to_expand:
-                        attempted_inst.add(inst_path)
-                        inst_prim = stage.GetPrimAtPath(inst_path)
-                        if inst_prim and inst_prim.IsValid() and inst_prim.IsInstance() and not inst_prim.IsInstanceProxy():
-                            inst_prim.SetInstanceable(False)
-                            self._report.changes.append((inst_path, "instanceable", True, False))
-                            disabled_owners.append(inst_path)
-                            expanded_any = True
-                    if not expanded_any:
-                        break
-                it = iter(Usd.PrimRange(prim))
-                for sub in it:
-                    sub_path = str(sub.GetPath())
-                    if sub_path != path and sub_path in all_links_set:
-                        it.PruneChildren()
-                        continue
-                    if sub.IsInstanceProxy():
-                        continue
-                    if sub.HasAPI(UsdPhysics.CollisionAPI):
-                        self._put(sub, UsdPhysics.CollisionAPI(sub).CreateCollisionEnabledAttr(), False)
-                        disabled_owners.append(sub_path)
-        if disabled_owners:
-            entry.collider_owner_paths = list(dict.fromkeys(entry.collider_owner_paths + disabled_owners))
-        if kinematic:
-            # なぜ `FilteredPairsAPI` を書き足すか:
-            # PhysX では有効な `UsdPhysics.Joint` が両端の隣接リンク間の衝突を暗黙に除外している。
-            # `jointEnabled=false` にするとこの暗黙除外が消えてしまい、`kinematic` モードで隣接リンク同士が
-            # 常に接触報告を出し続けるため、同じ隣接ペアを `FilteredPairsAPI` として Sublayer に明示記述する。
-            for a, b in entry.adjacent_link_paths:
-                prim = stage.GetPrimAtPath(a)
-                if prim and stage.GetPrimAtPath(b):
-                    UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel().AddTarget(b)
-                    self._report.changes.append((a, "physics:filteredPairs", None, f"+{b}"))
-            if opt.report_contacts and scene_flags and PhysxSchema is not None:
-                scenes = [p for p in stage.Traverse() if p.IsA(UsdPhysics.Scene)]
-                if not scenes:
-                    self._report.warnings.append("PhysicsScene が無いので、kinematic 同士の接触の報告フラグを書けなかった")
-                for prim in scenes:
-                    api = PhysxSchema.PhysxSceneAPI.Apply(prim)
-                    self._put(prim, api.CreateReportKinematicKinematicPairsAttr(), True)
-                    self._put(prim, api.CreateReportKinematicStaticPairsAttr(), True)
-        self._author_xforms([p for p in entry.link_prim_paths if stage.GetPrimAtPath(p)])
+                        if sub.IsInstanceProxy():
+                            continue
+                        if sub.HasAPI(UsdPhysics.CollisionAPI):
+                            before = _attr_before(sub, "physics:collisionEnabled")
+                            bool_ops.append((sub_path, "physics:collisionEnabled", before, False, None))
+                            entry_disabled[e_idx].append(sub_path)
+
+            if entry_disabled[e_idx]:
+                entry.collider_owner_paths = list(dict.fromkeys(entry.collider_owner_paths + entry_disabled[e_idx]))
+
+        # Phase 3: 全エントリ分の物理無効化属性と `xformOp:transform:geometric` を単一の `Sdf.ChangeBlock` で一括書き込みする
+        layer = self._layer
+        op_order_tokens = Vt.TokenArray([XFORM_OP_NAME])
+        with Sdf.ChangeBlock():
+            prim_spec_cache: dict[str, Sdf.PrimSpec] = {}
+
+            def _get_ps(p_str: str) -> Sdf.PrimSpec:
+                ps = prim_spec_cache.get(p_str)
+                if ps is None:
+                    ps = Sdf.CreatePrimInLayer(layer, p_str)
+                    prim_spec_cache[p_str] = ps
+                return ps
+
+            for p_str, attr_name, _before, new_val, api_tok in bool_ops:
+                ps = _get_ps(p_str)
+                if api_tok is not None:
+                    self._prepend_api_schema_sdf(ps, api_tok)
+                attr_spec = ps.attributes.get(attr_name) or Sdf.AttributeSpec(ps, attr_name, Sdf.ValueTypeNames.Bool)
+                attr_spec.default = new_val
+
+            for p_str, local_mat in locals_map.items():
+                ps = _get_ps(p_str)
+                x_attr = ps.attributes.get(XFORM_OP_NAME) or Sdf.AttributeSpec(ps, XFORM_OP_NAME, Sdf.ValueTypeNames.Matrix4d)
+                x_attr.default = local_mat
+                ord_attr = ps.attributes.get("xformOpOrder") or Sdf.AttributeSpec(
+                    ps, "xformOpOrder", Sdf.ValueTypeNames.TokenArray, Sdf.VariabilityUniform
+                )
+                ord_attr.default = op_order_tokens
+                self._xform_specs[p_str] = x_attr
+
+        for p_str, attr_name, before, new_val, _api_tok in bool_ops:
+            self._report.changes.append((p_str, attr_name, before, new_val))
 
     # ------------------------------------------------------------------ Kit 依存処理 (Kit 外では無動作)
 

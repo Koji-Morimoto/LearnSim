@@ -141,15 +141,24 @@ class BatchedNewtonScene:
             if sids_for_link:
                 local_link_shapes[ln] = sids_for_link
 
-        # 全ロボットで共通して除外されているリンク組をテンプレートへ登録 (`wb.replicate()` が全ワールドへ自動複製する)
+        # 全ロボットで共通して除外されているリンク組をテンプレートへ登録 (`wb.replicate()` が全ワールドへ自動複製する)。
+        # 1,000 台同一構成の初期状態では全ロボットが同一ルールのフィルタを持つため、ルール内容で重複排除してから判定する。
         if self._bake_collision_filter:
+            unique_filters = []
+            seen_filter_keys: set[tuple] = set()
+            for r in self._robots:
+                cf = r.collision_filter
+                fkey = (frozenset(cf.pairs.keys()), tuple((a, b) for a, b, _ in cf.patterns))
+                if fkey not in seen_filter_keys:
+                    seen_filter_keys.add(fkey)
+                    unique_filters.append(cf)
             active_links = list(local_link_shapes.keys())
             for idx_a in range(len(active_links)):
                 la = active_links[idx_a]
                 sids_a = local_link_shapes[la]
                 for idx_b in range(idx_a + 1, len(active_links)):
                     lb = active_links[idx_b]
-                    if all(r.collision_filter.is_ignored(la, lb) for r in self._robots):
+                    if all(cf.is_ignored(la, lb) for cf in unique_filters):
                         for sa in sids_a:
                             for sb in local_link_shapes[lb]:
                                 tmpl.add_shape_collision_filter_pair(sa, sb)
@@ -251,6 +260,13 @@ class BatchedNewtonScene:
         ).astype(np.int32)
 
         self._shape_body_np = self._model.shape_body.numpy()
+        # 環境障害物シェイプは `0 .. self._num_env_shapes - 1` に連続配置されるため、
+        # CPU キャッシュを保持し `sync_environment()` での全シェイプ GPU->CPU 読戻と不要な再転送を防ぐ
+        self._env_xform_np = (
+            self._model.shape_transform[: self._num_env_shapes].numpy().copy()
+            if self._num_env_shapes > 0
+            else None
+        )
 
         # CUDA Graph キャプチャ (ウォームアップ + 同期でカーネルコンパイルを完了させてからキャプチャする)
         self._fk_graph = None
@@ -334,6 +350,10 @@ class BatchedNewtonScene:
             newton.eval_fk(self._model, self._joint_q_wp, self._joint_qd_wp, self._state)
         if not return_matrices:
             return None
+        return self.read_world_matrices()
+
+    def read_world_matrices(self) -> np.ndarray:
+        """現在の GPU `self._state.body_q` から全 B 台・全リンクのワールド行列 `(B, L, 4, 4)` を CPU へ読み戻す。"""
         bq = self._state.body_q.numpy().reshape(self._num_envs, self._bodies_per_world, 7)
         bq_ordered = bq[:, self._local_link_to_body, :]
         return _wp_body_q_to_mat4(bq_ordered)
@@ -354,7 +374,9 @@ class BatchedNewtonScene:
         if hier is not None:
             hier.update_world_xforms()
         xc = UsdGeom.XformCache(Usd.TimeCode.Default())
-        st_np = self._model.shape_transform.numpy()
+        if self._env_xform_np is None:
+            self._env_xform_np = self._model.shape_transform[: self._num_env_shapes].numpy().copy()
+        changed = False
         for entry in self._env_entries:
             prim = self._stage.GetPrimAtPath(entry.prim_path)
             if not prim or not prim.IsValid():
@@ -374,8 +396,16 @@ class BatchedNewtonScene:
             rot = rigid[:3, :3] @ entry.axis_rot
             p = rigid[:3, 3]
             w, x, y, z = tf.matrix_to_quat(rot)
-            st_np[entry.shape_id] = np.array([p[0], p[1], p[2], x, y, z, w], dtype=np.float32)
-        wp.copy(self._model.shape_transform, wp.array(st_np, dtype=wp.transform, device="cpu"))
+            row = np.array([p[0], p[1], p[2], x, y, z, w], dtype=np.float32)
+            if not np.array_equal(self._env_xform_np[entry.shape_id], row):
+                self._env_xform_np[entry.shape_id] = row
+                changed = True
+        # 姿勢が変わったときだけ環境障害物スライスのみを CPU -> GPU 転送する (全シェイプ往復を排除)
+        if changed:
+            wp.copy(
+                self._model.shape_transform[: self._num_env_shapes],
+                wp.array(self._env_xform_np, dtype=wp.transform, device="cpu"),
+            )
 
     # ==========================================================================
     # バッチ干渉チェック・クリアランス計算
@@ -432,14 +462,16 @@ class BatchedNewtonScene:
         if n == 0:
             return [[] for _ in range(self._num_envs)]
 
-        s0 = self._contacts.rigid_contact_shape0.numpy()[:n]
-        s1 = self._contacts.rigid_contact_shape1.numpy()[:n]
-        dist = self._dist_buf.numpy()[:n]
-        p0_core = self._p0_buf.numpy()[:n]
-        p1_core = self._p1_buf.numpy()[:n]
-        normals = self._contacts.rigid_contact_normal.numpy()[:n]
-        m0 = self._contacts.rigid_contact_margin0.numpy()[:n]
-        m1 = self._contacts.rigid_contact_margin1.numpy()[:n]
+        # GPU 配列を先に `[:n]` でスライスしてから `.numpy()` することで、
+        # `rigid_contact_max` 全体 (数 MB) を無駄に CPU へ読み戻す転送を排除する
+        s0 = self._contacts.rigid_contact_shape0[:n].numpy()
+        s1 = self._contacts.rigid_contact_shape1[:n].numpy()
+        dist = self._dist_buf[:n].numpy()
+        p0_core = self._p0_buf[:n].numpy()
+        p1_core = self._p1_buf[:n].numpy()
+        normals = self._contacts.rigid_contact_normal[:n].numpy()
+        m0 = self._contacts.rigid_contact_margin0[:n].numpy()
+        m1 = self._contacts.rigid_contact_margin1[:n].numpy()
         ignore = tuple(p.rstrip("/") for p in ignore_prim_paths)
 
         def _shape_link(sid: int) -> tuple[int, str] | None:
@@ -453,13 +485,11 @@ class BatchedNewtonScene:
                 return w, self._local_body_to_link[local_b]
             return None
 
-        for i in range(n):
+        # 有効インデックスかつ `dist <= clearance` を NumPy で一括絞り込みしてから Python ループを回す
+        valid_indices = np.flatnonzero((s0 >= 0) & (s1 >= 0) & (dist <= clearance))
+        for i in valid_indices:
             a, b = int(s0[i]), int(s1[i])
-            if a < 0 or b < 0:
-                continue
             sep = float(dist[i])
-            if sep > clearance:
-                continue
             nrm = normals[i]
             pt0 = p0_core[i] + float(m0[i]) * nrm
             pt1 = p1_core[i] - float(m1[i]) * nrm

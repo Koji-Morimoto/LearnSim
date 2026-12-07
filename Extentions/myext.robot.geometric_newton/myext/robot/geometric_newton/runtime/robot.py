@@ -116,6 +116,10 @@ class GeometricRobot:
         newton_device: str | None = None,
         convex_meshes: bool | None = None,
         use_gpu_fabric_writer: bool | None = None,
+        _view_managed: bool = False,
+        _precomputed_base: np.ndarray | None = None,
+        _precomputed_signature: tuple | None = None,
+        _skip_layer_register: bool = False,
     ) -> None:
         """通常は `from_articulation` / `from_model` / `from_dh` / `from_mdh` / `from_screw` / `from_urdf` 経由で生成する。
 
@@ -132,8 +136,8 @@ class GeometricRobot:
                                     `"physx"` (`GeometricCollisionChecker`, チェック前に `flush_to_usd()` が必要)。
             execution_mode        : 普段使いの実行モード (`"safe"` 既定 / `"gpu_batch"`)。
                                     内部で `(fk_backend, use_gpu_fabric_writer)` へ展開する:
-                                    - `"safe"`      → `("numpy", False)` : 単体ロボット・姿勢更新中心・外部ツール共存 (`omni:fabric:localMatrix` 保持) 向け。
-                                    - `"gpu_batch"` → `("newton", True)` : GPU 順運動学の結果を CPU へ戻さず直接 Fabric へ書く高速モード (`omni:fabric:localMatrix` を除去)。
+                                    - `"safe"`      → `("numpy", False)` : 単体ロボット・姿勢更新中心向け (`omni:fabric:localMatrix` へ書き込み)。
+                                    - `"gpu_batch"` → `("newton", True)` : GPU 順運動学の結果を CPU へ戻さず GPU 上で `omni:fabric:localMatrix` へ書き込み、`IFabricHierarchy` で子 prim へ伝播させる高速モード。
                                     注意: どちらが速くなるかはロボットのリンク数・コライダー形状・CPU/GPU 構成により変わるため、
                                     最終的には対象ロボットと実環境で処理時間を実測して判断すること。
             fk_backend            : 低レベル上書き (`"numpy"` / `"newton"`)。直接指定すると `execution_mode` の展開結果より優先する。
@@ -189,8 +193,10 @@ class GeometricRobot:
         self._filter = GeometricCollisionFilter()
         self._checker = None
         self._maybe_changed = False
+        self._view_managed: bool = bool(_view_managed)
+        self._solver_cache: LocalPoseSolver | None = None
 
-        self._setup_structure(model, link_prim_paths, info, keep=None)
+        self._setup_structure(model, link_prim_paths, info, keep=None, precomputed_base=_precomputed_base)
 
         if self._scene is not None:
             self._scene.add_robot(self)
@@ -203,23 +209,56 @@ class GeometricRobot:
         self._usd_sync_pending = False
         self._repush_frames = 0
         self._update_subscription = None
-        # `GeometricRobotView` に属している間は、USD への flush を View 側の一括 `Sdf.ChangeBlock` へ委譲する
+        # `GeometricRobotView` に属している間は、USD への flush・GPU 姿勢の遅延読み戻し・変更通知購読を View 側へ一元化する
         self._flush_delegate = None
+        self._world_sync_delegate: Callable[[], None] | None = None
+        self._world_dirty = False
         self._usd_writer = GeometricUsdWriter(self._layer, self._prim_paths)
-        self._layer_token = self._layer.register(**self._entry_kwargs())
-        self._layer.add_listener(self._on_layer_changed)
+        self._layer_token = -1 if _skip_layer_register else self._layer.register(**self._entry_kwargs())
+        if not self._view_managed:
+            self._layer.add_listener(self._on_layer_changed)
 
         # 既存ロボットの構造変更 (`source is not None` の Variant / Joint / 剛体) と、
-        # コライダー Sublayer の挿抜・Mute/Unmute・形状属性変更を自動検知するため常に通知を購読する。
-        self._signature = self._structure_signature() if source is not None else None
-        self._notice = Tf.Notice.Register(Usd.Notice.ObjectsChanged, self._on_objects_changed, stage)
-        if source is not None:
-            self._subscribe_update()
+        # コライダー Sublayer の挿抜・Mute/Unmute・形状属性変更を自動検知するため通知を購読する。
+        # ただし `_view_managed=True` の間は 1,000 台分の個別 `Tf.Notice` コールバックと `app.update` 購読が
+        # 乱立して `O(N^2)` になるのを防ぐため、`GeometricRobotView` 側の単一リスナーへ集約する。
+        if _precomputed_signature is not None:
+            self._signature = _precomputed_signature
+        else:
+            self._signature = self._structure_signature() if source is not None else None
 
-        if self._layer.is_applied():
-            self._on_layer_changed(True)
-        elif apply_layer:
-            self._layer.apply()
+        if self._view_managed:
+            self._notice = None
+        else:
+            self._notice = Tf.Notice.Register(Usd.Notice.ObjectsChanged, self._on_objects_changed, stage)
+            if source is not None:
+                self._subscribe_update()
+            if self._layer.is_applied():
+                self._on_layer_changed(True)
+            elif apply_layer:
+                self._layer.apply()
+
+    @property
+    def _solver(self) -> LocalPoseSolver:
+        """単体書き込み用の `LocalPoseSolver` (`_view_managed=True` の場合は単体操作された時点で遅延生成する)。"""
+        if self._solver_cache is None:
+            self._solver_cache = LocalPoseSolver(self._stage, self._prim_paths)
+        return self._solver_cache
+
+    @_solver.setter
+    def _solver(self, value: LocalPoseSolver | None) -> None:
+        self._solver_cache = value
+
+    def _promote_to_standalone(self) -> None:
+        """`GeometricRobotView` の管理下から外れて単体ロボットとして継続利用される際に、個別リスナーを有効化する。"""
+        if not self._view_managed or self._closed:
+            return
+        self._view_managed = False
+        self._layer.add_listener(self._on_layer_changed)
+        if self._notice is None:
+            self._notice = Tf.Notice.Register(Usd.Notice.ObjectsChanged, self._on_objects_changed, self._stage)
+        if self._source is not None or self._layer.is_applied():
+            self._subscribe_update()
 
     # ==========================================================================
     # 構造に依存する内部状態の構築
@@ -231,6 +270,7 @@ class GeometricRobot:
         link_prim_paths: dict[str, str],
         info: UsdRobotInfo | None,
         keep: tuple[dict[str, float], dict[str, float]] | None,
+        precomputed_base: np.ndarray | None = None,
     ) -> None:
         """モデル構造に依存する配列・フィルタ・ソルバーを初期化する。
 
@@ -246,7 +286,7 @@ class GeometricRobot:
         names = model.link_names
         self._prim_link_indices = np.array([i for i, n in enumerate(names) if n in self._link_path_map], dtype=int)
         self._prim_paths = [self._link_path_map[names[i]] for i in self._prim_link_indices]
-        self._solver = LocalPoseSolver(self._stage, self._prim_paths)
+        self._solver_cache = None if (self._view_managed and keep is None) else LocalPoseSolver(self._stage, self._prim_paths)
         # 各リンクの親リンク番号を配列化しておく (根リンクは自分自身)。`get_link_local_poses` を一括計算するため。
         parent_of = {j.child_link: j.parent_link for j in model.joints}
         self._parent_link_index = np.array([model.get_link_index(parent_of.get(n, n)) for n in names], dtype=int)
@@ -261,18 +301,28 @@ class GeometricRobot:
             self._q = model.resolve_mimic(zero)
             self._default_q = self._q.copy()
             root = model.root_link or ""
-            if root in self._link_path_map:
+            if precomputed_base is not None:
+                self._base = precomputed_base.copy()
+            elif root in self._link_path_map:
                 cache = UsdGeom.XformCache(Usd.TimeCode.Default())
                 self._base = split_scale(_np(cache.GetLocalToWorldTransform(self._stage.GetPrimAtPath(self._link_path_map[root]))))[0]
             else:
                 self._base = np.eye(4)
             self._default_base = self._base.copy()
         else:
+            # 多腕ロボットで同名関節 (`joint1` 等) に連番サフィックス (`joint1_2`, `joint1_3`) が付いている場合、
+            # 片腕の VariantSet 切替で軸数が減ると他方の連番が繰り上がるため、一意な `prim_path` を優先キーとして引き継ぐ。
             old_q, old_default = keep
-            self._q = model.resolve_mimic(np.clip(np.array([old_q.get(n, z) for n, z in zip(dof_names, zero)]), self._lower, self._upper))
-            self._default_q = model.resolve_mimic(np.array([old_default.get(n, z) for n, z in zip(dof_names, zero)]))
+            dof_keys = [j.prim_path or j.name for j in model.dof_joints]
+            self._q = model.resolve_mimic(
+                np.clip(np.array([old_q.get(k, z) for k, z in zip(dof_keys, zero)]), self._lower, self._upper)
+            )
+            self._default_q = model.resolve_mimic(
+                np.array([old_default.get(k, z) for k, z in zip(dof_keys, zero)])
+            )
         self._last_requested_q: np.ndarray = self._q.copy()
         self._world = self._base @ model.forward_kinematics(self._q, resolve_mimic=False)
+        self._world_dirty = False
 
         # 自動由来の無視ペアだけを差し替え、同一 `self._filter` インスタンスを保持する (利用者の参照を壊さないため)
         for reason in _AUTO_FILTER_REASONS:
@@ -601,11 +651,16 @@ class GeometricRobot:
         dof_names: str | Sequence[str] | None = None,
         unit: AngleUnit | None = None,
         ignore_unknown: bool = False,
+        clip_length: bool = False,
     ) -> None:
         """関節値を更新し、FK と書き込みを実行する。
 
         重要仕様:
-            - `dof_names` / `dof_indices` ともに省略して配列を渡す場合、配列長は **mimic 従動軸を含む `num_dofs`**。
+            - `dof_names` / `dof_indices` ともに省略して配列を渡す場合、既定 (`clip_length=False`) では
+              配列長は **mimic 従動軸を含む `num_dofs`** と一致する必要がある。
+            - `clip_length=True` を指定すると、配列長が対象軸数より短い場合は先頭から渡された個数分だけを更新し
+              (残りの軸は現在値を維持)、対象軸数より長い場合は末尾の余剰要素を切り捨てて適用する
+              (VariantSet 切替で先端ツールの軸数が増減する構成要素へ固定長配列を渡す用途向け)。
             - mimic の従動軸へ書いた値は、直後の `resolve_mimic()` により参照軸から再計算された値で必ず上書きされる。
             - **最速ホットパス**: 毎フレーム呼ぶループでは NumPy 配列 + `dof_indices` (または事前取得した
               `component.set_dof_positions(arr)` / `binder = robot.bind_dofs(...)`) を使うこと。
@@ -623,7 +678,13 @@ class GeometricRobot:
             idx = _as_indices(dof_indices, self._model.num_dofs)
             values = np.asarray(positions, dtype=float).reshape(-1)
             if values.shape[0] != idx.shape[0]:
-                raise ValueError(f"positions の個数 {values.shape[0]} が DOF の個数 {idx.shape[0]} と合わない")
+                if not clip_length:
+                    raise ValueError(f"positions の個数 {values.shape[0]} が DOF の個数 {idx.shape[0]} と合わない")
+                n = min(values.shape[0], idx.shape[0])
+                if n == 0:
+                    return
+                values = values[:n]
+                idx = idx[:n]
             scale = self._unit_scale(idx, unit)
             self._set_positions_rad(values if scale is None else values * scale, idx)
             return
@@ -653,7 +714,13 @@ class GeometricRobot:
             names = [dof_names] if isinstance(dof_names, str) else list(dof_names)
             raw_values = np.asarray(positions, dtype=float).reshape(-1)
             if raw_values.shape[0] != len(names):
-                raise ValueError(f"positions の個数 {raw_values.shape[0]} が DOF の個数 {len(names)} と合わない")
+                if not clip_length:
+                    raise ValueError(f"positions の個数 {raw_values.shape[0]} が DOF の個数 {len(names)} と合わない")
+                n = min(raw_values.shape[0], len(names))
+                if n == 0:
+                    return
+                raw_values = raw_values[:n]
+                names = names[:n]
             name_to_idx = self._dof_name_to_idx
             if ignore_unknown:
                 keep_src = [i for i, n in enumerate(names) if n in name_to_idx]
@@ -729,9 +796,18 @@ class GeometricRobot:
         dof_indices=None,
         dof_names: str | Sequence[str] | None = None,
         unit: AngleUnit | None = None,
+        ignore_unknown: bool = False,
+        clip_length: bool = False,
     ) -> None:
         """Drive を持たないため `set_dof_positions` と同義 (`Articulation` 用コードを移行するための別名)。"""
-        self.set_dof_positions(positions, dof_indices=dof_indices, dof_names=dof_names, unit=unit)
+        self.set_dof_positions(
+            positions,
+            dof_indices=dof_indices,
+            dof_names=dof_names,
+            unit=unit,
+            ignore_unknown=ignore_unknown,
+            clip_length=clip_length,
+        )
 
     def get_dof_position_targets(
         self,
@@ -1021,20 +1097,36 @@ class GeometricRobot:
             return np.eye(4)
         return split_scale(_np(UsdGeom.XformCache(Usd.TimeCode.Default()).GetLocalToWorldTransform(parent)))[0]
 
+    def _ensure_world(self) -> None:
+        """GPU 順運動学で遅延していた CPU 側 `self._world` の読み戻しを必要時だけ実行する。"""
+        if not self._world_dirty:
+            return
+        if self._world_sync_delegate is not None:
+            self._world_sync_delegate()
+            return
+        if self._scene is not None and self._use_newton_fk():
+            self._world = self._scene.read_robot_world_matrices(self)
+        else:
+            self._world = self._base @ self._model.forward_kinematics(self._q, resolve_mimic=False)
+        self._world_dirty = False
+
     def get_link_world_matrices(self) -> np.ndarray:
         """全リンクのワールド姿勢 `(num_links, 4, 4)` (列ベクトル形式・スケール抜き)。"""
         self._ensure_current()
+        self._ensure_world()
         return self._world.copy()
 
     def get_link_world_poses(self, *, link_indices=None) -> tuple[np.ndarray, np.ndarray]:
         """リンクのワールド姿勢 `(位置 (L, 3), 四元数 (L, 4) = (w, x, y, z))`。`Articulation` には無い拡張メソッド。"""
         self._ensure_current()
+        self._ensure_world()
         world = self._world[_as_indices(link_indices, self._model.num_links)]
         return world[:, :3, 3].copy(), tf.matrix_to_quat(world[:, :3, :3])
 
     def get_link_local_poses(self, *, link_indices=None) -> tuple[np.ndarray, np.ndarray]:
         """親リンクから見た各リンクの姿勢 `(位置 (L, 3), 四元数 (L, 4) = (w, x, y, z))`。根リンクはワールド基準。"""
         self._ensure_current()
+        self._ensure_world()
         idx = _as_indices(link_indices, self._model.num_links)
         parent = self._world[self._parent_link_index[idx]]
         parent[self._is_root_link[idx]] = np.eye(4)
@@ -1106,6 +1198,7 @@ class GeometricRobot:
 
     def world_to_link_frame(self, link: str, position, orientation=None) -> tuple[np.ndarray, np.ndarray | None]:
         """ワールド座標の目標姿勢を、現在の `link` 座標系基準へ変換する (IK ソルバーは鎖の base リンク基準で解くため)。"""
+        self._ensure_world()
         inv = tf.invert(self._world[self.model.get_link_index(link)])
         pos = inv[:3, :3] @ np.asarray(position, dtype=float).reshape(3) + inv[:3, 3]
         if orientation is None:
@@ -1335,15 +1428,19 @@ class GeometricRobot:
         """USD からモデルを再読込し、Sublayer・ライター・Newton シーンを整合した状態へ入れ替える。
 
         設計上の重要点:
-            - `keep` に旧関節値を DOF 名で退避し、Variant 切替後も共通軸の姿勢を引き継ぐ。
+            - `keep` に旧関節値を `prim_path` 優先キー (`prim_path` が無い合成モデルのみ DOF 名) で退避し、
+              片腕の VariantSet 切替で連番軸名が繰り上がっても他方の腕の関節値が混ざらないように引き継ぐ。
             - `self._layer.update_entry(...)` で差分 prim のみを更新し、Sublayer 全体の付け直しを避ける。
             - `self._structure_version` を 1 増やして古い `KinematicChain` / `IKSolver` / `GeometricRobotView` を
               確実に失効させ、`self._scene.mark_dirty()` で Newton モデルも次のクエリ前に自動再構築させる。
         """
         timings: dict[str, float] = {}
+        if self._view_managed:
+            self._promote_to_standalone()
         t0 = time.perf_counter()
         old_names = list(self._model.dof_names)
-        keep = (dict(zip(old_names, self._q.tolist())), dict(zip(old_names, self._default_q.tolist())))
+        old_keys = [j.prim_path or j.name for j in self._model.dof_joints]
+        keep = (dict(zip(old_keys, self._q.tolist())), dict(zip(old_keys, self._default_q.tolist())))
         model, info = read_articulation(self._stage, self._source)  # type: ignore[arg-type]
         for message in info.warnings:
             _log_warn(message)
@@ -1973,6 +2070,7 @@ class GeometricRobot:
         return self._fabric_writer
 
     def _prim_world(self) -> np.ndarray:
+        self._ensure_world()
         return self._world[self._prim_link_indices]
 
     def _gpu_fabric(self) -> GeometricGpuFabricWriter | None:
@@ -1986,7 +2084,7 @@ class GeometricRobot:
                     self._stage,
                     self._prim_paths,
                     body_indices,
-                    world_scales=self._solver.world_scales,
+                    solver=self._solver,
                     device=sc.device,
                 )
             except Exception as exc:
@@ -2005,7 +2103,9 @@ class GeometricRobot:
     def _compute_world(self) -> np.ndarray:
         """現在の `self._q` (mimic 解決済み) と `self._base` から全リンクのワールド行列 `(L, 4, 4)` を計算する。"""
         if self._use_newton_fk():
-            return self.scene.eval_fk(self, self._q, base_matrix=self._base, resolve_mimic=False)
+            out = self.scene.eval_fk(self, self._q, base_matrix=self._base, resolve_mimic=False, return_matrices=True)
+            assert out is not None
+            return out
         return self._base @ self._model.forward_kinematics(self._q, resolve_mimic=False)
 
     @profile_zone("GeometricRobot._push")
@@ -2017,12 +2117,34 @@ class GeometricRobot:
             - Newton バックエンド (`GeometricScene`) は USD ではなく `self._q` / `self._base` を直接
               Warp バッファへ転送して `eval_fk` + `CollisionPipeline` を実行するため、`flush_to_usd()` 不要で
               0 フレーム遅延になる。
+            - さらに `execution_mode="gpu_batch"` かつ定常の `write_target="fabric"` では
+              `eval_fk(..., return_matrices=False)` で GPU 上の `body_q` だけを更新して
+              `GeometricGpuFabricWriter` へ直接流し、CPU 側 `self._world` の読み戻しを
+              `get_link_world_matrices()` 等の参照時まで遅延させる。
         """
+        use_newton = self._use_newton_fk()
+        if (
+            use_newton
+            and self._layer.is_applied()
+            and not self._closed
+            and self._prim_paths
+            and self._write_target == "fabric"
+            and not self._usd_sync_pending
+        ):
+            gpu_fab = self._gpu_fabric()
+            if gpu_fab is not None:
+                sc = self.scene
+                sc.eval_fk(self, self._q, base_matrix=self._base, resolve_mimic=False, return_matrices=False)
+                self._world_dirty = True
+                self._usd_dirty = True
+                gpu_fab.write_body_q(sc.newton_state.body_q, int(sc.newton_model.body_count))
+                return
         self._world = self._compute_world()
+        self._world_dirty = False
         if not self._layer.is_applied() or self._closed or not self._prim_paths:
             return
         world = self._prim_world()
-        gpu_fab = self._gpu_fabric() if (self._use_newton_fk() and self._write_target in ("fabric", "both")) else None
+        gpu_fab = self._gpu_fabric() if (use_newton and self._write_target in ("fabric", "both")) else None
         fabric = None if gpu_fab is not None else (self._fabric() if self._write_target in ("fabric", "both") else None)
         if self._write_target in ("usd", "both") or self._usd_sync_pending or (gpu_fab is None and fabric is None):
             self._usd_writer.write(self._solver, world)
@@ -2064,15 +2186,26 @@ class GeometricRobot:
     def refresh(self) -> None:
         """ロボット外の祖先 prim (根より上の `Xform` など) を動かした後に呼ぶ。親姿勢を再取得して書き直す。"""
         self._ensure_current()
-        self._solver.refresh()
+        if self._solver_cache is None:
+            _ = self._solver
+        else:
+            self._solver_cache.refresh()
+        if self._gpu_fabric_writer is not None:
+            self._gpu_fabric_writer.sync_from_solver(self._solver)
         self._push()
 
     def _on_layer_changed(self, applied: bool) -> None:
         if self._closed:
             return
         if applied:
-            self._solver.refresh()
+            if self._solver_cache is None:
+                _ = self._solver
+            else:
+                self._solver_cache.refresh()
+            if self._gpu_fabric_writer is not None:
+                self._gpu_fabric_writer.sync_from_solver(self._solver)
             self._world = self._base @ self._model.forward_kinematics(self._q, resolve_mimic=False)
+            self._world_dirty = False
             if self._prim_paths:
                 self._usd_writer.write(self._solver, self._prim_world())  # 幾何モード開始時点の姿勢を USD / PhysX へ確定
             self._usd_dirty = False
@@ -2096,8 +2229,13 @@ class GeometricRobot:
             self._update_subscription = omni.kit.app.get_app().get_update_event_stream().create_subscription_to_pop(
                 self._on_update, name="myext.robot.geometric_newton.update"
             )
-        except Exception:
+        except ImportError:
+            # Kit 非起動の Pure Python 環境では更新イベント購読は不要
             self._update_subscription = None
+        except Exception as exc:
+            self._update_subscription = None
+            if "omni::kit::IApp" not in str(exc):
+                _log_warn(f"GeometricRobot の更新イベント購読に失敗した: {exc}")
 
     def _on_update(self, _event) -> None:
         """Kit の毎フレーム更新コールバック。外部 Variant 変更の遅延再構築と Fabric 再送を行う。
@@ -2106,9 +2244,8 @@ class GeometricRobot:
             - `self._stage.GetPrimAtPath(...)` を `try/except` で保護する理由:
               ユーザーが `close()` を呼ばずにステージを切り替えて破棄した場合、expired な `Usd.Stage` への
               アクセスが `Boost.Python.ArgumentError` を投げる。ここで検知して購読を自動解除する。
-            - `use_gpu_fabric_writer=True` かつ `fk_backend="newton"` のときは `GeometricFabricWriter` へ
-              フォールバックせず `GeometricGpuFabricWriter.write_body_q` で再送する
-              (`GeometricFabricWriter` を呼ぶと `omni:fabric:localMatrix` が再生成されてしまうため)。
+            - `use_gpu_fabric_writer=True` かつ `fk_backend="newton"` のときは CPU へ戻さず
+              `GeometricGpuFabricWriter.write_body_q` で再送する。
         """
         if self._closed:
             return
