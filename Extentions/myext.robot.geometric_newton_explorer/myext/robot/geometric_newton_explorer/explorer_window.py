@@ -2,7 +2,8 @@
 
 タブ構成:
   - タブ ① [① 接続 & Layer]:
-      体験ステージ 1 クリック生成、`GeometricRobot.from_articulation` オプション、`GeometricLayer` 非破壊切替
+      任意の `.usd` / `.usda` / `.usdc` ファイル読み込み (ファイルピッカー付き)、体験ステージ 1 クリック生成、
+      `GeometricRobot.from_articulation` オプション、`GeometricLayer` 非破壊切替
   - タブ ② [② 部位・関節 & Variant]:
       部位 (`Component`) 選択、関節角度スライダー、Mimic 自動追従・リミット監視、`VariantSet` 構成切替
   - タブ ③ [③ 干渉 & 自己干渉 Filter]:
@@ -24,6 +25,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import math
+import os
+from pathlib import Path
 import time
 from typing import Any, Callable, Iterator
 
@@ -44,11 +47,14 @@ from .robot_session_controller import (
     RobotSessionController,
 )
 from .stage_sample_builder import (
+    _find_isaac_root,
     build_dual_arm_variant_sample_stage,
     build_multi_robot_batch_sample_stage,
     build_ur10e_obstacle_sample_stage,
     compute_auto_grid_dims,
     ensure_ik_target_frame,
+    load_custom_usd_robot_stage,
+    normalize_usd_asset_path,
     prepare_mdh_sample_stage,
     resize_multi_robot_batch_sample_stage,
     scan_stage_robot_roots,
@@ -113,9 +119,11 @@ _ORIENTATION_MODES: tuple[tuple[str, str], ...] = (
 )
 
 _BATCH_ASSETS: tuple[tuple[str, str], ...] = (
-    ("ur10e", "UR10e (6 軸マニピュレータ)"),
-    ("dual_arm", "双腕 + VariantSet ツール"),
+    ("ur10e", "サンプル: UR10e (6 軸マニピュレータ)"),
+    ("dual_arm", "サンプル: 双腕 + VariantSet ツール"),
+    ("custom_usd", "任意の USD / USDA ファイル指定"),
 )
+_BATCH_ASSET_CUSTOM_IDX = 2
 _BATCH_EXEC_MODES: tuple[tuple[str, str], ...] = (
     ("gpu_batch", "gpu_batch (Newton GPU FK + GPU直接Fabric)"),
     ("safe", "safe (NumPy FK + 通常Fabric)"),
@@ -231,6 +239,10 @@ class GeometricRobotExplorerWindow:
         self._limit_policy_idx: int = 0
         self._merge_variants_model = ui.SimpleBoolModel(False)
         self._convex_meshes_model = ui.SimpleBoolModel(True)
+        # 単体・バッチ共通の任意 USD / USDA アセットパスモデル
+        self._custom_usd_path_model = ui.SimpleStringModel("")
+        self._single_new_stage_model = ui.SimpleBoolModel(True)
+        self._file_picker_dialog: Any = None
 
         # ③ 干渉・フィルタ設定モデル
         self._target_mode_idx: int = 0
@@ -265,7 +277,7 @@ class GeometricRobotExplorerWindow:
         self._batch_step_model = ui.SimpleIntModel(100)
         self._batch_spacing_model = ui.SimpleFloatModel(1.50)
         self._batch_auto_frame_camera_model = ui.SimpleBoolModel(True)
-        self._active_batch_options: tuple[str, str, str, bool, bool] | None = None
+        self._active_batch_options: tuple[str, str, str, str, bool, bool] | None = None
         self._last_batch_load_text: str = "未構築 (台数を指定して構築するか、「+ N 台」ボタンで増設できます)"
         self._batch_asset_idx: int = 0  # UR10e
         self._batch_exec_idx: int = 0  # gpu_batch
@@ -318,6 +330,7 @@ class GeometricRobotExplorerWindow:
         self._ik_result_label: ui.Label | None = None
         self._ik_collision_label: ui.Label | None = None
         self._batch_grid_preview_label: ui.Label | None = None
+        self._batch_asset_combo: ui.ComboBox | None = None
         self._batch_load_status_label: ui.Label | None = None
         self._batch_summary_label: ui.Label | None = None
         self._batch_bench_label: ui.Label | None = None
@@ -365,6 +378,12 @@ class GeometricRobotExplorerWindow:
         self._tab_subs.clear()
         self._global_subs.clear()
         self._dof_slider_models.clear()
+        if self._file_picker_dialog is not None:
+            try:
+                self._file_picker_dialog.destroy()
+            except Exception:
+                pass
+            self._file_picker_dialog = None
         if self._window is not None:
             self._window.set_visibility_changed_fn(None)
             self._window.visible = False
@@ -511,6 +530,7 @@ class GeometricRobotExplorerWindow:
         self._ik_result_label = None
         self._ik_collision_label = None
         self._batch_grid_preview_label = None
+        self._batch_asset_combo = None
         self._batch_load_status_label = None
         self._batch_summary_label = None
         self._batch_bench_label = None
@@ -548,15 +568,38 @@ class GeometricRobotExplorerWindow:
             with ui.ZStack(height=0):
                 ui.Rectangle(name="card")
                 with _card_padding(spacing=8, pad=12):
-                    ui.Label("1. 単体ロボットの体験ステージを 1 クリックで生成して接続する", name="title", height=0)
+                    ui.Label("1. 任意の USD / USDA ロボット読み込み & 1 クリック体験サンプル", name="title", height=0)
                     ui.Label(
-                        "ロボット USD を開いていなくても、ボタン 1 つで体験用ステージを構築して GeometricRobot を接続します"
-                        " (複数台の一括バッチ駆動は「⑤ バッチ駆動 (View)」タブから生成できます)。",
+                        "手元の .usd / .usda / .usdc ファイルを指定して読み込むか、同梱サンプルを選んで GeometricRobot をすぐ接続できます"
+                        " (ここで指定した USD パスは「⑤ バッチ駆動 (View)」タブの複数台構築にもそのまま引き継がれます)。",
                         name="muted",
                         word_wrap=True,
                         height=0,
                     )
-                    with ui.HStack(spacing=8, height=32):
+                    with ui.HStack(spacing=8, height=26):
+                        ui.Label("USD / USDA パス:", width=112)
+                        ui.StringField(model=self._custom_usd_path_model, height=24)
+                        ui.Button(
+                            "参照...",
+                            width=78,
+                            clicked_fn=lambda: self._open_usd_file_picker(for_batch=False),
+                        )
+                        ui.Button(
+                            "この USD を読み込んで接続",
+                            name="primary_filter",
+                            width=205,
+                            clicked_fn=lambda: self._defer(self.load_custom_usd_single),
+                        )
+                    with ui.HStack(spacing=8, height=22):
+                        ui.CheckBox(model=self._single_new_stage_model, width=18)
+                        ui.Label(
+                            "新規ステージを作成して床・環境障害物・IK ターゲットも自動配置する (OFF で現在のステージへ追加)",
+                            name="muted",
+                            width=0,
+                        )
+
+                    ui.Separator(height=4)
+                    with ui.HStack(spacing=8, height=30):
                         ui.Button(
                             "サンプル 1: 双腕 + VariantSet ツール + 障害物",
                             name="accent_btn",
@@ -1126,7 +1169,8 @@ class GeometricRobotExplorerWindow:
 
                     with ui.HStack(spacing=8, height=25):
                         ui.Label("ロボット種別:", width=102, name="muted")
-                        ast_cb = ui.ComboBox(self._batch_asset_idx, *[lbl for _, lbl in _BATCH_ASSETS], width=215)
+                        ast_cb = ui.ComboBox(self._batch_asset_idx, *[lbl for _, lbl in _BATCH_ASSETS], width=245)
+                        self._batch_asset_combo = ast_cb
                         self._tab_subs.append(
                             ast_cb.model.subscribe_item_changed_fn(
                                 lambda m, _i: setattr(self, "_batch_asset_idx", m.get_item_value_model().as_int)
@@ -1138,6 +1182,21 @@ class GeometricRobotExplorerWindow:
                             bex_cb.model.subscribe_item_changed_fn(
                                 lambda m, _i: setattr(self, "_batch_exec_idx", m.get_item_value_model().as_int)
                             )
+                        )
+
+                    # 任意の .usd / .usda アセット指定行 (パスを入力または「参照...」すると自動で「任意の USD / USDA」種別に切り替わる)
+                    with ui.HStack(spacing=8, height=25):
+                        ui.Label("USD / USDA パス:", width=102, name="sub" if self._batch_asset_idx == _BATCH_ASSET_CUSTOM_IDX else "muted")
+                        batch_path_field = ui.StringField(model=self._custom_usd_path_model, height=23)
+                        self._tab_subs.append(
+                            batch_path_field.model.subscribe_value_changed_fn(
+                                lambda m: self._on_batch_custom_path_edited(m.as_string)
+                            )
+                        )
+                        ui.Button(
+                            "参照...",
+                            width=78,
+                            clicked_fn=lambda: self._open_usd_file_picker(for_batch=True),
                         )
 
                     with ui.HStack(spacing=10, height=28):
@@ -1335,6 +1394,143 @@ class GeometricRobotExplorerWindow:
                     )
                 )
 
+    def _on_batch_custom_path_edited(self, new_text: str) -> None:
+        """タブ ⑤ で USD パス欄へ文字列が入力されたら、ロボット種別を自動的に「任意の USD / USDA ファイル指定」へ切り替える。"""
+        if new_text.strip() and self._batch_asset_idx != _BATCH_ASSET_CUSTOM_IDX:
+            self._batch_asset_idx = _BATCH_ASSET_CUSTOM_IDX
+            if self._batch_asset_combo is not None:
+                try:
+                    self._batch_asset_combo.model.get_item_value_model().as_int = _BATCH_ASSET_CUSTOM_IDX
+                except Exception:
+                    pass
+
+    def _open_usd_file_picker(self, *, for_batch: bool) -> None:
+        """Kit 標準の `FilePickerDialog` を開き、`.usd` / `.usda` / `.usdc` / `.usdz` アセットを選択する。"""
+        try:
+            ext_mgr = omni.kit.app.get_app().get_extension_manager()
+            if not ext_mgr.is_extension_enabled("omni.kit.window.filepicker"):
+                ext_mgr.set_extension_enabled_immediate("omni.kit.window.filepicker", True)
+            from omni.kit.window.filepicker import FilePickerDialog
+        except Exception as exc:
+            if self._status_label is not None:
+                self._status_label.text = f"ファイルピッカーを起動できませんでした (パス欄へ直接入力してください): {exc}"
+            return
+
+        if self._file_picker_dialog is not None:
+            try:
+                self._file_picker_dialog.destroy()
+            except Exception:
+                pass
+            self._file_picker_dialog = None
+
+        def _usd_filter(item: Any) -> bool:
+            if not item or getattr(item, "is_folder", False):
+                return True
+            lower = str(getattr(item, "path", "")).lower()
+            return lower.endswith((".usd", ".usda", ".usdc", ".usdz"))
+
+        def _on_apply(filename: str, dirname: str) -> None:
+            if self._file_picker_dialog is not None:
+                self._file_picker_dialog.hide()
+            if not filename:
+                return
+            full = os.path.join(dirname, filename).replace("\\", "/") if dirname else filename.replace("\\", "/")
+            self._custom_usd_path_model.as_string = full
+            self._batch_asset_idx = _BATCH_ASSET_CUSTOM_IDX
+            if for_batch:
+                if self._status_label is not None:
+                    self._status_label.text = f"バッチ用 USD を選択しました: {full} (「新規構築」または「+ N 台」で配置できます)"
+                self._defer(self._rebuild_active_tab_body)
+            else:
+                self._defer(self.load_custom_usd_single)
+
+        cur_raw = self._custom_usd_path_model.as_string.strip().strip('"').strip("'")
+        start_dir = ""
+        if cur_raw and "://" not in cur_raw:
+            cp = Path(cur_raw)
+            if cp.is_dir():
+                start_dir = cp.as_posix()
+            elif cp.parent.exists():
+                start_dir = cp.parent.as_posix()
+        if not start_dir:
+            ext_user_dir = _find_isaac_root() / "extsUser" / "Extentions"
+            start_dir = (ext_user_dir if ext_user_dir.exists() else _find_isaac_root()).as_posix()
+
+        title = "バッチ駆動するロボット USD / USDA を選択" if for_batch else "単体接続するロボット USD / USDA を選択"
+        apply_lbl = "この USD を選択" if for_batch else "選択して読み込む"
+        self._file_picker_dialog = FilePickerDialog(
+            title,
+            apply_button_label=apply_lbl,
+            click_apply_handler=_on_apply,
+            item_filter_fn=_usd_filter,
+        )
+        self._file_picker_dialog.show(start_dir)
+
+    def load_custom_usd_single(self, usd_path: str | None = None) -> None:
+        """任意の `.usd` / `.usda` / `.usdc` ファイルを単体ステージへ読み込み、`GeometricRobot.from_articulation` で接続する。"""
+        raw = usd_path if usd_path is not None else self._custom_usd_path_model.as_string
+        try:
+            norm_path = normalize_usd_asset_path(raw)
+        except Exception as exc:
+            if self._status_label is not None:
+                self._status_label.text = f"USD 読込エラー: {exc}"
+            return
+
+        self._custom_usd_path_model.as_string = norm_path
+        # 単体で読み込んだカスタム USD をそのままタブ ⑤ のバッチ駆動でもすぐ試せるよう種別を連動させる
+        self._batch_asset_idx = _BATCH_ASSET_CUSTOM_IDX
+        self._batch_animate_model.as_bool = False
+        new_stage = self._single_new_stage_model.as_bool
+        self._ctrl.close_robot(remove_layer=not new_stage)
+
+        ctx = omni.usd.get_context()
+        try:
+            stage, robot_path = load_custom_usd_robot_stage(
+                ctx,
+                norm_path,
+                new_stage=new_stage,
+                with_obstacle=True,
+            )
+        except Exception as exc:
+            if self._status_label is not None:
+                self._status_label.text = f"USD ステージ構築エラー: {exc}"
+            return
+
+        self._ik_base_link = ""
+        self._ik_tip_link = ""
+        self._ik_active_mask_by_dof.clear()
+        self._last_target_pose = None
+        roots = self.rescan_stage_roots(auto_select=False)
+        # 参照先コンテナ直下にサブロートがある場合も含め、接続対象 Prim パスを決定する
+        target_prim = robot_path
+        if robot_path not in roots:
+            sub_matches = [r for r in roots if r.startswith(robot_path + "/")]
+            if len(sub_matches) == 1:
+                target_prim = sub_matches[0]
+        self._prim_path_model.as_string = target_prim
+        self._populate_root_combo()
+        self.connect_current_prim()
+
+        # ロボットの実寸バウンディングボックス全体が見える俯瞰位置へカメラを自動配置する
+        if new_stage and stage is not None:
+            try:
+                from isaacsim.core.utils.viewports import set_camera_view
+
+                prim = stage.GetPrimAtPath(robot_path)
+                purposes = [UsdGeom.Tokens.default_, UsdGeom.Tokens.render, UsdGeom.Tokens.proxy]
+                aligned = UsdGeom.BBoxCache(0.0, purposes).ComputeWorldBound(prim).ComputeAlignedRange()
+                if not aligned.IsEmpty():
+                    bmin, bmax = aligned.GetMin(), aligned.GetMax()
+                    center = 0.5 * (bmin + bmax)
+                    diag = max(0.9, float((bmax - bmin).GetLength()))
+                    set_camera_view(
+                        eye=np.array([center[0] + diag * 1.15, center[1] - diag * 1.15, center[2] + diag * 0.72], dtype=float),
+                        target=np.array([float(center[0]), float(center[1]), float(center[2])], dtype=float),
+                        camera_prim_path="/OmniverseKit_Persp",
+                    )
+            except Exception:
+                pass
+
     def load_dual_arm_sample(self) -> None:
         self._batch_animate_model.as_bool = False
         self._ctrl.close_robot(remove_layer=False)
@@ -1411,11 +1607,27 @@ class GeometricRobotExplorerWindow:
         if abs(self._batch_spacing_model.as_float - spacing) > 1e-6:
             self._batch_spacing_model.as_float = spacing
         asset_kind = _BATCH_ASSETS[self._batch_asset_idx][0]
+        custom_posix = ""
+        if asset_kind == "custom_usd":
+            try:
+                custom_posix = normalize_usd_asset_path(self._custom_usd_path_model.as_string)
+                self._custom_usd_path_model.as_string = custom_posix
+            except Exception as exc:
+                err_msg = f"カスタム USD 指定エラー: {exc}"
+                self._last_batch_load_text = err_msg
+                if self._batch_load_status_label is not None:
+                    self._batch_load_status_label.text = err_msg
+                if self._status_label is not None:
+                    self._status_label.text = err_msg
+                if was_animating and self._ctrl.view is not None:
+                    self._batch_animate_model.as_bool = True
+                return
+
         exec_mode = _BATCH_EXEC_MODES[self._batch_exec_idx][0]
         write_target = _WRITE_TARGETS[self._write_target_idx]
         convex_meshes = self._convex_meshes_model.as_bool
         use_cuda_graph = self._batch_cuda_graph_model.as_bool
-        desired_opts = (asset_kind, exec_mode, write_target, convex_meshes, use_cuda_graph)
+        desired_opts = (asset_kind, custom_posix, exec_mode, write_target, convex_meshes, use_cuda_graph)
 
         ctx = omni.usd.get_context()
         cur_stage = ctx.get_stage()
@@ -1428,50 +1640,62 @@ class GeometricRobotExplorerWindow:
             and cur_stage.GetPrimAtPath(self._ctrl.view_paths[0]).IsValid()
         )
 
-        if can_reuse and cur_stage is not None:
-            old_n = len(self._ctrl.view)  # type: ignore[arg-type]
-            t0 = time.perf_counter()
-            paths = resize_multi_robot_batch_sample_stage(
-                cur_stage,
-                self._ctrl.view_paths,
-                count=count,
-                spacing=spacing,
-                asset_kind=asset_kind,
-            )
-            t_stage_ms = (time.perf_counter() - t0) * 1e3
-            self._ctrl.resize_robot_view(paths)
-            t_view_ms = self._ctrl.last_view_load_ms
-            delta = count - old_n
-            delta_tag = f"+{delta}" if delta > 0 else (str(delta) if delta < 0 else "再整列")
-            self._last_batch_load_text = (
-                f"現在 {count} 台 稼働中 | 差分更新 ({old_n} -> {count} 台 [{delta_tag}]): "
-                f"ステージ {t_stage_ms/1e3:.2f} 秒 + View {t_view_ms/1e3:.2f} 秒 (計 {(t_stage_ms + t_view_ms)/1e3:.2f} 秒)"
-            )
-        else:
-            self._ctrl.close_robot(remove_layer=False)
-            t0 = time.perf_counter()
-            stage, paths = build_multi_robot_batch_sample_stage(
-                ctx,
-                count=count,
-                spacing=spacing,
-                asset_kind=asset_kind,
-            )
-            t_stage_ms = (time.perf_counter() - t0) * 1e3
-            self._ctrl.connect_robot_view(
-                stage,
-                paths,
-                asset_kind=asset_kind,
-                execution_mode=exec_mode,  # type: ignore[arg-type]
-                write_target=write_target,  # type: ignore[arg-type]
-                convex_meshes=convex_meshes,
-                use_cuda_graph=use_cuda_graph,
-            )
-            t_view_ms = self._ctrl.last_view_load_ms
-            self._active_batch_options = desired_opts
-            self._last_batch_load_text = (
-                f"現在 {count} 台 稼働中 | 新規構築 ({count} 台): "
-                f"ステージ {t_stage_ms/1e3:.2f} 秒 + View {t_view_ms/1e3:.2f} 秒 (計 {(t_stage_ms + t_view_ms)/1e3:.2f} 秒)"
-            )
+        try:
+            if can_reuse and cur_stage is not None:
+                old_n = len(self._ctrl.view)  # type: ignore[arg-type]
+                t0 = time.perf_counter()
+                paths = resize_multi_robot_batch_sample_stage(
+                    cur_stage,
+                    self._ctrl.view_paths,
+                    count=count,
+                    spacing=spacing,
+                    asset_kind=asset_kind,
+                    custom_usd_path=custom_posix or None,
+                )
+                t_stage_ms = (time.perf_counter() - t0) * 1e3
+                self._ctrl.resize_robot_view(paths)
+                t_view_ms = self._ctrl.last_view_load_ms
+                delta = count - old_n
+                delta_tag = f"+{delta}" if delta > 0 else (str(delta) if delta < 0 else "再整列")
+                self._last_batch_load_text = (
+                    f"現在 {count} 台 稼働中 | 差分更新 ({old_n} -> {count} 台 [{delta_tag}]): "
+                    f"ステージ {t_stage_ms/1e3:.2f} 秒 + View {t_view_ms/1e3:.2f} 秒 (計 {(t_stage_ms + t_view_ms)/1e3:.2f} 秒)"
+                )
+            else:
+                self._ctrl.close_robot(remove_layer=False)
+                t0 = time.perf_counter()
+                stage, paths = build_multi_robot_batch_sample_stage(
+                    ctx,
+                    count=count,
+                    spacing=spacing,
+                    asset_kind=asset_kind,
+                    custom_usd_path=custom_posix or None,
+                )
+                t_stage_ms = (time.perf_counter() - t0) * 1e3
+                asset_tag = f"custom:{custom_posix}" if asset_kind == "custom_usd" else asset_kind
+                self._ctrl.connect_robot_view(
+                    stage,
+                    paths,
+                    asset_kind=asset_tag,
+                    execution_mode=exec_mode,  # type: ignore[arg-type]
+                    write_target=write_target,  # type: ignore[arg-type]
+                    convex_meshes=convex_meshes,
+                    use_cuda_graph=use_cuda_graph,
+                )
+                t_view_ms = self._ctrl.last_view_load_ms
+                self._active_batch_options = desired_opts
+                self._last_batch_load_text = (
+                    f"現在 {count} 台 稼働中 | 新規構築 ({count} 台): "
+                    f"ステージ {t_stage_ms/1e3:.2f} 秒 + View {t_view_ms/1e3:.2f} 秒 (計 {(t_stage_ms + t_view_ms)/1e3:.2f} 秒)"
+                )
+        except Exception as exc:
+            err_msg = f"バッチ View 構築エラー: {exc}"
+            self._last_batch_load_text = err_msg
+            if self._batch_load_status_label is not None:
+                self._batch_load_status_label.text = err_msg
+            if self._status_label is not None:
+                self._status_label.text = err_msg
+            return
 
         # 初回新規構築時、または自動俯瞰が ON のときは原点中心グリッド全体が収まる位置へカメラを合わせる
         if (not can_reuse) or self._batch_auto_frame_camera_model.as_bool:

@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, Vt
+from pxr import Gf, Sdf, Tf, Usd, UsdGeom, UsdLux, UsdPhysics, Vt
 
 try:
     from pxr import PhysxSchema
@@ -432,8 +432,199 @@ def compute_auto_grid_dims(count: int) -> tuple[int, int]:
     return cols, rows
 
 
-def _resolve_batch_asset(asset_kind: str) -> tuple[Path | None, str]:
-    """バッチ駆動用の参照 USD パスと Prim 名接頭辞 (`"UR"` または `"DualArm"`) を解決する。"""
+def normalize_usd_asset_path(raw_path: str) -> str:
+    """ユーザー入力の USD / USDA パス文字列から前後空白・引用符を除去し、実在する POSIX パス (または URL) へ正規化する。"""
+    cleaned = (raw_path or "").strip().strip('"').strip("'")
+    if not cleaned:
+        raise ValueError("USD / USDA ファイルパスが空です。パスを入力するか「参照...」から選択してください。")
+    if "://" in cleaned:
+        return cleaned
+    p = Path(cleaned).expanduser()
+    if not p.is_absolute():
+        cand = (_find_isaac_root() / p).resolve()
+        p = cand if cand.exists() else p.resolve()
+    else:
+        p = p.resolve()
+    if not p.exists():
+        raise FileNotFoundError(f"指定された USD / USDA ファイルが見つかりません: {p}")
+    if p.is_dir():
+        raise IsADirectoryError(f"フォルダではなく .usd / .usda / .usdc ファイルを指定してください: {p}")
+    return p.as_posix()
+
+
+def _derive_robot_prefix_from_path(asset_posix: str, fallback_name: str = "CustomRobot") -> str:
+    """ファイル名 (`robot.usda` のように汎用名なら親フォルダ名) から有効な USD Prim 識別子を生成する。"""
+    clean_url = asset_posix.split("?", 1)[0].rstrip("/")
+    p = Path(clean_url)
+    stem = p.stem
+    if stem.lower() in ("robot", "model", "asset", "scene", "main") and p.parent.name:
+        raw = p.parent.name
+    else:
+        raw = stem or fallback_name
+    ident = Tf.MakeValidIdentifier(raw)
+    if not ident or ident.startswith("_") and len(ident.strip("_")) == 0:
+        return fallback_name
+    return ident
+
+
+def _pick_robot_container_prim_from_world(world_prim: Usd.Prim, stage: Usd.Stage) -> Sdf.Path | None:
+    """`/World` コンテナ丸ごとのステージ USD から、ライトや PhysicsScene を除いたロボット本体 Prim パスを特定する。"""
+    roots = scan_stage_robot_roots(stage)
+    for r_path in roots:
+        prim = stage.GetPrimAtPath(r_path)
+        if not prim or not prim.IsValid():
+            continue
+        # UR10e の `/World/UR10e/root_joint` のように Joint 自身に ArticulationRootAPI が付いている場合は親 Xform を採用する
+        while prim and prim.IsValid() and (prim.IsA(UsdPhysics.Joint) or prim.HasAPI(UsdPhysics.RigidBodyAPI)):
+            parent = prim.GetParent()
+            if not parent or parent.IsPseudoRoot() or parent == world_prim:
+                break
+            prim = parent
+        if prim and prim.IsValid() and prim != world_prim:
+            return prim.GetPath()
+    return None
+
+
+def resolve_custom_usd_reference(usd_path: str) -> tuple[Sdf.Reference, str, str]:
+    """任意の `.usd` / `.usda` / `.usdc` / `.usdz` アセットから `(Sdf.Reference, prim_prefix, asset_posix)` を解決する。
+
+    対応する USD 構造:
+        1. `defaultPrim` が設定された標準ロボットアセット (`defaultPrim = "robot"` / `"ur10e"` 等) -> 標準 `Sdf.Reference(asset_posix)`
+        2. `defaultPrim = "World"` のシーン保存ファイル -> `/World` 配下のロボットルート Prim を自動抽出してピンポイント参照
+        3. `defaultPrim` が未設定の手書き `.usda` -> ルート定義 Prim を自動検出して明示ターゲット参照
+    """
+    asset_posix = normalize_usd_asset_path(usd_path)
+    lyr = Sdf.Layer.FindOrOpen(asset_posix)
+    if lyr is None:
+        raise ValueError(f"USD レイヤーとして開けませんでした: {asset_posix}")
+
+    probe = Usd.Stage.Open(lyr)
+    if probe is None:
+        raise ValueError(f"USD ステージとして開けませんでした: {asset_posix}")
+
+    prefix = _derive_robot_prefix_from_path(asset_posix)
+    def_prim = probe.GetDefaultPrim()
+    if def_prim and def_prim.IsValid():
+        is_world_container = (
+            def_prim.GetName().lower() == "world"
+            and not def_prim.HasAPI(UsdPhysics.ArticulationRootAPI)
+            and not _has_isaac_robot_api(def_prim)
+        )
+        if is_world_container:
+            sub_target = _pick_robot_container_prim_from_world(def_prim, probe)
+            if sub_target is not None:
+                sub_prefix = Tf.MakeValidIdentifier(sub_target.name) or prefix
+                return Sdf.Reference(asset_posix, sub_target), sub_prefix, asset_posix
+        return Sdf.Reference(asset_posix), prefix, asset_posix
+
+    # `defaultPrim` 未設定ファイル: カメラ・ライト・PhysicsScene を除くルート Prim から探す
+    candidates = [
+        ch
+        for ch in probe.GetPseudoRoot().GetChildren()
+        if ch.IsDefined()
+        and not ch.IsA(UsdGeom.Camera)
+        and not ch.IsA(UsdPhysics.Scene)
+        and not ch.GetTypeName().endswith("Light")
+    ]
+    if not candidates:
+        raise ValueError(f"USD ファイル内に参照可能なルート Prim が見つかりません (defaultPrim も未設定): {asset_posix}")
+    chosen = candidates[0]
+    if chosen.GetName().lower() == "world" and not chosen.HasAPI(UsdPhysics.ArticulationRootAPI) and not _has_isaac_robot_api(chosen):
+        sub_target = _pick_robot_container_prim_from_world(chosen, probe)
+        if sub_target is not None:
+            sub_prefix = Tf.MakeValidIdentifier(sub_target.name) or prefix
+            return Sdf.Reference(asset_posix, sub_target), sub_prefix, asset_posix
+    chosen_prefix = Tf.MakeValidIdentifier(chosen.GetName()) or prefix
+    return Sdf.Reference(asset_posix, chosen.GetPath()), chosen_prefix, asset_posix
+
+
+def load_custom_usd_robot_stage(
+    ctx,
+    usd_path: str,
+    *,
+    new_stage: bool = True,
+    with_obstacle: bool = True,
+) -> tuple[Usd.Stage, str]:
+    """ユーザー指定の `.usd` / `.usda` / `.usdc` ファイルを単体検証用ステージへ読み込み、`(stage, connect_prim_path)` を返す。
+
+    ファイル検証 (`resolve_custom_usd_reference`) を `ctx.new_stage()` より前に実行するため、
+    パス誤入力時に現在開いているステージを誤って白紙化しない。
+    """
+    sdf_ref, prefix, _asset_posix = resolve_custom_usd_reference(usd_path)
+
+    stage = ctx.get_stage()
+    if new_stage or stage is None:
+        ctx.new_stage()
+        stage = ctx.get_stage()
+        _prepare_clean_world(stage, with_physics_scene=True)
+    else:
+        UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+        if not stage.GetPrimAtPath("/World").IsValid():
+            UsdGeom.Xform.Define(stage, "/World")
+
+    base_path = f"/World/{prefix}"
+    robot_path = base_path
+    suffix = 1
+    while stage.GetPrimAtPath(robot_path).IsValid():
+        robot_path = f"{base_path}_{suffix}"
+        suffix += 1
+
+    prim = stage.DefinePrim(robot_path, "Xform")
+    prim.GetReferences().AddReference(sdf_ref)
+
+    # 読み込んだロボットの実寸バウンディングボックスから、床・環境障害物・IK ターゲット・far clip を自動調整する
+    rx_half, ry_half, rz_min, rz_max = 0.45, 0.45, 0.0, 0.85
+    try:
+        purposes = [UsdGeom.Tokens.default_, UsdGeom.Tokens.render, UsdGeom.Tokens.proxy]
+        bbox_cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), purposes)
+        aligned = bbox_cache.ComputeWorldBound(prim).ComputeAlignedRange()
+        if not aligned.IsEmpty():
+            bmin = aligned.GetMin()
+            bmax = aligned.GetMax()
+            rx_half = max(0.20, 0.5 * float(bmax[0] - bmin[0]), abs(float(bmax[0])), abs(float(bmin[0])))
+            ry_half = max(0.20, 0.5 * float(bmax[1] - bmin[1]), abs(float(bmax[1])), abs(float(bmin[1])))
+            rz_min = float(bmin[2])
+            rz_max = max(float(bmin[2]) + 0.25, float(bmax[2]))
+    except Exception:
+        pass
+
+    span = max(1.5, rx_half * 2.4, ry_half * 2.4, rz_max * 1.8)
+    if new_stage:
+        persp = stage.GetPrimAtPath("/OmniverseKit_Persp")
+        if persp and persp.IsValid():
+            UsdGeom.Camera(persp).CreateClippingRangeAttr().Set(Gf.Vec2f(0.01, max(1000.0, float(span * 15.0))))
+        floor_prim = stage.GetPrimAtPath("/World/VisualFloor")
+        if floor_prim and floor_prim.IsValid():
+            fxf = UsdGeom.Xformable(floor_prim)
+            fxf.ClearXformOpOrder()
+            fxf.AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, min(-0.04, rz_min - 0.03)))
+            fxf.AddScaleOp().Set(Gf.Vec3d(max(3.0, span * 2.2), max(3.0, span * 2.2), 0.02))
+
+    if with_obstacle and new_stage:
+        obs_x = min(1.2, max(0.28, rx_half * 0.72))
+        obs_y = min(0.8, max(0.16, ry_half * 0.45))
+        obs_z = rz_min + max(0.22, 0.48 * (rz_max - rz_min))
+        ensure_obstacle_box(stage, "/World/ObstacleBox", position=(obs_x, obs_y, obs_z), scale=(0.16, 0.16, 0.24))
+        ensure_ik_target_frame(
+            stage,
+            "/World/_GeometricExplorerIkTarget",
+            position=(obs_x * 0.92, obs_y * 1.05, obs_z + 0.10),
+        )
+
+    return stage, robot_path
+
+
+def _resolve_batch_asset(
+    asset_kind: str,
+    custom_usd_path: str | None = None,
+) -> tuple[Sdf.Reference | None, str]:
+    """バッチ駆動用の参照 `Sdf.Reference` と Prim 名接頭辞を解決する (`custom_usd` / `ur10e` / `dual_arm` 対応)。"""
+    if asset_kind == "custom_usd" or (custom_usd_path and asset_kind not in ("ur10e", "dual_arm")):
+        if not custom_usd_path or not custom_usd_path.strip():
+            raise ValueError("任意の USD / USDA でバッチ構築するには、USD / USDA ファイルパスを指定してください。")
+        sdf_ref, prefix, _ = resolve_custom_usd_reference(custom_usd_path)
+        return sdf_ref, prefix
+
     isaac_root = _find_isaac_root()
     ur10e_usd = isaac_root / "exts" / "isaacsim.asset.transformer.rules" / "data" / "tests" / "ur10e" / "ur10e.usd"
     contract_usda = (
@@ -449,7 +640,7 @@ def _resolve_batch_asset(asset_kind: str) -> tuple[Path | None, str]:
     use_ur10e = (asset_kind == "ur10e" and ur10e_usd.exists()) or (not contract_usda.exists() and ur10e_usd.exists())
     ref_asset = ur10e_usd if use_ur10e else (contract_usda if contract_usda.exists() else None)
     prefix = "UR" if use_ur10e else "DualArm"
-    return ref_asset, prefix
+    return (Sdf.Reference(ref_asset.as_posix()) if ref_asset is not None else None), prefix
 
 
 def _update_batch_world_bounds(stage: Usd.Stage, *, cols: int, rows: int, spacing: float) -> None:
@@ -486,20 +677,17 @@ def build_multi_robot_batch_sample_stage(
     count: int = 8,
     spacing: float = 1.5,
     asset_kind: str = "ur10e",
+    custom_usd_path: str | None = None,
 ) -> tuple[Usd.Stage, list[str]]:
-    """指定された `count` (台数・上限なし) と `spacing` (隣り合うロボット間の間隔 [m]) だけから、
+    """指定された `count` (台数・上限なし)・`spacing` (間隔 [m])・任意の USD / USDA アセットから、
     原点 `(0, 0, 0)` を中心に整列したグリッドステージを自動構築する。
 
-    設計上のポイント:
-        - `GeometricRobotView` は Newton GPU バッチ (`collision_backend="newton"`) で動作するため、
-          `UsdPhysics.Scene` を省く (`with_physics_scene=False`) ことで `omni.physx` による 1,000 台分の
-          不要な物理シーンスキャン負荷をゼロにする。
-        - 固定 4 桁以上ゼロ埋めパス (`/World/UR_0000`, ...) を採用することで、後から `+N` / `-N` で
-          台数を増減しても既存ロボットの Prim パスが変わらず、`resize_multi_robot_batch_sample_stage` で
-          差分のみを高速更新できる。
+    `ctx.new_stage()` の前にアセット存在検証を行うため、パス誤入力時に既存ステージを破壊しない。
     """
     count = max(1, int(count))
     spacing = max(0.05, float(spacing))
+    # ステージを白紙化する前に参照先 USD を検証・解決する
+    _resolve_batch_asset(asset_kind, custom_usd_path=custom_usd_path)
 
     ctx.new_stage()
     stage = ctx.get_stage()
@@ -510,6 +698,7 @@ def build_multi_robot_batch_sample_stage(
         count=count,
         spacing=spacing,
         asset_kind=asset_kind,
+        custom_usd_path=custom_usd_path,
     )
     return stage, paths
 
@@ -521,20 +710,20 @@ def resize_multi_robot_batch_sample_stage(
     count: int,
     spacing: float,
     asset_kind: str = "ur10e",
+    custom_usd_path: str | None = None,
 ) -> list[str]:
     """既存ステージ上のロボット Prim を維持したまま、`+N` 追加・`-N` 削除・グリッド間隔再整列を 1 回の `Sdf.ChangeBlock` で行う。"""
     count = max(1, int(count))
     spacing = max(0.05, float(spacing))
     cols, rows = compute_auto_grid_dims(count)
-    ref_asset, prefix = _resolve_batch_asset(asset_kind)
+    sdf_ref, prefix = _resolve_batch_asset(asset_kind, custom_usd_path=custom_usd_path)
     target_paths = [f"/World/{prefix}_{i:04d}" for i in range(count)]
     target_set = set(target_paths)
     existing_set = set(existing_paths)
     to_remove = [p for p in existing_paths if p not in target_set]
 
-    if ref_asset is not None:
+    if sdf_ref is not None:
         root_layer = stage.GetRootLayer()
-        ref_posix = ref_asset.as_posix()
         op_order = Vt.TokenArray(["xformOp:translate"])
         with Sdf.ChangeBlock():
             world_spec = Sdf.CreatePrimInLayer(root_layer, "/World")
@@ -553,7 +742,7 @@ def resize_multi_robot_batch_sample_stage(
                     ps = Sdf.CreatePrimInLayer(root_layer, prim_path)
                     ps.specifier = Sdf.SpecifierDef
                     ps.typeName = "Xform"
-                    ps.referenceList.prependedItems.append(Sdf.Reference(ref_posix))
+                    ps.referenceList.prependedItems.append(sdf_ref)
                 t_spec = ps.attributes.get("xformOp:translate") or Sdf.AttributeSpec(
                     ps, "xformOp:translate", Sdf.ValueTypeNames.Double3
                 )

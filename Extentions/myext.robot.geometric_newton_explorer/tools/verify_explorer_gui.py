@@ -134,7 +134,152 @@ def main() -> None:
             TAB_JSON_CODE,
         )
 
-        # タブ ①: ステージ & 接続・Layer のスクリーンショット + merge_variant_components=True 再接続
+        # タブ ①: カスタム .usda 単体読込 (defaultPrim なし USDA / 引用符付きパス / 既存ステージ追加 / FilePickerDialog) + DualArm サンプル
+        no_def_usda = OUT_DIR / "no_default_prim_test.usda"
+        no_def_usda.write_text(
+            """#usda 1.0
+(
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "CustomTwoLink" (
+    prepend apiSchemas = ["PhysicsArticulationRootAPI"]
+)
+{
+    def Xform "base_link" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        def Cube "geom" (
+            prepend apiSchemas = ["PhysicsCollisionAPI"]
+        )
+        {
+            double size = 0.16
+        }
+    }
+
+    def Xform "link1" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0, 0, 0.22)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Capsule "geom" (
+            prepend apiSchemas = ["PhysicsCollisionAPI"]
+        )
+        {
+            double height = 0.20
+            double radius = 0.04
+        }
+    }
+
+    def Xform "link2" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI"]
+    )
+    {
+        double3 xformOp:translate = (0, 0, 0.48)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Capsule "geom" (
+            prepend apiSchemas = ["PhysicsCollisionAPI"]
+        )
+        {
+            double height = 0.20
+            double radius = 0.035
+        }
+    }
+
+    def PhysicsFixedJoint "root_joint"
+    {
+        rel physics:body1 = </CustomTwoLink/base_link>
+    }
+
+    def PhysicsRevoluteJoint "joint1"
+    {
+        uniform token physics:axis = "Z"
+        rel physics:body0 = </CustomTwoLink/base_link>
+        rel physics:body1 = </CustomTwoLink/link1>
+        float physics:lowerLimit = -180
+        float physics:upperLimit = 180
+        point3f physics:localPos0 = (0, 0, 0.22)
+        point3f physics:localPos1 = (0, 0, 0)
+    }
+
+    def PhysicsRevoluteJoint "joint2"
+    {
+        uniform token physics:axis = "Y"
+        rel physics:body0 = </CustomTwoLink/link1>
+        rel physics:body1 = </CustomTwoLink/link2>
+        float physics:lowerLimit = -150
+        float physics:upperLimit = 150
+        point3f physics:localPos0 = (0, 0, 0.26)
+        point3f physics:localPos1 = (0, 0, 0)
+    }
+}
+""",
+            encoding="utf-8",
+        )
+
+        # (0a) FilePickerDialog の起動・フィルタ初期化・非表示化検証
+        win._open_usd_file_picker(for_batch=False)
+        for _ in range(4):
+            app.update()
+        assert win._file_picker_dialog is not None, "FilePickerDialog が生成されなかった"
+        win._file_picker_dialog.hide()
+        for _ in range(2):
+            app.update()
+        _log("[CHECK 0a] FilePickerDialog open & hide OK")
+
+        # (0b) defaultPrim を持たない手書き .usda の単体読込検証
+        win._custom_usd_path_model.as_string = str(no_def_usda)
+        win.load_custom_usd_single()
+        for _ in range(6):
+            app.update()
+        assert ctrl.robot is not None and ctrl.robot.num_dofs == 2, f"defaultPrim なし USDA の接続失敗: {ctrl.robot}"
+        _log(f"[CHECK 0b] defaultPrim-less USDA loaded: prim={ctrl.prim_path}, dofs={ctrl.robot.num_dofs}")
+
+        # (0c) 実アセット multi_arm/robot.usda を引用符付きパス (エクスプローラ「パスのコピー」想定) で単体読込 + 既存ステージ追加モード検証
+        multi_arm_usda = (
+            ISAAC_ROOT
+            / "extsUser"
+            / "Extentions"
+            / "myext.robot.assembly_pipeline"
+            / "examples"
+            / "out"
+            / "multi_arm"
+            / "robot.usda"
+        )
+        assert multi_arm_usda.is_file(), f"テスト用 USDA が見つからない: {multi_arm_usda}"
+        win._single_new_stage_model.as_bool = True
+        win._custom_usd_path_model.as_string = f'"{multi_arm_usda}"'
+        win.load_custom_usd_single()
+        for _ in range(8):
+            app.update()
+        assert ctrl.robot is not None and ctrl.robot.num_dofs >= 10, f"multi_arm DOF 数が想定外: {ctrl.robot}"
+        assert "arm1" in ctrl.robot.component_names and "arm4" in ctrl.robot.component_names
+        assert win._batch_asset_idx == 2, "単体カスタム USD 読込後にバッチ側の種別が custom_usd に連動していない"
+        _log(
+            f"[CHECK 0c] Custom multi_arm/robot.usda single load OK: prim={ctrl.prim_path}, "
+            f"dofs={ctrl.robot.num_dofs}, components={ctrl.robot.component_names}"
+        )
+
+        # 既存ステージ維持モード (new_stage=False) で 2 台目・3 台目のカスタムロボットを現ステージへ追加できることを確認
+        win._single_new_stage_model.as_bool = False
+        win.load_custom_usd_single(str(no_def_usda))
+        for _ in range(4):
+            app.update()
+        assert ctrl.robot is not None and ctrl.robot.num_dofs == 2
+        assert ctrl.prim_path == "/World/CustomTwoLink", f"既存ステージへの 2 台目追加パスが想定外: {ctrl.prim_path}"
+        assert ctrl.robot.stage.GetPrimAtPath("/World/multi_arm").IsValid(), "1 台目の /World/multi_arm が消えている"
+        win.load_custom_usd_single(str(no_def_usda))
+        for _ in range(4):
+            app.update()
+        assert ctrl.prim_path == "/World/CustomTwoLink_1", f"同名衝突回避パスが想定外: {ctrl.prim_path}"
+        win._single_new_stage_model.as_bool = True
+        win._custom_usd_path_model.as_string = multi_arm_usda.as_posix()
+        _log(f"[CHECK 0d] Append custom USDA to existing stage OK: prims=(/World/multi_arm, /World/CustomTwoLink, {ctrl.prim_path})")
+
+        # タブ ①: DualArm サンプル読込 + merge_variant_components=True 再接続 + スクリーンショット
         win.load_dual_arm_sample()
         for _ in range(6):
             app.update()
@@ -317,13 +462,51 @@ def main() -> None:
         assert "<robot" in win._inspector_text_model.as_string
         _log("[CHECK 8c] Tab 6 describe() JSON & model_to_urdf() XML OK")
 
-        # タブ ⑤: GeometricRobotView (400 台新規構築 -> +600 台で 1,000 台へ差分増設 -> -200 台で 800 台へ差分削減)
+        # タブ ⑤: カスタム .usda バッチ構築 & +N / -N 差分増減 -> 続けて 1,000 台 UR10e バッチ差分増減
         import time
 
         win.switch_tab(TAB_BATCH)
         for _ in range(6):
             app.update()
         assert win.active_tab == TAB_BATCH
+
+        # (9-0) カスタム .usda (multi_arm/robot.usda) をパス入力で自動選択し、12 台構築 -> +8 台 (20 台) -> -4 台 (16 台) を検証
+        win._batch_asset_idx = 0
+        win._custom_usd_path_model.as_string = ""
+        win._custom_usd_path_model.as_string = str(multi_arm_usda)
+        for _ in range(2):
+            app.update()
+        assert win._batch_asset_idx == 2, "タブ ⑤ でパス入力時にロボット種別が custom_usd へ自動切替されなかった"
+        win._batch_count_model.as_int = 12
+        win._batch_step_model.as_int = 8
+        win._batch_spacing_model.as_float = 2.40
+        win.load_batch_view_sample(prefer_incremental=False)
+        for _ in range(6):
+            app.update()
+        assert ctrl.view is not None and len(ctrl.view) == 12 and ctrl.view.num_dofs >= 10
+        _log(f"[CHECK 9-0a] Custom USDA batch initial 12 robots: dofs={ctrl.view.num_dofs} ({win._last_batch_load_text})")
+
+        win.adjust_batch_view_count(+8)
+        for _ in range(6):
+            app.update()
+        assert ctrl.view is not None and len(ctrl.view) == 20
+        assert "with_articulations" in win._code_text_model.as_string
+        shot_tab5_custom = OUT_DIR / "07_tab5_custom_usda_batch.png"
+        _capture_full_app_window(app, shot_tab5_custom)
+        _log(f"[CHECK 9-0b] Custom USDA batch +8 (12 -> 20 robots): {win._last_batch_load_text}")
+
+        win.adjust_batch_view_count(-4)
+        for _ in range(4):
+            app.update()
+        assert ctrl.view is not None and len(ctrl.view) == 16
+        custom_hits = ctrl.evaluate_view_collisions(scope="within", record_code=False)
+        assert len(custom_hits) == 16
+        _log(f"[CHECK 9-0c] Custom USDA batch -4 (20 -> 16 robots): {win._last_batch_load_text}")
+
+        # (9a..e) UR10e 400 台新規構築 -> +600 台で 1,000 台へ差分増設 -> -200 台で 800 台へ差分削減
+        win._batch_asset_idx = 0
+        if win._batch_asset_combo is not None:
+            win._batch_asset_combo.model.get_item_value_model().as_int = 0
         win._batch_count_model.as_int = 400
         win._batch_step_model.as_int = 600
         win._batch_spacing_model.as_float = 1.35
