@@ -11,18 +11,18 @@
 
   <div class="page-shell no-toc">
     <main class="page-main">
-      <!-- 1. ヘッダー＆環境バッジ -->
+      <!-- 1. ヘッダー＆環境バッジ（右側が不自然に空かない全幅レイアウト） -->
       <section class="page-hero">
         <div class="hero-badges">
-          <span class="badge badge-exp">完全ガイド・ハブ</span>
-          <span class="status-badge status-confirmed">実機・ソースコード検証済み（V-01〜V-14）</span>
+          <span class="badge badge-exp">総合ガイド・目次</span>
+          <span class="status-badge status-confirmed">実機動作・ソースコード裏付け済み</span>
         </div>
         <h1>Isaac Sim 6.2.0 <code>carb.settings</code> 完全ガイド</h1>
         <p class="hero-sub">
-          Omniverse Kit 110.4.0 の設定レジストリ <code>carb.settings</code> について、インストール先ソースコードと実機実行の両面で裏付けを取った技術解説・ハンズオン演習・ハウツーレシピ・チートシート・対話型ダンプビューアを 1 ページ 1 責務でまとめたドキュメント群です。
+          Omniverse Kit 110.4.0 の設定レジストリ <code>carb.settings</code> について、設定が読み込まれる優先順位・値が効くタイミング・描画や物理との同期・コマンドライン引数や <code>.kit</code> / <code>extension.toml</code> の書き方をまとめました。各ページでは結論と使い方を簡潔に解説し、確認手順やソースコード上の根拠は独立した <a href="07_verification.html"><strong>07 検証と根拠</strong></a> ページへ分離しています。
         </p>
-        <div class="env-strip" aria-label="検証済み基準環境">
-          <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
+        <div class="env-strip" aria-label="対象バージョンと確認環境">
+          <span class="env-chip">Isaac Sim 6.2.0</span>
           <span class="env-chip">Omniverse Kit 110.4.0</span>
           <span class="env-chip">Python 3.12</span>
           <span class="env-chip">OpenUSD 25.11</span>
@@ -33,52 +33,52 @@
 
       <!-- 2. 今やりたいこと別クイック導線（4カード） -->
       <section class="content-section" id="quick-nav">
-        <h2>今やりたいこと別 クイック導線</h2>
+        <h2>目的からすぐ開くクイック導線</h2>
         <div class="card-grid-2">
           <a class="quick-card" href="01_architecture.html">
-            <span class="quick-card-q">仕組みと優先順位・リセットを俯瞰したい</span>
-            <span class="quick-card-a">Kit 4 層構成・6 段階の読み込み優先順位・/persistent の保存タイミング・3 種のリセット作用先を図 1・図 2 で確認できます。</span>
+            <span class="quick-card-q">設定の優先順位・保存先・.kit や extension.toml の書き方を知りたい</span>
+            <span class="quick-card-a">6 段階の読み込み優先順位、<code>/persistent</code> の自動保存タイミング、3 種類のリセット操作の違い、<code>.kit</code> 継承と TOML スキーマを確認できます。</span>
           </a>
           <a class="quick-card accent-amber" href="02_runtime_lifecycle.html">
-            <span class="quick-card-q">Script Editor で変えたのに効かない理由を知りたい</span>
-            <span class="quick-card-a">設定値が参照される 5 類型タイムライン（図 3）・Settings UI の「縦長の ■」の正体・Python API と CLI 構文を確認できます。</span>
+            <span class="quick-card-q">Script Editor で値を変えたのに効かない理由を知りたい</span>
+            <span class="quick-card-a">設定値が参照される 5 つのタイミング類型、ビューポート上部メニューの青い縦長 <code>▮</code> の正体、Python 購読 API と CLI 型変換規則を確認できます。</span>
           </a>
           <a class="quick-card accent-green" href="03_performance_sync.html">
-            <span class="quick-card-q">FPS・CPU 負荷・Fabric 同期・描画設定を最適化したい</span>
-            <span class="quick-card-a">RunLoop 待機方式の 60 Hz 実測比較・USD→Fabric→Hydra 経路（図 4）・RenderSettings 二層同期（図 5）・Vulkan vs D3D12 を確認できます。</span>
+            <span class="quick-card-q">FPS・CPU 負荷・Fabric 同期・描画設定の競合を整理したい</span>
+            <span class="quick-card-a">メインループ待機方式の周期精度と CPU 使用量、USD → Fabric → Hydra の同期経路、RenderSettings の優先順、Vulkan と Direct3D 12 の差を確認できます。</span>
           </a>
           <a class="quick-card accent-purple" href="05_cheatsheet.html">
-            <span class="quick-card-q">設定キー・デバッグ／テスト用フラグ・全ダンプを今すぐ引きたい</span>
-            <span class="quick-card-a">主要 27 キー反映マトリクス・デバッグ 12 設定・CI 隔離フラグは 05 へ、実機 6,384 キーの対話検索は 06 へ進めます。</span>
+            <span class="quick-card-q">設定キーの意味・デフォルト値・露出有無・公式 URL をすぐ引きたい</span>
+            <span class="quick-card-a">主要キーやデバッグ・CI 隔離フラグの早見表は 05 へ、実機全 6,384 キーの横断検索・ツリー表示は 06 設定ビューアへ進めます。</span>
           </a>
         </div>
-        <p style="margin: 0; font-size: 13px; color: var(--text-muted);">
-          実機全ダンプ（6,384 行）を JSON ツリーとスラッシュ検索で直接調べる場合は <a href="06_dump_viewer.html"><strong>06_dump_viewer.html（設定一覧インタラクティブビューア）</strong></a> を開いてください。
+        <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">
+          実機の全設定ダンプ（6,384 キー、意味・デフォルト値・<code>extension.toml</code> 公開フラグ・公式ドキュメント URL 付き）を直接検索する場合は <a href="06_dump_viewer.html"><strong>06 設定ビューア（06_dump_viewer.html）</strong></a> を開いてください。
         </p>
       </section>
 
-      <!-- 3. 全6ページカード一覧 -->
+      <!-- 3. 全7ページカード一覧 -->
       <section class="content-section" id="all-pages">
-        <h2>全 6 ページ一覧（区分・収録図解・トピック）</h2>
+        <h2>全 7 ページの構成</h2>
         <div class="card-grid">
           <article class="doc-card">
             <div class="doc-card-head">
               <span class="doc-card-num">PAGE 01</span>
               <span>
                 <span class="badge badge-exp">解説</span>
-                <span class="status-badge status-confirmed">図 1・図 2 収録</span>
+                <span class="status-badge status-confirmed">図 1・図 2</span>
               </span>
             </div>
-            <h3><a href="01_architecture.html">構造・優先順位・永続化・既定値・リセット</a></h3>
-            <p>Omniverse Kit の 4 層構造と <code>carb.settings</code> のメモリ／ディスク境界を整理します。</p>
+            <h3><a href="01_architecture.html">仕組み・優先順位・永続化・TOML スキーマ</a></h3>
+            <p>設定を定義する 4 つの層と、メモリ・ディスク間の保存やリセットの境界を整理します。</p>
             <ul class="doc-card-list">
-              <li>Kit 4 層構成と名前空間の露出パターン（図 1）</li>
-              <li>V-04 反証修正済みの 6 段階優先順位と <code>user.toml</code> の 3 つの罠</li>
-              <li><code>/persistent</code> の 1 フレーム後保存と <code>/defaults</code>・<code>*-defaults</code></li>
-              <li>リセット 3 操作の分裂と <code>--reset-user</code> の影響範囲（図 2）</li>
+              <li>Kit の 4 層構造と設定キーの名前空間（図 1）</li>
+              <li>6 段階の読み込み優先順位と <code>user.toml</code> の注意点</li>
+              <li><code>/persistent</code> の自動保存と <code>/defaults</code>・リセット 3 操作（図 2）</li>
+              <li><code>.kit</code> の継承方法（<code>[dependencies]</code>）と <code>.kit</code> / <code>extension.toml</code> 網羅スキーマ</li>
             </ul>
             <div class="doc-card-foot">
-              <span style="color: var(--text-dim);">V-01 / V-02 / V-03 / V-04</span>
+              <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証と根拠 ↗</a>
               <a href="01_architecture.html">ページを開く →</a>
             </div>
           </article>
@@ -88,19 +88,19 @@
               <span class="doc-card-num">PAGE 02</span>
               <span>
                 <span class="badge badge-exp">解説</span>
-                <span class="status-badge status-confirmed">図 3 収録</span>
+                <span class="status-badge status-confirmed">図 3</span>
               </span>
             </div>
-            <h3><a href="02_runtime_lifecycle.html">反映タイミング 5 類型・UI の罠・API・CLI 構文</a></h3>
-            <p>「<code>set()</code> したのに効かない」現象を 5 類型タイムラインで切り分けます。</p>
+            <h3><a href="02_runtime_lifecycle.html">設定が効く 5 つの時期・UI の挙動・API と CLI</a></h3>
+            <p><code>settings.set()</code> を呼んでもすぐ効かない原因を、参照される時期ごとに切り分けます。</p>
             <ul class="doc-card-list">
-              <li><code>readLights=False</code> の V-05 実測 3 条件比較</li>
-              <li>設定値が参照される 5 類型タイムライン（図 3）</li>
-              <li>Settings UI の「縦長の ■」と通知仕様の 4 パターン</li>
-              <li>Python 購読 API の罠と CLI 配列／型変換ルール</li>
+              <li>設定値が読み取られる 5 種類のタイミング（図 3）</li>
+              <li>ログレベル固定・1 フレーム遅延・片道ロックなどの注意点</li>
+              <li>ビューポート <code>PhysX</code> メニューの青い縦長 <code>▮</code> と変更通知の仕組み</li>
+              <li>Python 購読 API の使い方と CLI 引数の型変換ルール</li>
             </ul>
             <div class="doc-card-foot">
-              <span style="color: var(--text-dim);">V-04 / V-05 / V-06 / V-07 / V-08</span>
+              <a class="verify-ref" href="07_verification.html#verify-timing">検証と根拠 ↗</a>
               <a href="02_runtime_lifecycle.html">ページを開く →</a>
             </div>
           </article>
@@ -110,19 +110,19 @@
               <span class="doc-card-num">PAGE 03</span>
               <span>
                 <span class="badge badge-exp">解説</span>
-                <span class="status-badge status-confirmed">図 4・図 5 収録</span>
+                <span class="status-badge status-confirmed">図 4・図 5</span>
               </span>
             </div>
-            <h3><a href="03_performance_sync.html">性能設定総まとめ（RunLoop・Fabric・RenderSettings・Vulkan）</a></h3>
-            <p>実機ベンチマークと 2 軸マップで性能スイッチの効き方を把握します。</p>
+            <h3><a href="03_performance_sync.html">性能制御・Fabric 同期・描画設定の優先順</a></h3>
+            <p>フレーム周期・CPU 使用量・USD／Fabric／描画エンジンの同期スイッチを解説します。</p>
             <ul class="doc-card-list">
-              <li>RunLoop 3 待機方式（OS スリープ／PrecisionSleep／BusyLoop）の 60 Hz 実測</li>
-              <li>USD → Fabric → Hydra 同期経路と展開フィルタ（図 4）</li>
-              <li>RenderSettings 二層同期と 4 スイッチ競合順（図 5）</li>
-              <li>RTX 3060 における Vulkan vs D3D12 実測比較</li>
+              <li>メインループ 3 待機方式の 60 Hz 追従精度と CPU 使用量（コア換算）</li>
+              <li>USD → Fabric → Hydra のデータ経路と展開フィルタ（図 4）</li>
+              <li>描画設定が保存される 2 つの場所と 4 スイッチの優先順（図 5）</li>
+              <li>Vulkan と Direct3D 12 の描画フレームレート比較</li>
             </ul>
             <div class="doc-card-foot">
-              <span style="color: var(--text-dim);">V-05 / V-09 / V-10 / V-11</span>
+              <a class="verify-ref" href="07_verification.html#verify-runloop">検証と根拠 ↗</a>
               <a href="03_performance_sync.html">ページを開く →</a>
             </div>
           </article>
@@ -135,16 +135,16 @@
                 <span class="badge badge-howto">ハウツー</span>
               </span>
             </div>
-            <h3><a href="04_handson_howto.html">ハンズオン演習 3 本 ＆ 目的別ハウツーレシピ 4 本</a></h3>
-            <p>そのまま実行できる Python スニペットと起動引数レシピを収録しています。</p>
+            <h3><a href="04_handson_howto.html">手を動かす演習 3 本 ＆ 目的別レシピ 4 本</a></h3>
+            <p>そのままコピーして実行できる自己完結 Python コードと起動コマンド集です。</p>
             <ul class="doc-card-list">
-              <li>演習 1〜3：階層ダンプ・5 類型体感・1 フレーム後保存確認</li>
-              <li>レシピ 1：整形 JSON とスラッシュ・フラット全ダンプ出力</li>
-              <li>レシピ 2：プライバシー・テレメトリ完全遮断（19＋5 引数＋環境変数）</li>
-              <li>レシピ 3〜4：CI 隔離実行と <code>user.toml</code> 運用手順</li>
+              <li>演習 1〜3：階層ダンプ・効く時期の比較（Fabric 有効時の挙動含む）・自動保存確認</li>
+              <li>レシピ 1：全設定を JSON とスラッシュ形式で書き出す</li>
+              <li>レシピ 2：テレメトリと外部通信をすべて遮断して起動する</li>
+              <li>レシピ 3〜4：CI テストの環境隔離と <code>user.toml</code> の安全な運用</li>
             </ul>
             <div class="doc-card-foot">
-              <span style="color: var(--text-dim);">V-01 / V-02 / V-04 / V-13 / V-14</span>
+              <a class="verify-ref" href="07_verification.html#verify-privacy">検証と根拠 ↗</a>
               <a href="04_handson_howto.html">ページを開く →</a>
             </div>
           </article>
@@ -153,20 +153,20 @@
             <div class="doc-card-head">
               <span class="doc-card-num">PAGE 05</span>
               <span>
-                <span class="badge badge-cheat">チートシート</span>
-                <span class="status-badge status-conditional">フィルタ検索対応</span>
+                <span class="badge badge-cheat">早見表</span>
+                <span class="status-badge status-confirmed">意味・既定値・URL付き</span>
               </span>
             </div>
-            <h3><a href="05_cheatsheet.html">現場で即引くチートシート集（全 5 表）</a></h3>
-            <p>主要キー・デバッグ設定・CI フラグ・ルート 62 階層を 1 ページで逆引きできます。</p>
+            <h3><a href="05_cheatsheet.html">すぐ引ける設定早見表（全 5 表）</a></h3>
+            <p>意味・デフォルト値・<code>extension.toml</code> 公開フラグ・公式 Doc URL 付きで逆引きできます。</p>
             <ul class="doc-card-list">
-              <li>主要 27 キー「反映タイミング 5 類型」確定マトリクス</li>
-              <li>デバッグ 12 設定のリリースビルド実効性一覧</li>
+              <li>主要 27 キーの効く時期・意味・既定値・公開区分・公式 URL</li>
+              <li>デバッグ用 13 設定のリリースビルドでの動作可否</li>
               <li>テスト・CI 隔離フラグ 9 個と <code>omni.kit.test</code> 自動付与引数</li>
-              <li>ルート直下 62 階層索引とデフォルト対照数比較</li>
+              <li>ルート直下 62 階層の役割一覧と既定値ミラー件数比較</li>
             </ul>
             <div class="doc-card-foot">
-              <span style="color: var(--text-dim);">V-06 / V-12 / V-13</span>
+              <a class="verify-ref" href="07_verification.html#verify-debug-flags">検証と根拠 ↗</a>
               <a href="05_cheatsheet.html">ページを開く →</a>
             </div>
           </article>
@@ -176,90 +176,198 @@
               <span class="doc-card-num">PAGE 06</span>
               <span>
                 <span class="badge badge-tool">ツール</span>
-                <span class="status-badge status-confirmed">実機 6,384 キー内蔵</span>
+                <span class="status-badge status-confirmed">全 6,384 キー収録</span>
               </span>
             </div>
             <h3><a href="06_dump_viewer.html">設定一覧インタラクティブビューア</a></h3>
-            <p>JSON ツリー表示とスラッシュ・フラット 1 行検索を即座に切り替えられるローカル完結ツールです。</p>
+            <p>1 行フラット検索と折りたたみ JSON ツリーを即座に切り替えられるオフライン検索ツールです。</p>
             <ul class="doc-card-list">
-              <li>スラッシュ・フラット検索（正規表現・ルート絞り込み・型フィルタ）</li>
-              <li>折りたたみ可能 JSON ツリー（深さ一括展開・整形 JSON 出力）</li>
-              <li>本体 vs デフォルト（<code>/rtx-defaults</code>・<code>/defaults</code>）差分抽出</li>
-              <li>クリック連動インスペクタと Python / CLI コピー＆ファイル読込</li>
+              <li>全キーに日本語の意味・デフォルト値・<code>extension.toml</code> 公開区分・公式 URL を付与</li>
+              <li>公開設定のみ／コード内登録（非公開）のみ／既定値からの変更分のみで絞り込み</li>
+              <li>折りたたみ JSON ツリー表示と整形 JSON エクスポート</li>
+              <li>選択キーの Python 読み書きコード・CLI 引数の 1 クリックコピー</li>
             </ul>
             <div class="doc-card-foot">
-              <span style="color: var(--text-dim);">オフライン完結・機微情報マスク済み</span>
+              <span style="color: var(--text-dim); font-weight: 500;">外部通信なし・ローカル完結</span>
               <a href="06_dump_viewer.html">ツールを開く →</a>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="doc-card-num">PAGE 07</span>
+              <span>
+                <span class="badge badge-exp">根拠・試験</span>
+                <span class="status-badge status-unverified">詳細データ集</span>
+              </span>
+            </div>
+            <h3><a href="07_verification.html">実機検証の手順・計測データ・ソース根拠</a></h3>
+            <p>本編（01〜05）の各事実をどのように確認したかの試験条件・実測値・ソース行番号をまとめています。</p>
+            <ul class="doc-card-list">
+              <li>各検証の固定条件・変化条件・測定ログ・RGB／時間データ</li>
+              <li>C++ ヘッダ・Python 拡張・<code>.kit</code> / <code>extension.toml</code> の該当箇所</li>
+              <li>公開ソースで確認できる範囲と非公開バイナリの境界一覧</li>
+              <li>本編の各セクションおよび脚注との双方向ジャンプ</li>
+            </ul>
+            <div class="doc-card-foot">
+              <span style="color: var(--text-dim); font-weight: 500;">01〜05 の脚注と相互リンク</span>
+              <a href="07_verification.html">根拠ノートを開く →</a>
             </div>
           </article>
         </div>
       </section>
 
-      <!-- 4. 検証レポートに基づく重要発見・反証ハイライト -->
-      <section class="content-section" id="verification-highlights">
-        <h2>検証レポート（V-01〜V-14）で確定した特に重要な発見と反証</h2>
-        <div class="callout callout-danger">
-          <div class="callout-title">
-            <span class="status-badge status-refuted">V-04 反証修正</span>
-            <code>user.config.json</code> より <code>${app_documents}/user.toml</code> の方が後からマージされ優先される
-          </div>
-          <p style="margin-bottom: 0;">
-            <code>Applied configs</code> ログおよび衝突実測により、<code>user.config.json</code> が 3 番目、<code>${app_documents}/user.toml</code> が 4 番目に読み込まれることが確定しました。<code>/persistent</code> キーが両者で衝突すると <code>user.toml</code> の値が勝ちます（従来の「TOML → JSON」順という想定とは逆です）。詳細は <a href="01_architecture.html#priority-order">01 優先順位セクション</a> を参照してください。
-          </p>
-        </div>
+      <!-- 4. 最初に押さえておきたい重要ポイント（1つの統合表・1項目1行リスト） -->
+      <section class="content-section" id="key-takeaways">
+        <h2>最初に押さえておきたい重要ポイント一覧</h2>
+        <p style="margin-bottom: 12px; color: var(--text-muted); font-size: 14px;">
+          運用やデバッグでつまずきやすい挙動の結論一覧です。詳しい仕組みは「解説ページ」、確認した試験手順とソースコード上の裏付けは「検証と根拠」から開けます。
+        </p>
 
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>検証 ID</th>
-                <th>判定</th>
-                <th>確定した技術的事実（ドキュメント反映の要）</th>
-                <th>詳細ページ</th>
+                <th class="col-label">テーマ</th>
+                <th>押さえておくべき実際の挙動</th>
+                <th>関連する主なキー・対象（1 行 1 項目）</th>
+                <th class="col-label">参照先</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td class="num">V-02</td>
-                <td><span class="status-badge status-confirmed">確定</span></td>
-                <td><code>/persistent</code> の変更は <code>set()</code> 同期実行中でも終了時一括でもなく、直後の <strong>1 フレーム目の更新（実測 15.0 ms）</strong> で <code>user.config.json</code> へ自動保存されます。</td>
-                <td><a href="01_architecture.html#persistence">01 永続化</a></td>
+                <td class="col-label"><strong>設定ファイルの<br />優先順位</strong></td>
+                <td>
+                  Kit は先に <code>user.config.json</code>（3 番目）を読み込み、その後に <code>${app_documents}/user.toml</code>（4 番目）を上書きマージします。同じキーが両方にある場合は <strong><code>user.toml</code> の値が優先</strong> され、最後にコマンドライン引数（6 番目）がすべてを上書きします。
+                </td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>user.config.json</code></li>
+                    <li><code>${app_documents}/user.toml</code></li>
+                    <li><code>--/path/to/key=value</code></li>
+                  </ul>
+                </td>
+                <td class="col-label">
+                  <ul class="key-list">
+                    <li><a href="01_architecture.html#priority-order">01 優先順位 →</a></li>
+                    <li><a class="verify-ref" href="07_verification.html#verify-priority-cli">検証と根拠 ↗</a></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td class="num">V-03</td>
-                <td><span class="status-badge status-confirmed">確定</span></td>
-                <td>Preferences の <span class="ui-chip">Reset to Default</span>（<code>--reset-user</code>）は事前バックアップを作らずに <code>user.config.json</code> を既定値で上書きするため、有効化済み拡張機能リスト（<code>/persistent/app/exts/enabled</code>）も消失します。</td>
-                <td><a href="01_architecture.html#reset-ops">01 リセット 3 操作</a></td>
+                <td class="col-label"><strong><code>/persistent</code> の<br />自動保存時期</strong></td>
+                <td>
+                  <code>/persistent</code> 配下に書き込んだ値は、<strong>次の 1 フレーム目の更新時</strong> に <code>user.config.json</code> へ自動保存されます。<code>set()</code> を呼んだ瞬間でも、アプリ終了時の一括保存でもありません。
+                </td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>/app/settings/persistent</code></li>
+                    <li><code>/app/settings/loadUserConfig</code></li>
+                    <li><code>/app/userConfigPath</code></li>
+                  </ul>
+                </td>
+                <td class="col-label">
+                  <ul class="key-list">
+                    <li><a href="01_architecture.html#persistence">01 永続化 →</a></li>
+                    <li><a class="verify-ref" href="07_verification.html#verify-persistence">検証と根拠 ↗</a></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td class="num">V-05 / V-06</td>
-                <td><span class="status-badge status-confirmed">確定</span></td>
-                <td><code>/app/usdrt/population/utils/readLights</code> 等はステージ開閉・展開時の読み込みであり、開いているステージ上で変更しても効きません。一方 <code>/log/outputStreamLevel</code> と <code>/log/enableStandardStreamOutput</code> は起動時 1 回固定です。</td>
-                <td><a href="02_runtime_lifecycle.html#timing-types">02 反映 5 類型</a></td>
+                <td class="col-label"><strong>リセット操作の<br />影響範囲</strong></td>
+                <td>
+                  各パネルの個別リセットはメモリ上の <code>/defaults</code> や <code>*-defaults</code> から対象項目だけを戻します。一方、Preferences の <span class="ui-chip">Reset to Default</span>（<code>--reset-user</code>）はバックアップを作らずに <code>user.config.json</code> を初期状態で上書きするため、有効化した拡張機能リストも消えます。
+                </td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--reset-user</code></li>
+                    <li><code>/persistent/app/exts/enabled</code></li>
+                    <li><code>/defaults/*</code>・<code>/rtx-defaults/*</code></li>
+                  </ul>
+                </td>
+                <td class="col-label">
+                  <ul class="key-list">
+                    <li><a href="01_architecture.html#reset-ops">01 リセット操作 →</a></li>
+                    <li><a class="verify-ref" href="07_verification.html#verify-reset">検証と根拠 ↗</a></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td class="num">V-07</td>
-                <td><span class="status-badge status-confirmed">確定</span></td>
-                <td>Settings UI のチェックボックスが「縦長の ■」に見える現象は日本語フォント欠落ではなく、OFF 時の明灰塗りつぶし（<code>0xFF9E9E9E</code>）と親 <code>VStack(width=10)</code> に対する <code>14×14 px</code> チェックボックスの幅超過が原因です。</td>
-                <td><a href="02_runtime_lifecycle.html#ui-traps">02 UI の罠</a></td>
+                <td class="col-label"><strong>実行中の <code>set()</code> が<br />効く時期の違い</strong></td>
+                <td>
+                  ログ出力レベルは起動時 1 回だけ読み取られるため、起動後に <code>carb.settings</code> を書き換えても変わりません。USD から Fabric への展開フィルタ（<code>readLights</code> 等）はステージを開き直したときに効き、<code>/physics/suppressReadback</code> は一度 <span class="ui-chip">Stop</span> して再 <span class="ui-chip">Play</span> したときに効きます。
+                </td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>/log/outputStreamLevel</code></li>
+                    <li><code>/app/usdrt/population/utils/readLights</code></li>
+                    <li><code>/physics/updateToUsd</code></li>
+                    <li><code>/physics/suppressReadback</code></li>
+                  </ul>
+                </td>
+                <td class="col-label">
+                  <ul class="key-list">
+                    <li><a href="02_runtime_lifecycle.html#timing-types">02 効く5つの時期 →</a></li>
+                    <li><a class="verify-ref" href="07_verification.html#verify-timing">検証と根拠 ↗</a></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td class="num">V-09</td>
-                <td><span class="status-badge status-confirmed">確定</span></td>
-                <td>60 Hz 制限下の実測では、<code>BusyLoop</code>（平均 18.41 ms・CPU 212.4%）より <code>PrecisionSleep</code>（平均 16.96 ms・CPU 172.9%）の方が目標周期 16.67 ms への追従精度と CPU 効率の両面で優れています。</td>
-                <td><a href="03_performance_sync.html#runloop-bench">03 RunLoop 計測</a></td>
+                <td class="col-label"><strong>ビューポート <code>PhysX</code><br />メニューの青い <code>▮</code></strong></td>
+                <td>
+                  ビューポート上部 <code>PhysX</code> メニューの <code>Simulators → PhysX</code> が青い縦長 <code>▮</code> になりクリック時に一瞬だけ青い <code>✓</code> が出るのは、<code>SelectableMenuItem</code> に <code>SettingModel</code> を渡さず <code>checked=True</code> だけを渡しているためラジオ用アイコン（<code>radiomark.svg</code>）が描画されている現象です。
+                </td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>/persistent/physics/ui/simulator_toggle_exclusive</code></li>
+                    <li><code>omni.physics.ui</code>（<code>SelectableMenuItem</code>）</li>
+                  </ul>
+                </td>
+                <td class="col-label">
+                  <ul class="key-list">
+                    <li><a href="02_runtime_lifecycle.html#ui-traps">02 UIの挙動 →</a></li>
+                    <li><a class="verify-ref" href="07_verification.html#verify-ui-menu">検証と根拠 ↗</a></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td class="num">V-10</td>
-                <td><span class="status-badge status-confirmed">確定</span></td>
-                <td>FSD 有効時に USD <code>RenderProduct</code> 属性の読み取りを止めるには、<code>useUsdAttributes=false</code> と <code>useFabricAttributes=false</code> の <strong>両方</strong> を同時に指定する必要があります。</td>
-                <td><a href="03_performance_sync.html#render-settings-sync">03 二層同期</a></td>
+                <td class="col-label"><strong>メインループ待機と<br />描画設定の優先順</strong></td>
+                <td>
+                  60 Hz 制限下ではビジーループ（約 2.12 コア消費）より高精度スリープ（約 1.73 コア消費）の方が目標周期 16.67 ms に正確に追従します。また <code>RenderSettings</code> は既定では Fabric 上の <code>RenderProduct</code> 属性が最優先で参照されるため、<code>carb.settings</code> から直接効かせるには 2 つの参照スイッチを切る必要があります。
+                </td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>/app/runLoops/main/rateLimitUsePrecisionSleep</code></li>
+                    <li><code>/app/hydra/renderSettings/useFabricAttributes</code></li>
+                    <li><code>/app/hydra/renderSettings/useUsdAttributes</code></li>
+                  </ul>
+                </td>
+                <td class="col-label">
+                  <ul class="key-list">
+                    <li><a href="03_performance_sync.html#runloop-bench">03 性能と描画同期 →</a></li>
+                    <li><a class="verify-ref" href="07_verification.html#verify-runloop">検証と根拠 ↗</a></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td class="num">V-14</td>
-                <td><span class="status-badge status-conditional">条件付き</span></td>
-                <td>プライバシー・テレメトリ遮断の基本 19 引数はすべて書き戻されず有効ですが、<code>/exts/omni.kit.widget.cache_indicator/check_updates=false</code> 等を追加しない限り NGC API への外部更新確認通信が残ります。</td>
-                <td><a href="04_handson_howto.html#howto-privacy">04 完全遮断レシピ</a></td>
+                <td class="col-label"><strong>外部通信の遮断と<br />CI テスト隔離</strong></td>
+                <td>
+                  <code>/telemetry/mode</code> だけではクラッシュ送信や OpenTelemetry 初期化が残るため、StructuredLog・CrashReporter・Hub 検出・レジストリ同期・3 つの環境変数を併せて指定する必要があります。CI では永続化と既存設定読込の両方を無効化してユーザー環境から隔離します。
+                </td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--/structuredLog/enable=false</code></li>
+                    <li><code>--/crashreporter/enabled=false</code></li>
+                    <li><code>--/app/settings/persistent=false</code></li>
+                    <li><code>--/app/settings/loadUserConfig=false</code></li>
+                  </ul>
+                </td>
+                <td class="col-label">
+                  <ul class="key-list">
+                    <li><a href="04_handson_howto.html#howto-privacy">04 通信遮断レシピ →</a></li>
+                    <li><a class="verify-ref" href="07_verification.html#verify-privacy">検証と根拠 ↗</a></li>
+                  </ul>
+                </td>
               </tr>
             </tbody>
           </table>

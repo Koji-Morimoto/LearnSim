@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>07 検証手順と根拠ノート（試験条件・実測値・ログ・ソースの行） | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    /* 07 ページ専用のレイアウト補助（常時アニメーション禁止） */
+    .ref-line { margin: 0 0 14px; }
+    .lead-box { margin: 0 0 14px; }
+    .src-table td:first-child { min-width: 240px; overflow-wrap: anywhere; }
+    .data-table td { overflow-wrap: anywhere; }
+    .data-table td.num-cell { font-family: var(--font-mono); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+    .data-table th.num-th { text-align: right; }
+    .rgb-swatch {
+      display: inline-block; width: 28px; height: 18px; border-radius: 4px;
+      border: 1px solid var(--border-strong); vertical-align: middle; margin-right: 8px;
+    }
+    .rgb-cell { white-space: nowrap; font-family: var(--font-mono); font-size: 12.5px; }
+    .mini-note { font-size: 12.5px; color: var(--text-muted); margin: 0 0 12px; }
+    .env-grid-term { font-weight: 700; white-space: nowrap; }
+    .icon-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+    @media (max-width: 760px) { .icon-compare { grid-template-columns: minmax(0, 1fr); } }
+    .icon-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; background: var(--bg-surface); min-width: 0; overflow-wrap: anywhere; }
+    .icon-card svg { display: block; margin: 0 0 8px; background: #1f2937; border-radius: 8px; }
+    .toc-note { font-size: 13px; color: var(--text-muted); }
+  
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+  <header id="site-nav" data-current="07"></header>
+
+  <div class="page-shell">
+    <main class="page-main">
+
+      <!-- ヒーロー -->
+      <div class="page-hero">
+        <div class="hero-badges">
+          <span class="badge badge-tool">検証と根拠</span>
+        </div>
+        <h1>検証手順と根拠ノート</h1>
+        <p class="hero-sub">
+          本編（<a href="01_architecture.html">01</a>〜<a href="05_cheatsheet.html">05</a>）に書いた事実を、どの環境で・どの手順で・どの数値やログで確かめたかを 1 か所にまとめたページです。事実だけを短く読みたいときは本編を、疑わしい箇所を自分で再現したいときや根拠のソース行を知りたいときはこのページを開いてください。
+        </p>
+        <div class="env-strip">
+          <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
+          <span class="env-chip">Kit 110.4.0</span>
+          <span class="env-chip">Python 3.12</span>
+          <span class="env-chip">OpenUSD 25.11</span>
+          <span class="env-chip">RTX 3060 / Driver 610.88</span>
+          <span class="env-chip">Windows 11 Pro</span>
+        </div>
+      </div>
+
+      <!-- ========== このページの使い方 ========== -->
+      <section class="content-section">
+        <h2 id="verify-guide" data-toc="このページの使い方">このページの使い方と、14 項目の結論一覧</h2>
+        <p class="prose">
+          各節は「結論 → 試験条件と手順 → 観測結果 → 根拠にしたソースの場所 → 注意点」の順に並んでいます。節の先頭にある <a class="verify-ref" href="01_architecture.html">← 本編の解説を見る</a> のリンクを押すと、同じ事実を短く説明した本編のページへ戻れます。
+        </p>
+        <h3>判定ラベルの意味</h3>
+        <ul class="key-list">
+          <li><span class="status-badge status-confirmed">確定</span> 実機で再現し、公開ソースの記述とも一致した。</li>
+          <li><span class="status-badge status-refuted">反証（一部修正）</span> 事前に立てた仮説の一部が実測と食い違い、本編の記述を直した。</li>
+          <li><span class="status-badge status-conditional">条件付き</span> 一部は確定したが、非公開バイナリの内部や配布物の欠落により、条件を付けて読む必要がある。</li>
+          <li><span class="status-badge status-unverified">未確認</span> 設定値が受理されることまでは見えたが、動作の有無を実測では断定できなかった。</li>
+        </ul>
+        <h3>14 項目の結論と移動先</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">検証項目<br>（この節へ移動）</th>
+                <th class="wrap-th">判定</th>
+                <th class="wrap-th">結論（1 文）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="#verify-env">検証環境とソースの境界</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>Kit カーネルと RTX・USDRT の内部は非公開バイナリのため、実機のログと挙動で確かめた。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-defaults">既定値の領域への書き込み</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td><code>/defaults</code> と <code>/rtx-defaults</code> は上書きできる。上書きした値はリセット操作で復元されるが、<code>user.config.json</code> には保存されず、再起動で元に戻る。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-persistence">/persistent の保存タイミング</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td><code>/persistent</code> の値は、<code>set()</code> を呼んだ次の 1 フレーム目（実測 <code>15.0 ms</code>）に <code>user.config.json</code> へ書き出される。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-reset">リセット操作の作用先</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td><code>--reset-user</code> は <code>user.config.json</code> をバックアップなしで既定の内容に上書きし、有効化した拡張 23 件も消える。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-priority-cli">優先順位と CLI 型変換</a></td>
+                <td><span class="status-badge status-refuted">反証（一部修正）</span></td>
+                <td><code>user.toml</code> は <code>user.config.json</code> より後に読まれるため、<code>/persistent</code> の衝突では <code>user.toml</code> が勝つ。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-readlights">readLights 等の展開フィルタ</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>開いているステージ上で変えても効かず、ステージを開き直すか起動引数で指定したときに効く。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-timing">反映タイミング 5 類型</a></td>
+                <td><span class="status-badge status-conditional">条件付き</span></td>
+                <td>27 個のキーを 5 類型へ分けた。非公開バイナリ内で読まれる 4 個は、一部が推定を含む。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-ui-menu">PhysX メニューの ▮ と変更通知</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>青い縦長 <code>▮</code> は <code>radiomark.svg</code> の描画であり、クリックの瞬間だけ <code>check_solid.svg</code> の青い <code>✓</code> に変わる。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-runloop">RunLoop 待機方式の計測</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>60 Hz 制限では高精度スリープが目標周期に最も近く、ビジーループは約 1 論理コア分の CPU を余分に使う。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-render-sync">描画設定の二層同期</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>USD にオーサリングした <code>RenderProduct</code> の属性が、<code>carb.settings</code> より優先して描画に使われる。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-vulkan-d3d12">Vulkan と Direct3D 12</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>同一条件で Vulkan は平均 <code>142.98 FPS</code>、Direct3D 12 は平均 <code>135.81 FPS</code> となり、どちらも描画結果は一致した。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-debug-flags">デバッグ設定の実効性</a></td>
+                <td><span class="status-badge status-conditional">条件付き</span></td>
+                <td>13 件のうち 7 件は動作を確認、1 件は配布物の欠落で失敗、5 件は非公開バイナリ内のため未確認。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-ci-isolation">CI 隔離フラグ</a></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>9 個を併用すると、未保存のステージがあっても <code>18.16 秒</code> で終了し、<code>user.config.json</code> は 1 バイトも変わらない。</td>
+              </tr>
+              <tr>
+                <td><a href="#verify-privacy">通信遮断設定の根拠</a></td>
+                <td><span class="status-badge status-conditional">条件付き</span></td>
+                <td>基本の 19 引数だけでは NGC API への更新確認が残るため、5 引数と 3 つの環境変数を足す。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ========== 検証環境 ========== -->
+      <section class="content-section">
+        <h2 id="verify-env" data-toc="検証環境とソースの境界">検証した環境と、ソースで確かめられる範囲 <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="index.html">← 本編の解説を見る</a></p>
+        <p class="prose">
+          すべての試験は次の 1 台の PC で実行しました。設定を読み書きする試験は、実行前に <code>user.config.json</code> を退避し、実行後に元へ戻しています。
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">項目</th>
+                <th class="wrap-th">実測した値</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="col-label">Isaac Sim</td><td><code>6.2.0-rc.14+release.52805.02189a84.gl</code>（インストール先 <code>C:\isaacsim-6.2.0</code>、標準アプリ <code>apps\isaacsim.exp.full.kit</code>）</td></tr>
+              <tr><td class="col-label">Omniverse Kit</td><td><code>110.4.0+feature.386251.187cf21b.gl</code>（Kernel <code>210.4.11+release.15522.174283e4.gl</code>、<code>buildConfig='release'</code>）</td></tr>
+              <tr><td class="col-label">Python / OpenUSD</td><td>Python 3.12 / OpenUSD 25.11</td></tr>
+              <tr><td class="col-label">OS</td><td>Windows 11 Pro Version 10.0 (26H2) Build 26300</td></tr>
+              <tr><td class="col-label">CPU / RAM</td><td>Intel Core i7-13700K（16 物理コア・24 論理コア） / 32,485 MB</td></tr>
+              <tr><td class="col-label">GPU / ドライバ</td><td>NVIDIA GeForce RTX 3060（VRAM 12,113 MB） / Driver 610.88</td></tr>
+              <tr><td class="col-label">ユーザー設定ファイル</td><td><code>C:\Users\TaskM\AppData\Local\ov\data\Kit\Isaac-Sim Full\6.2\user.config.json</code></td></tr>
+              <tr><td class="col-label">実行日時</td><td>2026-12-04 22:51 〜 2026-12-05 00:08（JST）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>ソースで確かめられる部分と、実機でしか確かめられない部分</h3>
+        <div class="grid-2x2">
+          <div class="stack-item accent-green">
+            <h4 style="margin-top:0">公開されていて、行番号まで読める部分</h4>
+            <ul class="key-list">
+              <li><code>C:\isaac</code> 配下のクローン（Isaac Sim 本体・PhysX・Newton・Warp・OpenUSD など）</li>
+              <li><code>kit\dev\include</code> 配下の C++ 公開ヘッダ</li>
+              <li><code>extscache</code> と <code>exts</code> 配下の Python 拡張と <code>extension.toml</code></li>
+              <li>拡張に同梱された <code>docs</code> の <code>.rst</code></li>
+            </ul>
+          </div>
+          <div class="stack-item accent-rose">
+            <h4 style="margin-top:0">非公開で、実機の挙動でしか確かめられない部分</h4>
+            <ul class="key-list">
+              <li>Kit カーネルの C++ 本体（<code>omni.kit.app.plugin.dll</code> など）</li>
+              <li>RTX レンダラと USDRT の内部（<code>usdrt.population.plugin.dll</code>、<code>omni.fabric.plugin</code>）</li>
+              <li>実行グラフと PhysX の基盤（<code>omni.kit.exec.core</code>、<code>omni.physx.foundation.plugin.dll</code>）</li>
+              <li><code>omni.gpu_foundation</code> と graphicsmux の内部</li>
+            </ul>
+          </div>
+        </div>
+        <p class="prose">
+          非公開側のキーは、ログの出力・フレーム時間・描画画像の画素値で挙動を測りました。測っても動作の有無を断定できなかったキーは、判定を <span class="status-badge status-unverified">未確認</span> にしています。
+        </p>
+
+        <h3>このページのパス表記</h3>
+        <ul>
+          <li><code>C:\</code> で始まるパスは絶対パスです。</li>
+          <li><code>kit\</code>、<code>apps\</code>、<code>exts\</code>、<code>extscache\</code> で始まるパスは、<code>C:\isaacsim-6.2.0</code> からの相対パスです。</li>
+          <li>拡張のフォルダ名は、<code>+</code> 以降のビルド識別子を省略して書きます（例：<code>omni.kit.widget.settings-2.0.1</code>）。</li>
+          <li>パスの後ろの <code>:75</code> や <code>:34-48</code> は、そのファイルの行番号（範囲）です。</li>
+        </ul>
+
+        <h3>試験前後の原状復帰</h3>
+        <ul>
+          <li>検証前に退避した <code>...\Kit\Isaac-Sim Full\6.2</code> フォルダから復元しました。</li>
+          <li>復元後の <code>user.config.json</code> はサイズ <code>125,730 bytes</code>・更新日時 <code>2026-12-04T22:20:29.0449363+09:00</code>・SHA-256 <code>2042f7891ba1c985b89b59abe6d0fe9a2825602c3e0fb10a31fb03820d21d4e3</code> で、退避したファイルとバイト単位で一致しました。</li>
+          <li>優先順位の試験で一時的に作った <code>user.toml</code> は削除し、存在しないことを確認しました。試験スクリプトとログは作業用の領域に分け、<code>C:\isaacsim-6.2.0</code> の既存ファイルは変更していません。</li>
+        </ul>
+      </section>
+
+      <!-- ========== defaults ========== -->
+      <section class="content-section">
+        <h2 id="verify-defaults" data-toc="既定値の領域は上書きできる">/defaults と *-defaults は書き換えられるが、ファイルには保存されない <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="01_architecture.html#defaults-area">← 本編の解説を見る</a></p>
+        <p class="prose">
+          <code>/defaults</code> 配下と、<code>/rtx-defaults</code> のように先頭の名前に <code>-defaults</code> が付く領域は、書き込みを禁止された領域ではありません。メモリ上の通常のノードなので、<code>settings.set()</code> で上書きでき、上書きした値は UI のリセット操作で「既定値」として復元されます。ただし <code>user.config.json</code> には保存されず、アプリを再起動すると元の値に戻ります。
+        </p>
+
+        <h3>試験の条件と手順</h3>
+        <ol>
+          <li><code>kit.exe apps/isaacsim.exp.full.kit --no-window --exec v01_v02_run1.py</code> を実行し、初期値を読む。</li>
+          <li><code>/defaults/physics/updateToUsd</code> と <code>/rtx-defaults/ecoMode/enabled</code> に <code>False</code> を <code>set()</code> する。</li>
+          <li>本体側の <code>/physics/updateToUsd</code>・<code>/physics/resetOnStop</code>・<code>/rtx/ecoMode/enabled</code> を <code>True</code> にする。</li>
+          <li><code>reset_settings_in_stage()</code>・<code>reset_settings_in_preferences()</code>・<code>RestoreDefaultRenderSetting</code> コマンドの 3 つを実行し、本体側の値を読む。</li>
+          <li>アプリを終了し、同じ構成で <code>v01_v02_run2.py</code> を起動して、<code>/defaults</code> 系の値を読み直す。</li>
+        </ol>
+
+        <h3>観測結果</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した項目</th>
+                <th class="wrap-th">1 回目の起動</th>
+                <th class="wrap-th">再起動後（2 回目）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>初期値（3 キー）</td>
+                <td><code>/defaults/physics/updateToUsd = True</code>、<code>/defaults/physics/resetOnStop = True</code>、<code>/rtx-defaults/ecoMode/enabled = True</code></td>
+                <td>3 キーとも <code>True</code> に戻った</td>
+              </tr>
+              <tr>
+                <td><code>set()</code> で <code>False</code> を書く</td>
+                <td>例外は出ず、直後の <code>get()</code> が <code>False</code> を返した</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>リセット 3 操作の復元先</td>
+                <td>本体側の 3 キーは、初期値の <code>True</code> ではなく上書き後の <code>False</code> に復元された</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><code>user.config.json</code> の最上位キー</td>
+                <td><code>defaults</code> も <code>rtx-defaults</code> も書き出されなかった</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>kit\dev\include\carb\settings\detail\ISettings2.h</code></td>
+                <td class="col-label"><code>1075-1255</code></td>
+                <td><code>setDefaultInt64</code>・<code>setDefaultBool</code>・<code>setDefaultFloat64</code>・<code>setDefaultString</code>・<code>setDefaultsFromDictionary</code> は、キーが存在しないときだけ値を書く。既定値専用の保護領域も <code>getDefault</code> 関数も無い。</td>
+              </tr>
+              <tr>
+                <td><code>C:\isaac\src\PhysX-omni-110.3\omni\ovruntime\source\omni.physx\plugins\PhysXSettings.cpp</code></td>
+                <td class="col-label"><code>89, 129-134, 156-200</code></td>
+                <td><code>// Same as in KitSDK, there's no getDefault for settings</code> というコメントがあり、PhysX 拡張が <code>"/defaults" + path</code>（例：<code>/defaults/physics/updateToUsd</code>）へ既定値のコピーを自分で書いている。</td>
+              </tr>
+              <tr>
+                <td><code>kit\dev\include\omni\extras\RtxSettings.h</code></td>
+                <td class="col-label"><code>58-70, 153-173, 287-315, 444-532</code></td>
+                <td>RTX 系は先頭の名前に <code>-defaults</code> を付けた <code>/rtx-defaults/...</code> に既定値を退避し、<code>resetSettingToDefault</code> がそこから本体のキーへ書き戻す。</td>
+              </tr>
+              <tr>
+                <td><code>kit\kernel\config\kit-core.json</code></td>
+                <td class="col-label"><code>225-250</code></td>
+                <td><code>-defaults</code> 領域の宣言。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-warn">
+          <div class="callout-title">注意点</div>
+          <ul class="key-list">
+            <li>デバッグ用スクリプトが <code>/defaults/...</code> や <code>/rtx-defaults/...</code> を誤って <code>set()</code> すると、そのセッションの間だけ UI のリセットが書き換え後の値を「既定値」として復元します。</li>
+            <li>既定値を退避するパスの規則は、PhysX 系が <code>/defaults/&lt;path&gt;</code>、RTX 系が <code>/&lt;root&gt;-defaults/&lt;subpath&gt;</code> と異なります。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ========== persistence ========== -->
+      <section class="content-section">
+        <h2 id="verify-persistence" data-toc="persistent の保存タイミング">/persistent の値は、次の 1 フレーム目に user.config.json へ保存される <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="01_architecture.html#persistence">← 本編の解説を見る</a></p>
+        <p class="prose">
+          <code>/persistent</code> の配下に書き込んだ値は、<code>set()</code> を呼んだ次のフレームの更新時に <code>user.config.json</code> へ自動保存されます。<code>set()</code> を呼んだ瞬間に同期して書かれるのでも、アプリ終了時にまとめて書かれるのでもありません。
+        </p>
+
+        <h3>試験の条件と手順</h3>
+        <ol>
+          <li><code>kit.exe apps/isaacsim.exp.full.kit --no-window --exec v01_v02_run1.py</code> で起動し、<code>settings.set("/persistent/test_verify/ping", 123)</code> を実行する。</li>
+          <li>0 秒・1 秒・5 秒・15 秒の時点で、<code>user.config.json</code> の更新日時・サイズ・キーの有無を記録する。</li>
+          <li><code>v01_v02_run2.py</code> で <code>settings.set("/persistent/test_verify/fine_ping", 789)</code> を実行し、<code>next_update_async()</code> を 1 回ずつ待ちながらフレーム単位で同じ項目を記録する。</li>
+          <li>アプリを再起動し、<code>settings.get("/persistent/test_verify/ping")</code> が <code>123</code> を返すか確認する。</li>
+        </ol>
+
+        <h3>観測結果</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">時点</th>
+                <th class="wrap-th">更新日時の<br>変化</th>
+                <th class="wrap-th">ファイルサイズ</th>
+                <th class="wrap-th">キーが<br>書かれたか</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>書き込み前</td><td><code>1796394120.367</code></td><td class="num-cell">125,730 bytes</td><td>なし</td></tr>
+              <tr><td><code>set()</code> 直後の同じフレーム内（0 秒）</td><td>変化なし（<code>1796394120.367</code>）</td><td class="num-cell">125,730 bytes</td><td>なし</td></tr>
+              <tr><td><code>next_update_async()</code> で 1 フレーム進めた後（1 秒後に記録）</td><td><code>1796394124.504</code></td><td class="num-cell">125,790 bytes（+60）</td><td>あり</td></tr>
+              <tr><td>5 秒後・15 秒後</td><td>変化なし</td><td class="num-cell">125,790 bytes</td><td>あり</td></tr>
+              <tr><td>フレーム単位の計測：<code>frame = 0</code>（<code>0.0 ms</code>）</td><td>変化なし</td><td class="num-cell">—</td><td>なし</td></tr>
+              <tr><td>フレーム単位の計測：<code>frame = 1</code>（<code>15.0 ms</code>）</td><td>変化あり</td><td class="num-cell">—</td><td>あり</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose">再起動後の 2 回目の起動で、<code>settings.get("/persistent/test_verify/ping")</code> が <code>123</code> を返すことも確認しました。</p>
+
+        <h3>保存と読み込みを完全に止める隔離起動</h3>
+        <div class="code-block" data-lang="powershell">
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell">kit.exe apps/isaacsim.exp.full.kit --no-window --/app/settings/persistent=false --/app/settings/loadUserConfig=false --exec v02_isolated.py</code></pre>
+        </div>
+        <ul>
+          <li>起動直後、<code>settings.get("/persistent/test_verify/ping")</code> は <code>None</code>、<code>settings.get("/persistent/app/exts/enabled")</code> は空の辞書 <code>{}</code> で、既存の <code>user.config.json</code> は読み込まれなかった。</li>
+          <li><code>/persistent/test_verify/ping2</code> に <code>456</code> を書いて 10 フレーム更新し、アプリを終了しても、<code>user.config.json</code> の更新日時とサイズ（<code>125,820 bytes</code>）は変わらず、<code>ping2</code> も書き出されなかった。</li>
+        </ul>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>kit\dev\include\omni\kit\SettingsUtils.h</code></td><td class="col-label"><code>18</code></td><td><code>#define PERSISTENT_SETTINGS_PREFIX "/persistent"</code></td></tr>
+              <tr><td><code>kit\kernel\config\kit-core.json</code></td><td class="col-label"><code>121</code></td><td><code>"userConfigPath": "${data}/user.config.json"</code></td></tr>
+              <tr><td><code>apps\isaacsim.exp.base.kit</code></td><td class="col-label"><code>206</code></td><td><code>settings.persistent = true</code>（<code>isaacsim.exp.full.kit</code> が継承する）</td></tr>
+              <tr><td><code>apps\isaacsim.exp.base.python.kit</code></td><td class="col-label"><code>18</code></td><td><code>settings.persistent = false</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-info">
+          <div class="callout-title">非公開バイナリの境界</div>
+          <p style="margin-bottom:0">書き出しを起動する C++ の実装は非公開の <code>omni.kit.app.plugin.dll</code> に入っているため、ソースの行は確認できません。タイミングは実機の計測だけで確定しています。</p>
+        </div>
+        <div class="callout callout-warn">
+          <div class="callout-title">注意点</div>
+          <ul class="key-list">
+            <li>クラッシュや強制終了が起きても、直前のフレームより前の <code>/persistent</code> の変更は、すでに <code>user.config.json</code> に保存されています。</li>
+            <li>既存の <code>user.config.json</code> の読み込みと書き込みを両方止めたいときは、<code>--/app/settings/persistent=false</code> に加えて <code>--/app/settings/loadUserConfig=false</code> も必ず指定してください。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ========== reset ========== -->
+      <section class="content-section">
+        <h2 id="verify-reset" data-toc="リセット操作の作用先">UI のリセット操作と --reset-user が書き換える範囲 <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="01_architecture.html#reset-ops">← 本編の解説を見る</a></p>
+        <p class="prose">
+          UI のリセットは、Preferences・Render Settings・Physics の 3 系統に分かれ、書き戻す先がそれぞれ違います。Preferences の <span class="ui-chip">Reset to Default</span> だけが、アプリ全体を <code>--reset-user</code> 付きで再起動します。
+        </p>
+
+        <h3>3 系統のリセットと、根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">操作</th>
+                <th class="wrap-th">確認した<br>ファイルと行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Preferences の <span class="ui-chip">Reset to Default</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>omni.kit.window.preferences-1.8.5\...\scripts\preference_builder.py:56-130</code></li>
+                    <li><code>omni.kit.window.preferences-1.8.5\...\scripts\pages\globals.py:13-66</code></li>
+                  </ul>
+                </td>
+                <td>個別の設定行にはリセットボタンが作られない。左上のボタンは確認ダイアログの後に <code>restart_kit(sys.argv + ["--reset-user"])</code>（<code>globals.py:24</code>）と <code>post_quit()</code>（<code>globals.py:28</code>）を実行する。</td>
+              </tr>
+              <tr>
+                <td>Render Settings の個別リセットと全体リセット</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>omni.kit.widget.settings-2.0.1\...\settings_model.py:15-34</code></li>
+                    <li><code>omni.kit.widget.settings-2.0.1\...\settings_widget_builder.py:80-103</code></li>
+                    <li><code>omni.rtx.window.settings-0.8.5\...\rendersettingsdefaults.py:52-74</code></li>
+                    <li><code>omni.rtx.window.settings-0.8.5\...\rtx_settings_widget.py:304-305</code></li>
+                  </ul>
+                </td>
+                <td><code>settings_model.py:25</code> の <code>default_path = settingModel._path.replace("/rtx/", "/rtx-defaults/")</code> と比べて、リセットボタンの表示を切り替える。押すと <code>RestoreDefaultRenderSetting</code> コマンドが <code>/&lt;root&gt;-defaults/...</code> の値で本体のキーを上書きする。全体リセットは <code>RestoreDefaultRenderSettingSection(path="/rtx")</code> を実行する。</td>
+              </tr>
+              <tr>
+                <td>Physics の <span class="ui-chip">Reset Physics Preferences</span> と Stage Settings の個別リセット</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>omni.physx.ui-110.4.4\...\physxui\scripts\settings.py:103-106, 161-283</code></li>
+                    <li><code>C:\isaac\src\PhysX-omni-110.3\omni\ovruntime\source\omni.physx\plugins\PhysXSettings.cpp:213-236, 239-265, 267-293</code></li>
+                  </ul>
+                </td>
+                <td>Preferences 側は <code>reset_settings_in_preferences()</code> が 14 個の固定パスを <code>"/defaults" + path</code> から書き戻す。Stage Settings 側は USD ルートレイヤの <code>customLayerData["physicsSettings"]</code> から該当キーを消したうえで <code>reset_settings_in_stage()</code> を実行する。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>--reset-user を付けた起動の試験</h3>
+        <div class="code-block" data-lang="powershell">
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell">kit.exe apps/isaacsim.exp.full.kit --no-window --reset-user --exec v03_reset_user.py</code></pre>
+        </div>
+        <ul>
+          <li>実行の前後で <code>...\Kit\Isaac-Sim Full\6.2</code> フォルダを比較すると、<code>exts\</code>・<code>myext.*</code>・<code>nodegraphs\</code>・<code>pip3-envs\</code>・<code>usd_convert_asset_cache\</code>・クラッシュログ（<code>crash_*.txt</code>）は削除されず、バックアップのファイルも作られなかった。</li>
+          <li>起動時に既存の <code>user.config.json</code> は読み込まれず、メモリ上の <code>/persistent/test_verify/ping</code> は <code>None</code>、<code>/persistent/app/exts/enabled</code> は空の <code>{}</code>、<code>/persistent/app/exts/userFolders</code> は <code>None</code> になった。</li>
+          <li><code>/app/settings/persistent</code> は <code>True</code> のまま起動するため、起動後の <code>user.config.json</code> は空にはならず、既定の <code>/persistent</code> の内容で上書きされた。</li>
+        </ul>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した項目</th>
+                <th class="wrap-th">実行前</th>
+                <th class="wrap-th">実行後</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>user.config.json</code> のサイズ</td><td class="num-cell">125,820 bytes</td><td class="num-cell">121,261 bytes（−4,559）</td></tr>
+              <tr><td>試験用キー <code>ping</code></td><td>あり</td><td>消えた</td></tr>
+              <tr><td>ユーザーが有効化した拡張の一覧</td><td>23 件</td><td>消えた</td></tr>
+              <tr><td>拡張フォルダの設定 <code>userFolders</code></td><td>あり</td><td>消えた</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose">アプリを再起動すると <code>/defaults</code>・<code>/rtx-defaults</code> への書き換えが消え、<code>/persistent</code> の値だけが <code>user.config.json</code> から戻ることも、既定値の節と保存タイミングの節の試験で確認しています。</p>
+        <div class="callout callout-danger">
+          <div class="callout-title">注意点</div>
+          <p style="margin-bottom:0">Preferences の <span class="ui-chip">Reset to Default</span> と <code>--reset-user</code> は、自動バックアップを作らずに <code>user.config.json</code> を上書きします。Extension Manager で有効化した拡張の一覧（<code>/persistent/app/exts/enabled</code>）とカスタム拡張フォルダの設定（<code>/persistent/app/exts/userFolders</code>）も消えるため、実行する前に <code>user.config.json</code> を手動でコピーしてください。</p>
+        </div>
+      </section>
+
+      <!-- ========== priority & CLI ========== -->
+      <section class="content-section">
+        <h2 id="verify-priority-cli" data-toc="優先順位と CLI 型変換">読み込み優先順位と、CLI 引数の型変換 <span class="status-badge status-refuted">反証（一部修正）</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="01_architecture.html#priority-order">← 本編の解説を見る（優先順位）</a> <a class="verify-ref" href="02_runtime_lifecycle.html#api-and-cli">← 本編の解説を見る（Python API と CLI）</a></p>
+        <p class="prose">
+          事前の仮説では <code>user.toml</code> が <code>user.config.json</code> より先に読まれるはずでしたが、実測では逆でした。<code>user.config.json</code> の後に <code>${app_documents}/user.toml</code> が重ねて読まれるため、<code>/persistent</code> のキーが衝突すると <code>user.toml</code> の値が勝ちます。
+        </p>
+
+        <h3>起動ログが示す読み込み順序</h3>
+        <p class="prose"><code>--/log/outputStreamLevel=info</code> を付けて起動したときのログ（<code>run5_v04.log:35-36</code>）です。<code>Applied configs</code> の並び順が、そのまま上書きの順序になります。</p>
+        <div class="code-block" data-lang="text">
+          <pre data-plain-code="true"><code class="language-text">Applied configs: [c:/isaacsim-6.2.0/kit/kernel/config/kit-core.json,
+  C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit,
+  C:/Users/TaskM/AppData/Local/ov/data/Kit/Isaac-Sim Full/6.2/user.config.json,
+  C:/Users/TaskM/OneDrive/ドキュメント/Kit/apps/Isaac-Sim Full/user.toml]
+Non-existent configs: [C:/Users/TaskM/.nvidia-omniverse/config/privacy.toml,
+  C:/isaacsim-6.2.0/apps/isaacsim.exp.full.gen.kit,
+  C:/Users/TaskM/OneDrive/ドキュメント/Kit/shared/user.toml,
+  C:/ProgramData/NVIDIA Corporation/kit/kit.config.toml,
+  C:/ProgramData/NVIDIA Corporation/kit/isaacsim.exp.full/kit.config.toml]</code></pre>
+        </div>
+        <p class="mini-note">ログは読みやすいように、実際は 1 行で出力された <code>Applied configs</code> と <code>Non-existent configs</code> を、要素ごとに改行して載せています。</p>
+
+        <h3>user.config.json と user.toml の衝突試験</h3>
+        <p class="prose">
+          <code>user.config.json</code> に <code>/persistent/test_verify/prio_conflict_top = "from_user_config_json"</code> を書き、UTF-8（BOM なし）の <code>${app_documents}/user.toml</code> には <code>[persistent.test_verify]</code> セクションで <code>prio_conflict_top = "from_user_toml_top"</code> を書きました。さらに CLI 引数 <code>--/persistent/test_verify/prio_cli=from_cli</code> を付けて起動し、起動後に <code>settings.set()</code> でも値を書きました（<code>v04_retest.py</code>）。
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">キー</th>
+                <th class="wrap-th">競合させた値</th>
+                <th class="wrap-th">実測した最終値</th>
+                <th class="wrap-th">勝った書き手</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>/persistent/test_verify/prio_conflict_top</code></td>
+                <td><code>user.config.json</code> と <code>user.toml</code></td>
+                <td><code>"from_user_toml_top"</code></td>
+                <td><code>user.toml</code></td>
+              </tr>
+              <tr>
+                <td><code>/persistent/test_verify/prio_cli</code></td>
+                <td><code>user.config.json</code>・<code>user.toml</code>・CLI</td>
+                <td><code>"from_cli"</code></td>
+                <td>CLI 引数</td>
+              </tr>
+              <tr>
+                <td><code>/app/test_verify/cli_vs_user_toml</code></td>
+                <td>CLI と、起動後の <code>settings.set()</code></td>
+                <td>起動時 <code>"from_cli"</code>、<code>set()</code> の後 <code>"from_runtime_set"</code></td>
+                <td>起動後の <code>settings.set()</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose">この結果から、弱いものから強いものへ並べた実際の優先順位は次の 6 段階です。</p>
+        <ol>
+          <li><code>kit-core.json</code> と、各拡張の <code>extension.toml</code></li>
+          <li><code>.kit</code> ファイル（<code>isaacsim.exp.base.kit</code> → <code>isaacsim.exp.full.kit</code> の順）</li>
+          <li><code>user.config.json</code>（<code>/persistent</code>）</li>
+          <li>ユーザー・システムの TOML（<code>${app_documents}/user.toml</code>、<code>${shared_documents}/user.toml</code>、<code>kit.config.toml</code>）</li>
+          <li>CLI 引数（<code>--/path/key=value</code>）</li>
+          <li>起動後のコードが呼ぶ <code>settings.set()</code></li>
+        </ol>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>kit\dev\include\carb\extras\AppConfig.h</code>（<code>ConfigLoadHelper</code>）</td>
+                <td class="col-label"><code>139-199, 252-272</code></td>
+                <td>設定の辞書は、順に <code>UpdateAction::eOverwrite</code> で上書きしながら合成される。</td>
+              </tr>
+              <tr>
+                <td><code>kit\dev\include\carb\extras\AppConfig.h</code>（<code>applyCmdLineOverrides</code>）</td>
+                <td class="col-label"><code>331-406</code></td>
+                <td>値が <code>[...]</code> なら配列、<code>{...}</code> なら JSON パーサ、それ以外は <code>setDictionaryElementAutoType</code> で型を自動判定する。</td>
+              </tr>
+              <tr>
+                <td><code>kit\kit.exe --help</code> の出力</td>
+                <td class="col-label">—</td>
+                <td><code>--merge-config</code> / <code>-m</code>、<code>--reset-user</code>、<code>--/path/to/key=value</code> の構文が載っている。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Python API（<code>set()</code>・<code>set_default()</code>）の根拠</h3>
+        <ul>
+          <li><code>settings.set()</code> は優先順位の最上位にあり、起動後に呼ぶと CLI 引数で渡した値も上書きする（衝突試験で <code>"from_cli"</code> が <code>"from_runtime_set"</code> に変わることを確認）。</li>
+          <li><code>settings.set_default()</code>（C++ 側は <code>kit\dev\include\carb\settings\detail\ISettings2.h:1075-1255</code> の <code>setDefault*</code> 群）は、<code>getItemType(path) == dictionary::ItemType::eCount</code>（キーがまだ存在しないとき）だけ値を書き込む。すでに値があるキーは上書きしない。</li>
+        </ul>
+
+        <h3>CLI 引数の型変換 14 パターン</h3>
+        <p class="prose"><code>v04_prio_cli.py</code> で、<code>--/test_cli/...</code> に次の値を渡して、起動後の Python 型を調べました。</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">渡した引数</th>
+                <th class="wrap-th">得られた値</th>
+                <th class="wrap-th">Python の型</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>--/test_cli/empty_quotes=""</code></td><td><code>""</code></td><td><code>str</code></td></tr>
+              <tr><td><code>--/test_cli/empty_bare=</code></td><td><code>""</code></td><td><code>str</code></td></tr>
+              <tr><td><code>b_true=true</code> / <code>b_false=false</code> / <code>b_True=True</code></td><td><code>True</code> / <code>False</code> / <code>True</code></td><td><code>bool</code></td></tr>
+              <tr><td><code>--/test_cli/b_one=1</code></td><td><code>1</code></td><td><code>int</code>（<code>bool</code> にはならない）</td></tr>
+              <tr><td><code>--/test_cli/b_zero=0</code></td><td><code>0</code></td><td><code>int</code>（<code>bool</code> にはならない）</td></tr>
+              <tr><td><code>--/test_cli/arr_idx/0=a --/test_cli/arr_idx/1=b</code></td><td><code>['a', 'b']</code></td><td><code>list</code></td></tr>
+              <tr><td><code>--/test_cli/arr_bracket_bare=[a,b]</code></td><td><code>['a', 'b']</code></td><td><code>list</code></td></tr>
+              <tr><td><code>--/test_cli/arr_bracket_json=["a","b"]</code></td><td><code>['a', 'b']</code></td><td><code>list</code></td></tr>
+              <tr><td><code>--/test_cli/arr_num=[1,2,3]</code></td><td><code>[1, 2, 3]</code></td><td><code>list</code></td></tr>
+              <tr><td><code>--/test_cli/null_val=null</code></td><td><code>'null'</code></td><td><code>str</code></td></tr>
+              <tr><td><code>--/test_cli/none_val=None</code></td><td><code>'None'</code></td><td><code>str</code></td></tr>
+              <tr><td><code>--/test_cli/del_target_null=null</code>（初期値 <code>"initial_val"</code>）</td><td><code>'null'</code></td><td><code>str</code></td></tr>
+              <tr><td><code>--/test_cli/del_target_empty=</code>（初期値 <code>"initial_val"</code>）</td><td><code>""</code></td><td><code>str</code></td></tr>
+              <tr><td><code>--/test_cli/del_target_json_null={}</code>（初期値 <code>"initial_val"</code>）</td><td><code>{}</code></td><td><code>dict</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose">この結果から、CLI 引数だけで既存のキーを削除したり <code>None</code> に戻したりする書き方は存在しないと判断しました。</p>
+
+        <h3>user.toml の書き方で見つけた落とし穴 4 件</h3>
+        <ul>
+          <li><strong>セクション名：</strong><code>.kit</code> ファイルや <code>extension.toml</code> と違い、<code>user.toml</code> は <code>[settings.*]</code> で包まず、<code>[persistent.foo]</code> や <code>[app.foo]</code> のようにルート直下に書く。<code>[settings.persistent.foo]</code> と書くと、別のキー <code>/settings/persistent/foo</code> になることを実測で確認した。</li>
+          <li><strong>UTF-8 の BOM：</strong>Windows PowerShell 5.1 の <code>Set-Content -Encoding UTF8</code> などで BOM 付きの <code>user.toml</code> を作ると、Kit は <code>[Error] [omni.kit.app.plugin] Can't read .../user.toml</code> を出して読み込みに失敗する。BOM なしの UTF-8 で保存した <code>user.toml</code> は、衝突試験で正しく読み込まれた。</li>
+          <li><strong>OneDrive 連携時のパス：</strong>OneDrive のフォルダバックアップが有効な環境では、<code>${app_documents}</code> が <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</code> に解決された。</li>
+          <li><strong>PowerShell での JSON 引数：</strong><code>--/k={"a":1}</code> を渡すと、PowerShell が内側の <code>"</code> を取り除いて <code>{a:1}</code> になり、JSON として読めずに <code>None</code> になった。配列は <code>[a,b]</code> か <code>/0=a /1=b</code> の形式で渡すほうが安全。</li>
+        </ul>
+      </section>
+
+      <!-- ========== readLights ========== -->
+      <section class="content-section">
+        <h2 id="verify-readlights" data-toc="readLights 等の展開フィルタ">readLights などの設定は、ステージを開き直したときだけ効く <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="02_runtime_lifecycle.html#timing-types">← 本編の解説を見る（反映タイミング）</a> <a class="verify-ref" href="03_performance_sync.html#population-utils">← 本編の解説を見る（USD から Fabric への展開）</a></p>
+        <p class="prose">
+          <code>/app/usdrt/population/utils/*</code> の設定は、USD のステージを Fabric へ展開する時点で参照されます。開いているステージの上で値を変えても、その場では再展開されません。ステージを開き直すか、起動引数で値を渡したときに、はじめて効きます。
+        </p>
+
+        <h3>固定した試験条件</h3>
+        <ul>
+          <li>Stage Lighting モード：<code>/rtx/useViewLightingMode = False</code>、<code>/rtx/ecoMode/enabled = False</code>。</li>
+          <li>Fabric Scene Delegate は有効：<code>/app/useFabricSceneDelegate = True</code>。</li>
+          <li>試験シーン <code>v05_scene.usda</code>：緑のマテリアル（<code>GreenMat</code>）と赤い <code>primvars:displayColor</code> の両方を持つ床、青い <code>primvars:displayColor</code> だけを持つ箱、強度 <code>50000</code> の <code>SphereLight</code>。</li>
+          <li>各条件で、Fabric（<code>usdrt.Usd.Stage</code>）の属性の構成、Viewport のキャプチャ画像の平均 RGB（0〜255）、ライトを動かす前後の画素の絶対差の平均を測った。</li>
+        </ul>
+
+        <h3>7 条件の実測値</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">試験条件</th>
+                <th class="wrap-th">Fabric の<br><code>/World/TestLight</code><br>属性数</th>
+                <th class="wrap-th">画像の平均 RGB</th>
+                <th class="wrap-th">基準または移動前後との<br>画素差の平均</th>
+                <th class="wrap-th">読み取れること</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>基準：<code>readLights</code>・<code>readMaterials</code>・<code>readPrimvars</code> がすべて <code>True</code></td>
+                <td class="num-cell">26</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(14,54,26)"></span>[13.60, 54.15, 25.81]</td>
+                <td class="num-cell">—</td>
+                <td>緑のマテリアルと青い <code>displayColor</code> が、ライトに照らされている。</td>
+              </tr>
+              <tr>
+                <td>ステージを開いた後に <code>readLights = False</code> を設定し、ライトを <code>(2.5, -2, 3)</code> から <code>(-3.5, -2, 3)</code> へ動かす</td>
+                <td class="num-cell">26（変化なし）</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(10,43,19)"></span>[9.66, 43.20, 19.17]</td>
+                <td class="num-cell">31.33</td>
+                <td>設定は効かず、ライトの移動がそのまま画像へ出る。</td>
+              </tr>
+              <tr>
+                <td>Python で <code>readLights = False</code> にしてから、ステージを開き直す</td>
+                <td class="num-cell">5</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(1,1,1)"></span>[1.32, 1.27, 1.26]</td>
+                <td class="num-cell">0.003</td>
+                <td>Fabric 側のライトが最小の属性だけになり、ライトを動かしても光が反映されない。</td>
+              </tr>
+              <tr>
+                <td>Python で <code>readMaterials = False</code> にしてから、ステージを開き直す</td>
+                <td class="num-cell">—</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(53,16,26)"></span>[52.72, 15.92, 25.66]</td>
+                <td class="num-cell">25.97</td>
+                <td>床が緑から赤へ反転する。マテリアルが読まれず、下にある赤い <code>primvars:displayColor</code> が使われる。</td>
+              </tr>
+              <tr>
+                <td>Python で <code>readPrimvars = False</code> にしてから、ステージを開き直す</td>
+                <td class="num-cell">—</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(17,54,14)"></span>[16.67, 53.90, 14.45]</td>
+                <td class="num-cell">4.98</td>
+                <td>青チャンネルが 25.81 から 14.45 へ下がり、箱の <code>primvars:displayColor:interpolation</code> が Fabric から消える。</td>
+              </tr>
+              <tr>
+                <td>CLI 引数 <code>--/app/usdrt/population/utils/readLights=false</code> で起動して、ステージを開く</td>
+                <td class="num-cell">5</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(1,1,1)"></span>[1.33, 1.28, 1.27]</td>
+                <td class="num-cell">0.006</td>
+                <td>Python で設定して開き直した場合と同じ結果になる。</td>
+              </tr>
+              <tr>
+                <td>CLI 引数で <code>readMaterials=false</code> と <code>readPrimvars=false</code> を同時に渡して起動する</td>
+                <td class="num-cell">—</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(25,24,22)"></span>[24.67, 23.69, 21.67]</td>
+                <td class="num-cell">24.82</td>
+                <td>マテリアルの色も頂点色も消えて無彩色の灰色になり、ライトだけが機能する。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mini-note">色見本は、平均 RGB を 0〜255 の整数に丸めた色です。属性数は、条件によって測っていない欄を「—」にしています。</p>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>kit\dev\fabric\include\usdrt\population\UtilsSettings.h</code></td>
+                <td class="col-label"><code>14-44</code></td>
+                <td>7 個のキー（<code>readMaterials</code>・<code>readLights</code>・<code>readCurves</code>・<code>readVolumes</code>・<code>readPrimvars</code>・<code>singleThreaded</code>・<code>populateAllAuthoredAttributes</code>）の定数がある。<code>30-44</code> の <code>USDRT_POPULATION_UTILS_SETTINGS_AFFECTING_CACHE()</code> には、<code>singleThreaded</code> を除く 6 個が入っている。</td>
+              </tr>
+              <tr>
+                <td><code>usdrt.scenegraph-7.6.3\docs\fabricsd\configuration.rst</code></td>
+                <td class="col-label"><code>35-181</code></td>
+                <td>既定値の記載：<code>readLights</code>・<code>readMaterials</code>・<code>readPrimvars</code>・<code>readCurves</code>・<code>readVolumes</code> は <code>true</code>、<code>populateAllAuthoredAttributes</code> と <code>singleThreaded</code> は <code>false</code>。</td>
+              </tr>
+              <tr>
+                <td><code>omni.kit.window.preferences-1.8.5\...\pages\rendering_page.py</code></td>
+                <td class="col-label"><code>91-101, 140-159</code></td>
+                <td>UI に出るのは <code>readMaterials</code>・<code>readLights</code>・<code>readPrimvars</code> の 3 個だけで、<code>SettingChangeSubscription</code> は 1 つも登録されていない。</td>
+              </tr>
+              <tr>
+                <td><code>omni.hydra.usdrt_delegate-7.5.2\config\extension.toml</code>、<code>usdrt.scenegraph-7.6.3\config\extension.toml</code></td>
+                <td class="col-label">—</td>
+                <td>どちらにも <code>[settings]</code> の定義が無い。実際に読み込む処理は、非公開の <code>usdrt.population.plugin.dll</code> の中にある。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-warn">
+          <div class="callout-title">注意点</div>
+          <p style="margin-bottom:0">「起動時に 1 回だけ読まれる」という設定名からの推測は誤りです。実際に参照されるのは、ステージを開閉して USD から Fabric へ展開する時点です。UI やスクリプトで切り替えても変化しないときは、ステージを開き直してください。</p>
+        </div>
+      </section>
+
+      <!-- ========== timing ========== -->
+      <section class="content-section">
+        <h2 id="verify-timing" data-toc="反映タイミング 5 類型">反映タイミング 5 類型を、27 個の設定キーで確かめる <span class="status-badge status-conditional">条件付き</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="02_runtime_lifecycle.html#timing-types">← 本編の解説を見る</a> <a class="verify-ref" href="04_handson_howto.html#handson-2">← 本編の演習を見る</a></p>
+        <p class="prose">
+          主要な 27 個のキーを、ソースの読解と実機の実行で 5 つの類型へ分けました。非公開バイナリの中で読まれるキー（<code>singleThreaded</code>・<code>cudaDevice</code>・<code>useUsdAttributes</code>・<code>useFabricAttributes</code> など）は、推定を含むため、備考の欄に推定であることを書いています。
+        </p>
+
+        <h3 id="timing-live" data-toc="代表的な 6 つの実機試験">実機で確かめた代表的な事実</h3>
+        <p class="mini-note">試験の起動コマンド：<code>kit.exe apps/isaacsim.exp.full.kit --no-window --/app/settings/persistent=false --/app/settings/loadUserConfig=false --exec v06_live.py</code></p>
+
+        <div class="stack-items">
+          <div class="stack-item accent-rose">
+            <h4 style="margin-top:0"><code>/log/outputStreamLevel</code> と <code>/log/enableStandardStreamOutput</code>：起動時の 1 回で固定される</h4>
+            <ul class="key-list">
+              <li>起動後に <code>settings.set("/log/outputStreamLevel", "info")</code> を実行しても、<code>carb.log_info("V06_MARK_3_...")</code> は出力されなかった。</li>
+              <li><code>settings.set("/log/outputStreamLevel", "error")</code> の後も、<code>carb.log_warn("V06_MARK_4_...")</code> はそのまま出力された。</li>
+              <li><code>settings.set("/log/enableStandardStreamOutput", False)</code> の後も、<code>carb.log_error("V06_MARK_6_...")</code> は標準出力へ出続けた。</li>
+              <li>ソースでは、起動時に 1 回だけ <code>configureDefaultLogger</code> が読み、値の変更を購読していない（<code>kit\dev\include\carb\StartupUtils.h:1233</code> → <code>LoggingSettingsUtils.h:202, 351-352</code>）。</li>
+            </ul>
+          </div>
+
+          <div class="stack-item accent-amber">
+            <h4 style="margin-top:0"><code>/app/runLoops/main/manualModeEnabled</code>：<code>carb.settings</code> 経由では 1 フレーム遅れで効く</h4>
+            <ul class="key-list">
+              <li><code>True</code> から <code>False</code> へ切り替えた直後のフレーム列の <code>dt</code> は <code>[0.016667, 0.008341, 0.008686, ...]</code> だった。1 フレーム目は固定の <code>0.016667</code> のままで、2 フレーム目から実時間の計測に変わる。</li>
+              <li>ソースでは、<code>dt</code> を決める判定（<code>RunLoopRunner.cpp:308-311</code>）が、設定を読み直す <code>updateSettings()</code>（<code>RunLoopRunner.cpp:325</code>）より先にあるため、変更は次のフレームから効く。</li>
+            </ul>
+          </div>
+
+          <div class="stack-item accent-purple">
+            <h4 style="margin-top:0"><code>/app/useFabricSceneDelegate</code>：起動時に <code>False</code> だと、後から <code>True</code> にしても有効にならない</h4>
+            <ul class="key-list">
+              <li><code>omni.hydra.rtx\config\extension.toml:26</code> の <code>filter:setting</code> が、拡張 <code>omni.hydra.usdrt_delegate</code> をロードするかを起動時に決める。</li>
+              <li>起動時に <code>False</code> だと、この拡張がロードされない。後から <code>True</code> に切り替えてステージを読み直しても、有効化できない。</li>
+              <li><code>kit\dev\include\omni\usd\UsdContext.h:242-247</code>：ステージをロードした時点の値を、次のロードまで保持する。</li>
+            </ul>
+          </div>
+
+          <div class="stack-item accent-green">
+            <h4 style="margin-top:0"><code>/physics/updateToUsd</code> と <code>/physics/suppressReadback</code>：USD 属性の停止と <code>PxScene</code> の再生成</h4>
+            <p style="margin-bottom:8px">落下中の剛体球（初期 <code>Z = 10.0</code>）で、Play 中に値を切り替えました。</p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="wrap-th">操作</th>
+                    <th class="wrap-th">USD 上の位置と速度</th>
+                    <th class="wrap-th">読み取れること</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Play 中に <code>updateToUsd = False</code></td><td class="num-cell">Z = 9.7875、Vz = −1.962</td><td>USD への反映が即座に止まる。</td></tr>
+                  <tr><td><code>updateToUsd = True</code> に戻す</td><td class="num-cell">Z = 8.5612、Vz = −5.232</td><td>即座に更新が再開し、その時点の落下位置へ跳ぶ。</td></tr>
+                  <tr><td>Play 中に <code>suppressReadback = True</code></td><td class="num-cell">Z = 7.5393 へ更新が続く</td><td>すでに生成済みの <code>PxScene</code> には効かない。</td></tr>
+                  <tr><td>Stop 後に再び Play</td><td class="num-cell">Z = 10.0 のまま</td><td>Play への遷移で <code>PxScene</code> が作り直されたときに、読み戻しの抑止が効く。</td></tr>
+                  <tr><td><code>resetOnStop = False</code> で Stop</td><td class="num-cell">Z = 7.1796 を維持</td><td>Stop した時点の値を参照する。</td></tr>
+                  <tr><td><code>resetOnStop = True</code> で Stop</td><td class="num-cell">Z = 10.0 へ復元</td><td>Stop した時点の値を参照する。</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <ul class="key-list">
+              <li><code>OmniPhysX.cpp:451-460</code> と <code>473-482</code>：<code>subscribeToNodeChangeEvents</code> が <code>updateToUsd</code> と <code>updateVelocitiesToUsd</code> の変更を購読し、キャッシュを即座に更新する。</li>
+              <li><code>PhysXScene.cpp:1394, 1455-1468</code>：<code>suppressReadback</code> は <code>createPhysicsScene</code> の中でだけ参照され、購読は無い。</li>
+              <li><code>OmniPhysX.cpp:173</code>：Stop 時の <code>resetSimulation()</code> が、そのつど <code>getAsBool</code> で <code>resetOnStop</code> を読む。</li>
+            </ul>
+          </div>
+
+          <div class="stack-item accent-amber">
+            <h4 style="margin-top:0"><code>/physics/enableSynchronousKernelLaunches</code>：Stop して次に Play するときに効く</h4>
+            <p style="margin-bottom:8px">Pause 中に値を変えて Resume すると、実機のログに次の警告が出ました。</p>
+            <div class="code-block" data-lang="text">
+              <pre data-plain-code="true"><code class="language-text">[Warning] [omni.physx.plugin] PhysX: enableSynchronousKernelLaunches/sceneMultiGPUMode change deferred until next attach; live scenes still reference the current PxCudaContextManager. Stop the simulation for the new setting to take effect.</code></pre>
+            </div>
+            <ul class="key-list">
+              <li><code>OmniPhysX.cpp:540-549</code>：変更イベントはすぐ購読される。</li>
+              <li><code>Setup.cpp:364-420, 510</code>：生きている <code>PxScene</code> が残っている間は、CUDA コンテキストの再生成が先送りされる。</li>
+            </ul>
+          </div>
+
+          <div class="stack-item accent-green">
+            <h4 style="margin-top:0"><code>/physics/updateToUsd = False</code> でも、物理演算は止まらない場合がある</h4>
+            <p style="margin-bottom:0">
+              <code>isaacsim.exp.full.kit</code> の既定では <code>omni.physx.fabric</code> と Fabric Scene Delegate（<code>/app/useFabricSceneDelegate = True</code>）が有効です。この構成では <code>updateToUsd = False</code> にしても物理演算は止まらず、ビューポート上の球は Fabric 経由で落下し続けます。止まるのは、USD ステージ上の <code>xformOp:translate</code> への書き戻しだけです。そのため USD の値は <code>Z = 9.7875</code> で止まり、<code>True</code> に戻した瞬間に、その時点の落下位置 <code>Z = 8.5612</code> へ跳びます。ビューポートの見た目まで止まるのは、Fabric Scene Delegate か <code>omni.physx.fabric</code> が無効な構成だけです。
+            </p>
+          </div>
+        </div>
+
+        <h3>27 個のキーの分類</h3>
+        <p class="prose">各表の「根拠」は、ソースの場所または実機の実測です。表の先頭の見出しが、反映類型を表します。</p>
+
+        <h4><span class="status-badge timing-startup">起動時 1 回</span> 4 個</h4>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead><tr><th class="wrap-th">設定キー</th><th class="wrap-th">根拠</th><th class="wrap-th">備考・落とし穴</th></tr></thead>
+            <tbody>
+              <tr><td><code>/app/vulkan</code></td><td><code>omni.gpu_foundation-0.0.0\config\extension.toml:9-12, 25-26</code>（<code>order = -100000</code>・<code>reloadable = false</code>・<code>filter:setting</code>）、Vulkan と D3D12 の計測</td><td>起動時にバックエンドが固定され、実行中に値を反転しても Graphics API は切り替わらない。</td></tr>
+              <tr><td><code>/log/outputStreamLevel</code></td><td><code>StartupUtils.h:1233</code> → <code>LoggingSettingsUtils.h:202, 351-352</code>（購読なし）、実行中の変更が無効な実測</td><td>実行中にログレベルを変えるには、<code>carb.settings</code> ではなく <code>carb.logging</code> の API を使う。</td></tr>
+              <tr><td><code>/log/enableStandardStreamOutput</code></td><td><code>StartupUtils.h:1233</code> → <code>LoggingSettingsUtils.h:202, 277</code>（購読なし）、実行中に <code>False</code> にしても止まらない実測</td><td>CLI 引数か起動前の設定でだけ効く。</td></tr>
+              <tr><td><code>/app/settings/persistent</code></td><td><code>apps\isaacsim.exp.base.kit:206</code>、CLI で書き出しが止まる実測</td><td>起動後に値を変えても、すでに読んだ <code>user.config.json</code> の読み込みは取り消せない。<code>loadUserConfig=false</code> と一緒に起動時に指定する。書き出し側を実行中に切り替えた場合の挙動は、非公開バイナリの中にある。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4><span class="status-badge timing-stage">ステージ開閉・展開時</span> 5 個</h4>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead><tr><th class="wrap-th">設定キー</th><th class="wrap-th">根拠</th><th class="wrap-th">備考・落とし穴</th></tr></thead>
+            <tbody>
+              <tr><td><code>/app/useFabricSceneDelegate</code></td><td><code>kit\dev\include\omni\usd\UsdContext.h:242-247</code>、<code>omni.hydra.rtx\config\extension.toml:26</code></td><td>起動時に <code>False</code> だと <code>omni.hydra.usdrt_delegate</code> が未ロードになり、後から有効化できない。</td></tr>
+              <tr><td><code>/app/usdrt/population/utils/readLights</code></td><td><code>UtilsSettings.h:15, 33</code>、開いたステージで無効・開き直しで有効な実測（平均 RGB <code>13.60</code> から <code>1.32</code>）</td><td>UI で変えても通知も再読み込みの注意書きも出ない。</td></tr>
+              <tr><td><code>/app/usdrt/population/utils/populateAllAuthoredAttributes</code></td><td><code>UtilsSettings.h:25, 39</code>（キャッシュに影響する設定の一覧に入っている。読み込み本体は非公開の <code>usdrt.population.plugin.dll</code>）</td><td>キャッシュのハッシュに影響するため、展開時に評価される。</td></tr>
+              <tr><td><code>/app/usdrt/population/utils/singleThreaded</code></td><td><code>UtilsSettings.h:19</code>（キャッシュに影響する設定の一覧には入っていない。読み込み本体は非公開バイナリ）</td><td>推定：展開の実行時に参照される。プラグインの初期化時に 1 回だけ読まれる可能性も残る。</td></tr>
+              <tr><td><code>/app/omni.usd/loadRenderSettingsFromUsdStage</code></td><td><code>omni.rtx.settings.core-0.7.2\...\tests\test_settings.py:438-455</code>（Open の前に実行時設定する）、描画設定の実測</td><td>Open 時に <code>customLayerData.renderSettings</code> から <code>carb.settings</code> へ反映するかだけを決める。USD の <code>RenderProduct</code> の属性は止めない。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4><span class="status-badge timing-play">Play 遷移時</span> 3 個</h4>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead><tr><th class="wrap-th">設定キー</th><th class="wrap-th">根拠</th><th class="wrap-th">備考・落とし穴</th></tr></thead>
+            <tbody>
+              <tr><td><code>/physics/suppressReadback</code></td><td><code>PhysXScene.cpp:1394, 1455-1468</code>、Play 中の変更が無効で Stop→Play で効く実測</td><td>すでに <code>PxScene</code> があるあいだは、変更しても反映されない。</td></tr>
+              <tr><td><code>/physics/enableSynchronousKernelLaunches</code></td><td><code>OmniPhysX.cpp:540-549</code>、<code>Setup.cpp:364-420, 510</code>、遅延の警告ログ</td><td>変更イベントはすぐ購読するが、生きている <code>PxScene</code> が残るあいだは CUDA コンテキストの再生成が遅れる。</td></tr>
+              <tr><td><code>/physics/cudaDevice</code></td><td><code>Setup.cpp:499-510</code>（Stop 後の <code>setupGPU()</code> が <code>createOrRefreshPxCudaContextManager</code> を呼ぶ）、<code>simulation_app.py:481</code></td><td>起動時 1 回、または Play 遷移時。<code>omni.physx.foundation.plugin.dll</code> が非公開のため、既存コンテキストの再生成が成功するかは、単一 GPU の環境では未確認。実運用では起動時に指定する。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4><span class="status-badge timing-frame">毎フレーム・操作時</span> 7 個</h4>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead><tr><th class="wrap-th">設定キー</th><th class="wrap-th">根拠</th><th class="wrap-th">備考・落とし穴</th></tr></thead>
+            <tbody>
+              <tr><td><code>/physics/resetOnStop</code></td><td><code>OmniPhysX.cpp:173</code>（Stop 時にそのつど <code>getAsBool</code>）、Play 中の変更が直後の Stop へ反映される実測</td><td><code>/persistent/physics/resetOnStop</code>（<code>apps\isaacsim.exp.base.kit:274</code>）とは別のキー。</td></tr>
+              <tr><td><code>/app/runLoops/main/rateLimitEnabled</code></td><td><code>RunLoopRunner.cpp:325, 435, 509</code>（毎フレームの <code>updateSettings()</code> で読む）</td><td>同じフレームの末尾にある待機の判定から、すぐ反映される。</td></tr>
+              <tr><td><code>/app/runLoops/main/rateLimitFrequency</code></td><td><code>RunLoopRunner.cpp:325, 435-437, 507-508, 528</code></td><td>同じフレームの末尾から反映される。<code>dt</code> の値は変えず、フレーム末尾の待機の長さだけを決める（<code>RunLoopRunner.cpp:327-330</code> のコメント）。</td></tr>
+              <tr><td><code>/app/runLoops/main/rateLimitUseBusyLoop</code></td><td><code>RunLoopRunner.cpp:325, 438-444, 510</code>、RunLoop の計測</td><td><code>rateLimitUsePrecisionSleep</code> より優先される（<code>if / else if</code> の構造）。</td></tr>
+              <tr><td><code>/app/runLoops/main/rateLimitUsePrecisionSleep</code></td><td><code>RunLoopRunner.cpp:325, 445-448, 511</code>、RunLoop の計測</td><td><code>rateLimitUseBusyLoop = False</code> のときだけ効く。起床の遅れを学習する Welford 推定が収束するまで、最初の数フレームを要する。</td></tr>
+              <tr><td><code>/app/runLoops/main/manualModeEnabled</code></td><td><code>RunLoopRunner.cpp:308-311, 325, 516</code>、<code>False</code> への切り替えの後、1 フレーム目が <code>0.016667</code> のままで 2 フレーム目から <code>0.008341</code> になった実測</td><td><code>carb.settings</code> 経由では次のフレームから効く（1 フレーム遅れ）。</td></tr>
+              <tr><td><code>/app/hydra/renderSettings/saveUsdAttributes</code></td><td><code>omni.usd.schema.render_settings.rtx\...\__init__.py:37</code>、<code>omni.kit.viewport.utility\...\__init__.py:301</code>、<code>omni.kit.viewport.actions\...\actions.py:84</code>（操作のたびに <code>get()</code>）</td><td>Python の経路は、そのつど値を参照する。ネイティブの書き戻しの経路は非公開バイナリの中にある。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4><span class="status-badge timing-reactive">即時リアクティブ</span> 8 個（一部は毎フレームの参照）</h4>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead><tr><th class="wrap-th">設定キー</th><th class="wrap-th">根拠</th><th class="wrap-th">備考・落とし穴</th></tr></thead>
+            <tbody>
+              <tr><td><code>/physics/updateToUsd</code></td><td><code>OmniPhysX.cpp:451-460</code>（<code>subscribeToNodeChangeEvents</code>）、Play 中の切り替えで即停止・即再開した実測</td><td><code>mCachedSettings.updateToUsd</code> を即座に更新し、次の物理ステップの出力から反映される。</td></tr>
+              <tr><td><code>/physics/updateVelocitiesToUsd</code></td><td><code>OmniPhysX.cpp:473-482</code>、Play 中の切り替えで速度の更新が即停止・即再開した実測</td><td><code>updateToUsd</code> と同じく、変更イベントの購読で即座に反映される。</td></tr>
+              <tr><td><code>/app/hydra/renderSettings/useUsdAttributes</code></td><td><code>omni.usd.schema.render_settings.rtx\config\extension.toml:66</code>、<code>omni.replicator.core\...\annotators_default.py:114</code>（実行中の切り替え）、描画設定の実測</td><td>読み込み本体は非公開バイナリの中にある。Fabric Scene Delegate が有効なときは、<code>useFabricAttributes</code> と両方 <code>False</code> にしないと USD 由来の属性が止まらない。</td></tr>
+              <tr><td><code>/app/hydra/renderSettings/useFabricAttributes</code></td><td><code>omni.usd.schema.render_settings.rtx\config\extension.toml:70</code>、<code>annotators_default.py:115</code>、描画設定の実測</td><td>読み込み本体は非公開バイナリの中にある。<code>useUsdAttributes</code> と対にして管理する。</td></tr>
+              <tr><td><code>/rtx/ecoMode/enabled</code></td><td><code>isaacsim.core.throttling\...\extension.py:260, 277, 295</code>、<code>omni.replicator.core\...\orchestrator.py:87, 1177</code>、複数の計測で参照</td><td><code>isaacsim.core.throttling</code> が有効な環境では、Timeline の Play と Stop の遷移で自動的に上書きされる。</td></tr>
+              <tr><td><code>/rtx/rendermode</code></td><td><code>omni.rtx.window.settings\...\rtx_settings_widget.py:46, 77-84</code>（<code>SettingChangeSubscription</code>）、<code>kit\dev\include\omni\extras\RtxSettings.h:784-800</code>（<code>"abisko"</code> の静的キャッシュ）</td><td><code>RealTimePathTracing</code> と <code>PathTracing</code> の切り替えは実行時に反映される。<code>"abisko"</code> の判定だけは、最初のキャッシュで固定される。</td></tr>
+              <tr><td><code>/rtx/debugView/pixelDebug/enabled</code></td><td><code>omni.rtx.settings.core\...\widgets\common_widgets.py:1272-1277</code>（UI のトグルに直結）</td><td>読み込み本体は非公開バイナリの中にある。有効にすると、シェーダのバリアント初期化などで起動と最初の描画が重くなる。</td></tr>
+              <tr><td><code>/crashreporter/enabled</code></td><td><code>kit\dev\include\omni\kit\IWatchedConfig.h:155-156</code>（<code>/crashreporter/</code> の枝を監視）、<code>omni.kit.profiler.window\...\profiler_utils.py:62</code>、<code>simulation_app.py:284-285</code></td><td>プラグインがロード済みのときだけ即座に効く。<code>carb.crashreporter-breakpad.plugin</code> 自体をロードしていない場合は、後から <code>True</code> にしても有効にならない。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ========== UI menu ========== -->
+      <section class="content-section">
+        <h2 id="verify-ui-menu" data-toc="PhysX メニューの ▮ と変更通知">ビューポートの PhysX メニューに青い縦長の ▮ が出る理由と、設定画面の変更通知 <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="02_runtime_lifecycle.html#ui-traps">← 本編の解説を見る</a></p>
+        <p class="prose">
+          ビューポートの上部メニューバーにある <code>PhysX</code>（歯車アイコン）を開き、<code>Simulators</code> の <code>PhysX</code> 項目を見ると、青い縦長の <code>▮</code> が表示されます。クリックした瞬間だけ青い <code>✓</code> が一瞬出て、すぐ <code>▮</code> に戻ります。ソースを読むと、どちらも <code>omni.kit.viewport.menubar.core</code> が状態ごとに別の SVG を割り当てているために起きる表示だと分かりました。この節はソースの読解で確定した内容で、実機でメニューを開いて描画を計測したものではありません。
+        </p>
+
+        <h3>2 つの項目で、渡している状態が違う</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">メニュー項目</th>
+                <th class="wrap-th">呼び出しの書き方</th>
+                <th class="wrap-th"><code>selected</code> の値</th>
+                <th class="wrap-th"><code>checked</code> の値</th>
+                <th class="wrap-th">表示されるアイコン</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Simulators</code> の <code>PhysX</code></td>
+                <td><code>model</code> を渡さず、<code>checkable=True, checked=simulator.active</code> だけを渡す（<code>simulation_config.py:75</code>）</td>
+                <td class="num-cell">False</td>
+                <td class="num-cell">True</td>
+                <td>青い縦長の <code>▮</code>（<code>radiomark.svg</code>）</td>
+              </tr>
+              <tr>
+                <td><code>Config</code> の <code>Toggle Exclusive</code></td>
+                <td><code>/persistent/physics/ui/simulator_toggle_exclusive</code> の <code>SettingModelWithDefaultValue</code> を第 2 引数に渡す（<code>simulation_config.py:85</code>）</td>
+                <td class="num-cell">True</td>
+                <td class="num-cell">False</td>
+                <td>青い <code>✓</code>（<code>check_solid.svg</code>）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>2 つのアイコンの形</h3>
+        <div class="icon-compare">
+          <div class="icon-card">
+            <svg width="96" height="96" viewBox="0 0 28 28" role="img" aria-label="radiomark.svg が描く 10×25 の縦長の角丸長方形">
+              <rect x="9" y="1.5" width="10" height="25" ry="2.8" fill="#38bdf8"></rect>
+            </svg>
+            <strong><code>radiomark.svg</code></strong>
+            <p style="margin:4px 0 0">スタイル <code>Menu.Item.Status:checked</code> に割り当てられている。<code>viewBox="0 0 28 28"</code> の中に、<code>width="10" height="25" ry="2.8"</code> の縦長の角丸長方形（<code>▮</code>）だけが描かれている。<code>PhysX</code> 項目に出るのはこのアイコン。</p>
+          </div>
+          <div class="icon-card">
+            <svg width="96" height="96" viewBox="0 0 512 512" role="img" aria-label="check_solid.svg が描くチェックマーク">
+              <path fill="#38bdf8" d="M173.898 439.404l-166.4-166.4c-9.997-9.997-9.997-26.206 0-36.204l36.203-36.204c9.997-9.998 26.207-9.998 36.204 0L192 312.69 432.095 72.596c9.997-9.997 26.207-9.997 36.204 0l36.203 36.204c9.997 9.997 9.997 26.206 0 36.204l-294.4 294.401c-9.998 9.997-26.207 9.997-36.204-.001z"></path>
+            </svg>
+            <strong><code>check_solid.svg</code></strong>
+            <p style="margin:4px 0 0">スタイル <code>Menu.Item.Status:selected</code> に割り当てられている通常のチェックマーク（<code>✓</code>）。<code>Toggle Exclusive</code> が有効なときに出るほか、<code>PhysX</code> をクリックした瞬間にも一瞬だけ出る。</p>
+          </div>
+        </div>
+        <p class="mini-note">色見本はどちらも、スタイルの <code>cl.viewport_menubar_selection_border</code>（青系）を、このページの青で近似して描いています。</p>
+
+        <h3>クリックした瞬間に青い ✓ が一瞬出て消える流れ</h3>
+        <ol>
+          <li><code>PhysX</code> 項目をクリックすると、<code>_on_triggered()</code>（<code>selectable_menu_item.py:70-77</code>）が、内部に作られた空の <code>SimpleBoolModel</code> を <code>False</code> から <code>True</code> に反転する。</li>
+          <li>モデルの値が変わると <code>_on_value_changed()</code>（<code>selectable_menu_item.py:79-84</code>）が呼ばれ、<code>self.delegate.selected = True</code> を設定する。</li>
+          <li>スタイルの定義順で、<code>:selected</code>（<code>style.py:123</code>）が <code>:checked</code>（<code>style.py:122</code>）より後にあるため、その瞬間だけアイコンが <code>check_solid.svg</code>（青い <code>✓</code>）に切り替わる。</li>
+          <li>続けて <code>self._triggered_fn()</code>（<code>selectable_menu_item.py:76-77</code>）が <code>toggle_simulator</code> を実行する。<code>SimulationRegistryEventType</code> の通知から <code>SimulationConfigManager.refresh()</code> が走り、<code>self._viewport_menu.invalidate()</code> でメニュー全体が作り直される。</li>
+          <li>作り直しで内部の <code>SimpleBoolModel</code> が初期値の <code>False</code> に戻るため、一瞬見えた <code>✓</code> が消えて、再び <code>▮</code> になる。</li>
+        </ol>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>omni.physics.ui-110.4.4\omni\physics\ui\scripts\simulation_config.py</code></td>
+                <td class="col-label"><code>75, 85, 97-99</code></td>
+                <td><code>:75</code> は <code>menubar.SelectableMenuItem(simulator.name, checkable=True, checked=simulator.active, hide_on_click=False, triggered_fn=...)</code>。<code>:85</code> の <code>Toggle Exclusive</code> は <code>model</code> を渡している。</td>
+              </tr>
+              <tr>
+                <td><code>omni.kit.viewport.menubar.core-110.0.4\...\menu_item\selectable_menu_item.py</code></td>
+                <td class="col-label"><code>34-48, 70-84</code></td>
+                <td><code>:34-35</code> は <code>model is None</code> のとき空の <code>ui.SimpleBoolModel()</code>（初期値 <code>False</code>）を作る。<code>:43-44</code> は <code>toggle</code> が真のとき <code>kwargs['selected'] = kwargs.get('selected', model.as_bool)</code> を設定し、呼び出し元が渡した <code>checkable=True, checked=True</code> は <code>kwargs</code> に残る。<code>:70-84</code> は、クリックした瞬間の流れの手順 1〜2 の実装。</td>
+              </tr>
+              <tr>
+                <td><code>omni.kit.viewport.menubar.core-110.0.4\...\style.py</code></td>
+                <td class="col-label"><code>117-123</code></td>
+                <td><code>Menu.Item.Status</code> の色は <code>cl.viewport_menubar_selection_border</code>。<code>:122</code> の <code>:checked</code> が <code>radiomark.svg</code>、<code>:123</code> の <code>:selected</code> が <code>check_solid.svg</code>。</td>
+              </tr>
+              <tr>
+                <td><code>omni.kit.viewport.menubar.core-110.0.4\data\icons\radiomark.svg</code></td>
+                <td class="col-label">—</td>
+                <td><code>viewBox="0 0 28 28"</code> の中に、<code>width="10" height="25" ry="2.8067009"</code> の <code>rect</code> が 1 つだけある。</td>
+              </tr>
+              <tr>
+                <td><code>omni.kit.viewport.menubar.core-110.0.4\data\icons\check_solid.svg</code></td>
+                <td class="col-label">—</td>
+                <td><code>viewBox="0 0 512 512"</code> のチェックマークの <code>path</code>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="settings-notify" data-toc="変更通知の 4 パターン">設定画面で値を変えたときの通知は、4 通りに分かれる</h3>
+        <p class="prose">
+          Kit 全体で共通の「再起動が必要」のフラグはありません。<code>preference_builder.py</code> と <code>omni.kit.widget.settings-2.0.1</code> のどちらにも、<code>requires_restart</code> のようなフラグや共通の通知の仕組みは見つかりませんでした。<code>preferences_window.py:351-370</code> が共通で提供するのは、再起動を実行する <code>restart_kit(args)</code> だけで、通知を出すかどうかと出し方は、各ページの拡張が個別に実装しています。
+        </p>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">通知の方式</th>
+                <th class="wrap-th">該当するソースの場所</th>
+                <th class="wrap-th">該当する設定の例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>トースト通知（<code>omni.kit.notification_manager.post_notification</code>）</td>
+                <td><code>rendering_page.py:272-370</code>、<code>omni.kit.material.library\...\pages\material_page.py:31-35</code></td>
+                <td><code>useFabricSceneDelegate</code>・<code>multiGpu</code>・レンダラの有効化・<code>UJITSO</code>・<code>OpacityMicromap</code></td>
+              </tr>
+              <tr>
+                <td>モーダルダイアログ（<code>MessageDialog</code>）と再起動ボタン</td>
+                <td><code>omni.ui\...\pages_developer.py:33-71</code>、<code>preferences\pages\globals.py:30-63</code></td>
+                <td><code>Generate Mips</code>、<span class="ui-chip">Reset to Default</span></td>
+              </tr>
+              <tr>
+                <td>ラベルやツールチップの静的な文字だけで、変更時の通知はない</td>
+                <td><code>omni.physx.ui\...\scripts\settings.py:88-93</code>、<code>omni.rtx.settings.core\...\widgets\common_widgets.py:179, 248-250, 1493, 1574-1581</code>、<code>material_page.py:136, 199</code></td>
+                <td><code>Requires Restart</code> や <code>Requires Stage Reload</code> の表記だけがある設定</td>
+              </tr>
+              <tr>
+                <td>通知も表記もない</td>
+                <td><code>rendering_page.py:140-159</code>、<code>rendering_page.py:62</code></td>
+                <td><code>Read materials</code>・<code>Read lights</code>・<code>Read primvars</code>。<code>Placeholder Texture Color</code> は、ポップアップが重なるのを避けるため購読を省いたとコメントされている。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose">
+          実機でも、Preferences の Rendering ページで <code>readLights</code> を切り替えて、通知が出ないことを確認しました。ソース上も <code>SettingChangeSubscription</code> が登録されていません。
+        </p>
+        <div class="callout callout-info">
+          <div class="callout-title"><code>SettingModel</code> が値を書き戻す仕組み</div>
+          <p style="margin-bottom:0"><code>omni.kit.widget.settings-2.0.1\...\settings_model.py:73-77, 137-151</code> の <code>SettingModel</code> は <code>ChangeSetting</code> コマンドで値を変えます。購読のコールバック（<code>SettingChangeSubscription</code>）が値を書き戻すと、すぐ <code>_on_dirty()</code> が走り、UI は書き戻された値に更新されます（例：<code>omni.ui\...\pages_developer.py:73-100</code> の <code>Generate Mips</code>）。値と型は、<code>/app/usdrt/population/utils/readLights</code> を <code>set_value(False)</code>・<code>set_value(True)</code> で切り替えても、<code>bool</code> のままでした。</p>
+        </div>
+      </section>
+
+      <!-- ========== runloop ========== -->
+      <section class="content-section">
+        <h2 id="verify-runloop" data-toc="RunLoop 待機方式の計測">60 Hz 制限の下で、RunLoop の 3 つの待機方式を比べる <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="03_performance_sync.html#runloop-bench">← 本編の解説を見る</a></p>
+        <p class="prose">
+          フレームの末尾でレート制限のために待つ方式は 3 つあり、<code>/app/runLoops/main/rateLimitUseBusyLoop</code> と <code>/app/runLoops/main/rateLimitUsePrecisionSleep</code> の組み合わせで決まります。<code>PrecisionSleep</code> が目標周期 16.667 ms に最も近く、<code>BusyLoop</code> は約 1 論理コア分の CPU を余分に使います。両方を <code>True</code> にすると <code>BusyLoop</code> が優先されます。
+        </p>
+
+        <h3>固定した試験条件</h3>
+        <ul>
+          <li>空のステージ（<code>new_stage_async()</code>）、解像度 <code>1280×720</code>、<code>--no-window</code>。</li>
+          <li>目標のレート：<code>rateLimitEnabled=True</code>、<code>rateLimitFrequency=60.0</code> Hz（目標周期 <code>16.6667 ms</code>）。VSync は <code>False</code>、<code>ecoMode=False</code>。</li>
+          <li>各待機方式の計測の前に、30 フレームをウォームアップした。</li>
+          <li>連続 <code>10.0 秒間</code>（両方有効の確認だけは <code>3.0 秒間</code>）の、フレーム間隔（<code>time.perf_counter()</code>）とプロセスの累計 CPU 時間（<code>time.process_time()</code>、全スレッドの合算）を計測した。</li>
+          <li>論理コア数は 24。</li>
+        </ul>
+        <div class="code-block" data-lang="powershell">
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell">kit.exe apps/isaacsim.exp.full.kit --no-window --/app/settings/persistent=false --/app/settings/loadUserConfig=false --/app/renderer/resolution/width=1280 --/app/renderer/resolution/height=720 --/app/vsync=false --/app/window/vsync=false --exec v09_runloop_bench.py</code></pre>
+        </div>
+
+        <h3>フレーム間隔の実測値（10.0 秒間）</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th col-label">待機方式<br>（BusyLoop / PrecisionSleep）</th>
+                <th class="wrap-th num-th">取得した<br>フレーム数</th>
+                <th class="wrap-th num-th">実効 FPS</th>
+                <th class="wrap-th num-th">平均<br>（ms）</th>
+                <th class="wrap-th num-th">標準偏差<br>（ms）</th>
+                <th class="wrap-th num-th">p95<br>（ms）</th>
+                <th class="wrap-th num-th">最大<br>（ms）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="col-label">標準の OS スリープ<br>（False / False）</td><td class="num-cell">564</td><td class="num-cell">56.38</td><td class="num-cell">17.736</td><td class="num-cell">4.420</td><td class="num-cell">18.521</td><td class="num-cell">77.669</td></tr>
+              <tr><td class="col-label">高精度スリープ<br>（False / True）</td><td class="num-cell">590</td><td class="num-cell">58.97</td><td class="num-cell">16.958</td><td class="num-cell">4.310</td><td class="num-cell">17.552</td><td class="num-cell">76.857</td></tr>
+              <tr><td class="col-label">ビジーループ<br>（True / False）</td><td class="num-cell">547</td><td class="num-cell">54.31</td><td class="num-cell">18.414</td><td class="num-cell">11.011</td><td class="num-cell">17.612</td><td class="num-cell">77.434</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="diagram-card">
+  <div class="diagram-header">
+    <h4 class="diagram-title">フレーム間隔の平均（目標周期 16.667 ms の点線との差）</h4>
+    <span class="diagram-hint">横軸は 0 から始まります。値は棒の右に書いています。</span>
+  </div>
+  <div class="diagram-stage">
+<svg viewBox="0 0 750 176" role="img" aria-label="待機方式ごとの平均フレーム間隔。高精度スリープが目標の 16.667 ms に最も近い。" font-family="Segoe UI, Yu Gothic UI, Meiryo, sans-serif">
+<text x="8" y="18" font-size="13" font-weight="700" fill="#0f172a">60 Hz 制限での平均フレーム間隔（10.0 秒間）</text>
+<line x1="204.0" y1="30" x2="204.0" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+<text x="204.0" y="152" font-size="11" text-anchor="middle" fill="#64748b">0</text>
+<line x1="304.0" y1="30" x2="304.0" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+<text x="304.0" y="152" font-size="11" text-anchor="middle" fill="#64748b">5</text>
+<line x1="404.0" y1="30" x2="404.0" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+<text x="404.0" y="152" font-size="11" text-anchor="middle" fill="#64748b">10</text>
+<line x1="504.0" y1="30" x2="504.0" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+<text x="504.0" y="152" font-size="11" text-anchor="middle" fill="#64748b">15</text>
+<line x1="604.0" y1="30" x2="604.0" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+<text x="604.0" y="152" font-size="11" text-anchor="middle" fill="#64748b">20</text>
+<text x="612" y="152" font-size="11" fill="#64748b">ms</text>
+<line x1="204" y1="30" x2="204" y2="136" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="196" y="55.0" font-size="12.5" text-anchor="end" fill="#0f172a">標準の OS スリープ</text>
+<rect x="204" y="40.0" width="354.7" height="22" rx="3" fill="#64748b"/>
+<text x="564.7" y="55.0" font-size="12.5" font-weight="700" fill="#0f172a">17.736 ms</text>
+<text x="196" y="89.0" font-size="12.5" text-anchor="end" fill="#0f172a">高精度スリープ</text>
+<rect x="204" y="74.0" width="339.2" height="22" rx="3" fill="#0284c7"/>
+<text x="549.2" y="89.0" font-size="12.5" font-weight="700" fill="#0f172a">16.958 ms</text>
+<text x="196" y="123.0" font-size="12.5" text-anchor="end" fill="#0f172a">ビジーループ</text>
+<rect x="204" y="108.0" width="368.3" height="22" rx="3" fill="#e11d48"/>
+<text x="578.3" y="123.0" font-size="12.5" font-weight="700" fill="#0f172a">18.414 ms</text>
+<line x1="537.3" y1="30" x2="537.3" y2="136" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="537.3" y="26" font-size="11.5" text-anchor="middle" fill="#0f172a">目標 16.667 ms</text>
+</svg>
+  </div>
+</div>
+
+        <h3>CPU の使用量の実測値</h3>
+        <p class="prose">
+          <code>time.process_time()</code> を経過した実時間で割った値です。<code>kit.exe</code> の全スレッドが使った CPU 時間の合計を表すため、論理コア 1 個がずっと動いている状態を <code>100%</code> とします（Linux の <code>top</code> と同じ尺度）。たとえば <code>229.45%</code> は、約 2.29 個の論理コア分のスレッドが同時に動いていたことを意味します。24 論理コアの PC 全体を <code>100%</code> とするタスクマネージャーの尺度に直すには、24 で割ります。
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th col-label">待機方式<br>（BusyLoop / PrecisionSleep）</th>
+                <th class="wrap-th num-th">CPU 時間<br>（秒）</th>
+                <th class="wrap-th num-th">計測した<br>実時間（秒）</th>
+                <th class="wrap-th num-th">論理コア 1 個を<br>100% とした値</th>
+                <th class="wrap-th num-th">24 論理コア全体を<br>100% とした値</th>
+                <th class="wrap-th num-th">OS スリープとの<br>差（ポイント）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="col-label">標準の OS スリープ（False / False）</td><td class="num-cell">12.734</td><td class="num-cell">10.003</td><td class="num-cell">1.27 コア分（127.30%）</td><td class="num-cell">5.30%</td><td class="num-cell">—</td></tr>
+              <tr><td class="col-label">高精度スリープ（False / True）</td><td class="num-cell">17.297</td><td class="num-cell">10.005</td><td class="num-cell">1.73 コア分（172.88%）</td><td class="num-cell">7.20%</td><td class="num-cell">+45.58</td></tr>
+              <tr><td class="col-label">ビジーループ（True / False）</td><td class="num-cell">21.391</td><td class="num-cell">10.072</td><td class="num-cell">2.12 コア分（212.37%）</td><td class="num-cell">8.85%</td><td class="num-cell">+85.07</td></tr>
+              <tr><td class="col-label">両方有効（True / True、3.0 秒間）</td><td class="num-cell">—</td><td class="num-cell">3.0</td><td class="num-cell">2.29 コア分（229.45%）</td><td class="num-cell">9.56%</td><td class="num-cell">+102.15</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="diagram-card">
+  <div class="diagram-header">
+    <h4 class="diagram-title">CPU 使用量（論理コア 1 個を 100% とした値）</h4>
+    <span class="diagram-hint">横軸は 0 から始まります。値は棒の右に書いています。</span>
+  </div>
+  <div class="diagram-stage">
+<svg viewBox="0 0 750 210" role="img" aria-label="待機方式ごとの CPU 使用量。ビジーループと両方有効が最も多い。" font-family="Segoe UI, Yu Gothic UI, Meiryo, sans-serif">
+<text x="8" y="18" font-size="13" font-weight="700" fill="#0f172a">プロセス全体の CPU 時間 ÷ 実時間</text>
+<line x1="204.0" y1="30" x2="204.0" y2="170" stroke="#e2e8f0" stroke-width="1"/>
+<text x="204.0" y="186" font-size="11" text-anchor="middle" fill="#64748b">0</text>
+<line x1="284.0" y1="30" x2="284.0" y2="170" stroke="#e2e8f0" stroke-width="1"/>
+<text x="284.0" y="186" font-size="11" text-anchor="middle" fill="#64748b">50</text>
+<line x1="364.0" y1="30" x2="364.0" y2="170" stroke="#e2e8f0" stroke-width="1"/>
+<text x="364.0" y="186" font-size="11" text-anchor="middle" fill="#64748b">100</text>
+<line x1="444.0" y1="30" x2="444.0" y2="170" stroke="#e2e8f0" stroke-width="1"/>
+<text x="444.0" y="186" font-size="11" text-anchor="middle" fill="#64748b">150</text>
+<line x1="524.0" y1="30" x2="524.0" y2="170" stroke="#e2e8f0" stroke-width="1"/>
+<text x="524.0" y="186" font-size="11" text-anchor="middle" fill="#64748b">200</text>
+<line x1="604.0" y1="30" x2="604.0" y2="170" stroke="#e2e8f0" stroke-width="1"/>
+<text x="604.0" y="186" font-size="11" text-anchor="middle" fill="#64748b">250</text>
+<text x="612" y="186" font-size="11" fill="#64748b">%</text>
+<line x1="204" y1="30" x2="204" y2="170" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="196" y="55.0" font-size="12.5" text-anchor="end" fill="#0f172a">標準の OS スリープ</text>
+<rect x="204" y="40.0" width="203.7" height="22" rx="3" fill="#64748b"/>
+<text x="413.7" y="55.0" font-size="12.5" font-weight="700" fill="#0f172a">1.27 コア (127.3%)</text>
+<text x="196" y="89.0" font-size="12.5" text-anchor="end" fill="#0f172a">高精度スリープ</text>
+<rect x="204" y="74.0" width="276.6" height="22" rx="3" fill="#0284c7"/>
+<text x="486.6" y="89.0" font-size="12.5" font-weight="700" fill="#0f172a">1.73 コア (172.9%)</text>
+<text x="196" y="123.0" font-size="12.5" text-anchor="end" fill="#0f172a">ビジーループ</text>
+<rect x="204" y="108.0" width="339.8" height="22" rx="3" fill="#e11d48"/>
+<text x="549.8" y="123.0" font-size="12.5" font-weight="700" fill="#0f172a">2.12 コア (212.4%)</text>
+<text x="196" y="157.0" font-size="12.5" text-anchor="end" fill="#0f172a">両方有効（3.0 秒間）</text>
+<rect x="204" y="142.0" width="367.1" height="22" rx="3" fill="#7c3aed"/>
+<text x="577.1" y="157.0" font-size="12.5" font-weight="700" fill="#0f172a">2.29 コア (229.5%)</text>
+<line x1="364.0" y1="30" x2="364.0" y2="170" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="364.0" y="26" font-size="11.5" text-anchor="middle" fill="#0f172a">論理コア 1 個 = 100%</text>
+</svg>
+  </div>
+</div>
+        <p class="prose">両方を <code>True</code> にした 3.0 秒間の試験は、どちらの方式が優先されるかを確かめるためのものです。CPU 使用量がビジーループ単独（<code>212.37%</code>）を上回る <code>229.45%</code>（約 2.29 論理コア分）になったことから、ビジーループの分岐が優先されることを実測でも確認できました。</p>
+
+        <h3>最大 77 ms の単発のスパイクについて</h3>
+        <p class="prose">
+          3 方式のすべてで、<code>76.857〜77.669 ms</code> の長いフレームが 10.0 秒の間に観測されました。待機方式によらず同じ大きさで現れるため、待機方式の違いでは説明できません。バックグラウンドで定期的に走る処理がフレームを延ばしたものと推定していますが、原因となる処理は特定していません。ビジーループだけは標準偏差が <code>11.011 ms</code> と大きく、平均（<code>18.414 ms</code>）が p95（<code>17.612 ms</code>）を上回っています。これは、p95 より長いフレームが少数あって平均を押し上げたことを示します。ただし、長いフレームの個別の分布は記録していません。
+        </p>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>C:\isaac\IsaacSim\source\extensions\omni.kit.loop-isaac\plugins\omni.kit.loop\RunLoopRunner.cpp</code></td>
+                <td class="col-label"><code>438-444</code></td>
+                <td>第 1 分岐 <code>if (rateLimitUseBusyLoop)</code>：<code>while (high_resolution_clock::now() &lt; waitUntil) { ; }</code>。<code>CARB_HARDWARE_PAUSE</code> も入れない純粋なビジーループで、<code>PrecisionSleep</code> より優先される。</td>
+              </tr>
+              <tr>
+                <td><code>RunLoopRunner.cpp</code></td>
+                <td class="col-label"><code>445-448</code></td>
+                <td>第 2 分岐 <code>else if (rateLimitUsePrecisionSleep)</code>：<code>m_windowsSleep.sleep(waitUntil)</code>。</td>
+              </tr>
+              <tr>
+                <td><code>RunLoopRunner.cpp</code></td>
+                <td class="col-label"><code>449-452</code></td>
+                <td>第 3 分岐 <code>else</code>：<code>carb::cpp::this_thread::sleep_until(waitUntil)</code>（標準の OS スリープ）。</td>
+              </tr>
+              <tr>
+                <td><code>RunLoopRunner.cpp</code></td>
+                <td class="col-label"><code>99-199</code></td>
+                <td><code>PrecisionSleep</code> クラス。Windows の <code>CreateWaitableTimer</code>・<code>SetWaitableTimerEx</code>・<code>WaitForSingleObject</code> を使い、OS の起床の遅れ（<code>m_mean + stddev</code>、Welford のオンラインアルゴリズムで逐次学習）を引いた時間だけ眠る。最後の端数だけを <code>CARB_HARDWARE_PAUSE()</code> のスピンで待つ。</td>
+              </tr>
+              <tr>
+                <td><code>RunLoopRunner.cpp</code></td>
+                <td class="col-label"><code>433-454, 490</code></td>
+                <td><code>RunLoopThread::update()</code> 末尾のレート制限の待機の分岐全体。<code>:490</code> は <code>rateLimitUsePrecisionSleep</code> の既定値が <code>false</code>。</td>
+              </tr>
+              <tr>
+                <td><code>exts\omni.kit.loop-isaac\config\extension.toml</code></td>
+                <td class="col-label"><code>30-34</code></td>
+                <td>既定値は <code>rateLimitEnabled = true</code>、<code>rateLimitFrequency = 120</code>、<code>rateLimitUseBusyLoop = false</code>。この試験では <code>rateLimitFrequency</code> を 60 Hz に変えている。</td>
+              </tr>
+              <tr>
+                <td><code>kit\apps\omni.app.editor.base.kit</code></td>
+                <td class="col-label"><code>95</code></td>
+                <td><code>rateLimitUsePrecisionSleep</code> が <code>true</code>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-warn">
+          <div class="callout-title">注意点</div>
+          <ul class="key-list">
+            <li><code>BusyLoop = True</code> はほぼ 1 論理コアを常に 100% 使い切るため、発熱と電力と他のスレッドとの競合が増え、標準偏差も悪化した（<code>11.011 ms</code>）。</li>
+            <li>Windows で 60 Hz 付近の周期の精度を上げたいときは <code>PrecisionSleep = True</code> を選ぶ。消費電力と CPU の使用量を優先するときは、両方を <code>False</code> にする。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ========== render sync ========== -->
+      <section class="content-section">
+        <h2 id="verify-render-sync" data-toc="描画設定の二層同期">描画設定が USD と carb.settings の 2 か所にあるときの優先順位 <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="03_performance_sync.html#render-settings-sync">← 本編の解説を見る</a></p>
+        <p class="prose">
+          同じ USD ファイルに、旧形式の <code>customLayerData.renderSettings</code> と、新形式の <code>RenderProduct</code> の属性の両方があると、<code>carb.settings</code> には旧形式の値が入ります。一方、実際の描画では <code>RenderProduct</code> の属性が優先されます。二重の状態がずれたまま動くのが、この仕組みの落とし穴です。
+        </p>
+
+        <h3>試験用ファイル <code>v10_conflict.usda</code> の構成</h3>
+        <p class="prose">明るい壁と <code>SphereLight</code> のシーンに、同じ項目の値を 2 か所へ別々に書きました。</p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">調べる項目</th>
+                <th class="wrap-th"><code>customLayerData.renderSettings</code> に書いた値</th>
+                <th class="wrap-th"><code>RenderProduct</code> プリムに書いた値</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>パストレーシングの反復あたりのサンプル数</td><td><code>rtx:pathtracing:spp = 7</code></td><td><code>omni:rtx:pt:samplesPerIteration = 3</code></td></tr>
+              <tr><td>フィルムグレインの量</td><td><code>rtx:post:tvNoise:grainAmount = 0.25</code></td><td><code>omni:rtx:post:tvNoise:filmGrain:amount = 0.85</code></td></tr>
+              <tr><td>カラーグレーディングのゲイン</td><td><code>rtx:post:colorgrad:gain = (2.0, 0.2, 0.2)</code></td><td><code>omni:rtx:post:colorGrading:gain = (0.2, 0.2, 2.0)</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5 条件の実測値</h3>
+        <p class="prose">
+          <code>/app/hydra/renderSettings/useUsdAttributes</code> と <code>/app/hydra/renderSettings/useFabricAttributes</code> の 2 つのスイッチを 2×2 の 4 通りに変え、さらに <code>/app/omni.usd/loadRenderSettingsFromUsdStage</code> を <code>false</code> にした条件を加えた、全 5 条件です。Fabric Scene Delegate（<code>/app/useFabricSceneDelegate</code>）は、すべて <code>True</code> です。
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">条件</th>
+                <th class="wrap-th"><code>carb.settings</code> の値</th>
+                <th class="wrap-th">USD・Fabric の <code>RenderProduct</code> の値</th>
+                <th class="wrap-th">描画画像の平均 RGB</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>既定の構成：<code>useUsdAttributes</code> も <code>useFabricAttributes</code> も <code>True</code>（<code>restoreFromMetadata = False</code>）</td>
+                <td><code>/rtx/pathtracing/spp = 7</code>、<code>/rtx/post/tvNoise/grainAmount = 0.25</code>（<code>customLayerData</code> の値が読み込まれた）</td>
+                <td><code>samplesPerIteration = 3</code>、<code>filmGrain:amount = 0.85</code>、<code>colorGrading:gain = [0.2, 0.2, 2.0]</code>（書いた値が維持された）</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(158,163,163)"></span>[157.63, 162.90, 163.03]</td>
+              </tr>
+              <tr>
+                <td><code>loadRenderSettingsFromUsdStage=false</code></td>
+                <td>既定値のまま（<code>spp = 1</code>、<code>grainAmount = 0.05</code>、<code>colorgrad:enabled = False</code>）。<code>customLayerData</code> は読み込まれない</td>
+                <td><code>3</code>、<code>0.85</code>、<code>[0.2, 0.2, 2.0]</code> が、そのまま読み込まれて維持された</td>
+                <td class="rgb-cell">この条件の RGB は記録していない</td>
+              </tr>
+              <tr>
+                <td><code>useUsdAttributes=false</code> のみ（<code>useFabricAttributes=True</code>）</td>
+                <td>—</td>
+                <td>USD の変更が Fabric へ伝わり、<code>useFabricAttributes=True</code> の経路で Viewport へ反映され続けた</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(158,163,163)"></span>[157.66, 162.93, 163.05]</td>
+              </tr>
+              <tr>
+                <td><code>useFabricAttributes=false</code> のみ（<code>useUsdAttributes=True</code>）</td>
+                <td>—</td>
+                <td><code>useUsdAttributes=True</code> の経路で USD の <code>RenderProduct</code> の属性が Viewport へ反映され続けた</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(158,163,163)"></span>[157.68, 162.91, 163.08]</td>
+              </tr>
+              <tr>
+                <td>両方 <code>false</code></td>
+                <td>グローバルな <code>carb.settings</code> の値へフォールバックした</td>
+                <td>USD・Fabric の属性は、どちらも無視された</td>
+                <td class="rgb-cell"><span class="rgb-swatch" style="background:rgb(169,169,169)"></span>[169.07, 169.14, 169.11]</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>既定の構成で、実行中に USD の <code>RenderProduct</code> の <code>colorGrading:gain</code> を <code>[0.2, 2.0, 0.2]</code> へ変えると、Fabric 側も <code>[0.2, 2.0, 0.2]</code> へ追従したが、<code>carb.settings</code> へは書き戻されなかった。同期の向きは <code>carb.settings</code> から USD への一方向である。</li>
+          <li>両方 <code>false</code> にした条件は、既定の構成から平均 RGB が R で +11.4、G で +6.2、B で +6.1 変わった。</li>
+        </ul>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>omni.usd.schema.render_settings.rtx-1.0.3\config\extension.toml</code></td>
+                <td class="col-label"><code>54-70</code></td>
+                <td><code>useUsdAttributes = true</code>（USD の <code>RenderProduct</code> と <code>RenderSettings</code> の属性を Hydra が読む）、<code>saveUsdAttributes = true</code>（RenderSettings の属性を USD へ書き出す）、<code>useFabricAttributes = true</code>（Fabric 上の属性を読む）、<code>restoreFromMetadata = false</code>（<code>true</code> のときだけ、レガシー互換のため <code>carb.settings</code> でオーサリング済みの USD 属性を上書きする）。</td>
+              </tr>
+              <tr>
+                <td><code>omni.usd.schema.render_settings.rtx-1.0.3\usd\schema\render_settings\rtx\__init__.py</code></td>
+                <td class="col-label"><code>37, 69-70</code></td>
+                <td><code>apply_rtx_schemas</code> は <code>saveUsdAttributes</code> が <code>False</code> なら即座に戻り、<code>usd_attr.IsAuthored()</code> の属性は <code>carb.settings</code> からの上書きを飛ばす。</td>
+              </tr>
+              <tr>
+                <td><code>omni.usd.schema.render_settings.rtx-1.0.3\...\tests\test_render_settings.py</code></td>
+                <td class="col-label"><code>291-294</code></td>
+                <td>同期の向きは <code>carb.settings</code> から USD の <code>RenderProduct</code> への一方向で、USD の属性を編集しても、グローバルな <code>carb.settings</code> へは書き戻されない。</td>
+              </tr>
+              <tr>
+                <td><code>omni.rtx.settings.core-0.7.2\...\tests\test_settings.py</code></td>
+                <td class="col-label"><code>438-455</code></td>
+                <td><code>/app/omni.usd/loadRenderSettingsFromUsdStage</code> が、<code>customLayerData.renderSettings</code> から <code>carb.settings</code> へ読み込むかを決める。</td>
+              </tr>
+              <tr>
+                <td><code>omni.replicator.core\config\extension.toml</code></td>
+                <td class="col-label"><code>147-148</code></td>
+                <td>Replicator も、<code>useUsdAttributes</code> と <code>useFabricAttributes</code> を両方セットで無効にしている。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-warn">
+          <div class="callout-title">注意点</div>
+          <p style="margin-bottom:0">Fabric Scene Delegate が有効な環境で <code>RenderProduct</code> の読み取りを止めたいときは、<code>useUsdAttributes=false</code> だけ、または <code>useFabricAttributes=false</code> だけでは、もう一方の経路が生き残ります。両方を <code>false</code> にしてください。</p>
+        </div>
+      </section>
+
+      <!-- ========== vulkan ========== -->
+      <section class="content-section">
+        <h2 id="verify-vulkan-d3d12" data-toc="Vulkan と Direct3D 12">RTX 3060 で Vulkan と Direct3D 12 を比べる <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="03_performance_sync.html#vulkan-vs-d3d12">← 本編の解説を見る</a></p>
+        <p class="prose">
+          同じシーン・同じ解像度で、Vulkan は Direct3D 12 より平均 FPS が <code>+5.3%</code> 高く、どちらも描画の異常やクラッシュは起きませんでした。フレーム時間のばらつき（標準偏差）は Direct3D 12 のほうが小さい結果でした。
+        </p>
+
+        <h3>固定した試験条件</h3>
+        <ul>
+          <li>シーン <code>v05_scene.usda</code>、カメラ <code>/World/MainCam</code>、解像度 <code>1280×720</code>、<code>--no-window</code>。</li>
+          <li>レンダリングモードは <code>RealTimePathTracing</code>。VSync は <code>False</code>、<code>rateLimitEnabled=False</code>、<code>ecoMode/enabled=False</code>。</li>
+          <li>各バックエンドで 1 回目の起動（シェーダのキャッシュを作るため、計測はしない）を行い、2 回目の起動で 60 フレームをウォームアップした後、<code>10.0 秒間</code> のフレーム時間（<code>time.perf_counter()</code>）と、出力した PNG の平均 RGB を計測した。</li>
+          <li>変えた条件は <code>--/app/vulkan=true</code>（Vulkan）と <code>--/app/vulkan=false</code>（Direct3D 12）だけ。</li>
+        </ul>
+
+        <h3>全統計値</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th col-label">指標</th>
+                <th class="wrap-th">Vulkan<br><code>--/app/vulkan=true</code></th>
+                <th class="wrap-th">Direct3D 12<br><code>--/app/vulkan=false</code></th>
+                <th class="wrap-th">差（Vulkan − Direct3D 12）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="col-label">起動ログ</td><td><code>Driver Version: 610.88 | Graphics API: Vulkan</code></td><td><code>Driver Version: 610.88 | Graphics API: D3D12</code></td><td>—</td></tr>
+              <tr><td class="col-label">総フレーム数（計測時間）</td><td class="num-cell">1,430（10.001 s）</td><td class="num-cell">1,359（10.006 s）</td><td class="num-cell">+71</td></tr>
+              <tr><td class="col-label">平均 FPS</td><td class="num-cell">142.98</td><td class="num-cell">135.81</td><td class="num-cell">+5.3%</td></tr>
+              <tr><td class="col-label">フレーム時間の平均</td><td class="num-cell">6.994 ms</td><td class="num-cell">7.363 ms</td><td class="num-cell">−0.369 ms</td></tr>
+              <tr><td class="col-label">フレーム時間の中央値</td><td class="num-cell">6.589 ms</td><td class="num-cell">7.422 ms</td><td class="num-cell">−0.833 ms</td></tr>
+              <tr><td class="col-label">フレーム時間の p95</td><td class="num-cell">7.689 ms</td><td class="num-cell">8.471 ms</td><td class="num-cell">−0.782 ms</td></tr>
+              <tr><td class="col-label">フレーム時間の標準偏差</td><td class="num-cell">3.581 ms</td><td class="num-cell">0.746 ms</td><td class="num-cell">+2.835 ms</td></tr>
+              <tr><td class="col-label">出力画像の平均 RGB</td><td class="rgb-cell">[13.62, 54.19, 25.83]</td><td class="rgb-cell">[13.61, 54.16, 25.82]</td><td class="num-cell">ほぼ一致</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="diagram-card">
+  <div class="diagram-header">
+    <h4 class="diagram-title">Vulkan と Direct3D 12 の計測結果（RTX 3060、1280×720、10.0 秒間）</h4>
+    <span class="diagram-hint">横軸は 0 から始まります。値は棒の右に書いています。</span>
+  </div>
+  <div class="diagram-stage">
+<svg viewBox="0 0 750 418" role="img" aria-label="Vulkan は平均 FPS が高く、Direct3D 12 はフレーム時間の標準偏差が小さい。" font-family="Segoe UI, Yu Gothic UI, Meiryo, sans-serif">
+<text x="8" y="18" font-size="13" font-weight="700" fill="#0f172a">平均 FPS（大きいほど速い）</text>
+<line x1="204.0" y1="30" x2="204.0" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="204.0" y="118" font-size="11" text-anchor="middle" fill="#64748b">0</text>
+<line x1="304.0" y1="30" x2="304.0" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="304.0" y="118" font-size="11" text-anchor="middle" fill="#64748b">40</text>
+<line x1="404.0" y1="30" x2="404.0" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="404.0" y="118" font-size="11" text-anchor="middle" fill="#64748b">80</text>
+<line x1="504.0" y1="30" x2="504.0" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="504.0" y="118" font-size="11" text-anchor="middle" fill="#64748b">120</text>
+<line x1="604.0" y1="30" x2="604.0" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="604.0" y="118" font-size="11" text-anchor="middle" fill="#64748b">160</text>
+<text x="612" y="118" font-size="11" fill="#64748b">FPS</text>
+<line x1="204" y1="30" x2="204" y2="102" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="196" y="55.0" font-size="12.5" text-anchor="end" fill="#0f172a">Vulkan</text>
+<rect x="204" y="40.0" width="357.4" height="22" rx="3" fill="#0284c7"/>
+<text x="567.5" y="55.0" font-size="12.5" font-weight="700" fill="#0f172a">142.98 FPS</text>
+<text x="196" y="89.0" font-size="12.5" text-anchor="end" fill="#0f172a">Direct3D 12</text>
+<rect x="204" y="74.0" width="339.5" height="22" rx="3" fill="#d97706"/>
+<text x="549.5" y="89.0" font-size="12.5" font-weight="700" fill="#0f172a">135.81 FPS</text>
+<text x="8" y="156" font-size="13" font-weight="700" fill="#0f172a">フレーム時間の平均（小さいほど速い）</text>
+<line x1="204.0" y1="168" x2="204.0" y2="240" stroke="#e2e8f0" stroke-width="1"/>
+<text x="204.0" y="256" font-size="11" text-anchor="middle" fill="#64748b">0</text>
+<line x1="304.0" y1="168" x2="304.0" y2="240" stroke="#e2e8f0" stroke-width="1"/>
+<text x="304.0" y="256" font-size="11" text-anchor="middle" fill="#64748b">2</text>
+<line x1="404.0" y1="168" x2="404.0" y2="240" stroke="#e2e8f0" stroke-width="1"/>
+<text x="404.0" y="256" font-size="11" text-anchor="middle" fill="#64748b">4</text>
+<line x1="504.0" y1="168" x2="504.0" y2="240" stroke="#e2e8f0" stroke-width="1"/>
+<text x="504.0" y="256" font-size="11" text-anchor="middle" fill="#64748b">6</text>
+<line x1="604.0" y1="168" x2="604.0" y2="240" stroke="#e2e8f0" stroke-width="1"/>
+<text x="604.0" y="256" font-size="11" text-anchor="middle" fill="#64748b">8</text>
+<text x="612" y="256" font-size="11" fill="#64748b">ms</text>
+<line x1="204" y1="168" x2="204" y2="240" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="196" y="193.0" font-size="12.5" text-anchor="end" fill="#0f172a">Vulkan</text>
+<rect x="204" y="178.0" width="349.7" height="22" rx="3" fill="#0284c7"/>
+<text x="559.7" y="193.0" font-size="12.5" font-weight="700" fill="#0f172a">6.994 ms</text>
+<text x="196" y="227.0" font-size="12.5" text-anchor="end" fill="#0f172a">Direct3D 12</text>
+<rect x="204" y="212.0" width="368.2" height="22" rx="3" fill="#d97706"/>
+<text x="578.2" y="227.0" font-size="12.5" font-weight="700" fill="#0f172a">7.363 ms</text>
+<text x="8" y="294" font-size="13" font-weight="700" fill="#0f172a">フレーム時間の標準偏差（小さいほど安定）</text>
+<line x1="204.0" y1="306" x2="204.0" y2="378" stroke="#e2e8f0" stroke-width="1"/>
+<text x="204.0" y="394" font-size="11" text-anchor="middle" fill="#64748b">0</text>
+<line x1="304.0" y1="306" x2="304.0" y2="378" stroke="#e2e8f0" stroke-width="1"/>
+<text x="304.0" y="394" font-size="11" text-anchor="middle" fill="#64748b">1</text>
+<line x1="404.0" y1="306" x2="404.0" y2="378" stroke="#e2e8f0" stroke-width="1"/>
+<text x="404.0" y="394" font-size="11" text-anchor="middle" fill="#64748b">2</text>
+<line x1="504.0" y1="306" x2="504.0" y2="378" stroke="#e2e8f0" stroke-width="1"/>
+<text x="504.0" y="394" font-size="11" text-anchor="middle" fill="#64748b">3</text>
+<line x1="604.0" y1="306" x2="604.0" y2="378" stroke="#e2e8f0" stroke-width="1"/>
+<text x="604.0" y="394" font-size="11" text-anchor="middle" fill="#64748b">4</text>
+<text x="612" y="394" font-size="11" fill="#64748b">ms</text>
+<line x1="204" y1="306" x2="204" y2="378" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="196" y="331.0" font-size="12.5" text-anchor="end" fill="#0f172a">Vulkan</text>
+<rect x="204" y="316.0" width="358.1" height="22" rx="3" fill="#0284c7"/>
+<text x="568.1" y="331.0" font-size="12.5" font-weight="700" fill="#0f172a">3.581 ms</text>
+<text x="196" y="365.0" font-size="12.5" text-anchor="end" fill="#0f172a">Direct3D 12</text>
+<rect x="204" y="350.0" width="74.6" height="22" rx="3" fill="#d97706"/>
+<text x="284.6" y="365.0" font-size="12.5" font-weight="700" fill="#0f172a">0.746 ms</text>
+</svg>
+  </div>
+</div>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>apps\isaacsim.exp.base.kit</code>、<code>apps\isaacsim.exp.full.kit</code></td><td class="col-label"><code>214</code>、<code>164</code></td><td>どちらも <code>vulkan = true</code>。</td></tr>
+              <tr>
+                <td><code>extscache\omni.gpu_foundation-0.0.0\config\extension.toml</code></td>
+                <td class="col-label"><code>9-12, 25-26</code></td>
+                <td><code>order = -100000</code> と <code>reloadable = false</code> で、起動の直後に <code>filter:setting</code> によって Vulkan 用と Direct3D 12 用のシェーダキャッシュ拡張およびグラフィックスのバックエンドを固定する。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-info">
+          <div class="callout-title">注意点</div>
+          <p style="margin-bottom:0">この PC（Windows 11・RTX 3060・Driver 610.88）では、<code>--/app/vulkan=false</code> による Direct3D 12 への切り替えも安定して動き、描画結果も一致しました。Vulkan 固有のドライバ不具合の切り分けに使えます。通常の運用では、既定の Vulkan のほうが平均 FPS が高くなります。別の GPU やドライバでは、結果が変わる可能性があります。</p>
+        </div>
+      </section>
+
+      <!-- ========== debug flags ========== -->
+      <section class="content-section">
+        <h2 id="verify-debug-flags" data-toc="デバッグ設定の実効性">デバッグ用設定がリリースビルドで効くかを確かめる <span class="status-badge status-conditional">条件付き</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="05_cheatsheet.html#cs2-debug-release">← 本編の解説を見る</a></p>
+        <p class="prose">
+          配布パッケージは <code>buildConfig='release'</code> でビルドされています。デバッグ用の主要な設定 13 件のうち、7 件はリリースビルドでも動作を確認し、1 件は配布物にファイルが欠けていて失敗し、5 件は非公開バイナリの中にあるため実測では動作を断定できませんでした。
+        </p>
+
+        <h3>試験の実行方法</h3>
+        <ul>
+          <li><code>v12_wait_dbg</code>：10 秒のタイムアウトを付けて、デバッガの接続待ちを試す。</li>
+          <li><code>v12_hang</code>：<code>timeout=2</code> に設定し、メインスレッドで <code>time.sleep(4.5)</code> を実行する。</li>
+          <li><code>v12_baseline</code>：既定の設定（<code>muteUsdDiagnostics=true</code>）で、起動から終了まで <code>21.19 s</code>、60 フレームの平均 <code>7.026 ms</code>。</li>
+          <li><code>v12_all_debug</code>：対象のデバッグ設定をまとめて有効にして、起動から終了まで <code>122.93 s</code>、60 フレームの平均 <code>6.971 ms</code>。</li>
+        </ul>
+        <div class="diagram-card">
+  <div class="diagram-header">
+    <h4 class="diagram-title">デバッグ設定をまとめて有効にしたときの、起動から終了までの所要時間</h4>
+    <span class="diagram-hint">横軸は 0 から始まります。値は棒の右に書いています。</span>
+  </div>
+  <div class="diagram-stage">
+<svg viewBox="0 0 750 142" role="img" aria-label="デバッグ設定を有効にすると、起動から終了までが 21.19 秒から 122.93 秒へ増えた。" font-family="Segoe UI, Yu Gothic UI, Meiryo, sans-serif">
+<text x="8" y="18" font-size="13" font-weight="700" fill="#0f172a">起動から終了までの時間</text>
+<line x1="204.0" y1="30" x2="204.0" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="204.0" y="118" font-size="11" text-anchor="middle" fill="#64748b">0</text>
+<line x1="337.3" y1="30" x2="337.3" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="337.3" y="118" font-size="11" text-anchor="middle" fill="#64748b">50</text>
+<line x1="470.7" y1="30" x2="470.7" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="470.7" y="118" font-size="11" text-anchor="middle" fill="#64748b">100</text>
+<line x1="604.0" y1="30" x2="604.0" y2="102" stroke="#e2e8f0" stroke-width="1"/>
+<text x="604.0" y="118" font-size="11" text-anchor="middle" fill="#64748b">150</text>
+<text x="612" y="118" font-size="11" fill="#64748b">秒</text>
+<line x1="204" y1="30" x2="204" y2="102" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="196" y="55.0" font-size="12.5" text-anchor="end" fill="#0f172a">既定の設定</text>
+<rect x="204" y="40.0" width="56.5" height="22" rx="3" fill="#64748b"/>
+<text x="266.5" y="55.0" font-size="12.5" font-weight="700" fill="#0f172a">21.19 秒</text>
+<text x="196" y="89.0" font-size="12.5" text-anchor="end" fill="#0f172a">対象のデバッグ設定をすべて有効</text>
+<rect x="204" y="74.0" width="327.8" height="22" rx="3" fill="#e11d48"/>
+<text x="537.8" y="89.0" font-size="12.5" font-weight="700" fill="#0f172a">122.93 秒</text>
+</svg>
+  </div>
+</div>
+
+        <h3>13 件の判定</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">設定キーと渡した値</th>
+                <th class="wrap-th">判定</th>
+                <th class="wrap-th">試験の結果とソースの根拠</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="table-group-row"><td colspan="3">動作を確認できた 7 件</td></tr>
+              <tr>
+                <td><code>/physics/enableSynchronousKernelLaunches = true</code></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td><code>C:\isaac\src\PhysX-omni-110.3\omni\ovruntime\source\omni.physx\plugins\Setup.cpp:364-510</code> に <code>#ifdef _DEBUG</code> の制限がなく、リリースビルドにも組み込まれている。変更時の遅延の警告ログが出ることも、実機で確認した。</td>
+              </tr>
+              <tr>
+                <td><code>/app/waitForDebugger = true</code></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>起動の直後に <code>[omni.kit.app] Waiting for debugger to attach, press any key to skip... [pid: 32456]</code> を出力して実際に止まり、10.01 秒のタイムアウトまで起動が停止した。</td>
+              </tr>
+              <tr>
+                <td><code>/app/hangDetector/enabled = true</code></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td><code>--/app/hangDetector/timeout=2</code> で <code>time.sleep(4.5)</code> を実行すると、スリープの開始からちょうど 2.001 秒後（<code>23,796 ms</code> から <code>25,797 ms</code>）に <code>[Info] [omni.kit.app.plugin] Hang detected. Asking user if we should crash.</code> が出た。</td>
+              </tr>
+              <tr>
+                <td><code>/app/enableDeveloperWarnings = true</code></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>標準出力の警告の件数が、<code>v12_baseline</code>（<code>false</code>）の 11 件から <code>v12_all_debug</code>（<code>true</code>）の 70 件に増え、コールスタック付きの非推奨 API の警告（例：<code>'get_update_event_stream' is deprecated. Use Events 2.0.</code>）が 25 件出た。</td>
+              </tr>
+              <tr>
+                <td><code>/persistent/app/usd/muteUsdDiagnostics = false</code></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td><code>Tf.Warn("V12_SYNTHETIC_USD_TF_WARNING")</code> を発火させると、<code>muteUsdDiagnostics=true</code> では 0 件（完全に抑止）、<code>false</code> では <code>[Warning] [omni.usd]</code> として出力された。</td>
+              </tr>
+              <tr>
+                <td><code>/log/outputStreamLevel = "Info"</code></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>標準出力の <code>[Info]</code> の行数が、既定（<code>Warning</code>）の 1 行から 31,228 行に増えた。</td>
+              </tr>
+              <tr>
+                <td><code>/rtx/debugView/pixelDebug/enabled = true</code></td>
+                <td><span class="status-badge status-confirmed">確定（重い）</span></td>
+                <td><code>omni.rtx.settings.core\...\widgets\common_widgets.py:1275</code> で UI に出ており、リリースビルドでも設定が受理される。<code>v12_all_debug</code> では、Aftermath の無効化とこの設定などの組み合わせにより Viewport の初期化待ち（<code>await_viewport</code>）が約 100 秒延び、起動から終了までが 21.19 s から 122.93 s に増えた。</td>
+              </tr>
+              <tr class="table-group-row"><td colspan="3">条件付きで失敗する 1 件</td></tr>
+              <tr>
+                <td><code>/renderer/debug/validation/enabled = true</code></td>
+                <td><span class="status-badge status-conditional">条件付き</span></td>
+                <td>有効化の処理は走り、<code>[Warning] [omni.rtx] Disabling Aftermath. It is not compatible with debug validation layers.</code> を出して Vulkan の検証レイヤをロードしようとする。しかし <code>extscache\omni.gpu_foundation-0.0.0\bin\deps\</code> に <code>VkLayer_khronos_validation.dll</code> はあるのに、対になる <code>VkLayer_khronos_validation.json</code> が無く、検証レイヤは有効にならない（失敗のログは「Vulkan 検証レイヤが失敗したときの出力」に掲載）。</td>
+              </tr>
+              <tr class="table-group-row"><td colspan="3">非公開バイナリの中にあり、未確認の 5 件</td></tr>
+              <tr>
+                <td><code>/app/execution/debug/forceSerial = true</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td>値は <code>True</code> として受理されるが、参照元が非公開の <code>omni.kit.exec.core</code> にあり、専用のログも出ない。軽量シーンのフレーム時間（<code>7.026 ms</code> と <code>6.971 ms</code>）の差からは、動作の有無を断定できない。</td>
+              </tr>
+              <tr>
+                <td><code>/persistent/omnihydra/parallelHydraSprimSync = false</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td>多数の <code>extension.toml</code> のテスト引数に <code>=1</code> が明示されており、実在するキーだが、Hydra 内部（非公開）の同期処理のため、単一のキューブのシーンのログと時間からは実効性を確定できない。</td>
+              </tr>
+              <tr>
+                <td><code>/graphicsmux/forceSyncSubmit = true</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td>値は受理されるが、参照元（<code>gpu.foundation</code> と <code>graphicsmux</code>）が非公開で、専用のログも軽量シーンのフレーム時間の差も観測されなかった。</td>
+              </tr>
+              <tr>
+                <td><code>/app/settings/fabricValidation = true</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td>値は受理されるが、検証のログも明確な速度低下も観測されなかった。非公開の <code>omni.fabric.plugin</code> の中で、リリースビルドのときに有効か無効（<code>#ifdef</code> で除外）かは確定できない。</td>
+              </tr>
+              <tr>
+                <td><code>/app/usdrt/population/utils/singleThreaded = true</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td>定数は <code>kit\dev\fabric\include\usdrt\population\UtilsSettings.h:19</code> にあるが、読み込み本体が非公開の <code>usdrt.population.plugin.dll</code> の中にあり、動作を実測していない。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Vulkan 検証レイヤが失敗したときの出力</h3>
+        <div class="code-block" data-lang="text">
+          <pre data-plain-code="true"><code class="language-text">[Warning] [omni.rtx] Disabling Aftermath. It is not compatible with debug validation layers.
+[Error] [omni.rtx] Can't enable the vulkan validation layer...</code></pre>
+        </div>
+        <div class="callout callout-danger">
+          <div class="callout-title">注意点</div>
+          <ul class="key-list">
+            <li><code>--/app/waitForDebugger=true</code> は、リリースビルドでもプロセスを確実に止めます。ヘッドレスの実行や CI に混ぜるとハングします。</li>
+            <li><code>--/renderer/debug/validation/enabled=true</code> は、配布パッケージだけでは <code>VkLayer_khronos_validation.json</code> が無くて期待どおりに動かず、さらに Aftermath が無効になる副作用があります。Vulkan SDK 側のレイヤ定義ファイルを別に配置する必要があります。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ========== CI ========== -->
+      <section class="content-section">
+        <h2 id="verify-ci-isolation" data-toc="CI 隔離フラグ">テスト・CI 用の隔離フラグ 9 個を確かめる <span class="status-badge status-confirmed">確定</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="04_handson_howto.html#howto-ci">← 本編の演習を見る</a> <a class="verify-ref" href="05_cheatsheet.html#cs3-test-ci">← 本編の早見表を見る</a></p>
+        <p class="prose">
+          次の 9 個のフラグを併用すると、ステージに未保存の変更があっても、通常の <code>app.post_quit(0)</code> で停止せずに終了し、<code>user.config.json</code> も変わりません。
+        </p>
+
+        <h3>試験の条件と手順</h3>
+        <div class="code-block" data-lang="powershell">
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell">kit.exe apps/isaacsim.exp.full.kit --/app/settings/persistent=false --/app/settings/loadUserConfig=false --/app/file/ignoreUnsavedOnExit=true --/app/file/ignoreUnsavedStage=true --/app/content/emptyStageOnStart=true --/app/window/enabled=false --/crashreporter/enabled=false --/telemetry/enableAnonymousData=false --no-window --exec v13_ci_test.py</code></pre>
+        </div>
+        <ol>
+          <li>スクリプトの中で <code>/World/DirtyUnsavedCube</code> を作り、ステージを未保存の状態（<code>has_pending_edit = True</code>）にする。</li>
+          <li><code>/persistent/test_verify/v13_should_not_persist = 999</code> を書き込む。</li>
+          <li>強制終了ではなく、通常の <code>app.post_quit(0)</code> を呼ぶ。</li>
+        </ol>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した項目</th>
+                <th class="wrap-th">9 個のフラグを付けた試験</th>
+                <th class="wrap-th">対照：<code>ignoreUnsavedOnExit=true</code> を付けない試験</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>終了の様子</td>
+                <td>未保存の確認ダイアログで止まらず、総所要時間 <code>18.16 秒</code> で正常に終了した</td>
+                <td><code>post_quit(0)</code> を呼んでも、終了がブロックされ続けた（既定の設定を調べた試験の 1 回目で観測）</td>
+              </tr>
+              <tr>
+                <td><code>user.config.json</code> の変化</td>
+                <td>更新日時 <code>2026-12-04T22:20:29.0449363+09:00</code>、サイズ <code>125,730 bytes</code> のままで、差分は <code>0 bytes</code></td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>9 個のフラグ</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">フラグ</th>
+                <th class="wrap-th">狙いと、確かめた範囲</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>--/app/settings/persistent=false</code></td><td><code>/persistent</code> の書き出しを止める（<code>/persistent</code> の保存タイミングの節にある隔離起動で確認）。</td></tr>
+              <tr><td><code>--/app/settings/loadUserConfig=false</code></td><td><code>user.config.json</code> の読み込みを止める（<code>/persistent</code> の保存タイミングの節にある隔離起動で確認）。</td></tr>
+              <tr><td><code>--/app/file/ignoreUnsavedOnExit=true</code></td><td>終了時の未保存の確認で止まらないようにする（対照の試験で確認）。</td></tr>
+              <tr><td><code>--/app/file/ignoreUnsavedStage=true</code></td><td>ステージの未保存の確認を省く。<code>apps\isaacsim.exp.full.kit:162</code> は <code>file.ignoreUnsavedStage = false</code> のため、ヘッドレスの自動実行では <code>ignoreUnsavedOnExit</code> と両方を渡さないと、終了処理がハングする。</td></tr>
+              <tr><td><code>--/app/content/emptyStageOnStart=true</code></td><td>起動時に空のステージで始める。9 個を併用した試験でだけ確かめ、単独の効果は測っていない。</td></tr>
+              <tr><td><code>--/app/window/enabled=false</code></td><td>ウィンドウを作らない。9 個を併用した試験でだけ確かめ、単独の効果は測っていない。</td></tr>
+              <tr><td><code>--/crashreporter/enabled=false</code></td><td>クラッシュレポートを止める（通信遮断の節を参照）。</td></tr>
+              <tr><td><code>--/telemetry/enableAnonymousData=false</code></td><td>匿名データの送信を止める（通信遮断の節を参照）。</td></tr>
+              <tr><td><code>--no-window</code></td><td>ウィンドウなしで起動する。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3><code>omni.kit.test</code> が子プロセスへ自動で付ける引数</h3>
+        <p class="prose">
+          テストランナーは、次の引数を子プロセスへ自動で付けます。一方、<code>--/app/settings/persistent=false</code>・<code>--/app/settings/loadUserConfig=false</code>・<code>--reset-user</code> は、全テストへ一律には付けません。これらは各拡張の <code>[[test]]</code> セクションが個別に書いています（例：<code>exts\omni.kit.loop-isaac\config\extension.toml:56, 70</code>）。
+        </p>
+        <div class="grid-2x2">
+          <div class="stack-item">
+            <h4 style="margin-top:0">実行の目印とログ</h4>
+            <ul class="key-list">
+              <li><code>--/app/isTestRun=1</code></li>
+              <li><code>--/log/flushStandardStreamOutput=1</code></li>
+              <li><code>--/log/file='&lt;output_path&gt;/...'</code></li>
+              <li><code>--/log/channels/omni.kit.test.markers=info</code></li>
+            </ul>
+          </div>
+          <div class="stack-item accent-rose">
+            <h4 style="margin-top:0">クラッシュ時の挙動</h4>
+            <ul class="key-list">
+              <li><code>--/crashreporter/dumpDir='&lt;output_path&gt;'</code></li>
+              <li><code>--/crashreporter/preserveDump=1</code></li>
+              <li><code>--/crashreporter/gatherUserStory=0</code></li>
+            </ul>
+          </div>
+          <div class="stack-item accent-purple">
+            <h4 style="margin-top:0">テレメトリとレンダリング</h4>
+            <ul class="key-list">
+              <li><code>--/telemetry/mode=test</code></li>
+              <li><code>--/rtx-transient/dlssg/enabled=false</code></li>
+            </ul>
+          </div>
+          <div class="stack-item accent-amber">
+            <h4 style="margin-top:0">終了とウィンドウ</h4>
+            <ul class="key-list">
+              <li><code>--/app/file/ignoreUnsavedOnExit=true</code>（起動だけのテストで <code>quitAfter=10</code> と併用）</li>
+              <li><code>--no-window</code>（<code>autoAddNoWindow=true</code> か CI 環境で自動付与）</li>
+              <li><code>--/app/enableStdoutOutput=0</code>（CI 環境のみ）</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>根拠にしたソースの場所</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した<br>ファイル</th>
+                <th class="wrap-th">行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>extscache\omni.kit.test-2.2.3\omni\kit\test\exttests.py</code></td><td class="col-label"><code>410-426, 551-559, 603-605, 751-757</code></td><td>子プロセスへ自動で付ける引数の組み立て。</td></tr>
+              <tr><td><code>extscache\omni.kit.test-2.2.3\config\extension.toml</code></td><td class="col-label"><code>252-253</code></td><td><code>autoAddNoWindow</code> などの設定。</td></tr>
+              <tr><td><code>apps\isaacsim.exp.full.kit</code></td><td class="col-label"><code>162</code></td><td><code>file.ignoreUnsavedStage = false</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ========== privacy ========== -->
+      <section class="content-section">
+        <h2 id="verify-privacy" data-toc="通信遮断設定の根拠">外部通信・テレメトリ・クラッシュ送信を止める設定を、ヘッダで確かめる <span class="status-badge status-conditional">条件付き</span></h2>
+        <p class="ref-line"><a class="verify-ref" href="04_handson_howto.html#howto-privacy">← 本編の演習を見る</a></p>
+        <p class="prose">
+          基本の 19 引数は、起動後に拡張から書き戻されず、Sentry の初期化・テレメトリ送信プロセスの起動・OpenTelemetry の送信をいずれも止めました。ただし、基本の 19 引数だけでは、拡張機能のキャッシュ表示ウィジェットによる NGC API への更新確認が残ります。そこで、5 つの引数を足した合計 24 引数と、3 つの環境変数を使います。
+        </p>
+
+        <h3>試験の条件と手順</h3>
+        <ol>
+          <li>基本の 19 引数を渡して起動する。隔離のため、<code>--no-window --/app/settings/persistent=false --/app/settings/loadUserConfig=false --/app/file/ignoreUnsavedOnExit=true --/log/outputStreamLevel=Info</code> だけを併用する。</li>
+          <li>全 6,231 キーをダンプし、ログ（<code>v14_privacy.out.log</code>）を検査する。</li>
+        </ol>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">確認した項目</th>
+                <th class="wrap-th">結果</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>19 個のキーが書き戻されたか</td><td>19 個すべてが指定した値のままだった（<code>/crashreporter/url</code> も <code>""</code> のまま）。拡張が書き戻したキーは 0 個。</td></tr>
+              <tr><td><code>sentry</code> の初期化・接続のログ</td><td>0 件</td></tr>
+              <tr><td><code>omni.telemetry.transmitter</code> の起動ログ</td><td>0 件</td></tr>
+              <tr><td>OpenTelemetry の送信ログ</td><td>0 件</td></tr>
+              <tr><td>ローカルでの情報収集</td><td><code>omni.kit.telemetry.plugin</code> が <code>attempting to collect the GPU info.</code> と <code>collecting system info.</code> を実行し、<code>/crashreporter/data/*</code>（CPU・GPU・<code>nvidia-smi</code> の出力・実行中のプロセス一覧など）をメモリ上に保存していた。<code>carb.crashreporter-breakpad.plugin</code> と <code>omni.observability-otel.plugin</code> は、プラグインとしてはロードとアンロードが行われていた。</td></tr>
+              <tr><td>更新確認の外部通信</td><td><code>/exts/omni.kit.widget.cache_indicator/check_updates</code> が <code>true</code> のまま残り、<code>v12_all_debug.out.log:39535-39538</code> で <code>https://api.ngc.nvidia.com/v2</code> へ実際に問い合わせて <code>check_new_version: 2.4.0</code>（<code>UIState.HUB_UPDATE_DETECTED</code>）を取得していた。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>24 個の引数</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">グループ</th>
+                <th class="wrap-th">引数（1 行に 1 個）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-label">クラッシュ送信（基本 5）</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--/crashreporter/enabled=false</code></li>
+                    <li><code>--/crashreporter/gatherUserStory=false</code></li>
+                    <li><code>--/crashreporter/skipOldDumpUpload=true</code></li>
+                    <li><code>--/crashreporter/url=""</code></li>
+                    <li><code>--/app/uploadDumpsOnStartup=false</code></li>
+                  </ul>
+                </td>
+              </tr>
+              <tr>
+                <td class="col-label">プライバシー同意（基本 3）</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--/privacy/usage=false</code></li>
+                    <li><code>--/privacy/performance=false</code></li>
+                    <li><code>--/privacy/personalization=false</code></li>
+                  </ul>
+                </td>
+              </tr>
+              <tr>
+                <td class="col-label">テレメトリ（基本 5）</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--/telemetry/enableAnonymousData=false</code></li>
+                    <li><code>--/telemetry/enableAnonymousAppName=false</code></li>
+                    <li><code>--/telemetry/enableSentry=false</code></li>
+                    <li><code>--/telemetry/enableNVDF=false</code></li>
+                    <li><code>--/telemetry/useOpenEndpoint=false</code></li>
+                  </ul>
+                </td>
+              </tr>
+              <tr>
+                <td class="col-label">構造化ログ（基本 4）</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--/structuredLog/enable=false</code></li>
+                    <li><code>--/structuredLog/fileExportEnabled=false</code></li>
+                    <li><code>--/structuredLog/emitCloudHeartbeat=false</code></li>
+                    <li><code>--/structuredLog/otelEnabled=false</code></li>
+                  </ul>
+                </td>
+              </tr>
+              <tr>
+                <td class="col-label">拡張の利用状況（基本 2）</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--/exts/omni.kit.actions.core/extensionUsageTelemetry/enabled=false</code></li>
+                    <li><code>--/exts/omni.ui/extensionUsageTelemetry/enabled=false</code></li>
+                  </ul>
+                </td>
+              </tr>
+              <tr>
+                <td class="col-label">追加 5：基本の 19 引数の見落とし</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--/exts/omni.kit.widget.cache_indicator/check_updates=false</code></li>
+                    <li><code>--/observability/disabled=true</code></li>
+                    <li><code>--/structuredLog/outputLevel=none</code></li>
+                    <li><code>--/app/extensions/registryEnabled=false</code></li>
+                    <li><code>--/exts/omni.kit.window.extensions/sync_registry=false</code></li>
+                  </ul>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose">
+          任意の拡張を有効にしている環境では、<code>/exts/isaacsim.replicator.agent/telemetry_enabled</code>（<code>isaacsim.replicator.agent.core-1.7.10\config\extension.toml:46</code>）と <code>/exts/omni.metropolis.utils/telemetry_enabled</code>（<code>omni.metropolis.utils-1.2.1\config\extension.toml:38</code>）も、既定で <code>true</code> です。
+        </p>
+
+        <h3>3 つの環境変数と、C++ ヘッダの根拠</h3>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">環境変数と<br>推奨値</th>
+                <th class="wrap-th">確認した<br>ヘッダと行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>OTEL_SDK_DISABLED=true</code></td>
+                <td><code>kit\dev\include\omni\observability\OTelSettings.h:126-132</code></td>
+                <td><code>:129</code> に設定 <code>/observability/disabled</code> の説明があり、<code>:132</code> が <code>kOtelSdkDisabledEnvVar[] = "OTEL_SDK_DISABLED"</code>。OpenTelemetry SDK 全体を無効にする。</td>
+              </tr>
+              <tr>
+                <td><code>OMNI_TELEMETRY_DISABLE_ANONYMOUS_DATA=1</code></td>
+                <td><code>kit\dev\include\omni\structuredlog\Telemetry.h:139-146</code></td>
+                <td><code>:146</code> が <code>kTelemetryDisableAnonymousDataEnvvar[] = "OMNI_TELEMETRY_DISABLE_ANONYMOUS_DATA"</code>。<code>/telemetry/enableAnonymousData</code> を上書きして匿名データの送信を止める。</td>
+              </tr>
+              <tr>
+                <td><code>CARB_DISABLE_ABORT_HANDLER=1</code></td>
+                <td><code>kit\dev\include\carb\crashreporter\CrashReporterUtils.h:83-97</code></td>
+                <td><code>:83</code> に、アボートシグナルハンドラを <code>CARB_DISABLE_ABORT_HANDLER</code> で無効にできるという注記があり、<code>:95</code> が <code>GetEnvironmentVariableW(L"CARB_DISABLE_ABORT_HANDLER", ...)</code> で値を読む。値が厳密に <code>"1"</code> のとき、ハンドラの登録自体を抑止する。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table src-table">
+            <thead>
+              <tr>
+                <th class="wrap-th">追加引数</th>
+                <th class="wrap-th">確認したファイルと行</th>
+                <th class="wrap-th">確認できた内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--/structuredLog/outputLevel=none</code></td>
+                <td><code>kit\dev\include\omni\structuredlog\Telemetry.h:690-705</code></td>
+                <td><code>:690</code> のコメントに、<code>/structuredLog/outputLevel</code> が <code>local</code>・<code>otel</code>・<code>none</code> のときはレガシーの送信機を起動しないとある。<code>:694-695</code> が既定値 <code>"all"</code> を設定し、<code>:697-699</code> が <code>local</code>・<code>otel</code>・<code>none</code> を大文字小文字を区別せず比べ、<code>:702-703</code> が <code>skipping telemetry transmitter launch</code> のログを出す。</td>
+              </tr>
+              <tr>
+                <td><code>--/exts/omni.kit.widget.cache_indicator/check_updates=false</code></td>
+                <td><code>extscache\omni.kit.widget.cache_indicator-3.0.13\config\extension.toml:64-76</code></td>
+                <td><code>check_updates = true</code> と、<code>ngc_api = "https://api.ngc.nvidia.com/v2"</code> の定義。</td>
+              </tr>
+              <tr>
+                <td>基本の 19 引数の Sentry 関連</td>
+                <td><code>extscache\omni.kit.telemetry-0.5.2\config\extension.toml:30-55</code>、<code>extscache\omni.kit.telemetry-0.5.2\omni\kit\telemetry\impl\sentry_extension.py:74-88</code></td>
+                <td><code>telemetry.dsn</code>（Sentry の URL）と、<code>telemetry.openEndpointUrl</code> など 4 つの OpenTelemetry コレクタの URL の定義。外部ビルド（<code>app.is_app_external()</code>）か <code>/telemetry/enableSentry=false</code> のとき、Sentry の初期化を飛ばす。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warn">
+          <div class="callout-title">注意点</div>
+          <ul class="key-list">
+            <li>送信を止めた後も、<code>/telemetry/dsn</code>・<code>/telemetry/openEndpointUrl</code>・<code>/telemetry/openTestEndpointUrl</code>・<code>/telemetry/enterpriseOpenEndpointUrl</code>・<code>/telemetry/enterpriseOpenTestEndpointUrl</code> の URL の文字列は設定ツリーに残ります。</li>
+            <li><code>/crashreporter/enabled=false</code> にしても、システム情報はメモリ上の <code>/crashreporter/data/*</code> に入ります。設定のダンプを外部へ共有するときは、マスクしてください。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ページ送り -->
+      <nav class="page-pager" aria-label="ページ送り">
+        <a class="pager-link" href="06_dump_viewer.html">← 06 設定ビューア（06_dump_viewer.html）</a>
+        <a class="pager-link" href="index.html">トップページへ戻る →（index.html）</a>
+      </nav>
+
+    </main>
+    <aside class="page-toc" id="page-toc" aria-label="ページ内目次"></aside>
+  </div>
+
+  <script src="assets/common.js"></script>
+</body>
+</html>

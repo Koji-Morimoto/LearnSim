@@ -3,106 +3,42 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>02 反映タイミング 5 類型・UI の罠・Python API・CLI 構文 — Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <title>02 設定値が効くタイミングと設定画面の落とし穴 — Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
   <link rel="stylesheet" href="assets/theme.css" />
   <style>
     /* Page 02 専用補助スタイル（theme.css のセマンティック変数を継承・常時アニメ禁止） */
-    .swatch-inline {
-      display: inline-block;
-      width: 16px;
-      height: 16px;
-      border-radius: 4px;
-      border: 1px solid rgba(15, 23, 42, 0.28);
-      vertical-align: -3px;
-      margin-right: 6px;
+
+    /* 5 類型カードと罠カードの小見出し（1 行ラベル） */
+    .cell-label {
+      display: block;
+      margin: 0 0 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-dim);
     }
 
-    .trap-card {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--rose);
-      border-radius: var(--radius-md);
-      padding: 14px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .trap-card.accent-amber  { border-left-color: var(--amber); }
-    .trap-card.accent-purple { border-left-color: var(--purple); }
-    .trap-card.accent-blue   { border-left-color: var(--blue); }
-
-    .trap-card-head {
+    .stack-item h4 {
+      margin: 0 0 8px;
+      font-size: 15px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .trap-card h4 {
-      margin: 0;
-      font-size: 14.5px;
-    }
-
-    .trap-card p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--text-main);
-    }
-
-    .trap-meta {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      padding-top: 6px;
-      border-top: 1px solid var(--border);
-    }
-
-    .v07-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-      margin: 14px 0 18px;
-    }
-
-    .v07-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
-      transition: border-color 150ms ease, opacity 180ms ease;
-    }
-
-    .v07-card-head {
-      display: flex;
-      align-items: center;
       gap: 8px;
-      margin-bottom: 8px;
-      font-weight: 700;
-      font-size: 14px;
     }
 
-    .v07-card p {
-      margin: 0;
+    .stack-item p {
+      margin: 0 0 8px;
       font-size: 13.5px;
     }
 
-    .svg-lane-row {
-      transition: opacity 180ms ease;
+    .stack-item ul.plain-list {
+      margin: 0 0 8px;
+      padding-left: 20px;
+      font-size: 13.5px;
     }
 
-    .svg-key-pill {
-      cursor: pointer;
-      transition: opacity 180ms ease;
-    }
-
-    .svg-key-pill:hover rect {
-      stroke-width: 2px;
-    }
-
-    .svg-node.is-selected > circle:first-of-type {
-      stroke: var(--blue) !important;
-      stroke-width: 3px !important;
+    .stack-item .code-block {
+      margin: 10px 0 0;
     }
 
     .chart-caption {
@@ -113,11 +49,45 @@
       background: var(--bg-subtle);
     }
 
-    .key-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    .ui-ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin: 14px 0 18px;
     }
+
+    .ui-ref-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .ui-ref-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .ui-ref-card p {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+    }
+
+    /* 図 3：5 本のレーンと実行点の破線をクリック対象にする */
+    #svg-timing-timeline .svg-node { cursor: pointer; }
+    #svg-timing-timeline .svg-node:hover .node-box { stroke-width: 3; }
+    #svg-timing-timeline .svg-node.is-selected .node-box {
+      stroke: #2563eb;
+      stroke-width: 3.5;
+    }
+    #svg-timing-timeline .svg-node:focus { outline: none; }
+    #svg-timing-timeline .svg-node:focus-visible .node-box { stroke: #2563eb; stroke-width: 3.5; }
   
 /* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
 .pg-code {
@@ -146,12 +116,11 @@
       <section class="page-hero">
         <div class="hero-badges">
           <span class="badge badge-exp">解説</span>
-          <span class="status-badge status-confirmed">図 3 収録</span>
-          <span class="status-badge status-conditional">実機・ソース検証済み（V-04〜V-08）</span>
+          <span class="status-badge status-confirmed">図 3・UI 仕組み図解 収録</span>
         </div>
-        <h1>02 反映タイミング 5 類型・UI の罠・Python API・CLI 構文</h1>
+        <h1>02 設定値が効くタイミングと設定画面の落とし穴</h1>
         <p class="hero-sub">
-          <code>carb.settings</code> の設定値はすべてが変更直後に反映されるわけではなく、値を参照する側のコードがどのライフサイクル時点で <code>settings.get()</code> を呼ぶかによって 5 つの類型に分かれます。本ページでは、実測で判明した反映タイミング 5 類型と代表的な罠、Settings UI のチェックボックス描画および通知仕様、Python API と CLI 引数の型変換ルールを整理します。
+          <code>carb.settings</code> の値を <code>settings.set()</code> で書き換えても、すぐに挙動が変わるとは限りません。値を読む側のコードが、アプリのどの時点で <code>settings.get()</code> を呼ぶかによって、効くまでの条件が 5 つの類型に分かれるためです。このページでは、5 類型と代表的な罠、ビューポート上部の <span class="ui-chip">PhysX</span> メニューに出る青い縦長マークの正体、設定画面の通知の違い、Python API と CLI 引数の書き方を説明します。
         </p>
         <div class="env-strip" aria-label="検証基準環境">
           <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
@@ -159,292 +128,170 @@
           <span class="env-chip">Python 3.12</span>
           <span class="env-chip">OpenUSD 25.11</span>
           <span class="env-chip">Windows 11 Pro + RTX 3060 (Driver 610.88)</span>
-          <span class="env-chip">検証 ID: V-04 / V-05 / V-06 / V-07 / V-08</span>
         </div>
       </section>
 
       <!-- ============================================================
-           セクション 1: なぜ settings.set() したのに効かない現象が起きるのか
+           セクション 1: なぜ settings.set() したのに効かないのか
            ============================================================ -->
       <section class="content-section">
-        <h2 id="why-set-fails">
-          1. なぜ <code>settings.set()</code> したのに効かない現象が起きるのか
+        <h2 id="why-set-fails" data-toc="set() したのに効かない理由">
+          1. <code>settings.set()</code> で書き換えたのに効かないのはなぜか
           <span class="badge badge-exp">解説</span>
-          <span class="status-badge status-confirmed">確定（V-05）</span>
         </h2>
 
-        <h3 id="case-readlights">1-1. 発端となる典型ケース（<code>readLights=False</code> を実行中に設定しても光が消えない）</h3>
+        <h3 id="case-readlights" data-toc="光が消えない典型例">1-1. 実行中に <code>readLights=False</code> を設定しても光が消えない</h3>
         <p class="prose">
-          ステージを開いた状態の Isaac Sim において、Script Editor から次の Python コードを実行して Fabric Scene Delegate（FSD）のライト展開を無効にしても、ステージ上のライトを移動すると Viewport 上の光の当たり方はそのまま変化し続けます。値自体は <code>carb.settings</code> ツリーへ正常に書き込まれているにもかかわらず、描画挙動が変わらないため「設定キーが壊れている」と誤認しやすい現象です。
+          ステージを開いた状態の Isaac Sim で、Script Editor から次のコードを実行したとします。Fabric Scene Delegate（FSD）へのライト展開を無効にする設定ですが、ステージ上のライトを動かすと、ビューポートの光の当たり方はそのまま変わり続けます。<code>carb.settings</code> の値は確かに書き換わっているため、「設定キーが壊れている」と誤解しやすい現象です。
         </p>
 
         <div class="code-block" data-lang="python">
           <div class="code-block-head">
-            <span>Python（既存ステージを開いた状態で実行してもライト展開が止まらない例）</span>
+            <span>Python（ステージを開いた後に実行してもライト展開が止まらない例）</span>
           </div>
           <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
 
 <span class="tok-comment"># Omniverse Kit のグローバル設定インターフェース（ISettings）を取得する</span>
 <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
 
-<span class="tok-comment"># FSD（Fabric Scene Delegate）を有効化し、USD から Fabric へのライト読み込みを False に設定する</span>
-<span class="tok-comment"># ただし既に展開済みのステージでは、この 2 行を実行しただけでは既存ライトが Fabric から削除されない</span>
+<span class="tok-comment"># FSD を有効にし、USD から Fabric へのライト読み込みを False にする</span>
+<span class="tok-comment"># ただし展開済みのステージでは、この 2 行を実行しても既存のライトは Fabric から消えない</span>
 <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/useFabricSceneDelegate&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
 <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/usdrt/population/utils/readLights&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
 
-<span class="tok-comment"># メモリ上の設定値自体は False に書き換わっていることを確認できる</span>
+<span class="tok-comment"># メモリ上の設定値は False に書き換わっている</span>
 <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;readLights =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/usdrt/population/utils/readLights&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span></code></pre>
         </div>
 
-        <h3 id="v05-measurement">1-2. V-05 実機検証で判明した真実（Stage Lighting モード・3 条件比較）</h3>
+        <h3 id="v05-measurement" data-toc="再オープンすると効く">1-2. ステージを開き直すと効く（実測）</h3>
         <p class="prose">
-          <code>/app/usdrt/population/utils/*</code> がどのタイミングで参照されるかを切り分けるため、Stage Lighting モード固定（<code>/rtx/useViewLightingMode = False</code>、<code>/rtx/ecoMode/enabled = False</code>、<code>/app/useFabricSceneDelegate = True</code>）の基準環境で実機計測を実施しました。テストシーン <code>v05_scene.usda</code> には、緑マテリアル（<code>GreenMat</code>）と赤の <code>primvars:displayColor</code> の両方を持つ床、青の <code>primvars:displayColor</code> のみを持つ箱、および高強度の <code>SphereLight</code>（<code>intensity = 50000</code>）を配置しています。各条件において、Fabric（<code>usdrt.Usd.Stage</code>）上の <code>/World/TestLight</code> 属性数、Viewport キャプチャ画像の平均 RGB（0〜255）、およびライトを座標 <code>(2.5, -2, 3)</code> から <code>(-3.5, -2, 3)</code> へ移動した前後の画素絶対差分平均を計測しました。
+          ライトの展開は、ステージを開いて USD から Fabric へプリムを読み込む時点で 1 回だけ設定を参照します。次のグラフは、3 つの条件でライトを動かしたときのビューポート画像の変化を比べたものです。<sup class="fn"><a class="fn-ref" href="#fn-1">[1]</a></sup>
         </p>
+        <ul class="prose">
+          <li>固定した条件：<code>/rtx/useViewLightingMode = False</code>、<code>/rtx/ecoMode/enabled = False</code>、<code>/app/useFabricSceneDelegate = True</code>（Stage Lighting モード）</li>
+          <li>条件 1：ステージを開いた後に <code>readLights=False</code> を設定する</li>
+          <li>条件 2：<code>readLights=False</code> を設定してからステージを開き直す</li>
+          <li>条件 3：CLI 引数 <code>--/app/usdrt/population/utils/readLights=false</code> を付けて起動する</li>
+        </ul>
 
-        <!-- V-05 実測比較 SVG グラフ（データ可視化エルゴノミクス準拠） -->
         <div class="diagram-card">
           <div class="diagram-header">
-            <h4 class="diagram-title">V-05 実測比較：<code>readLights=False</code> は既存ステージ上では無効（差分 31.33）、再オープンまたは CLI 起動で完全に効く（差分 0.003〜0.006）</h4>
-            <span class="diagram-hint">0 基準横棒グラフ＋実測 RGB カラーパッチ（固定条件: Stage Lighting / FSD 有効 / RTX 3060）</span>
+            <h4 class="diagram-title">条件 1 だけ光が動き続け、条件 2 と条件 3 では光の展開が止まる</h4>
+            <span class="diagram-hint">0 基準の横棒グラフ（Stage Lighting・FSD 有効・RTX 3060）</span>
           </div>
           <div class="diagram-stage">
-            <svg viewBox="0 0 1120 390" role="img" aria-label="V-05 実機検証のライト移動画素差分平均と平均 RGB 比較グラフ">
-              <!-- 背景グリッドと区切り -->
-              <rect x="0" y="0" width="1120" height="390" fill="#ffffff" />
+            <svg viewBox="0 0 1140 220" role="img" aria-label="readLights を設定した 3 条件での画素差分平均と Fabric 属性数の比較グラフ">
+              <rect x="0" y="0" width="1140" height="220" fill="#ffffff" />
 
-              <!-- パネル A: ライト移動時の画素絶対差分平均（主条件 3 つ） -->
-              <text x="16" y="26" font-size="14" font-weight="700" fill="#0f172a">A. ライト移動時の画素差分平均（小さいほどライト展開が止まっている）</text>
-              <line x1="250" y1="42" x2="250" y2="188" stroke="#94a3b8" stroke-width="1.5" />
-              <line x1="330" y1="42" x2="330" y2="188" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
-              <line x1="410" y1="42" x2="410" y2="188" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
-              <line x1="490" y1="42" x2="490" y2="188" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
-              <text x="250" y="204" font-size="11" fill="#64748b" text-anchor="middle">0</text>
-              <text x="330" y="204" font-size="11" fill="#64748b" text-anchor="middle">10</text>
-              <text x="410" y="204" font-size="11" fill="#64748b" text-anchor="middle">20</text>
-              <text x="490" y="204" font-size="11" fill="#64748b" text-anchor="middle">30</text>
+              <!-- パネル A: 画素差分平均 -->
+              <text x="16" y="26" font-size="13.5" font-weight="700" fill="#0f172a">A. ライト移動時の画素差分平均（0 基準）</text>
+              <line x1="250" y1="40" x2="250" y2="172" stroke="#94a3b8" stroke-width="1.5" />
+              <line x1="330" y1="40" x2="330" y2="172" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="410" y1="40" x2="410" y2="172" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="490" y1="40" x2="490" y2="172" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
+              <text x="250" y="190" font-size="11" fill="#64748b" text-anchor="middle">0</text>
+              <text x="330" y="190" font-size="11" fill="#64748b" text-anchor="middle">10</text>
+              <text x="410" y="190" font-size="11" fill="#64748b" text-anchor="middle">20</text>
+              <text x="490" y="190" font-size="11" fill="#64748b" text-anchor="middle">30</text>
 
-              <!-- 条件 1: 31.33 -->
-              <text x="240" y="68" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 1：開いた後に set()</text>
-              <text x="240" y="84" font-size="11" fill="#64748b" text-anchor="end">Fabric 属性 26 個のまま</text>
-              <rect x="250" y="54" width="250.6" height="30" rx="4" fill="#e11d48" />
-              <text x="508" y="74" font-size="12.5" font-weight="700" fill="#e11d48">31.33（効かない）</text>
+              <text x="240" y="66" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 1：開いた後に設定</text>
+              <rect x="250" y="50" width="250.6" height="28" rx="4" fill="#e11d48" />
+              <text x="508" y="69" font-size="12.5" font-weight="700" fill="#e11d48">31.33（効かない）</text>
 
-              <!-- 条件 2: 0.003 -->
-              <text x="240" y="116" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 2：set() 後に再オープン</text>
-              <text x="240" y="132" font-size="11" fill="#64748b" text-anchor="end">Fabric 属性 5 個へ激減</text>
-              <rect x="250" y="102" width="3" height="30" rx="1.5" fill="#059669" />
-              <text x="262" y="122" font-size="12.5" font-weight="700" fill="#059669">0.003（完全に効く・真っ暗）</text>
+              <text x="240" y="112" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 2：設定後に再オープン</text>
+              <rect x="250" y="96" width="3" height="28" rx="1.5" fill="#059669" />
+              <text x="262" y="115" font-size="12.5" font-weight="700" fill="#059669">0.003（効く）</text>
 
-              <!-- 条件 3: 0.006 -->
-              <text x="240" y="164" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 3：CLI 引数で起動</text>
-              <text x="240" y="180" font-size="11" fill="#64748b" text-anchor="end">Fabric 属性 5 個</text>
-              <rect x="250" y="150" width="3" height="30" rx="1.5" fill="#059669" />
-              <text x="262" y="170" font-size="12.5" font-weight="700" fill="#059669">0.006（完全に効く・真っ暗）</text>
+              <text x="240" y="158" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 3：CLI 引数で起動</text>
+              <rect x="250" y="142" width="3" height="28" rx="1.5" fill="#059669" />
+              <text x="262" y="161" font-size="12.5" font-weight="700" fill="#059669">0.006（効く）</text>
 
-              <!-- パネル B: Fabric /World/TestLight 属性数の変化 -->
-              <rect x="16" y="224" width="560" height="146" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-              <text x="32" y="248" font-size="13.5" font-weight="700" fill="#0f172a">B. Fabric 上の /World/TestLight 属性数の変化（0 基準）</text>
-              <text x="32" y="278" font-size="12" fill="#475569">基準 / 条件 1（既存ステージ）</text>
-              <rect x="210" y="264" width="234" height="20" rx="4" fill="#e11d48" fill-opacity="0.85" />
-              <text x="452" y="279" font-size="12" font-weight="700" fill="#0f172a">26 個（worldMatrix 等が残存）</text>
+              <!-- パネル B: Fabric 属性数 -->
+              <line x1="620" y1="16" x2="620" y2="200" stroke="#cbd5e1" stroke-width="1" />
+              <text x="640" y="26" font-size="13.5" font-weight="700" fill="#0f172a">B. Fabric 上の /World/TestLight の属性数（0 基準）</text>
+              <line x1="860" y1="40" x2="860" y2="172" stroke="#94a3b8" stroke-width="1.5" />
 
-              <text x="32" y="314" font-size="12" fill="#475569">条件 2（set 後に再オープン）</text>
-              <rect x="210" y="300" width="45" height="20" rx="4" fill="#059669" />
-              <text x="263" y="315" font-size="12" font-weight="700" fill="#059669">5 個（最小パススルー属性のみ）</text>
+              <text x="850" y="66" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 1</text>
+              <rect x="860" y="50" width="182" height="28" rx="4" fill="#e11d48" fill-opacity="0.85" />
+              <text x="1050" y="69" font-size="12.5" font-weight="700" fill="#e11d48">26 個</text>
 
-              <text x="32" y="350" font-size="12" fill="#475569">条件 3（CLI 引数で起動）</text>
-              <rect x="210" y="336" width="45" height="20" rx="4" fill="#059669" />
-              <text x="263" y="351" font-size="12" font-weight="700" fill="#059669">5 個（条件 2 と一致）</text>
+              <text x="850" y="112" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 2</text>
+              <rect x="860" y="96" width="35" height="28" rx="4" fill="#059669" />
+              <text x="903" y="115" font-size="12.5" font-weight="700" fill="#059669">5 個</text>
 
-              <!-- パネル C: 全 7 条件の Viewport 平均 RGB 比較 -->
-              <line x1="600" y1="16" x2="600" y2="374" stroke="#cbd5e1" stroke-width="1" />
-              <text x="620" y="26" font-size="14" font-weight="700" fill="#0f172a">C. 実測 Viewport 平均 RGB（0〜255）と色の変化</text>
-              <text x="620" y="44" font-size="11.5" fill="#64748b">各行は実測 RGB に近い色見本と R / G / B バー（最大 60 スケール）を示す</text>
-
-              <!-- 行 1: 基準 -->
-              <rect x="620" y="60" width="24" height="24" rx="4" fill="rgb(14,54,26)" stroke="#94a3b8" />
-              <text x="652" y="72" font-size="12" font-weight="700" fill="#0f172a">基準（すべて True）</text>
-              <text x="652" y="86" font-size="11" fill="#475569">[13.60, 54.15, 25.81] 緑床＋青箱が点灯</text>
-              <rect x="920" y="61" width="38.5" height="6" rx="2" fill="#dc2626" />
-              <rect x="920" y="69" width="153.4" height="6" rx="2" fill="#16a34a" />
-              <rect x="920" y="77" width="73.1" height="6" rx="2" fill="#2563eb" />
-
-              <!-- 行 2: 条件 1 -->
-              <rect x="620" y="104" width="24" height="24" rx="4" fill="rgb(10,43,19)" stroke="#94a3b8" />
-              <text x="652" y="116" font-size="12" font-weight="700" fill="#e11d48">条件 1：開いた後に readLights=False</text>
-              <text x="652" y="130" font-size="11" fill="#475569">[9.66, 43.20, 19.17] 移動後も点灯継続</text>
-              <rect x="920" y="105" width="27.4" height="6" rx="2" fill="#dc2626" />
-              <rect x="920" y="113" width="122.4" height="6" rx="2" fill="#16a34a" />
-              <rect x="920" y="121" width="54.3" height="6" rx="2" fill="#2563eb" />
-
-              <!-- 行 3: 条件 2 -->
-              <rect x="620" y="148" width="24" height="24" rx="4" fill="rgb(2,2,2)" stroke="#94a3b8" />
-              <text x="652" y="160" font-size="12" font-weight="700" fill="#059669">条件 2：readLights=False 後に再オープン</text>
-              <text x="652" y="174" font-size="11" fill="#475569">[1.32, 1.27, 1.26] ほぼ真っ暗</text>
-              <rect x="920" y="149" width="3.7" height="6" rx="2" fill="#dc2626" />
-              <rect x="920" y="157" width="3.6" height="6" rx="2" fill="#16a34a" />
-              <rect x="920" y="165" width="3.6" height="6" rx="2" fill="#2563eb" />
-
-              <!-- 行 4: 条件 3 -->
-              <rect x="620" y="192" width="24" height="24" rx="4" fill="rgb(2,2,2)" stroke="#94a3b8" />
-              <text x="652" y="204" font-size="12" font-weight="700" fill="#059669">条件 3：CLI readLights=false で起動</text>
-              <text x="652" y="218" font-size="11" fill="#475569">[1.33, 1.28, 1.27] 条件 2 と一致</text>
-              <rect x="920" y="193" width="3.8" height="6" rx="2" fill="#dc2626" />
-              <rect x="920" y="201" width="3.6" height="6" rx="2" fill="#16a34a" />
-              <rect x="920" y="209" width="3.6" height="6" rx="2" fill="#2563eb" />
-
-              <!-- 行 5: readMaterials=False -->
-              <rect x="620" y="236" width="24" height="24" rx="4" fill="rgb(53,16,26)" stroke="#94a3b8" />
-              <text x="652" y="248" font-size="12" font-weight="700" fill="#0f172a">readMaterials=False ＋再オープン</text>
-              <text x="652" y="262" font-size="11" fill="#475569">[52.72, 15.92, 25.66] 下層の赤色へ反転</text>
-              <rect x="920" y="237" width="149.4" height="6" rx="2" fill="#dc2626" />
-              <rect x="920" y="245" width="45.1" height="6" rx="2" fill="#16a34a" />
-              <rect x="920" y="253" width="72.7" height="6" rx="2" fill="#2563eb" />
-
-              <!-- 行 6: readPrimvars=False -->
-              <rect x="620" y="280" width="24" height="24" rx="4" fill="rgb(17,54,14)" stroke="#94a3b8" />
-              <text x="652" y="292" font-size="12" font-weight="700" fill="#0f172a">readPrimvars=False ＋再オープン</text>
-              <text x="652" y="306" font-size="11" fill="#475569">[16.67, 53.90, 14.45] 青成分が 25.81→14.45</text>
-              <rect x="920" y="281" width="47.2" height="6" rx="2" fill="#dc2626" />
-              <rect x="920" y="289" width="152.7" height="6" rx="2" fill="#16a34a" />
-              <rect x="920" y="297" width="40.9" height="6" rx="2" fill="#2563eb" />
-
-              <!-- 行 7: CLI 両方 False -->
-              <rect x="620" y="324" width="24" height="24" rx="4" fill="rgb(25,24,22)" stroke="#94a3b8" />
-              <text x="652" y="336" font-size="12" font-weight="700" fill="#0f172a">CLI readMaterials=false &amp; readPrimvars=false</text>
-              <text x="652" y="350" font-size="11" fill="#475569">[24.67, 23.69, 21.67] 無彩色グレー（光は有効）</text>
-              <rect x="920" y="325" width="69.9" height="6" rx="2" fill="#dc2626" />
-              <rect x="920" y="333" width="67.1" height="6" rx="2" fill="#16a34a" />
-              <rect x="920" y="341" width="61.4" height="6" rx="2" fill="#2563eb" />
-
-              <!-- RGB スケール軸 -->
-              <line x1="920" y1="364" x2="1090" y2="364" stroke="#94a3b8" stroke-width="1" />
-              <text x="920" y="378" font-size="10.5" fill="#64748b">0</text>
-              <text x="1005" y="378" font-size="10.5" fill="#64748b" text-anchor="middle">30</text>
-              <text x="1090" y="378" font-size="10.5" fill="#64748b" text-anchor="end">60（0〜255 中の平均輝度）</text>
+              <text x="850" y="158" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="end">条件 3</text>
+              <rect x="860" y="142" width="35" height="28" rx="4" fill="#059669" />
+              <text x="903" y="161" font-size="12.5" font-weight="700" fill="#059669">5 個</text>
             </svg>
           </div>
           <div class="chart-caption">
-            計測対象：<code>v05_scene.usda</code>（緑マテリアル＋赤 <code>primvars:displayColor</code> の床、青 <code>primvars:displayColor</code> の箱、<code>intensity=50000</code> の <code>SphereLight</code>）。CLI で <code>readMaterials=false</code> と <code>readPrimvars=false</code> を同時指定した条件でもライト移動時の画素差分平均は <code>24.82</code> であり、ライト展開のみが正常に機能することを確認しました。
+            画素差分平均は、ライトを座標 <code>(2.5, -2, 3)</code> から <code>(-3.5, -2, 3)</code> へ動かす前後のビューポート画像について、画素ごとの絶対差を平均した値です。値が小さいほど、ライトを動かしても画像が変わらない（ライトが Fabric に展開されていない）ことを表します。
           </div>
-        </div>
-
-        <!-- V-05 正確な個別数値一覧表 -->
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>実行条件（V-05 実機検証）</th>
-                <th class="num">Fabric <code>/World/TestLight</code> 属性数</th>
-                <th class="num">平均 RGB（0〜255）</th>
-                <th class="num">ライト移動時の画素差分平均</th>
-                <th>観測結果</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>基準（すべて <code>True</code>）</strong></td>
-                <td class="num">26 個</td>
-                <td class="num"><span class="swatch-inline" style="background:rgb(14,54,26);"></span>[13.60, 54.15, 25.81]</td>
-                <td class="num">—</td>
-                <td><code>omni:fabric:worldMatrix</code>・<code>_worldExtent</code>・<code>inputs:diffuse</code> 等が揃い正常に点灯します。</td>
-              </tr>
-              <tr>
-                <td><strong>条件 1：ステージを開いた後に <code>readLights=False</code> を設定</strong></td>
-                <td class="num">26 個</td>
-                <td class="num"><span class="swatch-inline" style="background:rgb(10,43,19);"></span>[9.66, 43.20, 19.17]</td>
-                <td class="num"><strong>31.33</strong></td>
-                <td><span class="status-badge status-refuted">効かない</span> 既存ライトが Fabric に残り続け、ライト移動へ追従します。</td>
-              </tr>
-              <tr>
-                <td><strong>条件 2：<code>readLights=False</code> 設定後にステージを再オープン</strong></td>
-                <td class="num">5 個</td>
-                <td class="num"><span class="swatch-inline" style="background:rgb(2,2,2);"></span><strong>[1.32, 1.27, 1.26]</strong></td>
-                <td class="num"><strong>0.003</strong></td>
-                <td><span class="status-badge status-confirmed">完全に効く</span> <code>worldMatrix</code> 等が消失し、Viewport はほぼ真っ暗になります。</td>
-              </tr>
-              <tr>
-                <td><strong>条件 3：CLI <code>--/app/usdrt/population/utils/readLights=false</code> で起動</strong></td>
-                <td class="num">5 個</td>
-                <td class="num"><span class="swatch-inline" style="background:rgb(2,2,2);"></span><strong>[1.33, 1.28, 1.27]</strong></td>
-                <td class="num"><strong>0.006</strong></td>
-                <td><span class="status-badge status-confirmed">完全に効く</span> 条件 2（再オープン）と完全に同一の挙動になります。</td>
-              </tr>
-              <tr>
-                <td><strong>副次検証 A：<code>readMaterials=False</code> 設定後に再オープン</strong></td>
-                <td class="num">26 個</td>
-                <td class="num"><span class="swatch-inline" style="background:rgb(53,16,26);"></span>[52.72, 15.92, 25.66]</td>
-                <td class="num">25.97（基準差）</td>
-                <td>床の緑マテリアルが読まれず、下層の赤 <code>primvars:displayColor</code> へフォールバックします。</td>
-              </tr>
-              <tr>
-                <td><strong>副次検証 B：<code>readPrimvars=False</code> 設定後に再オープン</strong></td>
-                <td class="num">26 個</td>
-                <td class="num"><span class="swatch-inline" style="background:rgb(17,54,14);"></span>[16.67, 53.90, 14.45]</td>
-                <td class="num">4.98（基準差）</td>
-                <td>青チャンネルが <code>25.81 → 14.45</code> へ低下し、箱プリムから <code>primvars:displayColor:interpolation</code> が消えます。</td>
-              </tr>
-              <tr>
-                <td><strong>副次検証 C：CLI で <code>readMaterials=false</code> と <code>readPrimvars=false</code> を同時指定</strong></td>
-                <td class="num">26 個</td>
-                <td class="num"><span class="swatch-inline" style="background:rgb(25,24,22);"></span>[24.67, 23.69, 21.67]</td>
-                <td class="num">24.82</td>
-                <td>マテリアル色も頂点色も消えた無彩色グレーになりますが、ライト移動差分 <code>24.82</code> により照明は機能します。</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="callout callout-info">
-          <div class="callout-title">
-            <span class="status-badge status-confirmed">ソースコード根拠</span>
-            <code>/app/usdrt/population/utils/*</code> の定義場所とキャッシュ連動範囲
-          </div>
-          <p>
-            公開ヘッダ <code>kit\dev\fabric\include\usdrt\population\UtilsSettings.h:14-44</code> には 7 キー（<code>readMaterials</code>・<code>readLights</code>・<code>readCurves</code>・<code>readVolumes</code>・<code>readPrimvars</code>・<code>singleThreaded</code>・<code>populateAllAuthoredAttributes</code>）が定義されており、<code>USDRT_POPULATION_UTILS_SETTINGS_AFFECTING_CACHE()</code>（L30-44）には <code>singleThreaded</code> を除く 6 キーが含まれています。既定値は同梱ドキュメント <code>extscache\usdrt.scenegraph-7.6.3+187cf21b.wx64.r.cp312\docs\fabricsd\configuration.rst:35-181</code> に記載のとおり、<code>read*</code> 5 キーが <code>true</code>、<code>populateAllAuthoredAttributes</code> と <code>singleThreaded</code> が <code>false</code> です。
-          </p>
-          <p style="margin-bottom: 0;">
-            なお、<code>omni.hydra.usdrt_delegate\config\extension.toml</code> および <code>usdrt.scenegraph\config\extension.toml</code> には <code>[settings]</code> 定義が存在せず、読み込み本体の C++ 実装は非公開バイナリ <code>usdrt.population.plugin.dll</code> 内にあります。Preferences 画面（<code>rendering_page.py:91-101, 140-159</code>）は <code>readMaterials</code>・<code>readLights</code>・<code>readPrimvars</code> の 3 キーだけを露出し、変更購読（<code>SettingChangeSubscription</code>）を一切登録していません。
-          </p>
         </div>
 
         <p class="prose">
-          この実測から明らかなように、<code>carb.settings</code> の値が即座に効くか否かは設定ツリー側の制限ではなく、<strong>「値を参照する側のモジュールがどのライフサイクル時点で <code>settings.get()</code> を呼ぶか」</strong>によって 5 つの類型に分かれます。
+          同じ方法で <code>readMaterials=False</code> と <code>readPrimvars=False</code> も確かめました。結果は次のとおりです。
+        </p>
+        <ul class="prose">
+          <li><code>readMaterials=False</code> にしてステージを開き直すと、床の緑マテリアルが読み込まれなくなり、下層にある赤の <code>primvars:displayColor</code> が表示されます。</li>
+          <li><code>readPrimvars=False</code> にしてステージを開き直すと、箱のプリムから <code>primvars:displayColor</code> の補間設定が消え、青い色が弱まります。</li>
+          <li>CLI 引数で <code>readMaterials</code> と <code>readPrimvars</code> を同時に <code>false</code> にしても、ライト展開は正常に働きます。</li>
+        </ul>
+
+        <h3 id="why-readlights-keys" data-toc="関連する 7 つの設定キー">1-3. <code>/app/usdrt/population/utils/*</code> に並ぶ 7 つの設定キー</h3>
+        <p class="prose">
+          公開ヘッダには、このパスの下に次の 7 つのキーが定義されています。<sup class="fn"><a class="fn-ref" href="#fn-2">[2]</a></sup>
+        </p>
+        <div class="grid-2x2">
+          <div>
+            <span class="cell-label">既定値が <code>true</code> のキー</span>
+            <ul class="key-list">
+              <li><code>readMaterials</code></li>
+              <li><code>readLights</code></li>
+              <li><code>readCurves</code></li>
+              <li><code>readVolumes</code></li>
+              <li><code>readPrimvars</code></li>
+            </ul>
+          </div>
+          <div>
+            <span class="cell-label">既定値が <code>false</code> のキー</span>
+            <ul class="key-list">
+              <li><code>populateAllAuthoredAttributes</code></li>
+              <li><code>singleThreaded</code></li>
+            </ul>
+          </div>
+        </div>
+        <p class="prose">
+          <span class="ui-chip">Preferences</span> 画面に出ているのは <code>readMaterials</code>・<code>readLights</code>・<code>readPrimvars</code> の 3 つだけで、値の変更を監視する購読は登録されていません。読み込み本体は非公開バイナリ内にあるため、公開ソースから確認できるのは定義と既定値までです。
+        </p>
+
+        <p class="prose">
+          以上の結果から分かるのは、設定値がすぐ効くかどうかを決めるのは設定ツリーではなく、<strong>値を読む側のモジュールが、どの時点で <code>settings.get()</code> を呼ぶか</strong>だという点です。この呼ぶ時点によって、効くまでの条件が次の節の 5 類型に分かれます。
         </p>
       </section>
 
       <!-- ============================================================
-           セクション 2: 設定値が使われるタイミングの 5 類型 + 図 3
+           セクション 2: 効くまでの 5 類型
            ============================================================ -->
       <section class="content-section">
-        <h2 id="timing-types">
-          2. 設定値が参照されて効くまでの 5 類型
+        <h2 id="timing-types" data-toc="設定値が効くタイミングの5類型">
+          2. 設定値が効くタイミングは 5 類型に分かれる
           <span class="badge badge-exp">解説</span>
-          <span class="status-badge status-conditional">条件付き（V-06・一部非公開バイナリ）</span>
         </h2>
 
         <p class="prose">
-          Isaac Sim 6.2.0 の主要設定キー 27 個をソースコード調査および実機検証（V-06）で分類すると、設定値が読み取られるライフサイクル時点は次の 5 類型へ整理できます。図 3 のタイムライン上で、Script Editor から <code>settings.set()</code> を実行した時点から各類型の読み取りポイント（<code>●</code>）へ到達できるかどうかを確認してください。
+          Isaac Sim 6.2.0 の主要な設定キー 27 個を、ソースコードの調査と実機での試験で分類すると、値を読む時点は 5 類型に整理できます。<sup class="fn"><a class="fn-ref" href="#fn-3">[3]</a></sup> 図 3 の 5 本の横帯は、それぞれ 1 つの類型を表します。黒い破線は、起動後に Script Editor から <code>settings.set()</code> を実行した時点です。帯または破線をクリックすると、直下に要点が表示されます。
         </p>
 
         <!-- 図 3: 5 類型タイムライン図 + クリック連動インスペクタ -->
         <div class="diagram-card" id="diagram-fig3">
           <div class="diagram-header">
-            <h3 class="diagram-title" style="margin:0; font-size:15px;">図 3：設定値が参照されて効くまでの 5 類型タイムライン図</h3>
-            <span class="diagram-hint">各レーン・読み取りノード・キーチップをクリックすると詳細インスペクタへ根拠と罠を表示します</span>
-          </div>
-
-          <div class="diagram-controls" role="toolbar" aria-label="図 3 の類型フィルタ">
-            <button type="button" class="mode-btn is-active" data-lane-filter="all">全 5 類型を表示</button>
-            <button type="button" class="mode-btn" data-lane-filter="type-1">類型 1：起動時 1 回</button>
-            <button type="button" class="mode-btn" data-lane-filter="type-2">類型 2：ステージ開閉・展開</button>
-            <button type="button" class="mode-btn" data-lane-filter="type-3">類型 3：Play 遷移</button>
-            <button type="button" class="mode-btn" data-lane-filter="type-4">類型 4：毎フレーム・操作</button>
-            <button type="button" class="mode-btn" data-lane-filter="type-5">類型 5：即時リアクティブ</button>
+            <h3 class="diagram-title" style="margin:0; font-size:15px;">図 3：設定値が効くまでの 5 類型タイムライン</h3>
+            <span class="diagram-hint">5 本の横帯と黒い破線をクリックすると、直下に要点を表示します</span>
           </div>
 
           <div class="diagram-stage">
-            <svg id="svg-timing-timeline" viewBox="0 0 1240 460" role="img" aria-label="設定値が参照されて効くまでの 5 類型タイムライン図">
+            <svg id="svg-timing-timeline" viewBox="0 0 1240 460" role="img" aria-label="設定値が効くまでの 5 類型タイムライン図">
               <defs>
                 <!-- 手遅れゾーン用斜線ハッチ -->
                 <pattern id="hatch-late" width="10" height="10" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
@@ -473,34 +320,28 @@
               <g aria-label="ライフサイクル 6 フェーズ">
                 <rect x="12" y="10" width="184" height="46" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
                 <text x="104" y="31" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">反映タイミング類型</text>
-                <text x="104" y="47" font-size="10.5" fill="#64748b" text-anchor="middle">クリックで詳細を表示</text>
+                <text x="104" y="47" font-size="10.5" fill="#64748b" text-anchor="middle">クリックで要点を表示</text>
 
-                <!-- T0 -->
                 <rect x="202" y="10" width="154" height="46" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
                 <text x="279" y="29" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">[T0] 起動前</text>
                 <text x="279" y="46" font-size="10.5" fill="#475569" text-anchor="middle">.kit / user.toml / CLI</text>
 
-                <!-- T1 -->
                 <rect x="362" y="10" width="154" height="46" rx="6" fill="#fff1f2" stroke="#fda4af" />
                 <text x="439" y="29" font-size="12" font-weight="700" fill="#e11d48" text-anchor="middle">[T1] 起動初期化</text>
                 <text x="439" y="46" font-size="10.5" fill="#475569" text-anchor="middle">プラグイン・GPU 固定</text>
 
-                <!-- T2 -->
                 <rect x="522" y="10" width="154" height="46" rx="6" fill="#fffbeb" stroke="#fcd34d" />
                 <text x="599" y="29" font-size="12" font-weight="700" fill="#d97706" text-anchor="middle">[T2] ステージ展開</text>
                 <text x="599" y="46" font-size="10.5" fill="#475569" text-anchor="middle">Open / USD→Fabric</text>
 
-                <!-- T3 -->
                 <rect x="682" y="10" width="154" height="46" rx="6" fill="#f5f3ff" stroke="#c4b5fd" />
                 <text x="759" y="29" font-size="12" font-weight="700" fill="#7c3aed" text-anchor="middle">[T3] Play OFF → ON</text>
                 <text x="759" y="46" font-size="10.5" fill="#475569" text-anchor="middle">PxScene / CUDA 生成</text>
 
-                <!-- T4 -->
                 <rect x="842" y="10" width="212" height="46" rx="6" fill="#f0f9ff" stroke="#7dd3fc" />
                 <text x="948" y="29" font-size="12" font-weight="700" fill="#0284c7" text-anchor="middle">[T4] 毎フレーム更新ループ</text>
                 <text x="948" y="46" font-size="10.5" fill="#475569" text-anchor="middle">RunLoop / Stop 等の操作</text>
 
-                <!-- T5 -->
                 <rect x="1060" y="10" width="168" height="46" rx="6" fill="#ecfdf5" stroke="#6ee7b7" />
                 <text x="1144" y="29" font-size="12" font-weight="700" fill="#059669" text-anchor="middle">[T5] set() 変更イベント</text>
                 <text x="1144" y="46" font-size="10.5" fill="#475569" text-anchor="middle">購読コールバック即時発火</text>
@@ -515,153 +356,109 @@
                 <line x1="1057" y1="62" x2="1057" y2="418" />
               </g>
 
-              <!-- ==================== レーン 1: 起動時 1 回（赤） ==================== -->
-              <g class="svg-lane-row" data-lane="type-1">
-                <g data-node="type-1">
-                  <rect class="node-box" x="12" y="66" width="184" height="62" rx="8" fill="#ffe4e6" stroke="#fda4af" stroke-width="1.5" />
-                  <text x="24" y="88" font-size="12.5" font-weight="700" fill="#e11d48">類型 1：起動時 1 回</text>
-                  <text x="24" y="106" font-size="11" fill="#475569">実行中 set() 無効</text>
-                  <text x="24" y="120" font-size="10" fill="#9f1239">例: /app/vulkan</text>
-                </g>
-                <!-- 有効変更ウィンドウ（T0〜T1） -->
+              <!-- ==================== レーン 1: 起動時に 1 回（赤） ==================== -->
+              <g class="svg-lane-row" data-node="type-1">
+                <rect class="node-box" x="12" y="66" width="184" height="62" rx="8" fill="#ffe4e6" stroke="#fda4af" stroke-width="1.5" />
+                <text x="24" y="88" font-size="12.5" font-weight="700" fill="#e11d48">類型 1：起動時に 1 回</text>
+                <text x="24" y="106" font-size="11" fill="#475569">実行中の set() は無効</text>
+                <text x="24" y="120" font-size="10" fill="#9f1239">例: /app/vulkan</text>
                 <rect x="202" y="76" width="234" height="42" rx="6" fill="#ffe4e6" stroke="#fda4af" />
-                <text x="278" y="101" font-size="11" font-weight="700" fill="#be123c" text-anchor="middle">起動前指定のみ有効</text>
-                <!-- 手遅れゾーン（T1後半〜T5） -->
+                <text x="278" y="101" font-size="11" font-weight="700" fill="#be123c" text-anchor="middle">起動前の指定だけ有効</text>
                 <rect x="444" y="76" width="784" height="42" rx="6" fill="url(#hatch-late)" stroke="#e2e8f0" />
                 <text x="650" y="101" font-size="11" fill="#64748b" text-anchor="middle">起動後は読み直さない（手遅れゾーン）</text>
-                <!-- 読み取りポイント T1 -->
-                <g data-node="trap-log-level">
-                  <circle cx="439" cy="97" r="11" fill="#e11d48" stroke="#ffffff" stroke-width="2.5" />
-                  <circle cx="439" cy="97" r="15" fill="none" stroke="#fda4af" stroke-width="2" />
-                  <text x="439" y="101" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">読</text>
-                </g>
-                <!-- Script Editor 実行点からの結果: 到達不可 -->
-                <g data-node="trap-log-level">
-                  <rect x="954" y="83" width="186" height="28" rx="14" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5" />
-                  <text x="1047" y="101" font-size="11" font-weight="700" fill="#e11d48" text-anchor="middle">✕ 到達不可（要アプリ再起動）</text>
-                </g>
+                <circle cx="439" cy="97" r="11" fill="#e11d48" stroke="#ffffff" stroke-width="2.5" />
+                <circle cx="439" cy="97" r="15" fill="none" stroke="#fda4af" stroke-width="2" />
+                <text x="439" y="101" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">読</text>
+                <rect x="954" y="83" width="186" height="28" rx="14" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5" />
+                <text x="1047" y="101" font-size="11" font-weight="700" fill="#e11d48" text-anchor="middle">✕ 届かない（要アプリ再起動）</text>
               </g>
 
               <!-- ==================== レーン 2: ステージ開閉・展開（橙） ==================== -->
-              <g class="svg-lane-row" data-lane="type-2">
-                <g data-node="type-2">
-                  <rect class="node-box" x="12" y="136" width="184" height="62" rx="8" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5" />
-                  <text x="24" y="158" font-size="12.5" font-weight="700" fill="#b45309">類型 2：ステージ開閉・展開</text>
-                  <text x="24" y="176" font-size="11" fill="#475569">再オープンで反映</text>
-                  <text x="24" y="190" font-size="10" fill="#92400e">例: readLights</text>
-                </g>
-                <!-- 有効変更ウィンドウ（T0〜T2） -->
+              <g class="svg-lane-row" data-node="type-2">
+                <rect class="node-box" x="12" y="136" width="184" height="62" rx="8" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5" />
+                <text x="24" y="158" font-size="12.5" font-weight="700" fill="#b45309">類型 2：ステージ展開時</text>
+                <text x="24" y="176" font-size="11" fill="#475569">開き直すと反映</text>
+                <text x="24" y="190" font-size="10" fill="#92400e">例: readLights</text>
                 <rect x="202" y="146" width="394" height="42" rx="6" fill="#fef3c7" stroke="#fcd34d" />
                 <text x="392" y="171" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">ステージを開く前の設定が展開時に有効</text>
-                <!-- 手遅れゾーン（T2後半〜T5） -->
                 <rect x="604" y="146" width="624" height="42" rx="6" fill="url(#hatch-late)" stroke="#e2e8f0" />
-                <!-- 読み取りポイント T2 -->
-                <g data-node="trap-fsd-lock">
-                  <circle cx="599" cy="167" r="11" fill="#d97706" stroke="#ffffff" stroke-width="2.5" />
-                  <circle cx="599" cy="167" r="15" fill="none" stroke="#fcd34d" stroke-width="2" />
-                  <text x="599" y="171" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">読</text>
-                </g>
-                <!-- Script Editor 実行点から T2 へ戻る矢印 -->
+                <circle cx="599" cy="167" r="11" fill="#d97706" stroke="#ffffff" stroke-width="2.5" />
+                <circle cx="599" cy="167" r="15" fill="none" stroke="#fcd34d" stroke-width="2" />
+                <text x="599" y="171" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">読</text>
                 <path d="M 930 164 C 855 138, 690 138, 616 158" fill="none" stroke="#d97706" stroke-width="2.2" marker-end="url(#arr-amber)" />
                 <rect x="688" y="144" width="182" height="22" rx="11" fill="#fffbeb" stroke="#d97706" />
                 <text x="779" y="159" font-size="10.5" font-weight="700" fill="#b45309" text-anchor="middle">ステージ再オープンで T2 へ</text>
               </g>
 
               <!-- ==================== レーン 3: Play 遷移時（紫） ==================== -->
-              <g class="svg-lane-row" data-lane="type-3">
-                <g data-node="type-3">
-                  <rect class="node-box" x="12" y="206" width="184" height="62" rx="8" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1.5" />
-                  <text x="24" y="228" font-size="12.5" font-weight="700" fill="#6d28d9">類型 3：Play 遷移時</text>
-                  <text x="24" y="246" font-size="11" fill="#475569">Stop → 再 Play で反映</text>
-                  <text x="24" y="260" font-size="10" fill="#5b21b6">例: suppressReadback</text>
-                </g>
-                <!-- 有効変更ウィンドウ（T0〜T3） -->
+              <g class="svg-lane-row" data-node="type-3">
+                <rect class="node-box" x="12" y="206" width="184" height="62" rx="8" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1.5" />
+                <text x="24" y="228" font-size="12.5" font-weight="700" fill="#6d28d9">類型 3：Play 遷移時</text>
+                <text x="24" y="246" font-size="11" fill="#475569">Stop → 再 Play で反映</text>
+                <text x="24" y="260" font-size="10" fill="#5b21b6">例: suppressReadback</text>
                 <rect x="202" y="216" width="554" height="42" rx="6" fill="#ede9fe" stroke="#c4b5fd" />
                 <text x="470" y="241" font-size="11" font-weight="700" fill="#6d28d9" text-anchor="middle">Stop 状態での設定が Play 開始時に有効</text>
-                <!-- 手遅れゾーン（T3後半〜T5） -->
                 <rect x="764" y="216" width="464" height="42" rx="6" fill="url(#hatch-late)" stroke="#e2e8f0" />
-                <!-- 読み取りポイント T3 -->
-                <g data-node="type-3">
-                  <circle cx="759" cy="237" r="11" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5" />
-                  <circle cx="759" cy="237" r="15" fill="none" stroke="#c4b5fd" stroke-width="2" />
-                  <text x="759" y="241" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">読</text>
-                </g>
-                <!-- Script Editor 実行点から T3 へ戻る矢印 -->
+                <circle cx="759" cy="237" r="11" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5" />
+                <circle cx="759" cy="237" r="15" fill="none" stroke="#c4b5fd" stroke-width="2" />
+                <text x="759" y="241" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">読</text>
                 <path d="M 930 235 C 885 212, 815 212, 775 228" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arr-purple)" />
                 <rect x="778" y="236" width="144" height="22" rx="11" fill="#f5f3ff" stroke="#7c3aed" />
                 <text x="850" y="251" font-size="10.5" font-weight="700" fill="#6d28d9" text-anchor="middle">Stop → 再 Play で T3 へ</text>
               </g>
 
               <!-- ==================== レーン 4: 毎フレーム・操作時（青） ==================== -->
-              <g class="svg-lane-row" data-lane="type-4">
-                <g data-node="type-4">
-                  <rect class="node-box" x="12" y="276" width="184" height="62" rx="8" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.5" />
-                  <text x="24" y="298" font-size="12.5" font-weight="700" fill="#0369a1">類型 4：毎フレーム・操作</text>
-                  <text x="24" y="316" font-size="11" fill="#475569">次フレーム／操作で反映</text>
-                  <text x="24" y="330" font-size="10" fill="#075985">例: rateLimit / resetOnStop</text>
-                </g>
-                <!-- 全区間有効（ポーリング） -->
+              <g class="svg-lane-row" data-node="type-4">
+                <rect class="node-box" x="12" y="276" width="184" height="62" rx="8" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.5" />
+                <text x="24" y="298" font-size="12.5" font-weight="700" fill="#0369a1">類型 4：毎フレーム・操作時</text>
+                <text x="24" y="316" font-size="11" fill="#475569">次フレーム・次の操作で反映</text>
+                <text x="24" y="330" font-size="10" fill="#075985">例: rateLimit / resetOnStop</text>
                 <rect x="202" y="286" width="852" height="42" rx="6" fill="#e0f2fe" stroke="#7dd3fc" />
-                <text x="515" y="311" font-size="11" font-weight="700" fill="#0369a1" text-anchor="middle">毎フレーム updateSettings() または操作時（Stop 等）に都度ポーリング</text>
-                <!-- T5 領域は薄帯 -->
+                <text x="515" y="311" font-size="11" font-weight="700" fill="#0369a1" text-anchor="middle">毎フレームの updateSettings() または操作時（Stop 等）に、そのつど読む</text>
                 <rect x="1060" y="286" width="168" height="42" rx="6" fill="#f8fafc" stroke="#e2e8f0" />
-                <!-- フレーム周期の読み取りポイント群 -->
                 <circle cx="874" cy="307" r="7" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
                 <circle cx="912" cy="307" r="7" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
-                <g data-node="trap-manual-delay">
-                  <circle cx="972" cy="307" r="11" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" />
-                  <circle cx="972" cy="307" r="15" fill="none" stroke="#7dd3fc" stroke-width="2" />
-                  <text x="972" y="311" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">読</text>
-                </g>
+                <circle cx="972" cy="307" r="11" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" />
+                <circle cx="972" cy="307" r="15" fill="none" stroke="#7dd3fc" stroke-width="2" />
+                <text x="972" y="311" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">読</text>
                 <circle cx="1028" cy="307" r="7" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
-                <!-- Script Editor 実行点から次フレームへ -->
                 <path d="M 934 307 L 955 307" fill="none" stroke="#0284c7" stroke-width="2.4" marker-end="url(#arr-blue)" />
-                <g data-node="trap-manual-delay">
-                  <rect x="1066" y="294" width="156" height="26" rx="13" fill="#f0f9ff" stroke="#0284c7" />
-                  <text x="1144" y="311" font-size="10.5" font-weight="700" fill="#0369a1" text-anchor="middle">次フレーム参照（1F遅れ注意）</text>
-                </g>
+                <rect x="1066" y="294" width="156" height="26" rx="13" fill="#f0f9ff" stroke="#0284c7" />
+                <text x="1144" y="311" font-size="10.5" font-weight="700" fill="#0369a1" text-anchor="middle">次フレームで参照</text>
               </g>
 
               <!-- ==================== レーン 5: 即時リアクティブ（緑） ==================== -->
-              <g class="svg-lane-row" data-lane="type-5">
-                <g data-node="type-5">
-                  <rect class="node-box" x="12" y="346" width="184" height="62" rx="8" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1.5" />
-                  <text x="24" y="368" font-size="12.5" font-weight="700" fill="#047857">類型 5：即時リアクティブ</text>
-                  <text x="24" y="386" font-size="11" fill="#475569">set() の瞬間に発火</text>
-                  <text x="24" y="400" font-size="10" fill="#065f46">例: /physics/updateToUsd</text>
-                </g>
-                <!-- 全区間有効 -->
+              <g class="svg-lane-row" data-node="type-5">
+                <rect class="node-box" x="12" y="346" width="184" height="62" rx="8" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1.5" />
+                <text x="24" y="368" font-size="12.5" font-weight="700" fill="#047857">類型 5：変更を即時に検知</text>
+                <text x="24" y="386" font-size="11" fill="#475569">set() の瞬間に発火</text>
+                <text x="24" y="400" font-size="10" fill="#065f46">例: /physics/updateToUsd</text>
                 <rect x="202" y="356" width="1026" height="42" rx="6" fill="#d1fae5" stroke="#6ee7b7" />
-                <text x="530" y="381" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">subscribe_to_node_change_events() で常時監視（いつ変更しても即時発火）</text>
-                <!-- Script Editor 実行点から T5 発火点へ -->
+                <text x="530" y="381" font-size="11" font-weight="700" fill="#047857" text-anchor="middle">subscribe_to_node_change_events() で常に監視（いつ変更しても即時に発火）</text>
                 <path d="M 934 377 L 1122 377" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arr-green)" />
-                <g data-node="type-5">
-                  <circle cx="1144" cy="377" r="12" fill="#059669" stroke="#ffffff" stroke-width="2.5" />
-                  <circle cx="1144" cy="377" r="16" fill="none" stroke="#6ee7b7" stroke-width="2" />
-                  <text x="1144" y="381" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">発</text>
-                </g>
+                <circle cx="1144" cy="377" r="12" fill="#059669" stroke="#ffffff" stroke-width="2.5" />
+                <circle cx="1144" cy="377" r="16" fill="none" stroke="#6ee7b7" stroke-width="2" />
+                <text x="1144" y="381" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">発</text>
                 <text x="1032" y="370" font-size="10.5" font-weight="700" fill="#047857" text-anchor="middle">その場でコールバック発火</text>
               </g>
 
               <!-- Script Editor で settings.set() を実行した瞬間の縦破線 -->
               <g data-node="marker-script-set">
                 <line x1="930" y1="58" x2="930" y2="418" stroke="#0f172a" stroke-width="2.2" stroke-dasharray="6 4" />
-                <rect x="850" y="418" width="160" height="24" rx="12" fill="#0f172a" />
+                <rect class="node-box" x="850" y="418" width="160" height="24" rx="12" fill="#0f172a" stroke="#0f172a" stroke-width="1.5" />
                 <text x="930" y="434" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">Script Editor: set() 実行点</text>
               </g>
 
               <!-- 凡例（図の最下帯） -->
               <g aria-label="図 3 の凡例">
                 <rect x="16" y="424" width="16" height="12" rx="3" fill="#e0f2fe" stroke="#7dd3fc" />
-                <text x="38" y="434" font-size="11" fill="#475569">有効変更ウィンドウ</text>
+                <text x="38" y="434" font-size="11" fill="#475569">有効に変更できる区間</text>
 
                 <rect x="158" y="424" width="16" height="12" rx="3" fill="url(#hatch-late)" stroke="#cbd5e1" />
-                <text x="180" y="434" font-size="11" fill="#475569">手遅れゾーン（次イベント待ち）</text>
+                <text x="180" y="434" font-size="11" fill="#475569">手遅れの区間（次の節目まで待つ）</text>
 
                 <circle cx="372" cy="430" r="6" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" />
-                <text x="384" y="434" font-size="11" fill="#475569">参照・発火ポイント（読 / 発）</text>
-
-                <text x="1226" y="434" font-size="11" fill="#64748b" text-anchor="end">※ 各ノードをクリックして根拠を表示</text>
+                <text x="384" y="434" font-size="11" fill="#475569">設定を読む・発火する点（読 / 発）</text>
               </g>
             </svg>
           </div>
@@ -670,372 +467,480 @@
           <div id="inspector-timing" class="inspector-panel" data-accent="amber" aria-live="polite"></div>
         </div>
 
-        <h3 id="timing-summary-table">2-1. 5 類型の仕組み・Script Editor 変更可否・代表キー一覧</h3>
+        <h3 id="timing-cards" data-toc="5類型の仕組みと操作">2-1. 5 類型の仕組みと、設定を反映させる操作</h3>
         <p class="prose">
-          全 27 キーの完全な個別マトリクスは <a href="05_cheatsheet.html">05 チートシート（主要 27 キー反映マトリクス）</a> に収録しています。本表では 5 類型ごとの動作原理と、V-06 で確定した代表キーおよび非公開バイナリを含む条件付き項目を整理します。
+          主要 27 キー全部の一覧は <a href="05_cheatsheet.html">05 チートシート</a>にあります。ここでは類型ごとに、値を読む仕組みと、代表的な設定キーと、反映させる操作を 1 枚のカードにまとめます。
         </p>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>類型</th>
-                <th>参照の仕組み</th>
-                <th>Script Editor からの変更可否</th>
-                <th>代表キーと検証ステータス（V-06）</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><span class="badge timing-startup">類型 1：起動時 1 回読み込み</span></td>
-                <td>Kit 起動時やプラグイン初期化時に 1 度だけ <code>get()</code> を呼び、内部変数やグラフィックスバックエンドを固定します。変更購読は登録されません。</td>
-                <td><strong>無意味です。</strong>CLI 引数・<code>.kit</code> ファイル・<code>user.toml</code> により起動前に渡す必要があります。</td>
-                <td>
-                  <div class="key-stack">
-                    <span><code>/app/vulkan</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/log/outputStreamLevel</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/log/enableStandardStreamOutput</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/settings/persistent</code> <span class="status-badge status-conditional">条件付き</span></span>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td><span class="badge timing-stage">類型 2：ステージ開閉・展開イベント</span></td>
-                <td>New Stage・Open Stage・USD から Fabric への展開（Population）の瞬間だけ <code>get()</code> を呼びます。既に展開済みのデータへは遡及しません。</td>
-                <td><strong>設定後にステージを開き直せば効きます。</strong>（※<code>useFabricSceneDelegate</code> には起動時 <code>False</code> ロックあり）</td>
-                <td>
-                  <div class="key-stack">
-                    <span><code>/app/usdrt/population/utils/readLights</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/usdrt/population/utils/readMaterials</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/usdrt/population/utils/readPrimvars</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/usdrt/population/utils/populateAllAuthoredAttributes</code> <span class="status-badge status-conditional">条件付き</span></span>
-                    <span><code>/app/usdrt/population/utils/singleThreaded</code> <span class="status-badge status-unverified">未確認:非公開バイナリ</span></span>
-                    <span><code>/app/omni.usd/loadRenderSettingsFromUsdStage</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/useFabricSceneDelegate</code> <span class="status-badge status-conditional">条件付き</span></span>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td><span class="badge timing-play">類型 3：Play 遷移時（Stop → Play）</span></td>
-                <td>タイムラインが停止から再生へ移行する瞬間（<code>PxScene</code> 生成や CUDA コンテキスト再生成時）に初めて値が適用されます。</td>
-                <td><strong>Play 中に変えても無効です。</strong>一度 Stop してから再度 Play すると効きます。</td>
-                <td>
-                  <div class="key-stack">
-                    <span><code>/physics/suppressReadback</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/physics/enableSynchronousKernelLaunches</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/physics/cudaDevice</code> <span class="status-badge status-unverified">未確認:非公開バイナリ</span></span>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td><span class="badge timing-frame">類型 4：毎フレーム・操作時ポーリング</span></td>
-                <td>毎フレームの <code>updateSettings()</code> や特定操作（Stop 実行時・属性保存時など）のたびに都度 <code>settings.get()</code> を呼びます。</td>
-                <td><strong>次フレーム（または直後の操作）から効きます。</strong>（※1 フレーム遅れる実装順の罠あり）</td>
-                <td>
-                  <div class="key-stack">
-                    <span><code>/app/runLoops/main/rateLimitEnabled</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/runLoops/main/rateLimitFrequency</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/runLoops/main/rateLimitUseBusyLoop</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/runLoops/main/rateLimitUsePrecisionSleep</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/runLoops/main/manualModeEnabled</code> <span class="status-badge status-confirmed">確定（1F遅れ）</span></span>
-                    <span><code>/physics/resetOnStop</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/app/hydra/renderSettings/saveUsdAttributes</code> <span class="status-badge status-conditional">条件付き</span></span>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td><span class="badge timing-reactive">類型 5：即時リアクティブ（変更購読）</span></td>
-                <td><code>subscribe_to_node_change_events()</code> 等でキーを監視しており、<code>settings.set()</code> の瞬間にコールバックが発火して内部キャッシュを更新します。</td>
-                <td><strong>即座に効きます。</strong>（※一部キーに起動時キャッシュ例外や自動上書きあり）</td>
-                <td>
-                  <div class="key-stack">
-                    <span><code>/physics/updateToUsd</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/physics/updateVelocitiesToUsd</code> <span class="status-badge status-confirmed">確定</span></span>
-                    <span><code>/rtx/rendermode</code> <span class="status-badge status-conditional">条件付き（abisko 例外）</span></span>
-                    <span><code>/crashreporter/enabled</code> <span class="status-badge status-conditional">条件付き（読込済時）</span></span>
-                    <span><code>/rtx/ecoMode/enabled</code> <span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></span>
-                    <span><code>/rtx/debugView/pixelDebug/enabled</code> <span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></span>
-                    <span><code>/app/hydra/renderSettings/useUsdAttributes</code> <span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></span>
-                    <span><code>/app/hydra/renderSettings/useFabricAttributes</code> <span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></span>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="stack-items">
+          <article class="stack-item accent-rose" id="card-type-1">
+            <h4><span class="badge timing-startup">類型 1</span>起動時に 1 回だけ読む</h4>
+            <p>Kit の起動中やプラグインの初期化中に、<code>get()</code> を 1 度だけ呼びます。読んだ値は内部変数やグラフィックスバックエンドに固定され、変更を監視する購読は登録されません。<sup class="fn"><a class="fn-ref" href="#fn-4">[4]</a></sup></p>
+            <div class="grid-2x2">
+              <div>
+                <span class="cell-label">代表的な設定キー</span>
+                <ul class="key-list">
+                  <li><code>/app/vulkan</code></li>
+                  <li><code>/log/outputStreamLevel</code></li>
+                  <li><code>/log/enableStandardStreamOutput</code></li>
+                  <li><code>/app/settings/persistent</code></li>
+                </ul>
+              </div>
+              <div>
+                <span class="cell-label">反映させる操作と注意点</span>
+                <p>Script Editor から <code>set()</code> しても、実行中の機能には反映されません。CLI 引数・<code>.kit</code> ファイル・<code>user.toml</code> のいずれかで、起動前に渡します。</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="stack-item accent-amber" id="card-type-2">
+            <h4><span class="badge timing-stage">類型 2</span>ステージを開く・展開するときに読む</h4>
+            <p>New Stage・Open Stage・USD から Fabric への展開（Population）の瞬間だけ、<code>get()</code> を呼びます。すでに展開したデータには、さかのぼって反映されません。<sup class="fn"><a class="fn-ref" href="#fn-5">[5]</a></sup></p>
+            <div class="grid-2x2">
+              <div>
+                <span class="cell-label">代表的な設定キー</span>
+                <ul class="key-list">
+                  <li><code>/app/usdrt/population/utils/readLights</code></li>
+                  <li><code>/app/usdrt/population/utils/readMaterials</code></li>
+                  <li><code>/app/usdrt/population/utils/readPrimvars</code></li>
+                  <li><code>/app/usdrt/population/utils/populateAllAuthoredAttributes</code></li>
+                  <li><code>/app/usdrt/population/utils/singleThreaded</code></li>
+                  <li><code>/app/omni.usd/loadRenderSettingsFromUsdStage</code></li>
+                  <li><code>/app/useFabricSceneDelegate</code></li>
+                </ul>
+              </div>
+              <div>
+                <span class="cell-label">反映させる操作と注意点</span>
+                <p>設定してからステージを開き直すと効きます。ただし <code>/app/useFabricSceneDelegate</code> は、起動時に <code>False</code> だと後から変えても効きません（罠 3 を参照）。</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="stack-item accent-purple" id="card-type-3">
+            <h4><span class="badge timing-play">類型 3</span>Play に切り替わるときに読む</h4>
+            <p>タイムラインが Stop から Play へ移る瞬間、つまり <code>PxScene</code> や CUDA コンテキストを作るときに、初めて値が適用されます。<sup class="fn"><a class="fn-ref" href="#fn-6">[6]</a></sup></p>
+            <div class="grid-2x2">
+              <div>
+                <span class="cell-label">代表的な設定キー</span>
+                <ul class="key-list">
+                  <li><code>/physics/suppressReadback</code></li>
+                  <li><code>/physics/enableSynchronousKernelLaunches</code></li>
+                  <li><code>/physics/cudaDevice</code></li>
+                </ul>
+              </div>
+              <div>
+                <span class="cell-label">反映させる操作と注意点</span>
+                <p>Play 中に変えても効きません。いったん Stop してから、もう一度 Play すると効きます。</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="stack-item" id="card-type-4">
+            <h4><span class="badge timing-frame">類型 4</span>毎フレーム、または操作のたびに読む</h4>
+            <p>毎フレームの <code>updateSettings()</code> や、特定の操作（Stop の実行・属性の保存など）のたびに、<code>settings.get()</code> で現在の値を読みます。<sup class="fn"><a class="fn-ref" href="#fn-7">[7]</a></sup></p>
+            <div class="grid-2x2">
+              <div>
+                <span class="cell-label">代表的な設定キー</span>
+                <ul class="key-list">
+                  <li><code>/app/runLoops/main/rateLimitEnabled</code></li>
+                  <li><code>/app/runLoops/main/rateLimitFrequency</code></li>
+                  <li><code>/app/runLoops/main/rateLimitUseBusyLoop</code></li>
+                  <li><code>/app/runLoops/main/rateLimitUsePrecisionSleep</code></li>
+                  <li><code>/app/runLoops/main/manualModeEnabled</code></li>
+                  <li><code>/physics/resetOnStop</code></li>
+                  <li><code>/app/hydra/renderSettings/saveUsdAttributes</code></li>
+                </ul>
+              </div>
+              <div>
+                <span class="cell-label">反映させる操作と注意点</span>
+                <p>次のフレーム、または直後の操作から効きます。<code>manualModeEnabled</code> は実行順の都合で 1 フレーム遅れます（罠 2 を参照）。</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="stack-item accent-green" id="card-type-5">
+            <h4><span class="badge timing-reactive">類型 5</span>値の変更をその場で検知する</h4>
+            <p><code>subscribe_to_node_change_events()</code> などでキーを監視しているため、<code>settings.set()</code> を呼んだ瞬間にコールバックが発火し、内部のキャッシュが更新されます。<sup class="fn"><a class="fn-ref" href="#fn-8">[8]</a></sup></p>
+            <div class="grid-2x2">
+              <div>
+                <span class="cell-label">代表的な設定キー</span>
+                <ul class="key-list">
+                  <li><code>/physics/updateToUsd</code></li>
+                  <li><code>/physics/updateVelocitiesToUsd</code></li>
+                  <li><code>/rtx/rendermode</code></li>
+                  <li><code>/crashreporter/enabled</code></li>
+                  <li><code>/rtx/ecoMode/enabled</code></li>
+                  <li><code>/rtx/debugView/pixelDebug/enabled</code></li>
+                  <li><code>/app/hydra/renderSettings/useUsdAttributes</code></li>
+                  <li><code>/app/hydra/renderSettings/useFabricAttributes</code></li>
+                </ul>
+              </div>
+              <div>
+                <span class="cell-label">反映させる操作と注意点</span>
+                <p>すぐに効きます。ただし一部のキーには、起動時に値を保持する例外や、別の拡張による自動上書きがあります（罠 4 を参照）。</p>
+              </div>
+            </div>
+          </article>
         </div>
 
         <div class="callout callout-warn">
           <div class="callout-title">
             <span class="status-badge status-unverified">未確認:非公開バイナリ</span>
-            <span class="status-badge status-conditional">条件付き</span>
-            非公開バイナリ内に読み込み本体があるキーの扱いについて
+            読み込み本体が非公開バイナリにあるキーの扱い
           </div>
           <p>
-            V-06 検証において、次のキーは公開 C++ ソースが存在せず非公開バイナリ内に読み込み本体があるため、条件付きまたは推定として区別しています。
+            次のキーは、読み込み本体の C++ ソースが公開されていないため、分類が推定または条件付きです。<sup class="fn"><a class="fn-ref" href="#fn-9">[9]</a></sup>
           </p>
           <ul style="margin-bottom: 0;">
-            <li><code>/app/usdrt/population/utils/singleThreaded</code>（<span class="status-badge status-unverified">未確認:非公開バイナリ</span>）：<code>UtilsSettings.h:19</code> に定義されていますが <code>SETTINGS_AFFECTING_CACHE</code> に含まれず、読み込み本体が非公開バイナリ <code>usdrt.population.plugin.dll</code> 内のため、展開時参照と推定される一方でプラグイン初期化時 1 回の可能性も残ります。</li>
-            <li><code>/physics/cudaDevice</code>（<span class="status-badge status-unverified">未確認:非公開バイナリ</span>）：<code>Setup.cpp:499-510</code> は Stop 後に <code>createOrRefreshPxCudaContextManager</code> を呼びますが、実装本体の <code>omni.physx.foundation.plugin.dll</code> が非公開であり単一 GPU 環境では再生成成否を確認できないため、実運用では起動時指定を前提とします。</li>
-            <li><code>/app/settings/persistent</code>（<span class="status-badge status-conditional">条件付き</span>）：CLI 指定による書き出し抑止は V-02・V-13 で確定していますが、起動後の値反転だけで既存 <code>user.config.json</code> 読み込みを取り消すことはできず、書き出し側の実行中切替ロジックは非公開バイナリ <code>omni.kit.app.plugin.dll</code> 内にあります。</li>
-            <li><code>/app/hydra/renderSettings/useUsdAttributes</code>・<code>useFabricAttributes</code>・<code>/rtx/ecoMode/enabled</code>・<code>/rtx/debugView/pixelDebug/enabled</code>（<span class="status-badge status-conditional">条件付き</span>）：ランタイム切替の実効性は実機で確認済みですが、内部が毎フレームポーリングか変更購読かの厳密な実装差は非公開バイナリ内です。</li>
+            <li><code>/app/usdrt/population/utils/singleThreaded</code>：展開時に読むと推定していますが、プラグインの初期化時に 1 回だけ読む可能性も残ります。</li>
+            <li><code>/physics/cudaDevice</code>：Stop の後に CUDA コンテキストを作り直す呼び出しはありますが、単一 GPU の環境では再生成の成否を確認できません。実運用では、起動時に指定してください。</li>
+            <li><code>/app/settings/persistent</code>：CLI 引数で書き出しを止めることはできますが、起動後に値を反転させても、すでに読み込んだ <code>user.config.json</code> を取り消せません。</li>
+            <li><code>/app/hydra/renderSettings/useUsdAttributes</code>・<code>/app/hydra/renderSettings/useFabricAttributes</code>・<code>/rtx/ecoMode/enabled</code>・<code>/rtx/debugView/pixelDebug/enabled</code>：実行中に切り替えて効くことは確認しましたが、内部が毎フレームの読み込みか変更購読かは区別できません。</li>
           </ul>
         </div>
 
-        <h3 id="timing-traps">2-2. 類型ごとの実機検証（V-06）で確定した代表的な罠</h3>
-        <div class="card-grid-2">
-          <article class="trap-card">
-            <div class="trap-card-head">
-              <h4>罠 1：<code>/log/outputStreamLevel</code> は実行中に変えても効かない</h4>
-              <span class="badge timing-startup">類型 1</span>
-            </div>
-            <p>
-              起動後に <code>settings.set("/log/outputStreamLevel", "info")</code> を実行しても <code>carb.log_info()</code> は出力されず、<code>"error"</code> へ上げても <code>carb.log_warn()</code> が出続けます。同様に <code>/log/enableStandardStreamOutput</code> を <code>False</code> にしても <code>carb.log_error()</code> の標準出力は止まりません。起動時 1 回のみ <code>configureDefaultLogger</code> が読む設計のため、実行中にログレベルを変更したい場合は <code>carb.logging</code> API を直接呼び出す必要があります。
-            </p>
-            <div class="trap-meta">
-              根拠：<code>kit\dev\include\carb\StartupUtils.h:1233</code> → <code>LoggingSettingsUtils.h:202, 277, 351-352</code>（購読なし）、V-06 実機確認済み。
-            </div>
-          </article>
+        <h3 id="timing-traps" data-toc="類型ごとの代表的な罠">2-2. 類型ごとの代表的な罠</h3>
+        <p class="prose">
+          次の 6 つの罠は、上から順に 1 つずつ読めます。実測の詳細は <a href="07_verification.html#verify-timing">07 検証と根拠の「反映タイミング 5 類型」</a>にまとめています。
+        </p>
 
-          <article class="trap-card accent-blue">
-            <div class="trap-card-head">
-              <h4>罠 2：<code>/app/runLoops/main/manualModeEnabled</code> は 1 フレーム遅れる</h4>
-              <span class="badge timing-frame">類型 4</span>
-            </div>
-            <p>
-              <code>RunLoopRunner.cpp</code> において、フレーム時間 <code>dt</code> の算出判定（L308-311）が毎フレームの <code>updateSettings()</code>（L325）よりも先に実行されます。そのため <code>carb.settings</code> 経由で <code>True → False</code> へ切り替えても、直後の 1 フレーム目は固定値 <code>0.016667 s</code> のまま残り、2 フレーム目から実時間計測 <code>0.008341 s</code>・<code>0.008686 s</code> へ切り替わります。
-            </p>
-            <div class="trap-meta">
-              根拠：<code>IsaacSim\source\extensions\omni.kit.loop-isaac\plugins\omni.kit.loop\RunLoopRunner.cpp:308-311, 325, 516</code>、V-06 実機計測済み。
-            </div>
-          </article>
-
-          <article class="trap-card accent-amber">
-            <div class="trap-card-head">
-              <h4>罠 3：<code>/app/useFabricSceneDelegate</code> の片道ロック</h4>
-              <span class="badge timing-stage">類型 2＋起動制約</span>
-            </div>
-            <p>
-              <code>UsdContext.h:242-247</code> のとおりステージ再読み込み時に値が再評価されるものの、アプリ起動時点で <code>False</code> だった場合は <code>omni.hydra.rtx\config\extension.toml:26</code> の <code>filter:setting</code> により <code>omni.hydra.usdrt_delegate</code> 拡張自体がロードされません。その結果、起動後に <code>True</code> へ変更してステージを開き直しても FSD を有効化できません。
-            </p>
-            <div class="trap-meta">
-              根拠：<code>kit\dev\include\omni\usd\UsdContext.h:242-247</code>、<code>omni.hydra.rtx\config\extension.toml:26</code>。
-            </div>
-          </article>
-
-          <article class="trap-card accent-purple">
-            <div class="trap-card-head">
-              <h4>罠 4：<code>/rtx/ecoMode/enabled</code> の自動上書きと PhysX の遅延適用</h4>
-              <span class="badge timing-play">類型 3・5 の罠</span>
-            </div>
-            <p>
-              <code>isaacsim.core.throttling</code> が有効な環境では、Timeline の Play/Stop 遷移時に <code>/rtx/ecoMode/enabled</code> が自動で上書きされます（<code>extension.py:260, 277, 295</code>）。また PhysX の <code>/physics/enableSynchronousKernelLaunches</code> を Pause 中に変更して Resume すると、ライブ <code>PxScene</code> が残存しているため <code>change deferred until next attach... Stop the simulation</code> 警告が出て適用が Stop 後へ遅延されます。
-            </p>
-            <div class="trap-meta">
-              補足実測（V-06）：<code>/physics/suppressReadback=True</code> は Play 中変更では落下球の Z 座標が <code>7.5393</code> まで更新され続け、Stop → 再 Play で <code>10.0</code> のまま抑止されました。<code>/physics/updateToUsd</code> は Play 中の切替で <code>Z=9.7875, Vz=-1.962</code> に即停止し、<code>True</code> 復帰で <code>Z=8.5612, Vz=-5.232</code> へ即再開しました。<code>/physics/resetOnStop</code> は Stop 時に都度読まれ（<code>False</code> で <code>7.1796</code> 維持、<code>True</code> で <code>10.0</code> 復元）、<code>/persistent/physics/resetOnStop</code> とは別キーです。
-            </div>
-          </article>
-        </div>
-
-        <div class="code-block" data-lang="python">
-          <div class="code-block-head">
-            <span>Python（実行中にログレベルを変更したい場合の正しい手順：carb.logging API を直接使う）</span>
-          </div>
-          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span>
+        <div class="stack-items">
+          <article class="stack-item accent-rose" id="trap-log-level">
+            <h4><span class="badge timing-startup">類型 1</span>罠 1：<code>/log/outputStreamLevel</code> は実行中に変えても効かない</h4>
+            <p>起動後に次の操作をしても、ログ出力は変わりません。</p>
+            <ul class="plain-list">
+              <li><code>"info"</code> を設定しても、<code>carb.log_info()</code> の出力は増えません。</li>
+              <li><code>"error"</code> へ上げても、<code>carb.log_warn()</code> の出力は止まりません。</li>
+              <li><code>/log/enableStandardStreamOutput</code> を <code>False</code> にしても、<code>carb.log_error()</code> の標準出力は止まりません。</li>
+            </ul>
+            <p>起動時に <code>configureDefaultLogger</code> が 1 回だけ読む設計で、値の変更を監視する購読もないためです。<sup class="fn"><a class="fn-ref" href="#fn-4">[4]</a></sup> 実行中にログの閾値を変えたいときは、<code>carb.logging</code> のインターフェースを直接呼びます。</p>
+            <div class="code-block" data-lang="python">
+              <div class="code-block-head">
+                <span>Python（実行中にログレベルを変える：carb.logging を直接使う）</span>
+              </div>
+              <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span>
 <span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">logging</span>
 
-<span class="tok-comment"># 起動後の /log/outputStreamLevel 変更は configureDefaultLogger が再読込しないため無効である</span>
-<span class="tok-comment"># 実行中に標準出力のログ閾値を変更するには、carb.logging インターフェースを直接操作する</span>
+<span class="tok-comment"># /log/outputStreamLevel は起動時に 1 回読まれるだけなので、実行中に set() しても無効</span>
+<span class="tok-comment"># 実行中に出力の閾値を変えるには、carb.logging のインターフェースを直接操作する</span>
 <span class="tok-var">logging_iface</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">logging</span><span class="tok-op">.</span><span class="tok-func">acquire_logging_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
 
-<span class="tok-comment"># 出力閾値を INFO レベルへ引き下げる（既定の WARN では抑止される log_info が表示されるようになる）</span>
+<span class="tok-comment"># 閾値を INFO に下げる（既定の WARN では抑止される log_info が表示される）</span>
 <span class="tok-var">logging_iface</span><span class="tok-op">.</span><span class="tok-func">set_level_threshold</span><span class="tok-op">(</span><span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">logging</span><span class="tok-op">.</span><span class="tok-var">LEVEL_INFO</span><span class="tok-op">)</span>
-<span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-func">log_info</span><span class="tok-op">(</span><span class="tok-str">&quot;carb.logging API 経由で実行中に INFO ログ出力を有効化しました&quot;</span><span class="tok-op">)</span>
+<span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-func">log_info</span><span class="tok-op">(</span><span class="tok-str">&quot;carb.logging 経由で、実行中に INFO ログの出力を有効にしました&quot;</span><span class="tok-op">)</span>
 
-<span class="tok-comment"># 検証が終わったら既定相当の WARN レベルへ戻す</span>
+<span class="tok-comment"># 確認が終わったら、既定相当の WARN に戻す</span>
 <span class="tok-var">logging_iface</span><span class="tok-op">.</span><span class="tok-func">set_level_threshold</span><span class="tok-op">(</span><span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">logging</span><span class="tok-op">.</span><span class="tok-var">LEVEL_WARN</span><span class="tok-op">)</span></code></pre>
+            </div>
+          </article>
+
+          <article class="stack-item" id="trap-manual-delay">
+            <h4><span class="badge timing-frame">類型 4</span>罠 2：<code>/app/runLoops/main/manualModeEnabled</code> は 1 フレーム遅れて効く</h4>
+            <p>1 フレームの中で、フレーム時間 <code>dt</code> を決める判定が、毎フレームの <code>updateSettings()</code> より先に実行されます。そのため、<code>carb.settings</code> で <code>True</code> から <code>False</code> へ切り替えた直後の 1 フレーム目は、固定の <code>dt</code> のまま残ります。2 フレーム目から、実時間を測った <code>dt</code> に切り替わります。<sup class="fn"><a class="fn-ref" href="#fn-10">[10]</a></sup></p>
+            <p>自動ベンチマークで切り替えた直後のフレームを計測に含めると、固定の <code>dt</code> が混ざります。切り替えた後は、最低 1 フレームを捨ててから計測してください。</p>
+          </article>
+
+          <article class="stack-item accent-amber" id="trap-fsd-lock">
+            <h4><span class="badge timing-stage">類型 2 と起動時の制約</span>罠 3：<code>/app/useFabricSceneDelegate</code> は片道ロックになる</h4>
+            <p>この値はステージを読み込み直すたびに評価されます。しかしアプリの起動時に <code>False</code> だった場合は、拡張機能の読み込み条件（<code>filter:setting</code>）によって <code>omni.hydra.usdrt_delegate</code> 拡張そのものがロードされません。その結果、起動後に <code>True</code> へ変えてステージを開き直しても、FSD を有効にできません。<sup class="fn"><a class="fn-ref" href="#fn-11">[11]</a></sup></p>
+            <p>FSD を使う可能性があるセッションでは、起動時点から <code>/app/useFabricSceneDelegate=true</code> を保ってください。</p>
+          </article>
+
+          <article class="stack-item accent-green" id="trap-eco-mode">
+            <h4><span class="badge timing-reactive">類型 5</span>罠 4：<code>/rtx/ecoMode/enabled</code> は Play と Stop のたびに書き換えられる</h4>
+            <p><code>isaacsim.core.throttling</code> 拡張が有効な環境では、タイムラインの Play と Stop が切り替わるたびに、この値が自動で上書きされます。<sup class="fn"><a class="fn-ref" href="#fn-12">[12]</a></sup> Script Editor で設定した値は、次の Play または Stop で消えます。</p>
+          </article>
+
+          <article class="stack-item accent-purple" id="trap-sync-kernel">
+            <h4><span class="badge timing-play">類型 3</span>罠 5：<code>/physics/enableSynchronousKernelLaunches</code> は Pause 中に変えても Stop まで遅れる</h4>
+            <p>Pause 中に値を変えて Resume すると、稼働中の <code>PxScene</code> が残っているため、<code>change deferred until next attach... Stop the simulation</code> という警告が出ます。変更は適用されず、Stop の後まで先送りされます。</p>
+          </article>
+
+          <article class="stack-item accent-green" id="trap-update-to-usd">
+            <h4><span class="badge timing-reactive">類型 5 と類型 3</span>罠 6：<code>/physics/updateToUsd=False</code> は物理演算を止めない</h4>
+            <p><code>/physics/updateToUsd</code>（類型 5）を <code>False</code> にすると、USD ステージ上の <code>xformOp:translate</code> 属性への書き戻しだけが止まります。物理演算そのものは止まりません。</p>
+            <p><code>isaacsim.exp.full.kit</code> の既定では <code>omni.physx.fabric</code> と FSD（<code>/app/useFabricSceneDelegate = True</code>）が有効なため、ビューポート上の球は Fabric 経由で落下し続けます。USD 側の値は止まった位置のまま残り、<code>True</code> に戻した瞬間に、その時点の落下位置へ一気に移ります。ビューポートの見た目まで止まるのは、FSD と <code>omni.physx.fabric</code> が無効な構成だけです。</p>
+            <p>これに対し <code>/physics/suppressReadback</code>（類型 3）は、PhysX の結果を読み戻す処理そのものを抑止します。Play 中に変えても効かず、Stop してから再度 Play すると効きます。2 つのキーは止める対象が違うため、混同しないでください。<sup class="fn"><a class="fn-ref" href="#fn-8">[8]</a></sup></p>
+          </article>
         </div>
       </section>
 
       <!-- ============================================================
-           セクション 3: Settings UI の罠（V-07・V-08）
+           セクション 3: 青い縦長マークと一瞬だけ出る青いチェック
            ============================================================ -->
       <section class="content-section">
-        <h2 id="ui-traps">
-          3. Settings UI の罠（チェックボックス描画と通知仕様）
+        <h2 id="ui-traps" data-toc="メニューの青い縦長マークの正体">
+          3. ビューポートのメニューに出る青い縦長マークと、一瞬だけ出る青いチェックの正体
           <span class="badge badge-exp">解説</span>
-          <span class="status-badge status-confirmed">確定（V-07・V-08）</span>
         </h2>
 
-        <h3 id="v07-checkbox">3-1. チェックボックスの「✓」と「縦長の ■」（および一瞬「✓ → ■」になる現象）の正体（V-07）</h3>
+        <h3 id="ui-menu-symptom" data-toc="何が起きているか">3-1. 何が起きているか</h3>
         <p class="prose">
-          Settings UI（例：<span class="ui-chip">Preferences</span> の <span class="ui-chip">Rendering</span> ページ）で同じブール設定の中に「✓」と「縦長の ■」が混在したり、クリック直後に一瞬「✓」が表示されてから「■」へ戻ったりする現象が発生します。<code>omni.ui.dll</code>・<code>imgui.dll</code>・<code>omni.kit.widget.settings-2.0.1</code> のバイナリおよび Python ソース解析と、日本語拡張（<code>omni.kit.language.japanese-1.1.4</code>）の ON/OFF 実機比較により、原因が完全に確定しました。
+          ビューポート上部のメニューバーにある <span class="ui-chip">PhysX</span>（歯車アイコン）を開くと、同じ種類のメニュー項目なのに、表示される印が 2 通りに分かれます。
+        </p>
+        <ul class="prose">
+          <li>下段の <span class="ui-chip">Toggle Exclusive</span> には、青い <code>✓</code> が出ます。</li>
+          <li>上段の <span class="ui-chip">Simulators</span> の中にある <span class="ui-chip">PhysX</span> には、青い縦長の <code>▮</code> が出ます。</li>
+          <li>さらに <span class="ui-chip">PhysX</span> をクリックした瞬間だけ、青い <code>✓</code> が一瞬出て、すぐ <code>▮</code> に戻ります。</li>
+        </ul>
+        <p class="prose">
+          原因は、2 つの項目が <code>SelectableMenuItem</code> に渡す引数の違いです。<sup class="fn"><a class="fn-ref" href="#fn-13">[13]</a></sup> 設定値の不具合ではなく、メニューの描画ルールから生じる見た目の違いです。<span class="ui-chip">Simulators</span> 以下の項目は <code>carb.settings</code> のキーではなく、<code>omni.physics.core</code> のシミュレータ有効状態（<code>simulator.active</code>）を表示しています。一方、<span class="ui-chip">Toggle Exclusive</span> だけが <code>/persistent/physics/ui/simulator_toggle_exclusive</code> の設定値を表示しています。
         </p>
 
-        <div class="callout callout-info">
-          <div class="callout-title">
-            <span class="status-badge status-refuted">否定された仮説（V-07 実機確認済み）</span>
-            日本語フォントの文字化けでも、型不一致でも、中間状態フラグでもない
-          </div>
-          <ul style="margin-bottom: 0;">
-            <li><strong>日本語フォントのグリフ欠落（豆腐化）ではない</strong>：<code>omni.ui.dll</code>（<code>CheckBox::_drawContent</code> RVA <code>0x2d900</code>）および <code>imgui.dll</code>（<code>ImGui::Checkbox</code> RVA <code>0x6b420</code>・<code>ImGui::RenderCheckMark</code> RVA <code>0x57e90</code>）は、チェック ON 時の「✓」をフォント文字ではなく <code>ImDrawList::AddPolyline</code> による 3 点のベクター線分で描画しています。日本語拡張 ON（<code>NotoSansJP-SemiBold.ttf</code>、<code>locale_id = "ja_JP"</code>）と OFF（<code>OpenSans-SemiBold.ttf</code>、<code>locale_id = None</code>）の 2 条件で比較した結果、挙動と計算サイズは完全に同一でした。</li>
-            <li><strong><code>ImGuiItemFlags_MixedValue</code>（<code>0x40</code>）ではない</strong>：<code>ui.CheckBox</code> の実装はこの混在状態フラグを一切使用していません。</li>
-            <li><strong><code>int</code> と <code>bool</code> の型不一致ではない</strong>：<code>/app/usdrt/population/utils/readLights</code> は初期状態 <code>True</code> → <code>SettingModel.set_value(False)</code> → <code>set_value(True)</code> の全工程で純粋な <code>bool</code> 型を維持しており、Rendering ページの他 12 ブール設定も未設定（<code>None</code>）の <code>/persistent/renderer/multiGpu/enabled</code> を除きすべて <code>bool</code> 型でした。</li>
-          </ul>
-        </div>
-
-        <!-- V-07 幾何クリッピング図解 + 双方向 data-ref 連携 -->
-        <div data-ref-group="v07-group">
+        <div data-ref-group="ui-menu-group">
           <div class="diagram-card">
             <div class="diagram-header">
-              <h4 class="diagram-title">V-07 幾何解析図：<code>14×14 px</code> のチェックボックスが親 <code>VStack(width=10)</code> で切り落とされ「縦長の ■」になる仕組み</h4>
-              <span class="diagram-hint">番号バッジにホバーまたはクリックすると対応する解説カードと連動強調します</span>
+              <h4 class="diagram-title">図 3-2：同じ <code>SelectableMenuItem</code> でも、渡す引数が違うと別のアイコンが選ばれる</h4>
+              <span class="diagram-hint">番号バッジをクリックまたはホバーすると、対応する解説カードを強調します</span>
             </div>
             <div class="diagram-stage">
-              <svg viewBox="0 0 1100 280" role="img" aria-label="V-07 チェックボックスの 10x14 px 縦長クリッピングと一瞬チェックが戻る経路の図解">
-                <rect x="0" y="0" width="1100" height="280" fill="#ffffff" />
+              <svg viewBox="0 0 1100 372" role="img" aria-label="Toggle Exclusive は青いチェック、Simulators の PhysX は青い縦長マークになる経路の図">
+                <rect x="0" y="0" width="1100" height="372" fill="#ffffff" />
 
-                <!-- 1. ON 状態 (14x14 px 実体と 10px クリップ境界) -->
-                <rect x="16" y="16" width="320" height="248" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
-                <text x="32" y="42" font-size="13" font-weight="700" fill="#0f172a">ON 状態（True）：3 点ベクター線分描画</text>
-                <text x="32" y="60" font-size="11" fill="#64748b">10 倍拡大図（1 目盛 = 1 px）</text>
+                <!-- 列見出し -->
+                <text x="16" y="24" font-size="12.5" font-weight="700" fill="#475569">1. メニュー項目の作り方</text>
+                <text x="300" y="24" font-size="12.5" font-weight="700" fill="#475569">2. 項目が持つ状態</text>
+                <text x="590" y="24" font-size="12.5" font-weight="700" fill="#475569">3. 当てはまるスタイル</text>
+                <text x="860" y="24" font-size="12.5" font-weight="700" fill="#475569">4. 描画されるアイコン</text>
 
-                <!-- 14x14 チェックボックス本体（10倍 = 140x140） -->
-                <rect x="64" y="82" width="140" height="140" rx="4" fill="#9e9e9e" stroke="#475569" stroke-width="1.5" />
-                <!-- クリップされる右 4px (40px) に斜線オーバーレイ -->
-                <rect x="164" y="82" width="40" height="140" fill="#ffe4e6" fill-opacity="0.55" />
-                <!-- 3 点ポリラインのチェックマーク (#23211F) -->
-                <polyline points="86,154 118,186 180,118" fill="none" stroke="#23211f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
-                <!-- 親 VStack width=10 (100px) 境界線 -->
-                <line x1="164" y1="72" x2="164" y2="234" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="5 3" />
-                <text x="114" y="246" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">親幅 10 px</text>
-                <text x="206" y="246" font-size="11" font-weight="700" fill="#e11d48" text-anchor="start">超過 4 px</text>
-                <text x="220" y="138" font-size="11.5" fill="#475569">高さは GetFrameHeight()</text>
-                <text x="220" y="155" font-size="11.5" font-weight="700" fill="#0f172a">下限 14.0 px で固定</text>
+                <!-- ===== 行 ❶：Toggle Exclusive ===== -->
+                <g data-ref="ui-menu-check" style="cursor:pointer;">
+                  <rect x="12" y="38" width="1076" height="150" rx="10" fill="#f0f9ff" stroke="#7dd3fc" />
+                  <circle cx="36" cy="62" r="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+                  <text x="36" y="66" font-size="12" font-weight="700" fill="#0284c7" text-anchor="middle">❶</text>
+                  <text x="58" y="66" font-size="13" font-weight="700" fill="#0f172a">Toggle Exclusive</text>
 
-                <!-- 2. OFF 状態 (縦長の ■ の正体) -->
-                <rect x="354" y="16" width="350" height="248" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
-                <text x="370" y="42" font-size="13" font-weight="700" fill="#0f172a">OFF 状態（False）：「縦長の ■」に見える正体</text>
-                <text x="370" y="60" font-size="11" fill="#64748b">明灰塗りつぶし 0xFF9E9E9E × 幅 10 px クリップ</text>
+                  <rect x="24" y="80" width="248" height="94" rx="8" fill="#ffffff" stroke="#cbd5e1" />
+                  <text x="36" y="102" font-size="11.5" font-weight="700" fill="#0f172a">第 2 引数に model を渡す</text>
+                  <text x="36" y="120" font-size="11" fill="#475569">SettingModel（</text>
+                  <text x="36" y="136" font-size="11" fill="#475569">/persistent/physics/ui/</text>
+                  <text x="36" y="152" font-size="11" fill="#475569">simulator_toggle_exclusive）</text>
 
-                <!-- 10x14 にクリップされた見え方 (100x140) -->
-                <g data-ref="v07-fill" style="cursor:pointer;">
-                  <rect x="394" y="82" width="100" height="140" rx="3" fill="#9e9e9e" stroke="#0284c7" stroke-width="2" />
-                  <circle cx="412" cy="100" r="11" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
-                  <text x="412" y="104" font-size="11" font-weight="700" fill="#0284c7" text-anchor="middle">❶</text>
-                </g>
-                <!-- 切り落とされた 4px 部分 -->
-                <g data-ref="v07-clip" style="cursor:pointer;">
-                  <rect x="494" y="82" width="40" height="140" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4 3" />
-                  <circle cx="514" cy="100" r="11" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5" />
-                  <text x="514" y="104" font-size="11" font-weight="700" fill="#e11d48" text-anchor="middle">❷</text>
-                </g>
-                <text x="444" y="246" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">表示幅 10 × 高さ 14 px</text>
-                <text x="550" y="132" font-size="11.5" font-weight="700" fill="#0f172a">枠線だけの空箱ではなく</text>
-                <text x="550" y="149" font-size="11.5" fill="#475569">明灰の塗りつぶし四角が</text>
-                <text x="550" y="166" font-size="11.5" fill="#475569">縦長 10:14 に切られるため</text>
-                <text x="550" y="185" font-size="12" font-weight="700" fill="#e11d48">「縦長の ■」に見える</text>
+                  <line x1="272" y1="127" x2="308" y2="127" stroke="#0284c7" stroke-width="2.2" />
+                  <polygon points="306,121 318,127 306,133" fill="#0284c7" />
 
-                <!-- 3. 一瞬 ✓ → ■ へ戻る経路 -->
-                <rect x="722" y="16" width="362" height="248" rx="10" fill="#fffbeb" stroke="#fcd34d" />
-                <g data-ref="v07-revert" style="cursor:pointer;">
-                  <circle cx="744" cy="38" r="11" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
-                  <text x="744" y="42" font-size="11" font-weight="700" fill="#d97706" text-anchor="middle">❸</text>
-                  <text x="762" y="42" font-size="13" font-weight="700" fill="#92400e">一瞬「✓」→「■」へ戻る処理経路</text>
+                  <rect x="320" y="80" width="240" height="94" rx="8" fill="#ffffff" stroke="#cbd5e1" />
+                  <text x="332" y="102" font-size="11.5" font-weight="700" fill="#0f172a">toggle=True なので</text>
+                  <text x="332" y="122" font-size="12.5" font-weight="700" fill="#0284c7">selected = True</text>
+                  <text x="332" y="142" font-size="11" fill="#475569">checked は渡されない</text>
+                  <text x="332" y="158" font-size="11" fill="#475569">（False 扱い）</text>
+
+                  <line x1="560" y1="127" x2="598" y2="127" stroke="#0284c7" stroke-width="2.2" />
+                  <polygon points="596,121 608,127 596,133" fill="#0284c7" />
+
+                  <rect x="610" y="80" width="236" height="94" rx="8" fill="#ffffff" stroke="#cbd5e1" />
+                  <text x="622" y="102" font-size="11.5" font-weight="700" fill="#0f172a">:selected に当てはまる</text>
+                  <text x="622" y="122" font-size="11" fill="#475569">Menu.Item.Status:selected</text>
+                  <text x="622" y="142" font-size="11.5" font-weight="700" fill="#0284c7">check_solid.svg</text>
+                  <text x="622" y="158" font-size="11" fill="#475569">（チェックマーク）</text>
+
+                  <line x1="846" y1="127" x2="884" y2="127" stroke="#0284c7" stroke-width="2.2" />
+                  <polygon points="882,121 894,127 882,133" fill="#0284c7" />
+
+                  <!-- 暗色メニュー背景＋青いチェック -->
+                  <rect x="900" y="82" width="176" height="90" rx="8" fill="#2b2b2b" stroke="#0f172a" />
+                  <polyline points="918,127 928,138 946,114" fill="none" stroke="#0ea5e9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <text x="962" y="132" font-size="12" fill="#e5e7eb">Toggle Exclusive</text>
                 </g>
 
-                <rect x="742" y="64" width="322" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1" />
-                <text x="903" y="86" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">1. SettingModel が ChangeSetting で True を設定（一瞬 ✓）</text>
+                <!-- ===== 行 ❷：Simulators の PhysX ===== -->
+                <g data-ref="ui-menu-radio" style="cursor:pointer;">
+                  <rect x="12" y="196" width="1076" height="160" rx="10" fill="#fff1f2" stroke="#fda4af" />
+                  <circle cx="36" cy="220" r="12" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5" />
+                  <text x="36" y="224" font-size="12" font-weight="700" fill="#e11d48" text-anchor="middle">❷</text>
+                  <text x="58" y="224" font-size="13" font-weight="700" fill="#0f172a">Simulators の中の PhysX</text>
 
-                <line x1="903" y1="100" x2="903" y2="122" stroke="#d97706" stroke-width="2" />
-                <polygon points="898,118 908,118 903,126" fill="#d97706" />
+                  <rect x="24" y="238" width="248" height="104" rx="8" fill="#ffffff" stroke="#cbd5e1" />
+                  <text x="36" y="260" font-size="11.5" font-weight="700" fill="#0f172a">model を渡さない</text>
+                  <text x="36" y="278" font-size="11" fill="#475569">checkable=True,</text>
+                  <text x="36" y="294" font-size="11" fill="#475569">checked=simulator.active</text>
+                  <text x="36" y="310" font-size="11" fill="#475569">だけを渡す</text>
+                  <text x="36" y="328" font-size="10.5" fill="#64748b">内部では空の SimpleBoolModel（False）を作る</text>
 
-                <rect x="742" y="128" width="322" height="44" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.5" />
-                <text x="903" y="147" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="middle">2. SettingChangeSubscription コールバックが発火</text>
-                <text x="903" y="163" font-size="10.5" fill="#475569" text-anchor="middle">条件により値を元の False へ書き戻す（例: Generate Mips）</text>
+                  <line x1="272" y1="290" x2="308" y2="290" stroke="#e11d48" stroke-width="2.2" />
+                  <polygon points="306,284 318,290 306,296" fill="#e11d48" />
 
-                <line x1="903" y1="172" x2="903" y2="194" stroke="#d97706" stroke-width="2" />
-                <polygon points="898,190 908,190 903,198" fill="#d97706" />
+                  <rect x="320" y="238" width="240" height="104" rx="8" fill="#ffffff" stroke="#cbd5e1" />
+                  <text x="332" y="260" font-size="11.5" font-weight="700" fill="#0f172a">項目が持つ状態は</text>
+                  <text x="332" y="282" font-size="12.5" font-weight="700" fill="#e11d48">selected = False</text>
+                  <text x="332" y="302" font-size="12.5" font-weight="700" fill="#e11d48">checked = True</text>
+                  <text x="332" y="324" font-size="11" fill="#475569">（シミュレータが有効なとき）</text>
 
-                <rect x="742" y="200" width="322" height="46" rx="6" fill="#fef3c7" stroke="#d97706" />
-                <text x="903" y="220" font-size="11.5" font-weight="700" fill="#92400e" text-anchor="middle">3. SettingModel._on_dirty() が即座に再描画</text>
-                <text x="903" y="236" font-size="10.5" fill="#78350f" text-anchor="middle">チェックが外れて OFF の「縦長の ■」へ即座に戻る</text>
+                  <line x1="560" y1="290" x2="598" y2="290" stroke="#e11d48" stroke-width="2.2" />
+                  <polygon points="596,284 608,290 596,296" fill="#e11d48" />
+
+                  <rect x="610" y="238" width="236" height="104" rx="8" fill="#ffffff" stroke="#cbd5e1" />
+                  <text x="622" y="260" font-size="11.5" font-weight="700" fill="#0f172a">:checked に当てはまる</text>
+                  <text x="622" y="280" font-size="11" fill="#475569">Menu.Item.Status:checked</text>
+                  <text x="622" y="300" font-size="11.5" font-weight="700" fill="#e11d48">radiomark.svg</text>
+                  <text x="622" y="316" font-size="11" fill="#475569">幅 10 × 高さ 25 の</text>
+                  <text x="622" y="331" font-size="11" fill="#475569">角丸の縦長長方形</text>
+
+                  <line x1="846" y1="290" x2="884" y2="290" stroke="#e11d48" stroke-width="2.2" />
+                  <polygon points="882,284 894,290 882,296" fill="#e11d48" />
+
+                  <!-- 暗色メニュー背景＋青い縦長ピル（radiomark.svg: 10x25 ry=2.8 を 2.4 倍で描画） -->
+                  <rect x="900" y="240" width="176" height="100" rx="8" fill="#2b2b2b" stroke="#0f172a" />
+                  <rect x="918" y="250" width="24" height="60" rx="6.7" fill="#0ea5e9" />
+                  <text x="954" y="287" font-size="12" fill="#e5e7eb">PhysX</text>
+                  <text x="918" y="330" font-size="10.5" fill="#94a3b8">縦長ピルは実寸の 2.4 倍</text>
+                </g>
               </svg>
             </div>
           </div>
 
-          <!-- 確定した 3 つの実態カード（双方向バッジ対応） -->
-          <div class="v07-grid">
-            <div class="v07-card" data-ref="v07-fill" style="cursor:pointer;">
-              <div class="v07-card-head">
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <h4 class="diagram-title">図 3-3：<span class="ui-chip">PhysX</span> をクリックすると、青い <code>✓</code> が一瞬だけ出てすぐ消える</h4>
+              <span class="diagram-hint">メニューが作り直されるときに、空のモデルが初期値へ戻る流れ</span>
+            </div>
+            <div class="diagram-stage">
+              <svg viewBox="0 0 1100 250" role="img" aria-label="PhysX をクリックしたときに青いチェックが一瞬出て消える 3 段階の図">
+                <rect x="0" y="0" width="1100" height="250" fill="#ffffff" />
+
+                <!-- 段階 1 -->
+                <g data-ref="ui-menu-flash" style="cursor:pointer;">
+                  <rect x="12" y="12" width="340" height="226" rx="10" fill="#fffbeb" stroke="#fcd34d" />
+                  <circle cx="36" cy="36" r="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+                  <text x="36" y="40" font-size="12" font-weight="700" fill="#d97706" text-anchor="middle">❸</text>
+                  <text x="58" y="40" font-size="13" font-weight="700" fill="#92400e">段階 1：クリックした瞬間</text>
+                  <text x="28" y="68" font-size="11.5" fill="#0f172a">空の SimpleBoolModel が</text>
+                  <text x="28" y="86" font-size="12" font-weight="700" fill="#b45309">False → True に反転する</text>
+                  <text x="28" y="108" font-size="11.5" fill="#0f172a">項目の状態が selected = True になる</text>
+                  <text x="28" y="126" font-size="11" fill="#475569">:selected は :checked より後ろに</text>
+                  <text x="28" y="142" font-size="11" fill="#475569">定義されているため、:selected のほうが優先される</text>
+                  <rect x="28" y="160" width="304" height="62" rx="8" fill="#2b2b2b" stroke="#0f172a" />
+                  <polyline points="48,190 58,201 76,177" fill="none" stroke="#0ea5e9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <text x="94" y="195" font-size="12" fill="#e5e7eb">PhysX：青い ✓ が一瞬出る</text>
+                </g>
+
+                <line x1="352" y1="125" x2="388" y2="125" stroke="#d97706" stroke-width="2.4" />
+                <polygon points="386,119 398,125 386,131" fill="#d97706" />
+
+                <!-- 段階 2 -->
+                <g data-ref="ui-menu-flash" style="cursor:pointer;">
+                  <rect x="400" y="12" width="300" height="226" rx="10" fill="#fffbeb" stroke="#fcd34d" />
+                  <text x="416" y="40" font-size="13" font-weight="700" fill="#92400e">段階 2：続けて処理が走る</text>
+                  <text x="416" y="68" font-size="11.5" fill="#0f172a">triggered_fn の toggle_simulator が</text>
+                  <text x="416" y="86" font-size="11.5" fill="#0f172a">シミュレータの有効状態を切り替える</text>
+                  <text x="416" y="112" font-size="11.5" fill="#0f172a">登録イベントの通知を受けて</text>
+                  <text x="416" y="130" font-size="11.5" fill="#0f172a">SimulationConfigManager.refresh()</text>
+                  <text x="416" y="148" font-size="11.5" fill="#0f172a">が呼ばれ、続けて</text>
+                  <text x="416" y="168" font-size="12" font-weight="700" fill="#b45309">メニュー全体の invalidate() が走る</text>
+                  <text x="416" y="196" font-size="11" fill="#475569">メニューの項目がすべて作り直される</text>
+                </g>
+
+                <line x1="700" y1="125" x2="736" y2="125" stroke="#d97706" stroke-width="2.4" />
+                <polygon points="734,119 746,125 734,131" fill="#d97706" />
+
+                <!-- 段階 3 -->
+                <g data-ref="ui-menu-flash" style="cursor:pointer;">
+                  <rect x="748" y="12" width="340" height="226" rx="10" fill="#fffbeb" stroke="#fcd34d" />
+                  <text x="764" y="40" font-size="13" font-weight="700" fill="#92400e">段階 3：作り直した後</text>
+                  <text x="764" y="68" font-size="11.5" fill="#0f172a">項目と空の SimpleBoolModel が新しく作られ、</text>
+                  <text x="764" y="86" font-size="12" font-weight="700" fill="#b45309">モデルが初期値 False に戻る</text>
+                  <text x="764" y="108" font-size="11.5" fill="#0f172a">項目の状態は selected = False、</text>
+                  <text x="764" y="126" font-size="11.5" fill="#0f172a">checked = True（有効のまま）になる</text>
+                  <text x="764" y="144" font-size="11" fill="#475569">:checked だけが当てはまり、青い ✓ は消える</text>
+                  <rect x="764" y="160" width="308" height="62" rx="8" fill="#2b2b2b" stroke="#0f172a" />
+                  <rect x="782" y="168" width="20" height="46" rx="5" fill="#0ea5e9" />
+                  <text x="818" y="195" font-size="12" fill="#e5e7eb">PhysX：青い縦長 ▮ に戻る</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="ui-ref-grid">
+            <div class="ui-ref-card" data-ref="ui-menu-check" style="cursor:pointer;">
+              <div class="ui-ref-card-head">
                 <span class="ref-badge" data-color="1">❶</span>
-                <span>OFF 状態が「明るい灰色の塗りつぶし四角」</span>
+                <span><span class="ui-chip">Toggle Exclusive</span> は青い <code>✓</code></span>
               </div>
-              <p>
-                <code>omni.kit.widget.settings-2.0.1\omni\kit\widget\settings\style.py:226-231</code> の <code>CheckBox::greenCheck</code> は <code>font_size: 12</code>・背景色 <code>0xFF9E9E9E</code>（明るい灰色）・チェック色 <code>0xFF23211F</code>（暗い色）と定義されています。NvidiaDark テーマ上で背景が明るく塗りつぶされているため、OFF 状態が「■」のように見えます。
-              </p>
+              <p><code>SelectableMenuItem</code> の第 2 引数に <code>SettingModel</code> を渡しているため、モデルの値（<code>True</code>）が <code>selected</code> になります。:selected のスタイルが当てはまり、<code>check_solid.svg</code>（チェックマーク）が描かれます。</p>
             </div>
 
-            <div class="v07-card" data-ref="v07-clip" style="cursor:pointer;">
-              <div class="v07-card-head">
+            <div class="ui-ref-card" data-ref="ui-menu-radio" style="cursor:pointer;">
+              <div class="ui-ref-card-head">
                 <span class="ref-badge" data-color="5">❷</span>
-                <span>親幅 <code>10 px</code> に対する <code>14×14 px</code> の幅超過</span>
+                <span><span class="ui-chip">PhysX</span> は青い縦長 <code>▮</code></span>
               </div>
-              <p>
-                <code>settings_widget_builder.py:272-293</code> の <code>createBoolWidget</code> は親コンテナを <code>ui.VStack(style={"margin_width": 0}, width=10)</code> に固定し、内部へ <code>ui.CheckBox(width=10, height=0, name="greenCheck", model=model)</code> を配置しています。しかし <code>CheckBox::setComputedContentHeight</code>（<code>omni.ui.dll</code> RVA <code>0x2ddc0</code>）が <code>ImGui::GetFrameHeight()</code>（スタイル適用時 <code>14 px</code>、既定フォントサイズ <code>16 px</code> ではさらに大）を下限クランプするため、実測計算サイズ <code>14.0 × 14.0 px</code> が親幅 <code>10 px</code> を超えて <code>10 × 14 px</code> の縦長 ■ へクリップされます。
-              </p>
+              <p><code>model</code> を渡さず <code>checkable=True, checked=simulator.active</code> だけを渡しているため、<code>selected=False, checked=True</code> になります。:checked のスタイルが当てはまり、ラジオ用の <code>radiomark.svg</code>（幅 10 × 高さ 25 の縦長ピル）が描かれます。</p>
             </div>
 
-            <div class="v07-card" data-ref="v07-revert" style="cursor:pointer;">
-              <div class="v07-card-head">
+            <div class="ui-ref-card" data-ref="ui-menu-flash" style="cursor:pointer;">
+              <div class="ui-ref-card-head">
                 <span class="ref-badge" data-color="3">❸</span>
-                <span>一瞬「✓」→「■」へ戻る書き戻し経路</span>
+                <span>クリック直後だけ青い <code>✓</code></span>
               </div>
-              <p>
-                <code>settings_model.py:73-77, 137-151</code> の <code>SettingModel</code> が <code>ChangeSetting</code> コマンドで値を変更した直後に、購読コールバック（<code>SettingChangeSubscription</code>）側が条件により値を元の <code>False</code> へ書き戻すと、<code>_on_dirty()</code> が走って即座にチェックが外れて ■ へ戻ります（実例：<code>omni.ui\pages_developer.py:73-100</code> の <span class="ui-chip">Generate Mips</span>）。
-              </p>
+              <p>クリックで空モデルが <code>False → True</code> に反転し、:selected が一瞬だけ優先されます。直後にメニューが作り直されて空モデルが <code>False</code> に戻るため、青い <code>✓</code> は消え、青い <code>▮</code> だけが残ります。</p>
             </div>
           </div>
         </div>
 
-        <h3 id="v08-notifications">3-2. 即時反映されない設定を UI で変えたときの通知仕様 4 パターン（V-08）</h3>
+        <div class="callout callout-info">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">読み取り方</span>
+            青い縦長 <code>▮</code> は「有効」を表す印である
+          </div>
+          <p style="margin-bottom: 0;">
+            <span class="ui-chip">Simulators</span> の項目に青い縦長 <code>▮</code> が出ているときは、そのシミュレータが有効（<code>simulator.active</code> が <code>True</code>）です。無効なシミュレータには、どちらの印も出ません。どのシミュレータが有効かは <code>carb.settings</code> のキーでは決まらないため、設定キーの書き換えでは切り替えられません。<span class="ui-chip">Toggle Exclusive</span> の青い <code>✓</code> は、シミュレータを 1 つ有効にしたとき、ほかのシミュレータを自動で無効にする設定が <code>True</code> であることを表します。<sup class="fn"><a class="fn-ref" href="#fn-13">[13]</a></sup>
+          </p>
+        </div>
+
+        <h3 id="v08-notifications" data-toc="設定画面の通知は4通り">3-2. 設定画面で値を変えたときの通知は 4 通りに分かれる</h3>
         <p class="prose">
-          Omniverse Kit 全体には <code>requires_restart</code> のような再起動・再読み込み要求を統一管理する共通通知機構は<strong>存在しません</strong>。<code>omni.kit.window.preferences\scripts\preferences_window.py:351-370</code> が共通提供するのは再起動実行ヘルパー <code>restart_kit(args)</code> のみであり、通知を出すかどうかの実装は各ページ拡張機能に委ねられています。ソースコード調査および V-07 実機確認（<code>readLights</code> トグル時に無通知）により、次の 4 パターンに分かれていることが確定しました。
+          <span class="ui-chip">Window</span> の <span class="ui-chip">Settings</span> や <span class="ui-chip">Preferences</span> の各項目は、<code>SettingModel</code> を通して <code>carb.settings</code> の値を書き換えます。ところが、再起動やステージの再読み込みが必要かどうかを知らせる共通の仕組みは、Omniverse Kit にありません。Preferences ウィンドウが共通で提供するのは、再起動を実行するヘルパー <code>restart_kit(args)</code> だけです。通知を出すかどうかは、各ページの拡張が個別に決めており、次の 4 通りに分かれます。<sup class="fn"><a class="fn-ref" href="#fn-14">[14]</a></sup>
         </p>
 
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>通知パターン</th>
-                <th>実装箇所（ソースコード根拠）</th>
-                <th>対象設定の例</th>
-                <th>ユーザーから見た体験</th>
+                <th>通知のしかた</th>
+                <th>対象の設定の例</th>
+                <th>ユーザーから見た動き</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>1. トースト通知</strong></td>
-                <td><code>rendering_page.py:272-370</code><br /><code>omni.kit.material.library\pages\material_page.py:31-35</code></td>
-                <td><code>useFabricSceneDelegate</code>・<code>multiGpu</code>・レンダラ有効化・<code>UJITSO</code>・<code>OpacityMicromap</code></td>
-                <td>画面端へ <code>omni.kit.notification_manager.post_notification</code> によるバナーが表示されます。</td>
+                <td>
+                  <ul class="cell-list">
+                    <li><code>useFabricSceneDelegate</code></li>
+                    <li><code>multiGpu</code></li>
+                    <li>レンダラの有効化</li>
+                    <li><code>UJITSO</code></li>
+                    <li><code>OpacityMicromap</code></li>
+                  </ul>
+                </td>
+                <td>画面の端に、<code>omni.kit.notification_manager.post_notification</code> によるバナーが出ます。</td>
               </tr>
               <tr>
-                <td><strong>2. モーダルダイアログ＋再起動ボタン</strong></td>
-                <td><code>omni.ui\pages_developer.py:33-71</code><br /><code>preferences\pages\globals.py:30-63</code></td>
-                <td><span class="ui-chip">Generate Mips</span>・<span class="ui-chip">Reset to Default</span></td>
-                <td><code>MessageDialog</code> ポップアップが表示され、そのまま再起動ボタンを押せます。</td>
+                <td><strong>2. モーダルダイアログと再起動ボタン</strong></td>
+                <td>
+                  <ul class="cell-list">
+                    <li><span class="ui-chip">Generate Mips</span></li>
+                    <li><span class="ui-chip">Reset to Default</span></li>
+                  </ul>
+                </td>
+                <td><code>MessageDialog</code> のポップアップが出て、そのまま再起動ボタンを押せます。</td>
               </tr>
               <tr>
-                <td><strong>3. 静的テキスト表記のみ（変更時通知なし）</strong></td>
-                <td><code>omni.physx.ui\scripts\settings.py:88-93</code><br /><code>omni.rtx.settings.core\widgets\common_widgets.py:179, 248-250, 1493, 1574-1581</code><br /><code>material_page.py:136, 199</code></td>
-                <td>ラベルに <span class="ui-chip">Requires Restart</span> または <span class="ui-chip">Requires Stage Reload</span> を含む項目</td>
-                <td>ラベル・フレーム名・ツールチップに注意書きがあるだけで、値を変更してもポップアップは出ません。</td>
+                <td><strong>3. ラベルなどの静的な注意書きだけ</strong></td>
+                <td>ラベルに <span class="ui-chip">Requires Restart</span> または <span class="ui-chip">Requires Stage Reload</span> と書かれた項目</td>
+                <td>ラベル・フレーム名・ツールチップに注意書きがあるだけで、値を変えてもポップアップは出ません。</td>
               </tr>
               <tr>
-                <td><strong>4. 通知も表記も一切なし</strong></td>
-                <td><code>rendering_page.py:140-159</code><br /><code>rendering_page.py:62</code></td>
-                <td><span class="ui-chip">Read materials</span>・<span class="ui-chip">Read lights</span>・<span class="ui-chip">Read primvars</span>・<span class="ui-chip">Placeholder Texture Color</span></td>
-                <td>切り替えても完全に無反応に見え、「変更が効いたのか、いつ効くのか」が UI から判別できません。</td>
+                <td><strong>4. 通知も注意書きもない</strong></td>
+                <td>
+                  <ul class="cell-list">
+                    <li><span class="ui-chip">Read materials</span></li>
+                    <li><span class="ui-chip">Read lights</span></li>
+                    <li><span class="ui-chip">Read primvars</span></li>
+                    <li><span class="ui-chip">Placeholder Texture Color</span></li>
+                  </ul>
+                </td>
+                <td>切り替えても何も起きないように見え、変更がいつ効くのかを画面から判断できません。</td>
               </tr>
             </tbody>
           </table>
@@ -1043,28 +948,27 @@
 
         <div class="callout callout-warn">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">設計上の注意点（V-08）</span>
-            UI で警告が出ないからといって即時反映されるとは限らない
+            <span class="status-badge status-confirmed">設計上の注意</span>
+            警告が出ないからといって、すぐ反映されるとは限らない
           </div>
           <p style="margin-bottom: 0;">
-            <code>rendering_page.py:62</code> の <span class="ui-chip">Placeholder Texture Color</span> には多重ポップアップ回避のため購読を意図的に省略した旨のコメントがあり、同 L140-159 の FSD 詳細設定（<span class="ui-chip">Read materials</span>・<span class="ui-chip">Read lights</span>・<span class="ui-chip">Read primvars</span>）にも変更時通知と <code>(requires scene reload)</code> 表記のどちらもありません。設定を変更したのに描画が変わらない場合は、UI の警告有無に頼らずセクション 2 の 5 類型に照らして再オープンや再起動が必要かを確認してください。
+            <span class="ui-chip">Placeholder Texture Color</span> は、ポップアップが何度も出るのを避けるために購読を意図的に省略しています。<span class="ui-chip">Read materials</span>・<span class="ui-chip">Read lights</span>・<span class="ui-chip">Read primvars</span> も、変更時の通知と <code>(requires scene reload)</code> の注意書きのどちらもありません。<sup class="fn"><a class="fn-ref" href="#fn-15">[15]</a></sup> 設定を変えたのに描画が変わらないときは、画面の警告の有無に頼らず、セクション 2 の 5 類型に照らして、ステージの開き直しや再起動が必要かどうかを確かめてください。
           </p>
         </div>
       </section>
 
       <!-- ============================================================
-           セクション 4: Python API と CLI 引数構文の実仕様
+           セクション 4: Python API と CLI 引数構文
            ============================================================ -->
       <section class="content-section">
-        <h2 id="api-and-cli">
-          4. Python API と CLI 引数構文の実仕様
+        <h2 id="api-and-cli" data-toc="Python API と CLI 引数の書き方">
+          4. Python API と CLI 引数の書き方
           <span class="badge badge-exp">解説</span>
-          <span class="status-badge status-confirmed">確定（V-04）</span>
         </h2>
 
-        <h3 id="python-api">4-1. Python API（<code>carb.settings</code>）の使い分けと購読ハンドルの罠</h3>
+        <h3 id="python-api" data-toc="settings API の使い分け">4-1. <code>carb.settings</code> の Python API の使い分けと、購読ハンドルの罠</h3>
         <p class="prose">
-          Python スクリプトや自作拡張機能から設定ツリーを読み書き・監視するには、<code>carb.settings.get_settings()</code> が返す <code>ISettings</code> インターフェースを使用します。主要 6 操作の仕様と使い分けは次の表のとおりです。
+          Python スクリプトや自作拡張から設定ツリーを読み書き・監視するには、<code>carb.settings.get_settings()</code> が返す <code>ISettings</code> インターフェースを使います。主な 6 つの操作は次のとおりです。
         </p>
 
         <div class="table-wrap">
@@ -1072,40 +976,40 @@
             <thead>
               <tr>
                 <th>API 呼び出し</th>
-                <th>動作仕様とソース根拠</th>
+                <th>動作</th>
                 <th>使い分けと注意点</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><code>settings.get(path)</code></td>
-                <td>指定パスの値を Python 型へ変換して返します。キーが存在しない場合は <code>None</code> を返します。</td>
-                <td>未定義キーの判定には <code>is None</code> を使います。<code>bool</code> 値の <code>False</code> と混同しないように注意します。</td>
+                <td>指定したパスの値を Python の型へ変換して返します。キーが存在しないときは <code>None</code> を返します。</td>
+                <td>未定義のキーかどうかは <code>is None</code> で判定します。<code>bool</code> 値の <code>False</code> と混同しないでください。</td>
               </tr>
               <tr>
                 <td><code>settings.set(path, value)</code></td>
-                <td>指定パスへ値を書き込み、既存値を無条件で上書きします。</td>
-                <td>ランタイムでの明示的な切り替えに使います。拡張機能の起動時初期化で使うと CLI 引数や <code>.kit</code> の上書きを潰してしまいます。</td>
+                <td>指定したパスへ値を書き込み、既存の値を無条件で上書きします。</td>
+                <td>実行中に明示的に切り替えるときに使います。拡張の起動時の初期化で使うと、CLI 引数や <code>.kit</code> の指定を上書きして消してしまいます。</td>
               </tr>
               <tr>
                 <td><code>settings.set_default(path, value)</code></td>
-                <td>キーがまだ存在しない（<code>getItemType(path) == ItemType::eCount</code>）場合だけ値を書き込みます（<code>ISettings2.h:1075-1255</code>）。</td>
-                <td><strong>拡張機能の初期化コードでは必ず <code>set_default()</code> を使います。</strong>ユーザー設定や CLI 指定を保護できます。</td>
+                <td>キーがまだ存在しないときだけ、値を書き込みます。<sup class="fn"><a class="fn-ref" href="#fn-16">[16]</a></sup></td>
+                <td><strong>拡張の初期化コードでは、必ず <code>set_default()</code> を使います。</strong>ユーザー設定や CLI 指定を守れます。</td>
               </tr>
               <tr>
                 <td><code>settings.get_settings_dictionary(path)</code></td>
-                <td>指定パス以下の <code>carb.dictionary.Item</code> を返します。<code>.get_dict()</code> で Python の <code>dict</code> へ一括変換できます。</td>
-                <td>ツリー全体のダンプ出力や階層探索に使います（<code>path=""</code> でルート全体を取得できます）。</td>
+                <td>指定したパス以下の <code>carb.dictionary.Item</code> を返します。<code>.get_dict()</code> で Python の <code>dict</code> へまとめて変換できます。</td>
+                <td>ツリー全体のダンプや、階層をたどる処理に使います（<code>path=""</code> でルート全体を取得できます）。</td>
               </tr>
               <tr>
                 <td><code>settings.subscribe_to_node_change_events(path, cb)</code></td>
-                <td>指定キーの値変更を監視し、変更時にコールバック <code>cb(item, event_type)</code> を呼び出します。戻り値として購読ハンドルを返します。</td>
-                <td>戻り値のハンドルを保持しないと GC で即時解除されます。終了時は <code>unsubscribe_to_change_events(handle)</code> を呼びます。</td>
+                <td>指定したキーの値変更を監視し、変更のたびにコールバック <code>cb(item, event_type)</code> を呼びます。戻り値として購読ハンドルを返します。</td>
+                <td>戻り値のハンドルを保持しないと、ガベージコレクション（GC）で購読がすぐ解除されます。終了時は <code>unsubscribe_to_change_events(handle)</code> を呼びます。</td>
               </tr>
               <tr>
                 <td><code>carb.tokens.get_tokens_interface().resolve(expr)</code></td>
-                <td><code>/app/tokens/*</code> に定義されたトークン（例：<code>${app_documents}/user.toml</code>）を実ファイルパスへ展開します。</td>
-                <td>OneDrive 連携環境では <code>${app_documents}</code> が <code>OneDrive\ドキュメント</code> 配下へ解決されるため、固定パス決め打ちを避けます。</td>
+                <td><code>/app/tokens/*</code> に定義されたトークン（例：<code>${app_documents}/user.toml</code>）を、実際のファイルパスへ展開します。</td>
+                <td>OneDrive と連携した環境では、<code>${app_documents}</code> が <code>OneDrive\ドキュメント</code> の下へ解決されます。固定のパスを決め打ちしないでください。</td>
               </tr>
             </tbody>
           </table>
@@ -1114,23 +1018,23 @@
         <div class="callout callout-danger">
           <div class="callout-title">
             <span class="status-badge status-confirmed">必須の実装ルール</span>
-            購読ハンドルの GC 消滅とホットリロード時のリーク・重複発火
+            購読ハンドルが GC で消えることと、ホットリロード時のリーク・重複発火
           </div>
           <p style="margin-bottom: 0;">
-            <code>settings.subscribe_to_node_change_events(path, callback)</code> の戻り値をローカル変数にしか入れない、または捨ててしまうと、Python のガベージコレクション（GC）がハンドルを回収した瞬間に購読が消滅し、コールバックが一切呼ばれなくなります。逆にインスタンス変数へ保持したまま <code>on_shutdown()</code> で <code>settings.unsubscribe_to_change_events(handle)</code> を呼ばずに拡張機能をホットリロードすると、古いコールバックがメモリ上に残り続けて重複発火やリークの原因になります。
+            <code>settings.subscribe_to_node_change_events(path, callback)</code> の戻り値をローカル変数にしか入れない、または捨ててしまうと、GC がハンドルを回収した瞬間に購読が消えて、コールバックが一度も呼ばれなくなります。逆に、ハンドルをインスタンス変数に保持したまま、<code>on_shutdown()</code> で <code>settings.unsubscribe_to_change_events(handle)</code> を呼ばずに拡張をホットリロードすると、古いコールバックがメモリに残り続けます。その結果、重複発火やリークが起きます。
           </p>
         </div>
 
         <div class="code-block" data-lang="python">
           <div class="code-block-head">
-            <span>Python（set_default・購読ハンドル保持と安全解除・パストークン解決の自己完結テンプレート）</span>
+            <span>Python（set_default・購読ハンドルの保持と安全な解除・パストークンの解決を 1 つにまとめた自己完結テンプレート）</span>
           </div>
           <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
 <span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">tokens</span>
 
 
 <span class="tok-kw-decl">class</span> <span class="tok-type">MySettingsWatcher</span><span class="tok-op">:</span>
-    <span class="tok-str">&quot;&quot;&quot;carb.settings の既定値登録・変更購読・終了時解除を安全に行う最小クラス。&quot;&quot;&quot;</span>
+    <span class="tok-str">&quot;&quot;&quot;carb.settings の既定値登録・変更購読・終了時の解除を安全に行う最小クラス。&quot;&quot;&quot;</span>
 
     <span class="tok-var">TARGET_KEY</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/exts/myext.example/enable_feature&quot;</span>
 
@@ -1138,42 +1042,42 @@
         <span class="tok-comment"># 1. グローバル設定インターフェースを取得する</span>
         <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
 
-        <span class="tok-comment"># 2. CLI 引数や .kit ファイルによる上書きを潰さないよう、未定義時のみ既定値を登録する</span>
+        <span class="tok-comment"># 2. CLI 引数や .kit ファイルの指定を上書きしないよう、未定義のときだけ既定値を登録する</span>
         <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_settings</span><span class="tok-op">.</span><span class="tok-func">set_default</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">TARGET_KEY</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
 
-        <span class="tok-comment"># 3. 購読ハンドルを必ずインスタンス変数へ保持する（保持しないと GC で購読が即消滅する）</span>
+        <span class="tok-comment"># 3. 購読ハンドルを必ずインスタンス変数に保持する（保持しないと GC で購読がすぐ消える）</span>
         <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_sub_handle</span> <span class="tok-op">=</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_settings</span><span class="tok-op">.</span><span class="tok-func">subscribe_to_node_change_events</span><span class="tok-op">(</span>
             <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">TARGET_KEY</span><span class="tok-op">,</span>
             <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_on_setting_changed</span><span class="tok-op">,</span>
         <span class="tok-op">)</span>
 
-        <span class="tok-comment"># 4. パストークンを展開して実際の user.toml 配置先パスを確認する</span>
+        <span class="tok-comment"># 4. パストークンを展開して、実際の user.toml の配置先パスを確認する</span>
         <span class="tok-type">tokens</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">tokens</span><span class="tok-op">.</span><span class="tok-func">get_tokens_interface</span><span class="tok-op">(</span><span class="tok-op">)</span>
         <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">user_toml_path</span> <span class="tok-op">=</span> <span class="tok-type">tokens</span><span class="tok-op">.</span><span class="tok-func">resolve</span><span class="tok-op">(</span><span class="tok-str">&quot;${app_documents}/user.toml&quot;</span><span class="tok-op">)</span>
-        <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;user.toml 解決パス:&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">user_toml_path</span><span class="tok-op">)</span>
+        <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;user.toml の解決パス:&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">user_toml_path</span><span class="tok-op">)</span>
 
     <span class="tok-kw-decl">def</span> <span class="tok-func">_on_setting_changed</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">item</span><span class="tok-op">,</span> <span class="tok-var">event_type</span><span class="tok-op">:</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-type">ChangeEventType</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
-        <span class="tok-comment"># 変更イベント発火時に現在の設定値を読み直す</span>
+        <span class="tok-comment"># 変更イベントが発火したら、現在の設定値を読み直す</span>
         <span class="tok-var">current_value</span> <span class="tok-op">=</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">TARGET_KEY</span><span class="tok-op">)</span>
         <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">設定変更を検知: event=</span><span class="tok-kw-decl">{</span><span class="tok-var">event_type</span><span class="tok-kw-decl">}</span><span class="tok-str">, value=</span><span class="tok-kw-decl">{</span><span class="tok-var">current_value</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
 
     <span class="tok-kw-decl">def</span> <span class="tok-func">on_shutdown</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
-        <span class="tok-comment"># 5. 拡張機能終了時・ホットリロード時に必ず購読を解除し、重複発火とリークを防ぐ</span>
+        <span class="tok-comment"># 5. 拡張の終了時・ホットリロード時に必ず購読を解除し、重複発火とリークを防ぐ</span>
         <span class="tok-kw-ctrl">if</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_sub_handle</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
             <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_settings</span><span class="tok-op">.</span><span class="tok-func">unsubscribe_to_change_events</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_sub_handle</span><span class="tok-op">)</span>
             <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_sub_handle</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span>
 
 
-<span class="tok-comment"># 実行確認（購読の登録 → 値変更による発火 → 終了処理での解除）</span>
+<span class="tok-comment"># 動作確認（購読の登録 → 値の変更による発火 → 終了処理での解除）</span>
 <span class="tok-var">watcher</span> <span class="tok-op">=</span> <span class="tok-type">MySettingsWatcher</span><span class="tok-op">(</span><span class="tok-op">)</span>
 <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
 <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-type">MySettingsWatcher</span><span class="tok-op">.</span><span class="tok-var">TARGET_KEY</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
 <span class="tok-var">watcher</span><span class="tok-op">.</span><span class="tok-func">on_shutdown</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
         </div>
 
-        <h3 id="cli-syntax">4-2. CLI 引数構文と型変換の実測ルール（V-04 確定）</h3>
+        <h3 id="cli-syntax" data-toc="CLI 引数と型変換">4-2. CLI 引数の書き方と、値の型変換</h3>
         <p class="prose">
-          <code>kit.exe</code> へ起動引数 <code>--/path/to/key=value</code> を渡すと、<code>kit\dev\include\carb\extras\AppConfig.h:331-406</code> の <code>applyCmdLineOverrides</code> が値を解析します。値が <code>[...]</code> なら配列、<code>{...}</code> なら JSON パーサ経由、それ以外は <code>setDictionaryElementAutoType</code> で自動型変換されます。V-04 実機検証（<code>v04_prio_cli.py</code>）で 1 引数ごとに確認した格納結果と型は次の表のとおりです。
+          <code>kit.exe</code> に起動引数 <code>--/path/to/key=value</code> を渡すと、コマンドライン上書きの処理が値を解析します。値が <code>[...]</code> なら配列、<code>{...}</code> なら JSON パーサ、それ以外は自動の型変換で格納します。<sup class="fn"><a class="fn-ref" href="#fn-17">[17]</a></sup> 引数 1 つごとに、実際に格納された値と型を確認した結果は次の表のとおりです。
         </p>
 
         <div class="table-wrap">
@@ -1181,9 +1085,9 @@
             <thead>
               <tr>
                 <th>渡した CLI 引数</th>
-                <th>格納される Python 値</th>
-                <th>Python 型</th>
-                <th>実測で確認された注意点・罠</th>
+                <th>格納される Python の値</th>
+                <th>Python の型</th>
+                <th>実測で確認した注意点</th>
               </tr>
             </thead>
             <tbody>
@@ -1194,46 +1098,46 @@
                 <td><code>--/k=""</code></td>
                 <td><code>""</code></td>
                 <td><code>str</code></td>
-                <td>空文字列として正常に格納されます（<code>/crashreporter/url=""</code> 等で使用）。</td>
+                <td>空文字列として正常に格納されます（<code>/crashreporter/url=""</code> などで使います）。</td>
               </tr>
               <tr>
                 <td><code>--/k=</code></td>
                 <td><code>""</code></td>
                 <td><code>str</code></td>
-                <td>右辺を省略した形式でも空文字列として有効です。既存文字列を空にする用途で使えます。</td>
+                <td>右辺を省略した形式でも、空文字列として有効です。既存の文字列を空にする用途に使えます。</td>
               </tr>
               <tr class="table-group-row">
-                <td colspan="4">真偽値と整数（<code>true</code>/<code>false</code> と <code>1</code>/<code>0</code> は別型になる）</td>
+                <td colspan="4">真偽値と整数（<code>true</code>/<code>false</code> と <code>1</code>/<code>0</code> は別の型になる）</td>
               </tr>
               <tr>
                 <td><code>--/k=true</code></td>
                 <td><code>True</code></td>
                 <td><code>bool</code></td>
-                <td>小文字 <code>true</code> は <code>bool</code> 型になります。</td>
+                <td>小文字の <code>true</code> は <code>bool</code> 型になります。</td>
               </tr>
               <tr>
                 <td><code>--/k=false</code></td>
                 <td><code>False</code></td>
                 <td><code>bool</code></td>
-                <td>小文字 <code>false</code> は <code>bool</code> 型になります。</td>
+                <td>小文字の <code>false</code> は <code>bool</code> 型になります。</td>
               </tr>
               <tr>
                 <td><code>--/k=True</code></td>
                 <td><code>True</code></td>
                 <td><code>bool</code></td>
-                <td>先頭大文字 <code>True</code> でも <code>bool</code> 型になります（大文字小文字を問いません）。</td>
+                <td>先頭が大文字の <code>True</code> でも <code>bool</code> 型になります（大文字小文字は区別されません）。</td>
               </tr>
               <tr>
                 <td><code>--/k=1</code></td>
                 <td><code>1</code></td>
                 <td><strong><code>int</code></strong></td>
-                <td><strong><code>bool</code> にはなりません。</strong>厳密に型チェックするコードでは <code>true</code> を渡す方が安全です。</td>
+                <td><strong><code>bool</code> にはなりません。</strong>型を厳密に確認するコードには、<code>true</code> を渡すほうが安全です。</td>
               </tr>
               <tr>
                 <td><code>--/k=0</code></td>
                 <td><code>0</code></td>
                 <td><strong><code>int</code></strong></td>
-                <td><strong><code>bool</code> にはなりません。</strong><code>bool</code> 前提の読込側で意図しない分岐を招く恐れがあります。</td>
+                <td><strong><code>bool</code> にはなりません。</strong>読み込む側が <code>bool</code> を前提にしていると、意図しない分岐になる恐れがあります。</td>
               </tr>
               <tr class="table-group-row">
                 <td colspan="4">配列の指定</td>
@@ -1242,46 +1146,46 @@
                 <td><code>--/k/0=a --/k/1=b</code></td>
                 <td><code>['a', 'b']</code></td>
                 <td><code>list</code></td>
-                <td>インデックス番号をパス末尾へ付けて配列化できます。シェル依存のクォート問題を受けにくい安全な形式です。</td>
+                <td>パス末尾にインデックス番号を付けて配列にできます。シェルのクォートの問題を受けにくい、安全な形式です。</td>
               </tr>
               <tr>
                 <td><code>--/k=[a,b]</code></td>
                 <td><code>['a', 'b']</code></td>
                 <td><code>list</code></td>
-                <td>引用符なしのブラケット配列です。PowerShell でもそのまま配列として受理されます。</td>
+                <td>引用符のないブラケット形式です。PowerShell でも、そのまま配列として受け付けられます。</td>
               </tr>
               <tr>
                 <td><code>--/k=["a","b"]</code></td>
                 <td><code>['a', 'b']</code></td>
                 <td><code>list</code></td>
-                <td>コマンドプロンプトや直接プロセス起動では配列になりますが、PowerShell では内部の <code>"</code> が剥がれる挙動に注意が必要です。</td>
+                <td>コマンドプロンプトや直接のプロセス起動では配列になりますが、PowerShell では内側の <code>"</code> が取り除かれるため注意が必要です。</td>
               </tr>
               <tr>
                 <td><code>--/k=[1,2,3]</code></td>
                 <td><code>[1, 2, 3]</code></td>
                 <td><code>list</code></td>
-                <td>要素が数値として自動型変換された <code>list</code> になります。</td>
+                <td>要素が数値へ自動で型変換された <code>list</code> になります。</td>
               </tr>
               <tr class="table-group-row">
-                <td colspan="4"><code>null</code>・<code>None</code>・空辞書（CLI 単独でのキー削除は不可）</td>
+                <td colspan="4"><code>null</code>・<code>None</code>・空の辞書（CLI だけではキーを削除できない）</td>
               </tr>
               <tr>
                 <td><code>--/k=null</code></td>
                 <td><code>'null'</code></td>
                 <td><strong><code>str</code></strong></td>
-                <td><strong>キー削除や <code>None</code> 化にはならず、4 文字の文字列 <code>'null'</code> が格納されます。</strong>既存キー <code>"initial_val"</code> に対して渡しても <code>'null'</code> へ上書きされます。</td>
+                <td><strong>キーの削除や <code>None</code> 化にはならず、4 文字の文字列 <code>'null'</code> が格納されます。</strong>既存のキー <code>"initial_val"</code> に渡しても、<code>'null'</code> に上書きされます。</td>
               </tr>
               <tr>
                 <td><code>--/k=None</code></td>
                 <td><code>'None'</code></td>
                 <td><strong><code>str</code></strong></td>
-                <td><strong>4 文字の文字列 <code>'None'</code> が格納されます。</strong>CLI 引数だけで既存キーを未定義化（削除）する構文は存在しません。</td>
+                <td><strong>4 文字の文字列 <code>'None'</code> が格納されます。</strong>CLI 引数だけで、既存のキーを未定義にする（削除する）書き方はありません。</td>
               </tr>
               <tr>
                 <td><code>--/k={}</code></td>
                 <td><code>{}</code></td>
                 <td><code>dict</code></td>
-                <td>空辞書で上書きすることは可能です。ただし PowerShell で <code>--/k={"a":1}</code> のようにキー付き JSON を渡すと内部の <code>"</code> が剥がれて <code>{a:1}</code> となりパース失敗（<code>None</code>）します。</td>
+                <td>空の辞書で上書きすることはできます。ただし PowerShell で <code>--/k={"a":1}</code> のようにキー付きの JSON を渡すと、内側の <code>"</code> が取り除かれて <code>{a:1}</code> になり、パースに失敗して <code>None</code> になります。</td>
               </tr>
             </tbody>
           </table>
@@ -1289,13 +1193,13 @@
 
         <div class="callout callout-danger">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">実測で確定した 3 つの CLI / 設定ファイル運用上の罠（V-04）</span>
-            PowerShell でのクォート剥がれ・キー削除不可・<code>user.toml</code> 優先順位
+            <span class="status-badge status-confirmed">運用上の注意</span>
+            CLI と設定ファイルで気をつける 3 点
           </div>
           <ul style="margin-bottom: 0;">
-            <li><strong>CLI だけでは既存キーを削除（未定義化）できない</strong>：<code>--/k=null</code> や <code>--/k=None</code> は文字列として格納されるため、キー自体を消したい場合は起動後の Python スクリプトで <code>settings.destroy_item(path)</code> を呼ぶか、設定ファイル側から除去する必要があります。</li>
-            <li><strong>PowerShell での JSON・配列の渡し方</strong>：PowerShell 5.1 は引数内の二重引用符 <code>"</code> を剥がすため、<code>--/k={"a":1}</code> は <code>{a:1}</code> として渡され JSON パースに失敗して <code>None</code> になります。配列には <code>--/k=[a,b]</code> または <code>--/k/0=a --/k/1=b</code> 形式を使ってください。</li>
-            <li><strong><code>user.toml</code> の読み込み順序と記述ルール</strong>：V-04 実測で <code>${app_documents}/user.toml</code> は <code>user.config.json</code> より後からマージされて優先されることが確定しています。また <code>user.toml</code> は <code>[settings.*]</code> ラッパーなしでルート直下を書き、BOM なし UTF-8 で保存する必要があります（詳細は <a href="01_architecture.html#priority-order">01 構造・優先順位セクション</a> を参照してください）。</li>
+            <li><strong>CLI だけでは既存のキーを削除（未定義化）できません。</strong><code>--/k=null</code> や <code>--/k=None</code> は文字列として格納されます。キー自体を消したいときは、起動後の Python スクリプトで <code>settings.destroy_item(path)</code> を呼ぶか、設定ファイルから取り除きます。</li>
+            <li><strong>PowerShell では JSON と配列の渡し方に注意が要ります。</strong>PowerShell 5.1 は引数の中の二重引用符 <code>"</code> を取り除くため、<code>--/k={"a":1}</code> は <code>{a:1}</code> として渡され、JSON のパースに失敗して <code>None</code> になります。配列には、<code>--/k=[a,b]</code> または <code>--/k/0=a --/k/1=b</code> の形式を使ってください。</li>
+            <li><strong><code>user.toml</code> の読み込み順と書き方に注意が要ります。</strong><code>${app_documents}/user.toml</code> は <code>user.config.json</code> より後にマージされ、優先されます。また <code>user.toml</code> は <code>[settings.*]</code> のラッパーを付けず、ルート直下に書き、BOM なしの UTF-8 で保存します。詳しくは <a href="01_architecture.html#priority-order">01 の優先順位のセクション</a>を参照してください。</li>
           </ul>
         </div>
 
@@ -1303,9 +1207,9 @@
           <div class="code-block-head">
             <span>PowerShell（型変換・配列・起動時固定キーを安全に指定して kit.exe を起動する例）</span>
           </div>
-          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 起動時 1 回固定のログ出力レベルと、ステージ展開時キーを CLI 引数で安全に指定する例</span>
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 起動時に 1 回だけ読まれるログ出力レベルと、ステージ展開時に読まれるキーを CLI 引数で指定する例</span>
 <span class="tok-comment"># - bool 型は 1/0 ではなく true/false を明示する（1/0 は int 型になるため）</span>
-<span class="tok-comment"># - 配列は PowerShell による二重引用符の剥がれを避けるため [a,b] または /0=a /1=b 形式を使う</span>
+<span class="tok-comment"># - 配列は PowerShell が二重引用符を取り除くため、[a,b] または /0=a /1=b の形式を使う</span>
 &amp; <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\kit\kit.exe</span><span class="tok-str">&quot;</span> <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</span><span class="tok-str">&quot;</span> `
   --/log/outputStreamLevel=info `
   --/app/usdrt/population/utils/readLights=false `
@@ -1317,6 +1221,32 @@
   --/crashreporter/url=</code></pre>
         </div>
       </section>
+
+      <!-- ============================================================
+           根拠・検証ノート
+           ============================================================ -->
+      <aside class="footnotes-box">
+        <div class="footnotes-title">根拠・検証ノート</div>
+        <ol class="footnotes-list">
+          <li id="fn-1">ライト移動の画素差分と Fabric 属性数は、<code>v05_scene.usda</code>（緑マテリアルと赤の <code>primvars:displayColor</code> を持つ床、青の <code>primvars:displayColor</code> だけを持つ箱、<code>intensity=50000</code> の <code>SphereLight</code>）で計測しました。平均 RGB を含む全条件の数値は検証ページにあります。 <a class="verify-ref" href="07_verification.html#verify-readlights">検証詳細 ↗</a></li>
+          <li id="fn-2">定義は <code>kit\dev\fabric\include\usdrt\population\UtilsSettings.h</code> の <code>L14-44</code>です。キャッシュに影響するキーを列挙するマクロ <code>USDRT_POPULATION_UTILS_SETTINGS_AFFECTING_CACHE()</code>（<code>L30-44</code>）には、<code>singleThreaded</code> を除く 6 キーが含まれます。既定値は <code>extscache\usdrt.scenegraph-7.6.3+187cf21b.wx64.r.cp312\docs\fabricsd\configuration.rst</code> の <code>L35-181</code>にあります。<code>omni.hydra.usdrt_delegate</code> と <code>usdrt.scenegraph</code> の <code>extension.toml</code> には <code>[settings]</code> の定義がなく、読み込み本体は <code>usdrt.population.plugin.dll</code> にあります。Preferences 画面の露出は <code>rendering_page.py</code> の <code>L91-101</code>と <code>L140-159</code>です。 <a class="verify-ref" href="07_verification.html#verify-readlights">検証詳細 ↗</a></li>
+          <li id="fn-3">27 キーの分類は、公開ソースの確認と、Script Editor からの書き換え試験の両方に基づきます。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-4">起動時に 1 回だけ読む根拠は <code>omni.gpu_foundation\config\extension.toml</code> の <code>L9-12</code>と <code>L25-26</code>（<code>order=-100000</code>、<code>reloadable=false</code>）、および <code>kit\dev\include\carb\StartupUtils.h</code> の <code>L1233</code>から <code>LoggingSettingsUtils.h</code> の 202・277・<code>L351-352</code>への呼び出し（購読なし）です。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-5">定義は <code>UtilsSettings.h</code> の <code>L14-44</code>、ステージ再読み込み時の再評価は <code>kit\dev\include\omni\usd\UsdContext.h</code> の <code>L242-247</code>、テストは <code>omni.rtx.settings.core\tests\test_settings.py</code> の <code>L438-455</code>です。実体の一部は非公開バイナリ <code>usdrt.population.plugin.dll</code> にあります。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-6"><code>PhysXScene.cpp</code> の <code>L1394</code>と <code>L1455-1468</code>（<code>createPhysicsScene</code>）、<code>OmniPhysX.cpp</code> の <code>L540-549</code>、<code>Setup.cpp</code> の <code>L364-420</code>と <code>L499-510</code>です。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-7"><code>omni.kit.loop-isaac\plugins\omni.kit.loop\RunLoopRunner.cpp</code> の 308〜311・325・435〜448・<code>L507-516</code>、<code>OmniPhysX.cpp</code> の <code>L173</code>、<code>omni.usd.schema.render_settings.rtx\__init__.py</code> の <code>L37</code>です。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-8"><code>OmniPhysX.cpp</code> の <code>L451-460</code>と <code>L473-482</code>、<code>rtx_settings_widget.py</code> の <code>L46</code>と <code>L77-84</code>、<code>RtxSettings.h</code> の <code>L784-800</code>、<code>IWatchedConfig.h</code> の <code>L155-156</code>です。<code>/physics/updateToUsd=False</code> にしても落下が止まらない挙動は、<code>isaacsim.exp.full.kit</code> の既定構成で落下する球を使って確認しました。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-9"><code>singleThreaded</code> は <code>UtilsSettings.h</code> の <code>L19</code>に定義されていますが、キャッシュに影響するキーの一覧には含まれません。<code>cudaDevice</code> は <code>Setup.cpp</code> の <code>L499-510</code>が Stop の後に <code>createOrRefreshPxCudaContextManager</code> を呼びますが、実装本体は非公開の <code>omni.physx.foundation.plugin.dll</code> にあります。<code>/app/settings/persistent</code> の書き出し切替は、非公開の <code>omni.kit.app.plugin.dll</code> にあります。 <a class="verify-ref" href="07_verification.html#verify-persistence">検証詳細 ↗</a></li>
+          <li id="fn-10"><code>RunLoopRunner.cpp</code> の <code>L308-311</code>の <code>dt</code> 判定が、<code>L325</code>の <code>updateSettings()</code> より先に実行されます。切り替え後の <code>dt</code> は、固定値 <code>0.016667 s</code> から実時間の <code>0.008341 s</code>、<code>0.008686 s</code> へ変わりました。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-11"><code>kit\dev\include\omni\usd\UsdContext.h</code> の <code>L242-247</code>、<code>omni.hydra.rtx\config\extension.toml</code> の <code>L26</code>（<code>filter:setting</code>）です。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-12"><code>isaacsim.core.throttling</code> の <code>extension.py</code> の 260・277・<code>L295</code>で、Play と Stop の遷移時に値が書き換えられます。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-13">メニュー項目の作成は <code>extscache\omni.physics.ui-110.4.4+110.4.0.cp312.u7f4\omni\physics\ui\scripts\simulation_config.py</code> で、<code>L75</code>が <code>Simulators</code> 以下の項目（<code>model</code> なし、<code>checkable=True, checked=simulator.active</code>）、<code>L85</code>が <code>Toggle Exclusive</code>（<code>SettingModel</code> を第 2 引数に渡す）です。<code>omni.kit.viewport.menubar.core</code> の <code>selectable_menu_item.py</code> は、<code>L34-35</code>で <code>model</code> がないとき空の <code>ui.SimpleBoolModel()</code> を作り、<code>L43-44</code>で <code>toggle=True</code> のとき <code>selected</code> にモデルの値を入れます。<code>L70-84</code>のクリック処理がモデルを反転させ、<code>selected</code> を更新します。<code>style.py</code> の <code>L122</code>が <code>Menu.Item.Status:checked</code> に <code>radiomark.svg</code>、<code>L123</code>が <code>Menu.Item.Status:selected</code> に <code>check_solid.svg</code> を割り当てます。<code>radiomark.svg</code> は <code>viewBox="0 0 28 28"</code> の中に、幅 10・高さ 25・<code>ry=2.8</code> の長方形を 1 つ描いています。再構築は <code>simulation_config.py</code> の <code>invalidate()</code>（<code>L87-90</code>）です。 <a class="verify-ref" href="07_verification.html#verify-ui-menu">検証詳細 ↗</a></li>
+          <li id="fn-14">Preferences ウィンドウの再起動ヘルパーは <code>omni.kit.window.preferences\scripts\preferences_window.py</code> の <code>L351-370</code>です。トースト通知は <code>rendering_page.py</code> の <code>L272-370</code>と <code>omni.kit.material.library\pages\material_page.py</code> の <code>L31-35</code>、モーダルダイアログは <code>omni.ui\pages_developer.py</code> の <code>L33-71</code>と <code>preferences\pages\globals.py</code> の <code>L30-63</code>、静的な注意書きは <code>omni.physx.ui\scripts\settings.py</code> の <code>L88-93</code>と <code>omni.rtx.settings.core\widgets\common_widgets.py</code> の 179・248〜250・1493・<code>L1574-1581</code>と <code>material_page.py</code> の 136・<code>L199</code>、通知も注意書きもない項目は <code>rendering_page.py</code> の <code>L140-159</code>と <code>L62</code>です。 <a class="verify-ref" href="07_verification.html#verify-ui-menu">検証詳細 ↗</a></li>
+          <li id="fn-15"><code>rendering_page.py</code> の <code>L62</code>に、ポップアップの多重表示を避けるため購読を省略した旨のコメントがあります。FSD の詳細設定は同じファイルの <code>L140-159</code>で、変更時の通知も注意書きもありません。 <a class="verify-ref" href="07_verification.html#verify-ui-menu">検証詳細 ↗</a></li>
+          <li id="fn-16"><code>ISettings2.h</code> の <code>L1075-1255</code>で、<code>getItemType(path) == ItemType::eCount</code>（キーが存在しない）ときだけ書き込みます。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+          <li id="fn-17">解析は <code>kit\dev\include\carb\extras\AppConfig.h</code> の <code>L331-406</code>の <code>applyCmdLineOverrides</code> が行い、<code>[...]</code> は配列、<code>{...}</code> は JSON パーサ、それ以外は <code>setDictionaryElementAutoType</code> が型を決めます。表の値は、検証スクリプト <code>v04_prio_cli.py</code> で 1 引数ずつ確認した結果です。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+        </ol>
+      </aside>
 
       <!-- ページャ -->
       <nav class="page-pager" aria-label="前後ページナビゲーション">
@@ -1334,231 +1264,103 @@
     (function () {
       "use strict";
 
-      /* 図 3 インスペクタ定義（02_runtime_lifecycle.md + carb_settings_verification_report.md V-05/V-06 準拠） */
+      /* 図 3 のインスペクタ定義：5 本の帯と実行点の破線だけを選択対象にし、要点と検証ページへのリンクに絞る */
+      const VERIFY_HREF = "07_verification.html#verify-timing";
+      const VERIFY_LABEL = "実測の詳細 ↗";
+
       const TIMING_ITEMS = {
         "type-1": {
           accent: "rose",
-          badge: "類型 1：起動時 1 回読み込み",
+          badge: "類型 1",
           badgeClass: "timing-startup",
-          title: "起動初期化（T1）で 1 度だけ読み取り、内部変数・バックエンドを固定する",
-          status: "確定（V-06）",
-          statusClass: "status-confirmed",
+          title: "起動時に 1 回だけ読む",
           summary:
-            "Kit カーネル起動時やプラグイン初期化時に 1 回だけ settings.get() を呼び出し、変更購読を登録しません。実行中に Script Editor から settings.set() で値を変えても、メモリ上の値が変わるだけで実行中の機能には一切反映されません。CLI 引数・.kit ファイル・user.toml で起動前に指定する必要があります。",
-          keys: [
-            "/app/vulkan",
-            "/log/outputStreamLevel",
-            "/log/enableStandardStreamOutput",
-            "/app/settings/persistent"
-          ],
-          source:
-            "omni.gpu_foundation\\config\\extension.toml:9-12, 25-26（order=-100000, reloadable=false）／kit\\dev\\include\\carb\\StartupUtils.h:1233 → LoggingSettingsUtils.h:202, 277, 351-352",
-          measurement:
-            "V-06 実機確認：起動後に /log/outputStreamLevel を \"info\" や \"error\" へ変更しても carb.log_info 出力追加・carb.log_warn 抑止は起きず、enableStandardStreamOutput=False でも carb.log_error の標準出力は止まりませんでした。",
-          pitfall:
-            "実行中にログレベルを変更したい場合は carb.settings ではなく carb.logging.acquire_logging_interface().set_level_threshold() を呼び出す必要があります。"
+            "起動処理の中で 1 度だけ読み、変更を監視しません。起動後に set() しても実行中の機能には反映されないため、CLI 引数・.kit ファイル・user.toml で起動前に渡します。",
+          keys: ["/app/vulkan", "/log/outputStreamLevel", "/log/enableStandardStreamOutput"],
+          pitfall: "ログの閾値を実行中に変えたいときは、carb.logging の set_level_threshold() を直接呼びます（罠 1）。",
+          verifyHref: VERIFY_HREF,
+          verifyLabel: VERIFY_LABEL
         },
         "type-2": {
           accent: "amber",
-          badge: "類型 2：ステージ開閉・展開イベント",
+          badge: "類型 2",
           badgeClass: "timing-stage",
-          title: "New Stage・Open Stage・USD→Fabric 展開（T2）の瞬間だけ参照する",
-          status: "確定（V-05・一部非公開バイナリ）",
-          statusClass: "status-confirmed",
+          title: "ステージを開く・展開するときに読む",
           summary:
-            "ステージを開いた瞬間や USD から Fabric へプリムを展開（Population）する瞬間だけ settings.get() を読み込みます。既に開いているステージ上で値を変更しても既存の展開済みデータへは遡及しないため、設定後にステージを開き直す必要があります。",
+            "ステージを開いて USD から Fabric へ展開する瞬間だけ読みます。展開済みのデータには反映されないため、設定してからステージを開き直します。",
           keys: [
             "/app/usdrt/population/utils/readLights",
             "/app/usdrt/population/utils/readMaterials",
-            "/app/usdrt/population/utils/readPrimvars",
-            "/app/usdrt/population/utils/populateAllAuthoredAttributes",
-            "/app/omni.usd/loadRenderSettingsFromUsdStage",
             "/app/useFabricSceneDelegate"
           ],
-          source:
-            "kit\\dev\\fabric\\include\\usdrt\\population\\UtilsSettings.h:14-44／UsdContext.h:242-247／omni.rtx.settings.core\\tests\\test_settings.py:438-455（実体の一部は usdrt.population.plugin.dll 非公開バイナリ）",
-          measurement:
-            "V-05 実機計測：開いた後の readLights=False は Fabric 属性 26 個・ライト移動差分 31.33 で無効でしたが、設定後の再オープンでは属性 5 個・平均 RGB [1.32, 1.27, 1.26]・差分 0.003 で完全に効きました。",
-          pitfall:
-            "Preferences > Rendering の Read lights 等は変更時通知も再読み込み表記も出ません。また /app/useFabricSceneDelegate は起動時 False だと omni.hydra.usdrt_delegate 自体が未ロードになり、後から True にして再オープンしても有効化できません。"
+          pitfall: "/app/useFabricSceneDelegate は、起動時に False だと後から True にしても効きません（罠 3）。",
+          verifyHref: VERIFY_HREF,
+          verifyLabel: VERIFY_LABEL
         },
         "type-3": {
           accent: "purple",
-          badge: "類型 3：Play 遷移時（Stop → Play）",
+          badge: "類型 3",
           badgeClass: "timing-play",
-          title: "停止から再生への遷移（T3：PxScene / CUDA コンテキスト生成時）に適用する",
-          status: "確定（V-06・cudaDevice は非公開バイナリ）",
-          statusClass: "status-confirmed",
+          title: "Play に切り替わるときに読む",
           summary:
-            "タイムラインが Stop 状態から Play 状態へ移行する瞬間に PxScene の生成や CUDA コンテキスト初期化の中で読み込まれます。Play 中に値を変更しても稼働中のシーンへは適用されないため、一度 Stop してから再度 Play する必要があります。",
-          keys: [
-            "/physics/suppressReadback",
-            "/physics/enableSynchronousKernelLaunches",
-            "/physics/cudaDevice"
-          ],
-          source:
-            "PhysX-omni-110.3\\...\\PhysXScene.cpp:1394, 1455-1468（createPhysicsScene）／OmniPhysX.cpp:540-549＋Setup.cpp:364-420, 499-510",
-          measurement:
-            "V-06 実機計測：/physics/suppressReadback=True を Play 中に適用しても落下球の Z 座標は 7.5393 まで更新され続けましたが、Stop → 再 Play すると Z=10.0 のまま USD 読み戻しが抑止されました。",
-          pitfall:
-            "/physics/enableSynchronousKernelLaunches を Pause 中に変えて Resume すると、ライブ PxScene が残っているため \"change deferred until next attach... Stop the simulation\" 警告が出て適用が先送りされます。"
+            "Stop から Play へ移り、PxScene や CUDA コンテキストを作る瞬間に適用されます。Play 中に変えても効かないため、Stop してから再度 Play します。",
+          keys: ["/physics/suppressReadback", "/physics/enableSynchronousKernelLaunches", "/physics/cudaDevice"],
+          pitfall: "Pause 中に変えて Resume しても、変更は Stop の後まで先送りされます（罠 5）。",
+          verifyHref: VERIFY_HREF,
+          verifyLabel: VERIFY_LABEL
         },
         "type-4": {
           accent: "blue",
-          badge: "類型 4：毎フレーム・操作時ポーリング",
+          badge: "類型 4",
           badgeClass: "timing-frame",
-          title: "毎フレームの更新処理（T4）や Stop・保存操作のたびに都度 get() を呼ぶ",
-          status: "確定（V-06）",
-          statusClass: "status-confirmed",
+          title: "毎フレーム、または操作のたびに読む",
           summary:
-            "変更購読を張る代わりに、メインループの毎フレーム更新（updateSettings）や特定操作（Stop 時の resetSimulation、属性保存時など）のたびに settings.get() で現在値をポーリングします。Script Editor から変更すると次フレームまたは直後の操作から反映されます。",
-          keys: [
-            "/app/runLoops/main/rateLimitEnabled",
-            "/app/runLoops/main/rateLimitFrequency",
-            "/app/runLoops/main/rateLimitUseBusyLoop",
-            "/app/runLoops/main/rateLimitUsePrecisionSleep",
-            "/app/runLoops/main/manualModeEnabled",
-            "/physics/resetOnStop",
-            "/app/hydra/renderSettings/saveUsdAttributes"
-          ],
-          source:
-            "IsaacSim\\...\\omni.kit.loop\\RunLoopRunner.cpp:308-311, 325, 435-448, 507-516／OmniPhysX.cpp:173／omni.usd.schema.render_settings.rtx\\__init__.py:37",
-          measurement:
-            "V-06 実機計測：/physics/resetOnStop は Play 中に False へ変えて Stop すると Z=7.1796 を維持し、True で Stop すると Z=10.0 へ復元されました。",
-          pitfall:
-            "/app/runLoops/main/manualModeEnabled は dt 判定（L308）が updateSettings()（L325）より先にあるため、carb.settings 経由の切替は 1 フレーム遅れて反映されます。また /physics/resetOnStop と /persistent/physics/resetOnStop は別キーです。"
+            "毎フレームの更新処理や、Stop などの操作のたびに現在の値を読みます。次のフレーム、または直後の操作から効きます。",
+          keys: ["/app/runLoops/main/rateLimitFrequency", "/app/runLoops/main/manualModeEnabled", "/physics/resetOnStop"],
+          pitfall: "manualModeEnabled は実行順の都合で 1 フレーム遅れて効きます（罠 2）。",
+          verifyHref: VERIFY_HREF,
+          verifyLabel: VERIFY_LABEL
         },
         "type-5": {
           accent: "green",
-          badge: "類型 5：即時リアクティブ（変更購読）",
+          badge: "類型 5",
           badgeClass: "timing-reactive",
-          title: "subscribe_to_node_change_events() により set() の瞬間（T5）に発火する",
-          status: "確定（V-06・一部条件付き）",
-          statusClass: "status-confirmed",
+          title: "値の変更をその場で検知する",
           summary:
-            "拡張機能側がキーへの変更購読（subscribe_to_node_change_events 等）を登録しており、settings.set() が呼ばれた瞬間にコールバックが発火して内部キャッシュを書き換えます。再オープンや Stop を挟まず即座に挙動が変わります。",
-          keys: [
-            "/physics/updateToUsd",
-            "/physics/updateVelocitiesToUsd",
-            "/rtx/rendermode",
-            "/crashreporter/enabled"
-          ],
-          source:
-            "OmniPhysX.cpp:451-460, 473-482／rtx_settings_widget.py:46, 77-84＋RtxSettings.h:784-800／IWatchedConfig.h:155-156",
-          measurement:
-            "V-06 実機計測：落下中の剛体球（初期 Z=10.0）で Play 中に /physics/updateToUsd=False とすると Z=9.7875・Vz=-1.962 で USD 反映が即停止し、True へ戻すと即座に Z=8.5612・Vz=-5.232 へ更新が再開しました。",
-          pitfall:
-            "/rtx/rendermode は \"abisko\" 判定だけ初回静的キャッシュで固定されます。また /crashreporter/enabled は breakpad プラグイン読込済時のみ有効であり、/rtx/ecoMode/enabled は isaacsim.core.throttling により Play/Stop で自動上書きされます。"
+            "拡張がキーを監視しているため、set() を呼んだ瞬間にコールバックが発火して内部のキャッシュが更新されます。再オープンも Stop も要りません。",
+          keys: ["/physics/updateToUsd", "/physics/updateVelocitiesToUsd", "/rtx/rendermode"],
+          pitfall: "/rtx/ecoMode/enabled は Play と Stop のたびに自動で上書きされます（罠 4）。",
+          verifyHref: VERIFY_HREF,
+          verifyLabel: VERIFY_LABEL
         },
         "marker-script-set": {
           accent: "slate",
-          badge: "実行時点マーカー",
+          badge: "実行点",
           badgeClass: "badge-exp",
-          title: "Script Editor で settings.set() を実行した瞬間（T4 実行中）",
-          status: "切り分け基準点",
-          statusClass: "status-confirmed",
+          title: "Script Editor で set() を実行した時点",
           summary:
-            "アプリ起動完了後、ステージが開いてフレームが回っている状態（T4）で settings.set() を実行した場合、メモリ上の設定ツリーは即座に書き換わります。しかし各機能がその新値を読むタイミングは類型 1〜5 ごとに異なるため、「到達不可（要再起動）」「T2 へ戻る（再オープン）」「T3 へ戻る（Stop → 再 Play）」「次フレーム参照」「その場で発火」の 5 通りに結果が分かれます。",
+            "起動が終わり、フレームが回っている状態で set() を実行すると、メモリ上の設定値はすぐ書き換わります。しかし各機能がその値を読む時点は類型ごとに違うため、反映までの条件が 5 通りに分かれます。",
           keys: [
-            "/app/usdrt/population/utils/readLights",
             "/log/outputStreamLevel",
+            "/app/usdrt/population/utils/readLights",
             "/physics/suppressReadback",
             "/app/runLoops/main/manualModeEnabled",
             "/physics/updateToUsd"
           ],
-          source: "V-05・V-06 全 27 キーの実機切り分け検証に基づくライフサイクル分類",
-          measurement:
-            "同一の Script Editor 実行点から 5 類型の代表キーを書き換えたところ、反映までの待機条件が 5 通りすべて実測で再現されました。",
-          pitfall:
-            "settings.get() が新値を返していても、消費側が既に過去の節目（T1・T2・T3）を通過していれば挙動は変わりません。"
-        },
-        "trap-log-level": {
-          accent: "rose",
-          badge: "類型 1 の代表的罠",
-          badgeClass: "timing-startup",
-          title: "/log/outputStreamLevel と /log/enableStandardStreamOutput は起動時 1 回固定",
-          status: "確定（V-06）",
-          statusClass: "status-confirmed",
-          summary:
-            "起動処理中の configureDefaultLogger が 1 回だけ読み込むため、Script Editor で値を変えてもログ出力レベルや標準出力の有無は変わりません。実行中の変更には carb.logging API を使います。",
-          keys: [
-            "/log/outputStreamLevel",
-            "/log/enableStandardStreamOutput"
-          ],
-          source: "kit\\dev\\include\\carb\\StartupUtils.h:1233 → LoggingSettingsUtils.h:202, 277, 351-352",
-          measurement:
-            "V-06 実機確認：実行中に \"info\" を設定しても carb.log_info は出ず、\"error\" を設定しても carb.log_warn がそのまま出力され続けました。",
-          pitfall:
-            "起動時ログを詳細に取りたい場合は、必ず CLI 引数 --/log/outputStreamLevel=info で渡してください。"
-        },
-        "trap-fsd-lock": {
-          accent: "amber",
-          badge: "類型 2 の代表的罠",
-          badgeClass: "timing-stage",
-          title: "/app/useFabricSceneDelegate の片道ロックと readLights の無通知仕様",
-          status: "条件付き（V-05・V-06）",
-          statusClass: "status-conditional",
-          summary:
-            "ステージ展開時（T2）に参照されるキーのうち、/app/useFabricSceneDelegate は起動時 False だと omni.hydra.usdrt_delegate 拡張自体が未ロードになり、後から True にして再オープンしても FSD を有効化できません。",
-          keys: [
-            "/app/useFabricSceneDelegate",
-            "/app/usdrt/population/utils/readLights"
-          ],
-          source: "kit\\dev\\include\\omni\\usd\\UsdContext.h:242-247／omni.hydra.rtx\\config\\extension.toml:26（filter:setting）",
-          measurement:
-            "V-05 実測：FSD 有効環境で readLights=False 後に再オープンすると平均 RGB が [13.60, 54.15, 25.81] → [1.32, 1.27, 1.26] へ変化しました。",
-          pitfall:
-            "FSD を使う可能性があるセッションでは、必ず起動時点で /app/useFabricSceneDelegate=true を維持してください。"
-        },
-        "trap-manual-delay": {
-          accent: "blue",
-          badge: "類型 4 の代表的罠",
-          badgeClass: "timing-frame",
-          title: "/app/runLoops/main/manualModeEnabled の 1 フレーム遅延",
-          status: "確定（V-06）",
-          statusClass: "status-confirmed",
-          summary:
-            "RunLoopRunner.cpp の 1 フレーム実行順において、dt の固定値／実時間判定（L308-311）が updateSettings()（L325）より先に実行されるため、carb.settings 経由の切り替えは 1 フレーム遅れて効きます。",
-          keys: [
-            "/app/runLoops/main/manualModeEnabled",
-            "/app/runLoops/main/rateLimitFrequency"
-          ],
-          source: "IsaacSim\\source\\extensions\\omni.kit.loop-isaac\\plugins\\omni.kit.loop\\RunLoopRunner.cpp:308-311, 325, 516",
-          measurement:
-            "V-06 実測：True → False 切替後のフレーム列 dt は [0.016667, 0.008341, 0.008686, ...] となり、1 フレーム目は固定値のまま残りました。",
-          pitfall:
-            "自動ベンチマークで manualModeEnabled を切り替えた直後の 1 フレーム目を計測へ含めると、固定 dt が混入します。切替後は最低 1 フレーム以上捨ててから計測してください。"
+          pitfall: "settings.get() が新しい値を返していても、読む側がすでにその節目を通り過ぎていれば、挙動は変わりません。",
+          verifyHref: VERIFY_HREF,
+          verifyLabel: VERIFY_LABEL
         }
       };
 
       document.addEventListener("DOMContentLoaded", function () {
         if (!window.CarbDocs) return;
 
-        const inspector = window.CarbDocs.initInspector({
+        window.CarbDocs.initInspector({
           svgId: "svg-timing-timeline",
           inspectorId: "inspector-timing",
           defaultId: "type-2",
           items: TIMING_ITEMS
-        });
-
-        /* 5 類型フィルタボタンとレーンディミング連動 */
-        const filterBtns = Array.from(document.querySelectorAll("[data-lane-filter]"));
-        const laneRows = Array.from(document.querySelectorAll("#svg-timing-timeline [data-lane]"));
-
-        filterBtns.forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            const target = btn.dataset.laneFilter;
-            filterBtns.forEach(function (b) {
-              b.classList.toggle("is-active", b === btn);
-            });
-            laneRows.forEach(function (row) {
-              const show = target === "all" || row.dataset.lane === target;
-              row.classList.toggle("svg-dim", !show);
-            });
-            if (target !== "all" && inspector) {
-              inspector.select(target);
-            }
-          });
         });
       });
     })();

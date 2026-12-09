@@ -3,12 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>06 設定一覧インタラクティブビューア | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <title>06 設定ビューア | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
   <link rel="stylesheet" href="assets/theme.css" />
   <style>
     /* ==========================================================================
        06_dump_viewer.html 専用スタイル（ライトテーマ統一・常時アニメーション禁止）
        ========================================================================== */
+
+    .page-shell.wide-tool {
+      max-width: 1640px;
+    }
 
     /* 1. データ読み込み＆プライバシーパネル */
     .loader-grid {
@@ -153,7 +157,7 @@
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
     .search-row {
@@ -164,7 +168,7 @@
     }
 
     .search-input-wrap {
-      flex: 1 1 320px;
+      flex: 1 1 360px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -172,6 +176,7 @@
 
     .search-input-wrap .filter-input {
       width: 100%;
+      font-family: var(--font-sans);
     }
 
     .regex-label {
@@ -223,13 +228,45 @@
       font-size: 12px;
       font-weight: 700;
       color: var(--text-dim);
-      min-width: 94px;
+      min-width: 104px;
       white-space: nowrap;
     }
 
     .prefix-chip {
       font-family: var(--font-mono);
       font-size: 12px;
+    }
+
+    .pill-count {
+      margin-left: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.82;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .exposure-pill.is-toml:not(.is-active) {
+      border-color: var(--green-border);
+      color: #065f46;
+      background: #f0fdf4;
+    }
+
+    .exposure-pill.is-kit:not(.is-active) {
+      border-color: var(--blue-border);
+      color: #075985;
+      background: #f0f9ff;
+    }
+
+    .exposure-pill.is-internal:not(.is-active) {
+      border-color: var(--amber-border);
+      color: #92400e;
+      background: #fffbeb;
+    }
+
+    .exposure-pill.is-mirror:not(.is-active) {
+      border-color: var(--border-strong);
+      color: var(--slate-tag);
+      background: var(--bg-subtle);
     }
 
     .diff-toggle-btn {
@@ -283,12 +320,12 @@
     /* 3. メイン作業領域（ビューア＋クリック連動インスペクタの 2 列） */
     .viewer-workspace {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 430px;
-      gap: 18px;
+      grid-template-columns: minmax(0, 1fr) 416px;
+      gap: 16px;
       align-items: start;
     }
 
-    @media (max-width: 1120px) {
+    @media (max-width: 1220px) {
       .viewer-workspace {
         grid-template-columns: minmax(0, 1fr);
       }
@@ -378,14 +415,13 @@
     }
 
     .flat-table-scroll {
-      max-height: 680px;
+      max-height: 740px;
       overflow: auto;
     }
 
     .flat-table {
       width: 100%;
       border-collapse: collapse;
-      font-family: var(--font-mono);
       font-size: 12.5px;
       line-height: 1.5;
     }
@@ -400,7 +436,7 @@
       font-size: 12px;
       font-weight: 700;
       text-align: left;
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-bottom: 2px solid var(--border);
       white-space: nowrap;
     }
@@ -422,52 +458,128 @@
     }
 
     .flat-table td {
-      padding: 6px 10px;
+      padding: 8px 10px;
       vertical-align: top;
     }
 
-    .col-key {
+    /* 5 列レイアウト（キー名＋現在値 / 公開区分 / デフォルト値 / 日本語の意味 / 公式 Doc） */
+    .col-key-val {
+      min-width: 265px;
+      max-width: 370px;
+      font-family: var(--font-mono);
+    }
+
+    .cell-key-line {
       color: var(--text-main);
+      font-weight: 600;
       word-break: break-all;
-      min-width: 240px;
+      line-height: 1.45;
     }
 
-    .col-val {
-      max-width: 340px;
+    .cell-val-line {
+      margin-top: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 6px;
       word-break: break-all;
+      font-size: 12px;
     }
 
-    .col-type {
-      width: 72px;
+    .col-exp {
+      width: 128px;
       white-space: nowrap;
+    }
+
+    .cell-source {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: normal;
+      word-break: break-all;
+      line-height: 1.35;
+    }
+
+    .col-def {
+      min-width: 115px;
+      max-width: 175px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .def-diff-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+    }
+
+    .def-diff-tag {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #92400e;
+      line-height: 1.2;
+    }
+
+    .def-val-same {
+      color: var(--text-muted);
+    }
+
+    .def-val-muted {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      color: var(--text-dim);
+    }
+
+    .col-meaning {
+      min-width: 230px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-main);
+    }
+
+    .col-doc {
+      width: 96px;
       text-align: center;
+      white-space: nowrap;
+    }
+
+    .doc-none {
+      color: var(--text-dim);
+      font-family: var(--font-sans);
     }
 
     .eq-sep {
       color: var(--text-dim);
-      margin-right: 6px;
       user-select: none;
     }
 
-    /* 値の型別カラーコーディング（仕様 1-1 厳守） */
-    .val-bool-true  { color: #059669; font-weight: 700; } /* True = 緑 */
-    .val-bool-false { color: #e11d48; font-weight: 700; } /* False = 赤 */
-    .val-number     { color: #0284c7; font-weight: 600; } /* 数値 = 青 */
-    .val-str        { color: #92400e; }                   /* 文字列 = 茶 */
-    .val-none       { color: #64748b; font-style: italic; } /* None = 灰 */
-    .val-list       { color: #6d28d9; }                   /* list/tuple = 紫 */
-    .val-dict       { color: #0f766e; }                   /* dict = 青緑 */
+    /* 値の型別カラーコーディング */
+    .val-bool-true  { color: #059669; font-weight: 700; }
+    .val-bool-false { color: #e11d48; font-weight: 700; }
+    .val-number     { color: #0284c7; font-weight: 600; }
+    .val-str        { color: #92400e; }
+    .val-none       { color: #64748b; font-style: italic; }
+    .val-list       { color: #6d28d9; }
+    .val-dict       { color: #0f766e; }
 
     /* 推定型バッジ */
     .type-badge {
       display: inline-block;
-      padding: 1px 7px;
+      padding: 0 6px;
       border-radius: 4px;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       border: 1px solid transparent;
-      line-height: 1.45;
+      line-height: 1.5;
     }
 
     .type-bool  { background: var(--green-bg);  color: #065f46; border-color: var(--green-border); }
@@ -478,9 +590,16 @@
     .type-dict  { background: #ccfbf1;          color: #115e59; border-color: #5eead4; }
     .type-None  { background: var(--slate-tag-bg); color: var(--slate-tag); border-color: var(--border-strong); }
 
+    .exp-badge.exp-mini {
+      padding: 0 6px;
+      font-size: 10.5px;
+      font-family: var(--font-sans);
+      line-height: 1.45;
+    }
+
     .diff-mini-badge {
       display: inline-block;
-      margin-left: 6px;
+      margin-left: 5px;
       padding: 0 6px;
       border-radius: 999px;
       background: var(--amber-bg);
@@ -521,7 +640,7 @@
     }
 
     .tree-container {
-      max-height: 680px;
+      max-height: 740px;
       overflow: auto;
       padding: 12px 14px;
       font-family: var(--font-mono);
@@ -579,9 +698,10 @@
 
     .tree-leaf-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       gap: 6px;
-      padding: 2px 8px;
+      padding: 3px 8px;
       border-radius: 4px;
       cursor: pointer;
     }
@@ -659,7 +779,7 @@
       padding: 16px 18px;
     }
 
-    @media (max-width: 1120px) {
+    @media (max-width: 1220px) {
       .key-inspector {
         position: static;
         max-height: none;
@@ -682,6 +802,8 @@
       font-size: 15px;
       font-weight: 700;
       color: var(--text-main);
+      border: none;
+      padding: 0;
     }
 
     .insp-block {
@@ -698,9 +820,10 @@
 
     .insp-block-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px 8px;
       margin-bottom: 6px;
     }
 
@@ -709,6 +832,61 @@
       font-weight: 700;
       color: var(--text-dim);
       letter-spacing: 0.02em;
+    }
+
+    .insp-meaning-text {
+      margin: 0 0 8px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text-main);
+    }
+
+    .insp-exposure-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      margin-bottom: 8px;
+    }
+
+    .insp-source-chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .insp-exposure-alert {
+      padding: 8px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      line-height: 1.55;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+    }
+
+    .insp-exposure-alert.is-warn {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: #92400e;
+      font-weight: 600;
+    }
+
+    .insp-exposure-alert.is-safe {
+      background: #ecfdf5;
+      border-color: var(--green-border);
+      color: #065f46;
+    }
+
+    .insp-exposure-alert.is-kit {
+      background: #f0f9ff;
+      border-color: var(--blue-border);
+      color: #075985;
     }
 
     .insp-pre {
@@ -723,23 +901,46 @@
       color: var(--text-main);
       white-space: pre-wrap;
       word-break: break-all;
-      max-height: 180px;
+      max-height: 160px;
       overflow-y: auto;
+    }
+
+    .insp-pre.is-diff-highlight {
+      background: #fffbeb;
+      border-color: var(--amber-border);
+    }
+
+    .insp-sub-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 8px 0 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .insp-sub-head:first-child {
+      margin-top: 0;
     }
 
     .insp-value-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 6px;
     }
 
-    .insp-default-box {
+    .insp-counterpart-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      font-size: 12.5px;
+      gap: 5px;
+      font-size: 12px;
     }
 
     .insp-link-btn {
@@ -760,6 +961,34 @@
     .insp-link-btn:hover {
       background: var(--blue);
       color: #ffffff;
+    }
+
+    .insp-doc-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .insp-doc-label-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .insp-doc-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .insp-doc-url {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-dim);
+      word-break: break-all;
+      line-height: 1.45;
     }
 
     .insp-note {
@@ -793,19 +1022,19 @@
       <!-- 1. ヘッダー -->
       <section class="page-hero">
         <div class="hero-badges">
-          <span class="badge badge-tool">ツール</span>
+          <span class="badge badge-tool">対話型ツール</span>
           <span class="status-badge status-confirmed">実機 6,384 キー内蔵・オフライン完結</span>
         </div>
-        <h1>設定一覧インタラクティブビューア（JSON ツリー ⇄ スラッシュ・フラット検索）</h1>
+        <h1>設定ビューア（全 6,384 キー検索・意味・公開区分・公式ドキュメント対照）</h1>
         <p class="hero-sub">
-          Isaac Sim 6.2.0（<code>isaacsim.exp.full.kit</code>）の実機ダンプ全 6,384 キーをあらかじめ内蔵した、スタンドアロンの設定検索・閲覧ツールです。1 行 1 キーの高速なスラッシュ検索と折りたたみ可能な整形 JSON ツリーを即座に切り替え、本体と既定値の差分抽出や Python・CLI スニペットの 1 クリックコピーを行えます。
+          Isaac Sim 6.2.0（<code>isaacsim.exp.full.kit</code>）の実機ダンプ全 6,384 キーに、日本語の意味・デフォルト値・<code>extension.toml</code> の公開区分・NVIDIA 公式ドキュメント URL をあらかじめ統合した検索・閲覧ツールです。日本語キーワードによる意味検索、<code>extension.toml</code> 公開設定だけの絞り込み、現在値とデフォルト値の差分抽出、整形 JSON ツリー表示、Python・CLI コピースニペット生成をオフラインで行えます。
         </p>
         <div class="env-strip" aria-label="ツール仕様と内蔵データの前提条件">
           <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
           <span class="env-chip">Kit 110.4.0</span>
+          <span class="env-chip">メタデータ: 意味・既定値・公開区分・公式Doc</span>
           <span class="env-chip">入力対応: .json / .txt 自動判別</span>
           <span class="env-chip">処理場所: ブラウザ内メモリ完結</span>
-          <span class="env-chip">CLI 生成: V-04 検証ルール準拠</span>
         </div>
       </section>
 
@@ -822,7 +1051,7 @@
               </div>
             </div>
             <p class="drop-zone-desc">
-              <a href="04_handson_howto.html">04 ハンズオン・ハウツー</a> の <code>export_carb_settings_json()</code> が出力した整形 JSON（<code>.json</code>）と、<code>export_carb_settings_flat()</code> が出力したスラッシュ・フラット形式（<code>/a/b/c=Value</code> の <code>.txt</code>）の両方を自動で判別して読み込みます。
+              <a href="04_handson_howto.html#howto-dump">04 演習とレシピ（設定ダンプ出力）</a> の <code>export_carb_settings_json()</code> が出力した整形 JSON（<code>.json</code>）と、<code>export_carb_settings_flat()</code> が出力したスラッシュ・フラット形式（<code>/a/b/c=Value</code> の <code>.txt</code>）の両方を自動で判別して読み込みます。独自のダンプを読み込んだ場合でも、既知キーには内蔵メタデータを自動結合し、未知キーには <code>/*-defaults</code> 判定とプレフィックス一致による公式ドキュメント URL 推定を適用します。
             </p>
             <div class="dataset-meta-strip" id="dataset-status" aria-live="polite">
               読み込み中...
@@ -837,6 +1066,7 @@
             <ul>
               <li>初期内蔵データでは、ローカル環境のプロセス一覧・GPU 固有 ID・ファイル操作履歴を含む 3 キー（<code>/crashreporter/data/nvidia-smi</code>・<code>/crashreporter/data/systemInfo</code>・<code>/persistent/app/omniverse/fileEventHistory</code>）をプレースホルダー文字列へ置換済みです。</li>
               <li>利用者がドロップまたは選択したローカルファイルはブラウザ内のメモリ上だけで解析・表示され、外部サーバーへは一切送信されません。</li>
+              <li>Isaac Sim 本体の外部通信やクラッシュ報告の送信を遮断する設定手順は、<a href="04_handson_howto.html#howto-privacy">04 演習とレシピ（外部通信の遮断）</a> にまとめています。</li>
             </ul>
           </div>
         </div>
@@ -850,8 +1080,8 @@
               type="search"
               id="search-input"
               class="filter-input"
-              placeholder="キーワードでキー名・現在値を検索（例: readLights, rateLimit, True, vulkan）"
-              aria-label="キー名および現在値の検索キーワード"
+              placeholder="キー名・現在値・日本語の意味・定義元を検索（例: ライト, スリープ, テレメトリ, キャッシュ, readLights）"
+              aria-label="キー名・現在値・日本語の意味・定義元の検索キーワード"
               autocomplete="off"
               spellcheck="false"
             />
@@ -862,12 +1092,32 @@
             <span>正規表現モード</span>
           </label>
           <button type="button" class="diff-toggle-btn" id="btn-diff-only" aria-pressed="false">
-            <span>本体 vs デフォルト変更済みのみ抽出</span>
+            <span>デフォルトから変更済みのみ抽出</span>
             <span id="diff-count-badge">(0 件)</span>
           </button>
         </div>
 
         <div class="regex-error" id="regex-error" role="alert"></div>
+
+        <!-- extension.toml 公開区分フィルタ -->
+        <div class="filter-group-row" id="exposure-filter-bar" role="group" aria-label="公開区分フィルタ">
+          <span class="filter-group-label">公開区分</span>
+          <button type="button" class="filter-pill is-active" data-exposure="all">
+            すべて<span class="pill-count" data-exp-count="all"></span>
+          </button>
+          <button type="button" class="filter-pill exposure-pill is-toml" data-exposure="toml_only">
+            extension.toml 公開のみ<span class="pill-count" data-exp-count="toml_only"></span>
+          </button>
+          <button type="button" class="filter-pill exposure-pill is-kit" data-exposure="public_kit">
+            公開 + .kit 定義<span class="pill-count" data-exp-count="public_kit"></span>
+          </button>
+          <button type="button" class="filter-pill exposure-pill is-internal" data-exposure="internal">
+            コード内登録（非公開）<span class="pill-count" data-exp-count="internal"></span>
+          </button>
+          <button type="button" class="filter-pill exposure-pill is-mirror" data-exposure="mirror">
+            内部ミラー・状態<span class="pill-count" data-exp-count="mirror"></span>
+          </button>
+        </div>
 
         <div class="filter-group-row" id="prefix-chip-bar" role="group" aria-label="ルートプレフィックス絞り込み">
           <span class="filter-group-label">ルート絞り込み</span>
@@ -890,9 +1140,9 @@
           <button type="button" class="filter-pill" data-type="bool">bool</button>
           <button type="button" class="filter-pill" data-type="number">number</button>
           <button type="button" class="filter-pill" data-type="str">str</button>
-          <button type="button" class="filter-pill" data-type="list">list/tuple</button>
+          <button type="button" class="filter-pill" data-type="list">list / tuple</button>
           <button type="button" class="filter-pill" data-type="none">None</button>
-          <button type="button" class="filter-pill" data-type="empty_dict">空dict</button>
+          <button type="button" class="filter-pill" data-type="empty_dict">空辞書 ({})</button>
         </div>
 
         <div class="filter-summary-row">
@@ -919,7 +1169,7 @@
               aria-controls="panel-flat"
               data-tab="flat"
             >
-              スラッシュ・フラット検索（1 行 1 キー）
+              スラッシュ・フラット検索（一覧表）
             </button>
             <button
               type="button"
@@ -930,7 +1180,7 @@
               aria-controls="panel-tree"
               data-tab="tree"
             >
-              整形 JSON ツリー表示（階層を眺める用）
+              整形 JSON ツリー表示（階層ブラウズ）
             </button>
           </div>
 
@@ -943,7 +1193,7 @@
                 <button type="button" class="mode-btn" id="btn-next-page">次へ</button>
               </div>
               <div class="toolbar-group">
-                <button type="button" class="mode-btn" id="btn-toggle-show-all" aria-pressed="false">全件表示に切替（現在: 200 件／ページ）</button>
+                <button type="button" class="mode-btn" id="btn-toggle-show-all" aria-pressed="false">すべて表示に切替（現在: 200 件／ページ）</button>
               </div>
             </div>
 
@@ -951,9 +1201,11 @@
               <table class="flat-table">
                 <thead>
                   <tr>
-                    <th>キーパス（クリックで詳細を表示）</th>
-                    <th>現在値（= Value）</th>
-                    <th class="col-type">推定型</th>
+                    <th>キー名・現在値</th>
+                    <th>公開区分・定義元</th>
+                    <th>デフォルト値</th>
+                    <th>意味（日本語）</th>
+                    <th class="col-doc">公式 Doc</th>
                   </tr>
                 </thead>
                 <tbody id="flat-tbody"></tbody>
@@ -969,7 +1221,7 @@
                 <span class="paging-info" id="paging-info-bottom">1 / 1 ページ</span>
                 <button type="button" class="mode-btn" id="btn-next-page-bottom">次へ</button>
               </div>
-              <span class="paging-info">行をクリックするとキー詳細インスペクタパネルへ反映されます</span>
+              <span class="paging-info">行をクリックするとキー詳細インスペクタへ反映されます</span>
             </div>
           </div>
 
@@ -1005,7 +1257,7 @@
         <!-- クリック連動インスペクタパネル -->
         <aside class="key-inspector" id="key-inspector" aria-label="キー詳細インスペクタパネル">
           <div class="key-inspector-head">
-            <h2 class="key-inspector-title" style="border: none; padding: 0; margin: 0;">キー詳細インスペクタパネル</h2>
+            <h2 class="key-inspector-title">キー詳細インスペクタ</h2>
             <span class="badge badge-tool">クリック連動</span>
           </div>
 
@@ -1018,50 +1270,72 @@
             <pre class="insp-pre" id="insp-path" data-plain-code="true">-</pre>
           </div>
 
-          <!-- 2. 現在値と型 -->
+          <!-- 2. 日本語の意味・公開区分・定義元 -->
           <div class="insp-block">
             <div class="insp-block-head">
-              <span class="insp-label">2. 現在値と推定型</span>
-              <button type="button" class="copy-btn" id="insp-copy-val">コピー</button>
+              <span class="insp-label">2. 日本語の意味・公開区分・定義元</span>
             </div>
-            <div class="insp-value-row" id="insp-type-row"></div>
-            <pre class="insp-pre" id="insp-value" data-plain-code="true">-</pre>
+            <div class="insp-exposure-row" id="insp-exposure-row"></div>
+            <p class="insp-meaning-text" id="insp-meaning">-</p>
+            <div class="insp-exposure-alert" id="insp-exposure-note"></div>
           </div>
 
-          <!-- 3. 対応するデフォルト値 -->
+          <!-- 3. 現在値とデフォルト値の比較 -->
           <div class="insp-block">
             <div class="insp-block-head">
-              <span class="insp-label">3. 対応するデフォルト値（自動検索）</span>
+              <span class="insp-label">3. 現在値とデフォルト値の比較</span>
               <span id="insp-default-badge"></span>
             </div>
-            <div class="insp-default-box" id="insp-default-body">
-              <span style="color: var(--text-muted);">キーを選択すると対応する <code>/rtx-defaults/...</code> または <code>/defaults/...</code> を自動検索します。</span>
+
+            <div class="insp-sub-head">
+              <div class="insp-value-row">
+                <span>現在値</span>
+                <span id="insp-type-row"></span>
+              </div>
+              <button type="button" class="copy-btn" id="insp-copy-val">現在値をコピー</button>
+            </div>
+            <pre class="insp-pre" id="insp-value" data-plain-code="true">-</pre>
+
+            <div id="insp-default-section"></div>
+          </div>
+
+          <!-- 4. 公式ドキュメント -->
+          <div class="insp-block">
+            <div class="insp-block-head">
+              <span class="insp-label">4. 公式ドキュメント</span>
+            </div>
+            <div class="insp-doc-box" id="insp-doc-body">
+              <span class="def-val-muted">キーを選択すると対応する公式ドキュメントへのリンクを表示します。</span>
             </div>
           </div>
 
-          <!-- 4. Python 読み取りスニペット -->
+          <!-- 5. Python 読み取りスニペット -->
           <div class="insp-block">
             <div class="insp-block-head">
-              <span class="insp-label">4. Python 読み取りスニペット</span>
+              <span class="insp-label">5. Python 読み取りスニペット</span>
               <button type="button" class="copy-btn" id="insp-copy-py-get">コピー</button>
             </div>
             <pre class="insp-pre" id="insp-py-get" data-plain-code="true">-</pre>
           </div>
 
-          <!-- 5. Python 書き込みスニペット -->
+          <!-- 6. Python 書き込みスニペット -->
           <div class="insp-block">
             <div class="insp-block-head">
-              <span class="insp-label">5. Python 書き込みスニペット</span>
+              <span class="insp-label">6. Python 書き込みスニペット</span>
               <button type="button" class="copy-btn" id="insp-copy-py-set">コピー</button>
             </div>
             <pre class="insp-pre" id="insp-py-set" data-plain-code="true">-</pre>
+            <p class="insp-note" id="insp-py-set-note"></p>
           </div>
 
-          <!-- 6. CLI 起動引数スニペット -->
+          <!-- 7. CLI 起動引数スニペット -->
           <div class="insp-block">
             <div class="insp-block-head">
-              <span class="insp-label">6. CLI 起動引数スニペット（V-04 準拠）</span>
-              <button type="button" class="copy-btn" id="insp-copy-cli">コピー</button>
+              <span class="insp-label">7. CLI 起動引数スニペット</span>
+              <div class="toolbar-group">
+                <a class="verify-ref" href="07_verification.html#verify-priority-cli">型変換仕様 ↗</a>
+                <button type="button" class="copy-btn" id="insp-copy-cli">コピー</button>
+              </div>
             </div>
             <pre class="insp-pre" id="insp-cli" data-plain-code="true">-</pre>
             <p class="insp-note" id="insp-cli-note"></p>
@@ -1071,8 +1345,8 @@
 
       <!-- 5. ページャー -->
       <nav class="page-pager" aria-label="前後ページ移動">
-        <a class="pager-link" href="05_cheatsheet.html">← 05 チートシート</a>
-        <a class="pager-link" href="index.html">トップへ戻る →</a>
+        <a class="pager-link" href="05_cheatsheet.html">← 05 早見表</a>
+        <a class="pager-link" href="07_verification.html">07 検証と根拠 →</a>
       </nav>
     </main>
   </div>
@@ -1084,14 +1358,110 @@
       "use strict";
 
       const PAGE_SIZE = 200;
-      const DEFAULT_INITIAL_KEY = "/app/usdrt/population/utils/readLights";
+      const DEFAULT_INITIAL_KEY = "/app/runLoops/main/rateLimitEnabled";
       const MAX_AUTO_EXPAND_NODES = 1200;
+
+      /* ======================================================================
+         0. 公開区分メタ定義（.exp-badge と 1 対 1 対応）
+         ====================================================================== */
+      const EXPOSURE_INFO = {
+        toml: {
+          shortLabel: "toml 公開",
+          fullLabel: "extension.toml 公開設定",
+          cssClass: "exp-toml",
+          alertClass: "is-safe",
+          note: "extension.toml の [settings] に定義された公開設定キーです。外部から上書きして利用できます。"
+        },
+        toml_p: {
+          shortLabel: "toml 永続",
+          fullLabel: "extension.toml 公開（永続 /persistent）",
+          cssClass: "exp-toml",
+          alertClass: "is-safe",
+          note: "extension.toml に定義された永続公開設定キーです。/persistent 配下として書き換えると次のフレーム更新時に user.config.json へ自動保存されます。"
+        },
+        kit: {
+          shortLabel: ".kit 定義",
+          fullLabel: ".kit プロファイル定義設定",
+          cssClass: "exp-kit",
+          alertClass: "is-kit",
+          note: "起動プロファイル（.kit ファイル）の [settings] に定義された公開設定キーです。"
+        },
+        internal: {
+          shortLabel: "コード内登録",
+          fullLabel: "コード内登録（extension.toml 非公開）",
+          cssClass: "exp-internal",
+          alertClass: "is-warn",
+          note: "extension.toml に露出していないコード内登録キーのため、外部からの書き換えは内部実装依存（非推奨）です。"
+        },
+        def_m: {
+          shortLabel: "既定値ミラー",
+          fullLabel: "内部ミラー（初期既定値の退避）",
+          cssClass: "exp-mirror",
+          alertClass: "",
+          note: "本体キーの初期デフォルト値を Kit 内部で退避保持しているミラー領域です。通常は本体キー側を参照・変更します。"
+        },
+        flg_m: {
+          shortLabel: "フラグミラー",
+          fullLabel: "内部ミラー（変更状態・属性ビット）",
+          cssClass: "exp-mirror",
+          alertClass: "",
+          note: "RTX や UJITSO などが変更状態や内部属性ビットを管理するための内部フラグ領域です。直接書き換える対象ではありません。"
+        },
+        run_m: {
+          shortLabel: "実行時状態",
+          fullLabel: "実行時ミラー（読み取り専用状態）",
+          cssClass: "exp-mirror",
+          alertClass: "",
+          note: "実行時に環境パスやトークン解決結果などをミラー反映している読み取り専用の領域です。"
+        }
+      };
+
+      function isMirrorExposure(exp) {
+        return exp === "def_m" || exp === "flg_m" || exp === "run_m";
+      }
+
+      function getExposureInfo(exp) {
+        return EXPOSURE_INFO[exp] || EXPOSURE_INFO.internal;
+      }
+
+      function inferUnknownExposure(key) {
+        const parts = key.split("/");
+        const root = parts.length > 1 ? parts[1] : "";
+        if (root === "defaults" || root.endsWith("-defaults")) return "def_m";
+        if (root.endsWith("-flags")) return "flg_m";
+        if (key.startsWith("/app/tokens/")) return "run_m";
+        return "internal";
+      }
+
+      function resolvePrefixUrlIdx(key) {
+        const prefixTable = window.CARB_SETTINGS_PREFIX_URLS;
+        if (!Array.isArray(prefixTable)) return -1;
+        for (let i = 0; i < prefixTable.length; i++) {
+          const pref = prefixTable[i][0];
+          if (key === pref || key.startsWith(pref + "/")) {
+            return prefixTable[i][1];
+          }
+        }
+        return -1;
+      }
+
+      function resolveUrlEntry(urlIdx) {
+        const table = window.CARB_SETTINGS_URL_TABLE;
+        if (typeof urlIdx !== "number" || urlIdx < 0 || !Array.isArray(table) || urlIdx >= table.length) {
+          return { url: "", label: "" };
+        }
+        const pair = table[urlIdx];
+        if (!Array.isArray(pair) || pair.length < 2) {
+          return { url: "", label: "" };
+        }
+        return { url: String(pair[0] || ""), label: String(pair[1] || "") };
+      }
 
       /* ======================================================================
          1. Python リテラル安全な再帰下降パーサ（エッジケース対応）
          ====================================================================== */
       function parsePythonLiteral(raw) {
-        const s = raw.trim();
+        const s = String(raw == null ? "" : raw).trim();
         if (s === "") {
           return { ok: true, value: "", type: "str", isFallback: false };
         }
@@ -1207,7 +1577,7 @@
         }
 
         function parseSequence(closeChar) {
-          pos++; // consume '(' or '['
+          pos++;
           const arr = [];
           skipWs();
           if (pos < len && s[pos] === closeChar) {
@@ -1236,7 +1606,7 @@
         }
 
         function parseDict() {
-          pos++; // consume '{'
+          pos++;
           const obj = {};
           skipWs();
           if (pos < len && s[pos] === "}") {
@@ -1302,7 +1672,6 @@
           }
           return { ok: true, value: res.value, type: res.type, isFallback: false };
         } catch (err) {
-          // パース失敗時は例外を投げず安全に生文字列扱いへフォールバックする
           return { ok: false, value: s, type: "str", isFallback: true };
         }
       }
@@ -1405,7 +1774,6 @@
         const key = entry.key;
         const val = entry.value;
         const t = entry.type;
-        let note = "";
 
         if (t === "bool") {
           return { snippet: "--" + key + "=" + (val ? "true" : "false"), note: "", isWarn: false };
@@ -1417,7 +1785,7 @@
           if (val === "") {
             return {
               snippet: "--" + key + '=""',
-              note: 'V-04 検証ルールにより、空文字列は "" を明示しています。',
+              note: 'CLI 引数で空文字列を渡すため、"" を明示しています。',
               isWarn: false
             };
           }
@@ -1441,28 +1809,108 @@
           });
           return {
             snippet: "--" + key + "=[" + items.join(",") + "]",
-            note: "V-04 検証ルールにより、PowerShell でも引用符が剥がれにくい [a,b] 形式で出力しています。",
+            note: "PowerShell でも引用符が剥がれにくい [a,b] 形式で出力しています。",
             isWarn: false
           };
         }
         if (t === "dict") {
           return {
             snippet: "--" + key + "={}",
-            note: "V-04 検証により空辞書 {} の指定は有効です。",
+            note: "CLI 引数で空辞書 {} を渡すと空の辞書ノードとして解釈されます。",
             isWarn: false
           };
         }
-        // None
         return {
           snippet: "--" + key + "=null",
-          note: "注意（V-04 確定）: CLI 引数で null または None を渡すと文字列として格納されます。キーを未定義・None にする場合は Python API を使用してください。",
+          note: "注意: CLI 引数で null または None を渡すと文字列として格納されます。キーを未定義または None にする場合は Python API を使用してください。",
           isWarn: true
         };
       }
 
       /* ======================================================================
-         3. 入力テキスト自動判別（整形 JSON / スラッシュ・フラット）＆木構造変換
+         3. 入力テキスト自動判別（整形 JSON / スラッシュ・フラット）＆メタデータ結合
          ====================================================================== */
+      function enrichEntryWithMeta(entry) {
+        const metaMap = window.CARB_SETTINGS_KEY_META || {};
+        const meta = Object.prototype.hasOwnProperty.call(metaMap, entry.key) ? metaMap[entry.key] : null;
+
+        if (meta) {
+          entry.isKnownKey = true;
+          entry.exposure = meta.e || inferUnknownExposure(entry.key);
+          entry.source = meta.s || "";
+          entry.metaDefaultRaw = meta.d || "";
+          entry.meaning = meta.m || "";
+          const urlIdx = typeof meta.u === "number" ? meta.u : -1;
+          const resolved = resolveUrlEntry(urlIdx);
+          entry.docUrl = resolved.url;
+          entry.docLabel = resolved.label;
+          entry.docFromPrefixFallback = false;
+        } else {
+          entry.isKnownKey = false;
+          entry.exposure = inferUnknownExposure(entry.key);
+          entry.source = "";
+          entry.metaDefaultRaw = "";
+          entry.meaning = "";
+          const fallbackIdx = isMirrorExposure(entry.exposure) ? -1 : resolvePrefixUrlIdx(entry.key);
+          const resolved = resolveUrlEntry(fallbackIdx);
+          entry.docUrl = resolved.url;
+          entry.docLabel = resolved.label;
+          entry.docFromPrefixFallback = Boolean(resolved.url);
+        }
+
+        entry.searchMeaningLower = entry.meaning.toLowerCase();
+        entry.searchSourceLower = entry.source.toLowerCase();
+      }
+
+      function computeEffectiveDefault(entry) {
+        const rel = entry.defaultInfo;
+        // ミラーキー自身は「デフォルトから変更済み」判定の対象外
+        if (isMirrorExposure(entry.exposure)) {
+          entry.effectiveDefault = null;
+          entry.isChangedFromDefault = false;
+          return;
+        }
+
+        // 1. 内蔵メタデータのデフォルト値 (meta.d) がある場合は解析して利用
+        if (entry.metaDefaultRaw !== "") {
+          const parsed = parsePythonLiteral(entry.metaDefaultRaw);
+          const defObj = {
+            value: parsed.value,
+            type: parsed.type,
+            rawValue: entry.metaDefaultRaw,
+            isFallback: parsed.isFallback,
+            displayValue: "",
+            sourceKind: entry.source ? "defined" : "recorded",
+            sourceLabel: entry.source
+              ? (entry.exposure === "kit" ? ".kit 定義デフォルト（" + entry.source + "）" : "extension.toml 定義デフォルト（" + entry.source + "）")
+              : "記録済みデフォルト値"
+          };
+          defObj.displayValue = formatDisplayValue(defObj);
+          entry.effectiveDefault = defObj;
+          entry.isChangedFromDefault = !valuesDeepEqual(entry.value, entry.type, defObj.value, defObj.type);
+          return;
+        }
+
+        // 2. カスタムダンプ上の /*-defaults または /defaults 対応キーから取得
+        if (rel && rel.role === "default" && rel.counterpart) {
+          const cp = rel.counterpart;
+          entry.effectiveDefault = {
+            value: cp.value,
+            type: cp.type,
+            rawValue: cp.rawValue,
+            isFallback: cp.isFallback,
+            displayValue: cp.displayValue,
+            sourceKind: "mirror",
+            sourceLabel: "対応ミラーキー（" + cp.key + "）"
+          };
+          entry.isChangedFromDefault = rel.isDifferent;
+          return;
+        }
+
+        entry.effectiveDefault = null;
+        entry.isChangedFromDefault = false;
+      }
+
       function parseDataset(rawText, sourceName) {
         const cleaned = String(rawText || "").replace(/^\uFEFF/, "");
         const trimmed = cleaned.trim();
@@ -1472,7 +1920,6 @@
         let skippedLines = 0;
 
         if (trimmed.startsWith("{")) {
-          // 整形 JSON として解析を試みる
           let parsedJson = null;
           try {
             parsedJson = JSON.parse(trimmed);
@@ -1485,7 +1932,6 @@
           formatLabel = "整形 JSON (.json)";
           flattenJsonObject(parsedJson, "", entries);
         } else {
-          // スラッシュ・フラット形式（/a/b/c=Value）として解析
           formatLabel = "スラッシュ・フラット (.txt)";
           const lines = cleaned.split(/\r?\n/);
           for (let i = 0; i < lines.length; i++) {
@@ -1495,7 +1941,6 @@
               skippedLines++;
               continue;
             }
-            // 値に含まれる '='（URL クエリ等）を誤分割しないよう最初の '=' のみで 2 分割
             const eqIdx = line.indexOf("=");
             if (eqIdx <= 0) {
               skippedLines++;
@@ -1522,22 +1967,43 @@
           return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
         });
 
-        // デフォルト値との突合情報を事前計算
         const entryMap = new Map();
         for (let i = 0; i < uniqueEntries.length; i++) {
           entryMap.set(uniqueEntries[i].key, uniqueEntries[i]);
         }
 
+        // メタデータ結合・公開区分集計・デフォルト差分計算
+        const exposureCounts = {
+          all: uniqueEntries.length,
+          toml_only: 0,
+          public_kit: 0,
+          internal: 0,
+          mirror: 0
+        };
         let diffCount = 0;
+        let knownCount = 0;
+
         for (let i = 0; i < uniqueEntries.length; i++) {
           const entry = uniqueEntries[i];
-          const rel = resolveDefaultRelation(entry, entryMap);
-          entry.defaultInfo = rel;
-          entry.isChangedFromDefault = Boolean(rel && rel.role === "default" && rel.isDifferent);
+          enrichEntryWithMeta(entry);
+          if (entry.isKnownKey) knownCount++;
+
+          if (entry.exposure === "toml" || entry.exposure === "toml_p") {
+            exposureCounts.toml_only++;
+            exposureCounts.public_kit++;
+          } else if (entry.exposure === "kit") {
+            exposureCounts.public_kit++;
+          } else if (entry.exposure === "internal") {
+            exposureCounts.internal++;
+          } else if (isMirrorExposure(entry.exposure)) {
+            exposureCounts.mirror++;
+          }
+
+          entry.defaultInfo = resolveDefaultRelation(entry, entryMap);
+          computeEffectiveDefault(entry);
           if (entry.isChangedFromDefault) diffCount++;
         }
 
-        // 木構造構築時の競合チェック（値＋子キー競合は _value へ退避）
         const treeCheck = buildPlainJsonObject(uniqueEntries);
 
         return {
@@ -1545,6 +2011,8 @@
           formatLabel: formatLabel,
           entries: uniqueEntries,
           entryMap: entryMap,
+          exposureCounts: exposureCounts,
+          knownCount: knownCount,
           diffCount: diffCount,
           fallbackCount: fallbackCount,
           skippedLines: skippedLines,
@@ -1587,7 +2055,18 @@
           displayValue: "",
           searchKeyLower: key.toLowerCase(),
           searchValLower: "",
+          searchMeaningLower: "",
+          searchSourceLower: "",
+          isKnownKey: false,
+          exposure: "internal",
+          source: "",
+          metaDefaultRaw: "",
+          meaning: "",
+          docUrl: "",
+          docLabel: "",
+          docFromPrefixFallback: false,
           defaultInfo: null,
+          effectiveDefault: null,
           isChangedFromDefault: false
         };
         entry.displayValue = formatDisplayValue(entry);
@@ -1602,7 +2081,6 @@
         const rest = parts.slice(2).join("/");
 
         if (root !== "defaults" && !root.endsWith("-defaults") && !root.endsWith("-flags")) {
-          // 1. /{root}-defaults/{rest}（例: /rtx/... → /rtx-defaults/...）
           const cand1 = "/" + root + "-defaults/" + rest;
           if (entryMap.has(cand1)) {
             const defEntry = entryMap.get(cand1);
@@ -1612,7 +2090,6 @@
               isDifferent: !valuesDeepEqual(entry.value, entry.type, defEntry.value, defEntry.type)
             };
           }
-          // 2. /defaults/{root}/{rest}（例: /physics/... → /defaults/physics/...）
           const cand2 = "/defaults/" + root + "/" + rest;
           if (entryMap.has(cand2)) {
             const defEntry = entryMap.get(cand2);
@@ -1625,7 +2102,6 @@
           return null;
         }
 
-        // 逆方向：デフォルト側キーを選択したとき、対応する本体キーへ誘導する
         if (root.endsWith("-defaults")) {
           const baseRoot = root.slice(0, -"-defaults".length);
           const bodyKey = "/" + baseRoot + "/" + rest;
@@ -1651,7 +2127,6 @@
         return null;
       }
 
-      /* 木構造（JSON オブジェクト）逆変換：競合時は _value キーへ退避 */
       function buildPlainJsonObject(entries) {
         const root = {};
         const branchTag = new WeakSet();
@@ -1673,7 +2148,6 @@
               branchTag.add(nextObj);
               cur[seg] = nextObj;
             } else if (!branchTag.has(cur[seg])) {
-              // 既存パスに葉の値がある状態で子キーが来た場合、_value へ退避する
               const existingVal = cur[seg];
               const wrapped = { _value: existingVal };
               branchTag.add(wrapped);
@@ -1685,7 +2159,6 @@
 
           const last = segs[segs.length - 1];
           if (Object.prototype.hasOwnProperty.call(cur, last) && branchTag.has(cur[last])) {
-            // 先に子キー群が存在する場合、自身の値を _value へ退避する
             cur[last]._value = entry.value;
             conflictCount++;
           } else {
@@ -1695,7 +2168,6 @@
         return { jsonObject: root, conflictCount: conflictCount };
       }
 
-      /* UI 描画用ツリーノード構築（空 dict 葉と子持ちオブジェクトを正確に分離） */
       function buildUiTree(entries) {
         const root = {
           name: "root",
@@ -1732,7 +2204,6 @@
               };
               cur.childrenMap.set(seg, child);
             } else if (!child.isBranch) {
-              // 葉だったノードに子キーが追加された場合、元の葉を _value 子ノードへ退避
               const oldEntry = child.entry;
               child.isBranch = true;
               child.entry = null;
@@ -1798,20 +2269,20 @@
       const state = {
         dataset: null,
         filtered: [],
-        activeTab: "flat", // "flat" | "tree"
+        activeTab: "flat",
         searchQuery: "",
         regexMode: false,
         regexObj: null,
         regexError: "",
-        selectedPrefixes: new Set(), // 空 = すべて
+        exposureFilter: "all", // "all" | "toml_only" | "public_kit" | "internal" | "mirror"
+        selectedPrefixes: new Set(),
         typeFilter: "all",
         diffOnly: false,
         page: 1,
         showAll: false,
         selectedKey: null,
-        // ツリー状態
         treeRoot: null,
-        treeMode: "depth1", // "collapse" | "depth1" | "depth2" | "matched"
+        treeMode: "depth1",
         expandedPaths: new Set(),
         showJsonText: false,
         jsonTextCache: null
@@ -1829,6 +2300,7 @@
         regexError: document.getElementById("regex-error"),
         btnDiffOnly: document.getElementById("btn-diff-only"),
         diffCountBadge: document.getElementById("diff-count-badge"),
+        exposureBar: document.getElementById("exposure-filter-bar"),
         prefixBar: document.getElementById("prefix-chip-bar"),
         typeBar: document.getElementById("type-filter-bar"),
         matchCounter: document.getElementById("match-counter"),
@@ -1862,15 +2334,20 @@
         // インスペクタ
         inspPath: document.getElementById("insp-path"),
         inspCopyPath: document.getElementById("insp-copy-path"),
+        inspExposureRow: document.getElementById("insp-exposure-row"),
+        inspMeaning: document.getElementById("insp-meaning"),
+        inspExposureNote: document.getElementById("insp-exposure-note"),
         inspTypeRow: document.getElementById("insp-type-row"),
         inspValue: document.getElementById("insp-value"),
         inspCopyVal: document.getElementById("insp-copy-val"),
         inspDefaultBadge: document.getElementById("insp-default-badge"),
-        inspDefaultBody: document.getElementById("insp-default-body"),
+        inspDefaultSection: document.getElementById("insp-default-section"),
+        inspDocBody: document.getElementById("insp-doc-body"),
         inspPyGet: document.getElementById("insp-py-get"),
         inspCopyPyGet: document.getElementById("insp-copy-py-get"),
         inspPySet: document.getElementById("insp-py-set"),
         inspCopyPySet: document.getElementById("insp-copy-py-set"),
+        inspPySetNote: document.getElementById("insp-py-set-note"),
         inspCli: document.getElementById("insp-cli"),
         inspCopyCli: document.getElementById("insp-copy-cli"),
         inspCliNote: document.getElementById("insp-cli-note")
@@ -1943,9 +2420,19 @@
         }
       }
 
+      function matchesExposureFilter(exposure, filterMode) {
+        if (filterMode === "all") return true;
+        if (filterMode === "toml_only") return exposure === "toml" || exposure === "toml_p";
+        if (filterMode === "public_kit") return exposure === "toml" || exposure === "toml_p" || exposure === "kit";
+        if (filterMode === "internal") return exposure === "internal";
+        if (filterMode === "mirror") return isMirrorExposure(exposure);
+        return true;
+      }
+
       function hasAnyFilterActive() {
         return (
           state.searchQuery.length > 0 ||
+          state.exposureFilter !== "all" ||
           state.selectedPrefixes.size > 0 ||
           state.typeFilter !== "all" ||
           state.diffOnly
@@ -1955,7 +2442,6 @@
       function applyFilters(resetPage) {
         if (!state.dataset) return;
 
-        // 正規表現バリデーション
         state.regexObj = null;
         state.regexError = "";
         if (state.regexMode && state.searchQuery.length > 0) {
@@ -1982,12 +2468,17 @@
           for (let i = 0; i < allEntries.length; i++) {
             const e = allEntries[i];
 
-            // 1. ルートプレフィックス絞り込み
+            // 1. extension.toml 公開区分フィルタ
+            if (!matchesExposureFilter(e.exposure, state.exposureFilter)) {
+              continue;
+            }
+
+            // 2. ルートプレフィックス絞り込み
             if (state.selectedPrefixes.size > 0 && !state.selectedPrefixes.has(e.rootPrefix)) {
               continue;
             }
 
-            // 2. 型フィルタ
+            // 3. 型フィルタ
             if (state.typeFilter !== "all") {
               if (state.typeFilter === "bool" && e.type !== "bool") continue;
               if (state.typeFilter === "number" && e.type !== "int" && e.type !== "float") continue;
@@ -1997,19 +2488,29 @@
               if (state.typeFilter === "empty_dict" && !(e.type === "dict" && Object.keys(e.value || {}).length === 0)) continue;
             }
 
-            // 3. 本体 vs デフォルト差分モード
+            // 4. デフォルト差分モード
             if (state.diffOnly && !e.isChangedFromDefault) {
               continue;
             }
 
-            // 4. キーワード検索（キー名・値の両方）
+            // 5. キーワード検索（キー名・現在値・日本語の意味・定義元）
             if (state.searchQuery.length > 0) {
               if (state.regexMode && state.regexObj) {
-                if (!state.regexObj.test(e.key) && !state.regexObj.test(e.displayValue)) {
+                if (
+                  !state.regexObj.test(e.key) &&
+                  !state.regexObj.test(e.displayValue) &&
+                  !state.regexObj.test(e.meaning) &&
+                  !state.regexObj.test(e.source)
+                ) {
                   continue;
                 }
               } else {
-                if (!e.searchKeyLower.includes(qLower) && !e.searchValLower.includes(qLower)) {
+                if (
+                  !e.searchKeyLower.includes(qLower) &&
+                  !e.searchValLower.includes(qLower) &&
+                  !e.searchMeaningLower.includes(qLower) &&
+                  !e.searchSourceLower.includes(qLower)
+                ) {
                   continue;
                 }
               }
@@ -2023,16 +2524,13 @@
         state.jsonTextCache = null;
         if (resetPage) state.page = 1;
 
-        // 件数カウンター更新
         const totalStr = state.dataset.entries.length.toLocaleString("ja-JP");
         const matchStr = state.filtered.length.toLocaleString("ja-JP");
         dom.matchCounter.innerHTML =
           '全 <span class="match-num">' + totalStr + '</span> キー中 <span class="match-num">' + matchStr + "</span> 件一致";
 
-        // 両タブのデータ構造を更新し、現在のタブを描画
         state.treeRoot = buildUiTree(state.filtered);
         if (hasAnyFilterActive() && state.filtered.length > 0 && state.filtered.length <= 250) {
-          // 絞り込み結果が少数なら自動で検索一致ノード展開へ切り替えると見やすい
           computeExpandedPaths("matched");
         } else {
           computeExpandedPaths(state.treeMode);
@@ -2042,7 +2540,7 @@
       }
 
       /* ======================================================================
-         6. タブ A：スラッシュ・フラット検索テーブル描画（ページング対応）
+         6. タブ A：スラッシュ・フラット検索テーブル描画（5 列＋ページング対応）
          ====================================================================== */
       function renderFlatView() {
         const list = state.filtered;
@@ -2066,33 +2564,92 @@
         const frag = document.createDocumentFragment();
         for (let i = startIdx; i < endIdx; i++) {
           const e = list[i];
+          const expInfo = getExposureInfo(e.exposure);
           const tr = document.createElement("tr");
           tr.dataset.key = e.key;
           tr.tabIndex = 0;
           if (e.key === state.selectedKey) tr.classList.add("is-selected");
 
-          const tdKey = document.createElement("td");
-          tdKey.className = "col-key";
-          tdKey.innerHTML =
-            highlightMatches(e.key) +
-            (e.isChangedFromDefault ? '<span class="diff-mini-badge">変更済み</span>' : "");
+          // 列 1: キー名＋現在値（型バッジ付き）
+          const tdKeyVal = document.createElement("td");
+          tdKeyVal.className = "col-key-val";
+          const dispVal = e.displayValue.length > 140 ? e.displayValue.slice(0, 140) + "…" : e.displayValue;
+          const valTitleAttr = e.displayValue.length > 140 ? ' title="' + escHtml(e.displayValue) + '"' : "";
+          tdKeyVal.innerHTML =
+            '<div class="cell-key-line">' +
+              highlightMatches(e.key) +
+              (e.isChangedFromDefault ? '<span class="diff-mini-badge">変更済み</span>' : "") +
+            "</div>" +
+            '<div class="cell-val-line"' + valTitleAttr + ">" +
+              '<span class="eq-sep">=</span>' +
+              '<span class="' + getValueColorClass(e) + '">' + highlightMatches(dispVal) + "</span>" +
+              '<span class="type-badge type-' + escHtml(e.type) + '">' + escHtml(e.type) + "</span>" +
+            "</div>";
 
-          const tdVal = document.createElement("td");
-          tdVal.className = "col-val";
-          const disp = e.displayValue.length > 220 ? e.displayValue.slice(0, 220) + "…" : e.displayValue;
-          tdVal.title = e.displayValue.length > 220 ? e.displayValue : "";
-          tdVal.innerHTML =
-            '<span class="eq-sep">=</span><span class="' + getValueColorClass(e) + '">' +
-            highlightMatches(disp) +
-            "</span>";
+          // 列 2: 公開区分バッジ（.exp-badge）＋定義元
+          const tdExp = document.createElement("td");
+          tdExp.className = "col-exp";
+          tdExp.innerHTML =
+            '<span class="exp-badge ' + expInfo.cssClass + '" title="' + escHtml(expInfo.fullLabel) + '">' +
+              escHtml(expInfo.shortLabel) +
+            "</span>" +
+            (e.source ? '<div class="cell-source">' + highlightMatches(e.source) + "</div>" : "");
 
-          const tdType = document.createElement("td");
-          tdType.className = "col-type";
-          tdType.innerHTML = '<span class="type-badge type-' + escHtml(e.type) + '">' + escHtml(e.type) + "</span>";
+          // 列 3: デフォルト値（現在値と異なる場合は視覚強調）
+          const tdDef = document.createElement("td");
+          tdDef.className = "col-def";
+          if (e.effectiveDefault) {
+            const defStr = e.effectiveDefault.displayValue;
+            const shortDef = defStr.length > 72 ? defStr.slice(0, 72) + "…" : defStr;
+            const defTitleAttr = defStr.length > 72 ? ' title="' + escHtml(defStr) + '"' : "";
+            if (e.isChangedFromDefault) {
+              tdDef.innerHTML =
+                '<div class="def-diff-cell"' + defTitleAttr + ">" +
+                  '<span class="def-diff-tag">既定値と差異</span>' +
+                  '<span class="' + getValueColorClass(e.effectiveDefault) + '">' + escHtml(shortDef) + "</span>" +
+                "</div>";
+            } else {
+              tdDef.innerHTML = '<span class="def-val-same"' + defTitleAttr + ">" + escHtml(shortDef) + "</span>";
+            }
+          } else if (e.exposure === "def_m") {
+            tdDef.innerHTML = '<span class="def-val-muted">既定値ミラー</span>';
+          } else {
+            tdDef.innerHTML = '<span class="def-val-muted">—</span>';
+          }
 
-          tr.appendChild(tdKey);
-          tr.appendChild(tdVal);
-          tr.appendChild(tdType);
+          // 列 4: 日本語の意味（m）
+          const tdMeaning = document.createElement("td");
+          tdMeaning.className = "col-meaning";
+          if (e.meaning) {
+            tdMeaning.innerHTML = highlightMatches(e.meaning);
+          } else {
+            tdMeaning.innerHTML = '<span class="def-val-muted">未登録キー（カスタムダンプ固有）</span>';
+          }
+
+          // 列 5: 公式 Doc リンク（クリック時は stopPropagation で外部タブ遷移）
+          const tdDoc = document.createElement("td");
+          tdDoc.className = "col-doc";
+          if (e.docUrl) {
+            const a = document.createElement("a");
+            a.className = "doc-url-link";
+            a.href = e.docUrl;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = "公式Doc ↗";
+            a.title = e.docLabel ? e.docLabel + " (" + e.docUrl + ")" : e.docUrl;
+            a.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+            });
+            tdDoc.appendChild(a);
+          } else {
+            tdDoc.innerHTML = '<span class="doc-none">—</span>';
+          }
+
+          tr.appendChild(tdKeyVal);
+          tr.appendChild(tdExp);
+          tr.appendChild(tdDef);
+          tr.appendChild(tdMeaning);
+          tr.appendChild(tdDoc);
           frag.appendChild(tr);
         }
 
@@ -2105,7 +2662,7 @@
         const text = state.filtered.length === 0
           ? "0 件"
           : (state.showAll
-              ? "全件表示（1〜" + state.filtered.length.toLocaleString("ja-JP") + " 件）"
+              ? "すべて表示（1〜" + state.filtered.length.toLocaleString("ja-JP") + " 件）"
               : page + " / " + totalPages + " ページ（" + fromNum.toLocaleString("ja-JP") + "〜" + toNum.toLocaleString("ja-JP") + " 件目）");
 
         dom.pagingInfo.textContent = text;
@@ -2122,11 +2679,11 @@
         dom.btnToggleShowAll.setAttribute("aria-pressed", state.showAll ? "true" : "false");
         dom.btnToggleShowAll.textContent = state.showAll
           ? "ページング（200 件／ページ）に戻す"
-          : "全件表示に切替（現在: 200 件／ページ）";
+          : "すべて表示に切替（現在: 200 件／ページ）";
       }
 
       /* ======================================================================
-         7. タブ B：整形 JSON ツリー表示（遅延 DOM 生成で 6,384 キーでも高速）
+         7. タブ B：整形 JSON ツリー表示（遅延 DOM 生成＋公開区分ミニバッジ）
          ====================================================================== */
       function computeExpandedPaths(mode) {
         state.treeMode = mode;
@@ -2135,9 +2692,8 @@
 
         if (state.treeRoot) {
           if (mode === "collapse") {
-            // すべて折りたたむ（ルート直下をすべて閉じ状態で表示）
+            // すべて折りたたむ
           } else if (mode === "depth1") {
-            // 深さ 1（/app, /rtx 等）を展開し、その直下を見せる
             const children = state.treeRoot.children;
             for (let i = 0; i < children.length; i++) {
               if (children[i].isBranch) set.add(children[i].path);
@@ -2155,13 +2711,12 @@
             }
           } else if (mode === "matched") {
             if (!hasAnyFilterActive()) {
-              note = "検索キーワードまたはフィルタが未指定のため、深さ 1 まで展開しています。キーワードを入力するかルート・型で絞り込むと一致ノードのみ自動展開できます。";
+              note = "検索キーワードまたはフィルタが未指定のため、深さ 1 まで展開しています。キーワードを入力するか公開区分・ルート・値の種類で絞り込むと一致ノードのみ自動展開できます。";
               const c1 = state.treeRoot.children;
               for (let i = 0; i < c1.length; i++) {
                 if (c1[i].isBranch) set.add(c1[i].path);
               }
             } else {
-              // 絞り込み済みツリーの全ブランチを展開（極端に多い場合は上限で安全に停止）
               let truncated = false;
               const stack = [state.treeRoot];
               while (stack.length > 0) {
@@ -2323,10 +2878,14 @@
 
       function createTreeLeafEl(node) {
         const e = node.entry;
+        const expInfo = getExposureInfo(e.exposure);
         const row = document.createElement("div");
         row.className = "tree-leaf-row";
         row.dataset.key = e.key;
         row.tabIndex = 0;
+        if (e.meaning) {
+          row.title = e.meaning + (e.source ? " [" + e.source + "]" : "");
+        }
         if (e.key === state.selectedKey) row.classList.add("is-selected");
 
         const keySpan = document.createElement("span");
@@ -2339,17 +2898,23 @@
 
         const valSpan = document.createElement("span");
         valSpan.className = "tree-leaf-val " + getValueColorClass(e);
-        const disp = e.displayValue.length > 180 ? e.displayValue.slice(0, 180) + "…" : e.displayValue;
+        const disp = e.displayValue.length > 160 ? e.displayValue.slice(0, 160) + "…" : e.displayValue;
         valSpan.innerHTML = highlightMatches(disp);
 
         const typeBadge = document.createElement("span");
         typeBadge.className = "type-badge type-" + e.type;
         typeBadge.textContent = e.type;
 
+        const expBadge = document.createElement("span");
+        expBadge.className = "exp-badge exp-mini " + expInfo.cssClass;
+        expBadge.textContent = expInfo.shortLabel;
+        expBadge.title = expInfo.fullLabel;
+
         row.appendChild(keySpan);
         row.appendChild(colon);
         row.appendChild(valSpan);
         row.appendChild(typeBadge);
+        row.appendChild(expBadge);
 
         if (e.isChangedFromDefault) {
           const diffTag = document.createElement("span");
@@ -2396,12 +2961,13 @@
       }
 
       /* ======================================================================
-         8. クリック連動インスペクタ描画
+         8. クリック連動インスペクタ描画（4 メタデータ項目＋スニペット統合）
          ====================================================================== */
       function selectKey(key) {
         if (!state.dataset || !state.dataset.entryMap.has(key)) return;
         state.selectedKey = key;
         const entry = state.dataset.entryMap.get(key);
+        const expInfo = getExposureInfo(entry.exposure);
 
         // フラット表およびツリー内の選択ハイライトを更新
         dom.flatTbody.querySelectorAll("tr.is-selected").forEach(function (el) {
@@ -2421,48 +2987,101 @@
         // 1. フルパス
         dom.inspPath.textContent = entry.key;
 
-        // 2. 現在値と型
+        // 2. 日本語の意味・公開区分・定義元
+        dom.inspExposureRow.innerHTML =
+          '<span class="exp-badge ' + expInfo.cssClass + '">' + escHtml(expInfo.fullLabel) + "</span>" +
+          (entry.source
+            ? '<span class="insp-source-chip" title="定義元ファイルまたは拡張名">定義元: ' + escHtml(entry.source) + "</span>"
+            : "");
+
+        dom.inspMeaning.textContent = entry.meaning || "内蔵メタデータに登録のないカスタムダンプ固有のキーです。";
+        dom.inspExposureNote.className = "insp-exposure-alert" + (expInfo.alertClass ? " " + expInfo.alertClass : "");
+        dom.inspExposureNote.textContent = expInfo.note;
+
+        // 3. 現在値とデフォルト値の比較
         dom.inspTypeRow.innerHTML =
           '<span class="type-badge type-' + escHtml(entry.type) + '">' + escHtml(entry.type) + "</span>" +
           (entry.isFallback ? '<span class="insp-fallback-tag">生文字列フォールバック</span>' : "");
         dom.inspValue.className = "insp-pre " + getValueColorClass(entry);
         dom.inspValue.textContent = entry.displayValue;
 
-        // 3. 対応デフォルト値
         const rel = entry.defaultInfo;
-        if (!rel) {
-          dom.inspDefaultBadge.innerHTML = '<span class="status-badge status-unverified">対応キーなし</span>';
-          dom.inspDefaultBody.innerHTML =
-            '<span style="color: var(--text-muted);">このキーに対応する <code>/*-defaults/...</code> または <code>/defaults/...</code> エントリは現在のデータ内に存在しません。</span>';
-        } else {
-          const cp = rel.counterpart;
-          const badgeHtml = rel.isDifferent
+        let defHtml = "";
+
+        if (isMirrorExposure(entry.exposure)) {
+          dom.inspDefaultBadge.innerHTML = '<span class="status-badge status-unverified">' + escHtml(expInfo.shortLabel) + "</span>";
+        } else if (entry.effectiveDefault) {
+          dom.inspDefaultBadge.innerHTML = entry.isChangedFromDefault
             ? '<span class="status-badge status-conditional">デフォルトから変更済み</span>'
             : '<span class="status-badge status-confirmed">デフォルトと一致</span>';
-          dom.inspDefaultBadge.innerHTML = badgeHtml;
 
-          const roleLabel = rel.role === "default" ? "対応デフォルトキー" : "対応する本体キー";
-          dom.inspDefaultBody.innerHTML =
-            '<div><span style="color: var(--text-dim); font-size: 11.5px; font-weight: 700;">' + escHtml(roleLabel) + "（クリックで選択移動）</span></div>" +
-            '<button type="button" class="insp-link-btn" id="insp-jump-counterpart">' + escHtml(cp.key) + "</button>" +
-            '<pre class="insp-pre ' + getValueColorClass(cp) + '" data-plain-code="true">' + escHtml(cp.displayValue) + "</pre>";
-
-          const jumpBtn = document.getElementById("insp-jump-counterpart");
-          if (jumpBtn) {
-            jumpBtn.addEventListener("click", function () {
-              selectKey(cp.key);
-            });
-          }
+          const defCls = "insp-pre " + getValueColorClass(entry.effectiveDefault) + (entry.isChangedFromDefault ? " is-diff-highlight" : "");
+          defHtml +=
+            '<div class="insp-sub-head"><span>デフォルト値（' + escHtml(entry.effectiveDefault.sourceLabel) + "）</span></div>" +
+            '<pre class="' + defCls + '" data-plain-code="true">' + escHtml(entry.effectiveDefault.displayValue) + "</pre>";
+        } else {
+          dom.inspDefaultBadge.innerHTML = '<span class="status-badge status-unverified">デフォルト未記録</span>';
+          defHtml +=
+            '<p class="insp-note">このキーの定義デフォルト値および対応する <code>/*-defaults</code> エントリは登録されていません。</p>';
         }
 
-        // 4. Python 読み取りスニペット
+        if (rel && rel.counterpart) {
+          const cp = rel.counterpart;
+          const roleLabel = rel.role === "default" ? "実行時の対応デフォルトミラーキー" : "対応する本体設定キー";
+          const mirrorDiffTag = rel.isDifferent
+            ? '<span class="diff-mini-badge">本体と差異あり</span>'
+            : "";
+          defHtml +=
+            '<div class="insp-counterpart-box">' +
+              '<div><span style="color: var(--text-dim); font-weight: 700;">' + escHtml(roleLabel) + "（クリックで選択移動）</span>" + mirrorDiffTag + "</div>" +
+              '<button type="button" class="insp-link-btn" id="insp-jump-counterpart">' + escHtml(cp.key) + "</button>" +
+              '<pre class="insp-pre ' + getValueColorClass(cp) + '" data-plain-code="true">' + escHtml(cp.displayValue) + "</pre>" +
+            "</div>";
+        }
+
+        dom.inspDefaultSection.innerHTML = defHtml;
+        const jumpBtn = document.getElementById("insp-jump-counterpart");
+        if (jumpBtn && rel && rel.counterpart) {
+          jumpBtn.addEventListener("click", function () {
+            selectKey(rel.counterpart.key);
+          });
+        }
+
+        // 4. 公式ドキュメント
+        if (entry.docUrl) {
+          const fallbackBadge = entry.docFromPrefixFallback
+            ? '<span class="insp-fallback-tag">プレフィックス推定</span>'
+            : "";
+          dom.inspDocBody.innerHTML =
+            '<div class="insp-doc-label-row">' +
+              '<span class="insp-doc-title">' + escHtml(entry.docLabel || "NVIDIA 公式ドキュメント") + "</span>" +
+              fallbackBadge +
+            "</div>" +
+            '<div><a class="doc-url-link" href="' + escHtml(entry.docUrl) + '" target="_blank" rel="noopener noreferrer">公式ドキュメントを開く ↗</a></div>' +
+            '<div class="insp-doc-url">' + escHtml(entry.docUrl) + "</div>";
+        } else {
+          dom.inspDocBody.innerHTML =
+            '<span class="def-val-muted">この設定キーに対応する公式ドキュメント URL は登録されていません。</span>';
+        }
+
+        // 5. Python 読み取りスニペット
         dom.inspPyGet.textContent = "carb.settings.get_settings().get(" + JSON.stringify(entry.key) + ")";
 
-        // 5. Python 書き込みスニペット
+        // 6. Python 書き込みスニペット
         dom.inspPySet.textContent =
           "carb.settings.get_settings().set(" + JSON.stringify(entry.key) + ", " + formatPythonLiteral(entry.value, entry.type) + ")";
+        if (isMirrorExposure(entry.exposure)) {
+          dom.inspPySetNote.textContent = "このキーは内部ミラーまたは実行時状態のため、通常は直接 set() で書き換えません。";
+          dom.inspPySetNote.className = "insp-note is-warn";
+        } else if (entry.exposure === "internal") {
+          dom.inspPySetNote.textContent = "コード内登録の非公開キーのため、バージョン更新で名前や挙動が変わる可能性があります。";
+          dom.inspPySetNote.className = "insp-note is-warn";
+        } else {
+          dom.inspPySetNote.textContent = "";
+          dom.inspPySetNote.className = "insp-note";
+        }
 
-        // 6. CLI 起動引数スニペット
+        // 7. CLI 起動引数スニペット
         const cli = formatCliArg(entry);
         dom.inspCli.textContent = cli.snippet;
         dom.inspCliNote.textContent = cli.note;
@@ -2472,13 +3091,27 @@
       /* ======================================================================
          9. データセット読み込み・状態反映
          ====================================================================== */
+      function updateExposurePillCounts(exposureCounts) {
+        const keys = ["all", "toml_only", "public_kit", "internal", "mirror"];
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          const el = dom.exposureBar.querySelector('[data-exp-count="' + k + '"]');
+          if (el) {
+            const num = exposureCounts[k] || 0;
+            el.textContent = "(" + num.toLocaleString("ja-JP") + ")";
+          }
+        }
+      }
+
       function loadDatasetFromText(rawText, sourceName) {
         try {
           const ds = parseDataset(rawText, sourceName);
           state.dataset = ds;
 
-          // ステータスバー更新
           const extraNotes = [];
+          if (ds.knownCount < ds.entries.length) {
+            extraNotes.push("内蔵メタデータ一致: " + ds.knownCount.toLocaleString("ja-JP") + " 件");
+          }
           if (ds.fallbackCount > 0) extraNotes.push("生文字列フォールバック: " + ds.fallbackCount + " 件");
           if (ds.conflictCount > 0) extraNotes.push("_value 退避競合: " + ds.conflictCount + " 件");
           if (ds.skippedLines > 0) extraNotes.push("対象外行スキップ: " + ds.skippedLines + " 件");
@@ -2487,14 +3120,15 @@
             "<span>読み込み中データ: <strong>" + escHtml(ds.sourceName) + "</strong></span>" +
             "<span>形式: <strong>" + escHtml(ds.formatLabel) + "</strong></span>" +
             "<span>総キー数: <strong>" + ds.entries.length.toLocaleString("ja-JP") + " 件</strong></span>" +
+            "<span>toml 公開: <strong>" + ds.exposureCounts.toml_only.toLocaleString("ja-JP") + " 件</strong></span>" +
             "<span>デフォルト差分: <strong>" + ds.diffCount.toLocaleString("ja-JP") + " 件</strong></span>" +
             (extraNotes.length ? "<span>(" + escHtml(extraNotes.join(" / ")) + ")</span>" : "");
 
           dom.diffCountBadge.textContent = "(" + ds.diffCount.toLocaleString("ja-JP") + " 件)";
+          updateExposurePillCounts(ds.exposureCounts);
 
           applyFilters(true);
 
-          // 初期選択キーを設定（空箱を防止）
           if (ds.entryMap.has(DEFAULT_INITIAL_KEY)) {
             selectKey(DEFAULT_INITIAL_KEY);
           } else if (ds.entries.length > 0) {
@@ -2590,11 +3224,22 @@
           applyFilters(true);
         });
 
-        // 本体 vs デフォルト比較トグル
+        // デフォルト差分トグル
         dom.btnDiffOnly.addEventListener("click", function () {
           state.diffOnly = !state.diffOnly;
           dom.btnDiffOnly.classList.toggle("is-active", state.diffOnly);
           dom.btnDiffOnly.setAttribute("aria-pressed", state.diffOnly ? "true" : "false");
+          applyFilters(true);
+        });
+
+        // extension.toml 公開区分フィルタ
+        dom.exposureBar.addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-exposure]");
+          if (!btn) return;
+          state.exposureFilter = btn.dataset.exposure;
+          dom.exposureBar.querySelectorAll("button[data-exposure]").forEach(function (b) {
+            b.classList.toggle("is-active", b.dataset.exposure === state.exposureFilter);
+          });
           applyFilters(true);
         });
 
@@ -2633,11 +3278,15 @@
           state.searchQuery = "";
           dom.regexToggle.checked = false;
           state.regexMode = false;
+          state.exposureFilter = "all";
           state.selectedPrefixes.clear();
           state.typeFilter = "all";
           state.diffOnly = false;
           dom.btnDiffOnly.classList.remove("is-active");
           dom.btnDiffOnly.setAttribute("aria-pressed", "false");
+          dom.exposureBar.querySelectorAll("button[data-exposure]").forEach(function (b) {
+            b.classList.toggle("is-active", b.dataset.exposure === "all");
+          });
           syncPrefixChipUi();
           dom.typeBar.querySelectorAll("button[data-type]").forEach(function (b) {
             b.classList.toggle("is-active", b.dataset.type === "all");
@@ -2661,12 +3310,14 @@
           });
         });
 
-        // フラット行クリック（イベント委譲）
+        // フラット行クリック（公式Docリンク時は行選択を行わず外部リンク優先）
         dom.flatTbody.addEventListener("click", function (ev) {
+          if (ev.target.closest("a.doc-url-link")) return;
           const tr = ev.target.closest("tr[data-key]");
           if (tr) selectKey(tr.dataset.key);
         });
         dom.flatTbody.addEventListener("keydown", function (ev) {
+          if (ev.target.closest("a.doc-url-link")) return;
           if (ev.key === "Enter" || ev.key === " ") {
             const tr = ev.target.closest("tr[data-key]");
             if (tr) {
