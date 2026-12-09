@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>コード読解マップ・最小リファレンス実装の解説 — myext.robot.geometric_newton</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --text-strong: #0f172a;
+  --muted: #64748b;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+  --c1: #2563eb; --c1-bg: #dbeafe;
+  --c2: #059669; --c2-bg: #d1fae5;
+  --c3: #d97706; --c3-bg: #fef3c7;
+  --c4: #7c3aed; --c4-bg: #ede9fe;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 0.6rem 1.4rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.8rem; flex-wrap: wrap;
+}
+.topbar-title {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-weight: 700; color: var(--text-strong); font-size: 0.94rem;
+}
+.doc-type-pill {
+  display: inline-block; padding: 0.12rem 0.6rem; border-radius: 999px;
+  font-size: 0.76rem; font-weight: 700;
+}
+.pill-exp { background: var(--c4-bg); color: var(--c4); }
+
+.topbar-nav { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.nav-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.32rem 0.72rem; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-strong); text-decoration: none;
+  font-size: 0.81rem; font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.nav-btn:hover { background: var(--c1-bg); border-color: var(--c1); color: var(--c1); }
+.nav-btn.is-active { background: var(--c1); border-color: var(--c1); color: #fff; }
+
+.page-layout {
+  max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: 260px minmax(0, 1fr);
+  gap: 2.2rem; padding: 1.8rem 1.5rem 5rem;
+}
+@media (max-width: 1060px) {
+  .page-layout { grid-template-columns: 1fr; }
+  .toc-rail { display: none; }
+}
+.toc-rail {
+  position: sticky; top: 4.6rem; align-self: start;
+  max-height: calc(100vh - 5.6rem); overflow-y: auto; padding-right: 0.4rem;
+}
+.toc-label {
+  font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--muted); margin: 0 0 0.55rem;
+}
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0.14rem 0; }
+.toc a {
+  display: block; padding: 0.28rem 0.6rem;
+  border-left: 2px solid var(--border-light);
+  color: var(--muted); text-decoration: none;
+  font-size: 0.81rem; line-height: 1.4;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.toc a:hover { color: var(--text-strong); border-left-color: var(--border); }
+.toc a.is-current {
+  color: var(--c1); border-left-color: var(--c1);
+  background: var(--c1-bg); font-weight: 700; border-radius: 0 6px 6px 0;
+}
+
+.prose { max-width: 68ch; line-height: 1.82; color: var(--text); }
+.prose ul, .prose ol { padding-left: 1.35rem; margin: 0.35rem 0 1.05rem; }
+.prose li { margin-bottom: 0.45rem; }
+.hero { margin-bottom: 2rem; padding-bottom: 1.35rem; border-bottom: 1px solid var(--border-light); }
+.hero h1 { margin: 0 0 0.6rem; font-size: 1.82rem; line-height: 1.32; color: var(--text-strong); }
+.hero-lead { max-width: 68ch; color: var(--muted); font-size: 0.98rem; margin: 0; }
+
+section { scroll-margin-top: 5rem; }
+h2 {
+  margin-top: 2.8rem; margin-bottom: 0.7rem; font-size: 1.38rem;
+  color: var(--text-strong); padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--border-light);
+}
+h3 { margin-top: 1.9rem; margin-bottom: 0.45rem; font-size: 1.08rem; color: var(--text-strong); }
+p { margin-top: 0; margin-bottom: 1rem; }
+
+.ref-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.42em; height: 1.42em; padding: 0 0.32em; border-radius: 999px;
+  font-size: 0.78em; font-weight: 700; color: #fff; background: var(--c1);
+  cursor: pointer; vertical-align: 0.06em; margin-right: 0.22em; user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.ref-badge[data-color="1"] { background: var(--c1); }
+.ref-badge[data-color="2"] { background: var(--c2); }
+.ref-badge[data-color="3"] { background: var(--c3); }
+.ref-badge[data-color="4"] { background: var(--c4); }
+
+.ui-chip {
+  display: inline-block; padding: 0.05em 0.46em; border-radius: 6px;
+  border: 1px solid #94a3b8; background: #f1f5f9;
+  font-weight: 600; font-size: 0.89em; color: #0f172a;
+}
+.code-chip {
+  display: inline-block; padding: 0.04em 0.36em; border-radius: 4px;
+  border: 1px solid #cbd5e1; background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em; color: #0f172a;
+  white-space: nowrap;
+}
+
+[data-ref-scope].is-dimming [data-ref]:not(.is-active),
+[data-ref-scope].is-dimming .dim-candidate:not(.is-active) {
+  opacity: 0.28; transition: opacity 0.15s ease;
+}
+[data-ref].is-active {
+  outline: 2px solid var(--c1); outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37,99,235,0.2);
+}
+[data-ref][data-color="2"].is-active { outline-color: var(--c2); box-shadow: 0 0 0 4px rgba(5,150,105,0.22); }
+[data-ref][data-color="3"].is-active { outline-color: var(--c3); box-shadow: 0 0 0 4px rgba(217,119,6,0.22); }
+[data-ref][data-color="4"].is-active { outline-color: var(--c4); box-shadow: 0 0 0 4px rgba(124,58,237,0.22); }
+svg g[data-ref] { cursor: pointer; transition: opacity 0.15s ease, filter 0.15s ease; }
+svg g[data-ref].is-active { outline: none; box-shadow: none; filter: drop-shadow(0 0 5px rgba(37,99,235,0.55)); }
+svg g[data-ref][data-color="2"].is-active { filter: drop-shadow(0 0 5px rgba(5,150,105,0.6)); }
+svg g[data-ref][data-color="3"].is-active { filter: drop-shadow(0 0 5px rgba(217,119,6,0.6)); }
+svg g[data-ref][data-color="4"].is-active { filter: drop-shadow(0 0 5px rgba(124,58,237,0.6)); }
+
+@keyframes ref-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(37,99,235,0); }
+}
+.is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+
+.code-ex {
+  background: #0b1220; color: #e2e8f0; border-radius: 8px;
+  padding: 0.8rem 1rem; margin: 0.65rem 0 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.81rem; line-height: 1.58; overflow-x: auto; white-space: pre;
+}
+
+.table-wrap { overflow-x: auto; margin: 0.85rem 0 1.35rem; border: 1px solid var(--border-light); border-radius: 10px; }
+table.ergo-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+table.ergo-table thead th {
+  position: sticky; top: 0; background: var(--surface);
+  border-bottom: 2px solid var(--border); text-align: left;
+  padding: 0.58rem 0.75rem; color: var(--text-strong); font-weight: 700;
+}
+table.ergo-table tbody tr { transition: background 0.12s ease; }
+table.ergo-table tbody tr:hover { background: #eff6ff; }
+table.ergo-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border-light); vertical-align: top; line-height: 1.6; }
+table.ergo-table tbody tr:last-child td { border-bottom: none; }
+table.ergo-table tr.table-group-row td {
+  background: var(--surface-2); font-weight: 700; color: var(--text-strong); font-size: 0.82rem;
+}
+
+.callout {
+  border-left: 4px solid var(--c1); background: var(--surface);
+  border-radius: 0 10px 10px 0; padding: 0.85rem 1.05rem;
+  margin: 1rem 0 1.35rem; max-width: 68ch; font-size: 0.9rem; line-height: 1.72;
+}
+.callout.warn { border-left-color: var(--c3); background: #fffbeb; }
+.callout.good { border-left-color: var(--c2); background: #ecfdf5; }
+.callout strong { color: var(--text-strong); }
+
+.diagram-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1rem 1.15rem; margin: 1rem 0 1.5rem;
+}
+.diagram-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; margin-bottom: 0.8rem; flex-wrap: wrap;
+}
+.diagram-title { font-weight: 700; font-size: 0.95rem; color: var(--text-strong); }
+.diagram-hint { font-size: 0.78rem; color: var(--muted); }
+.svg-wrap { width: 100%; overflow-x: auto; background: #fff; border: 1px solid var(--border-light); border-radius: 9px; padding: 0.6rem; }
+.diag-svg { display: block; width: 100%; min-width: 720px; height: auto; font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif; }
+
+.probe-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 0.95rem 1.15rem; margin: 0.9rem 0 1.2rem; max-width: 68ch;
+}
+.probe-card h3 { margin-top: 0; font-size: 1rem; }
+.probe-card details {
+  margin-top: 0.6rem; background: var(--surface); border-radius: 8px;
+  padding: 0.55rem 0.85rem; border: 1px solid var(--border-light);
+}
+.probe-card summary { cursor: pointer; font-weight: 700; color: var(--c1); font-size: 0.88rem; }
+
+#ref-return-btn {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9999;
+  display: none; padding: 0.52rem 0.92rem; border-radius: 999px;
+  border: 1px solid var(--c1); background: var(--c1); color: #fff;
+  font-size: 0.83rem; font-weight: 700; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(37,99,235,0.3);
+}
+#ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+<svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+<button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+
+<header class="topbar">
+  <div class="topbar-title">
+    <span class="doc-type-pill pill-exp">解説 / Explanation</span>
+    <span>コード読解マップ・最小リファレンス実装の解説</span>
+  </div>
+  <nav class="topbar-nav" aria-label="ドキュメント種別">
+    <a class="nav-btn" href="index.html">ポータル</a>
+    <a class="nav-btn is-active" href="code_reading_map.html">コード読解マップ</a>
+    <a class="nav-btn" href="explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn" href="howto_recipes.html">レシピ集</a>
+    <a class="nav-btn" href="benchmarks_findings.html">実測知見</a>
+    <a class="nav-btn" href="backend_constraints_reference.html">制約リファレンス</a>
+    <a class="nav-btn" href="api/index.html">API リファレンス</a>
+  </nav>
+</header>
+
+<div class="page-layout">
+  <aside class="toc-rail" aria-label="ページ内目次">
+    <p class="toc-label">目次</p>
+    <nav class="toc">
+      <ul>
+        <li><a href="#sec-skeleton">1. 全体骨格と 3 つの前提制約</a></li>
+        <li><a href="#sec-noise-separation">2. 本番コードが長い理由と分離方針</a></li>
+        <li><a href="#sec-single-map">3. 単体 CPU 版の最小実装と対応地図</a></li>
+        <li><a href="#sec-batch-map">4. 複数台 GPU 版の最小実装と対応地図</a></li>
+        <li><a href="#sec-probes">5. 理解確認のための検索プローブ</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <h1>コード読解マップ：一直線の最小実装から本番コードを読む</h1>
+      <p class="hero-lead">
+        <span class="code-chip">myext.robot.geometric_newton</span> の中核アルゴリズム（関節角度からリンク姿勢を計算して Fabric へ書き込み、0 フレーム遅延で Newton 干渉判定を返す流れ）を、周辺分岐を除いた 2 本の最小実装（<span class="code-chip">docs/minimal_reference/</span>）と本番モジュールの対応関係から解説する独立ノートです。
+      </p>
+    </div>
+
+    <!-- Section 1: Global Skeleton + Upfront Constraints -->
+    <section id="sec-skeleton" data-ref-group>
+      <h2>1. 全体骨格（4 段階のデータ経路）と先出し前提制約</h2>
+      <div class="prose">
+        <p>
+          単体制御・複数台バッチ制御のどちらであっても、幾何モードの本筋は常に 4 つの段階だけで構成されています。番号バッジ（<span class="ref-badge" data-ref="core-1" data-color="1" data-ref-role="source">❶</span>〜<span class="ref-badge" data-ref="core-4" data-color="4" data-ref-role="source">❹</span>）にマウスを合わせると、全体フロー図の対応ブロックが強調されます。
+        </p>
+      </div>
+
+      <div class="diagram-card" data-ref-scope>
+        <div class="diagram-header">
+          <span class="diagram-title">幾何ロボット駆動・0 フレーム干渉判定の 4 段階骨格</span>
+          <span class="diagram-hint">バッジまたは図のブロックにホバーで連動・クリックで移動</span>
+        </div>
+        <div class="svg-wrap">
+          <svg class="diag-svg" viewBox="0 0 880 185" role="img" aria-label="4段階の中核データフロー図">
+            <defs>
+              <marker id="arrow-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              </marker>
+            </defs>
+
+            <!-- Stage 1 -->
+            <g data-ref="core-1" data-color="1" data-ref-role="target">
+              <rect x="14" y="24" width="192" height="136" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2" />
+              <circle cx="36" cy="48" r="12" fill="#2563eb" />
+              <text x="36" y="53" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+              <text x="56" y="52" font-size="13" font-weight="700" fill="#0f172a">USD 読取と Sublayer 隔離</text>
+              <text x="26" y="80" font-size="12" fill="#1e293b">・read_articulation で関節木抽出</text>
+              <text x="26" y="102" font-size="12" fill="#1e293b">・Session Sublayer で PhysX 無効化</text>
+              <text x="26" y="124" font-size="12" fill="#1e293b">・元の Root Layer は一切不変更</text>
+            </g>
+
+            <line x1="208" y1="92" x2="232" y2="92" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-flow)" />
+
+            <!-- Stage 2 -->
+            <g data-ref="core-2" data-color="2" data-ref-role="target">
+              <rect x="236" y="24" width="192" height="136" rx="10" fill="#d1fae5" stroke="#059669" stroke-width="2" />
+              <circle cx="258" cy="48" r="12" fill="#059669" />
+              <text x="258" y="53" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+              <text x="278" y="52" font-size="13" font-weight="700" fill="#0f172a">順運動学（FK）の評価</text>
+              <text x="248" y="80" font-size="12" fill="#1e293b">・可動範囲クランプと従動軸解決</text>
+              <text x="248" y="102" font-size="12" fill="#1e293b">・単体: CPU NumPy 深さ別一括積</text>
+              <text x="248" y="124" font-size="12" fill="#1e293b">・複数台: Newton GPU eval_fk</text>
+            </g>
+
+            <line x1="430" y1="92" x2="454" y2="92" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-flow)" />
+
+            <!-- Stage 3 -->
+            <g data-ref="core-3" data-color="3" data-ref-role="target">
+              <rect x="458" y="24" width="192" height="136" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+              <circle cx="480" cy="48" r="12" fill="#d97706" />
+              <text x="480" y="53" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+              <text x="500" y="52" font-size="13" font-weight="700" fill="#0f172a">Fabric ローカル行列書込</text>
+              <text x="470" y="80" font-size="12" fill="#1e293b">・USD 書込を省き描画キャッシュ更新</text>
+              <text x="470" y="102" font-size="12" fill="#1e293b">・omni:fabric:localMatrix へ書込</text>
+              <text x="470" y="124" font-size="12" fill="#1e293b">・IFabricHierarchy で子 prim 伝播</text>
+            </g>
+
+            <line x1="652" y1="92" x2="676" y2="92" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-flow)" />
+
+            <!-- Stage 4 -->
+            <g data-ref="core-4" data-color="4" data-ref-role="target">
+              <rect x="680" y="24" width="186" height="136" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2" />
+              <circle cx="702" cy="48" r="12" fill="#7c3aed" />
+              <text x="702" y="53" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+              <text x="722" y="52" font-size="13" font-weight="700" fill="#0f172a">Newton 0F 干渉判定</text>
+              <text x="692" y="80" font-size="12" fill="#1e293b">・USD フラッシュ不要で即時判定</text>
+              <text x="692" y="102" font-size="12" fill="#1e293b">・Broad Phase で常時除外組を遮断</text>
+              <text x="692" y="124" font-size="12" fill="#1e293b">・接触点と符号付き距離を返却</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="prose" data-ref-scope>
+        <ul>
+          <li class="dim-candidate">
+            <span class="ref-badge" data-ref="core-1" data-color="1" data-ref-role="source">❶</span>
+            <strong>USD 読み取りと非破壊 Sublayer 隔離</strong>：ステージ上のロボット prim から自由度（DOF：可動関節の軸）とリンク階層を読み取り、Session Layer 配下の無名 Sublayer（<span class="code-chip">GeometricLayer</span>）で PhysX の関節・剛体・コライダー設定だけを一時上書きします。元のロボット USD ファイル（Root Layer）は書き換えません。
+          </li>
+          <li class="dim-candidate">
+            <span class="ref-badge" data-ref="core-2" data-color="2" data-ref-role="source">❷</span>
+            <strong>順運動学（FK）の評価</strong>：入力された関節角度ベクトル <span class="code-chip">q</span> に対して可動範囲の上下限と従動軸（mimic 関節）を解決し、全リンクのワールド変換行列 <span class="code-chip">(num_links, 4, 4)</span>（または GPU 上の剛体姿勢配列 <span class="code-chip">state.body_q</span>）を計算します。
+          </li>
+          <li class="dim-candidate">
+            <span class="ref-badge" data-ref="core-3" data-color="3" data-ref-role="source">❸</span>
+            <strong>Fabric ローカル行列への書き込み</strong>：毎フレームの更新では重い USD レイヤー書き込みを行わず、Kit の高速描画キャッシュである Fabric の <span class="code-chip">omni:fabric:localMatrix</span> を更新し、<span class="code-chip">IFabricHierarchy</span> で子孫 prim（手先カメラや見た目メッシュ）へワールド姿勢を伝播させます。
+          </li>
+          <li class="dim-candidate">
+            <span class="ref-badge" data-ref="core-4" data-color="4" data-ref-role="source">❹</span>
+            <strong>Newton 自前コリジョン空間での 0 フレーム干渉判定</strong>：USD を経由せずに関節角度ベクトル <span class="code-chip">q</span> と根リンク姿勢 <span class="code-chip">_base</span> を直接 Newton の <span class="code-chip">CollisionPipeline</span> へ渡すため、<span class="ui-chip">Stop</span> 中でも <span class="ui-chip">Play=ON</span> 中でも <span class="code-chip">app.update()</span> を待たずにその場で干渉ペアと距離を取得できます。
+          </li>
+        </ul>
+      </div>
+
+      <div class="callout warn">
+        <strong>後から理解が覆らないための 3 つの前提制約（先出し）：</strong>
+        <ol style="margin:0.4rem 0 0; padding-left:1.25rem;">
+          <li><strong>なぜ <span class="code-chip">worldMatrix</span> ではなく <span class="code-chip">omni:fabric:localMatrix</span> に書くのか</strong>：Kit の Fabric Scene Delegate（FSD）では <span class="code-chip">localMatrix</span> が編集口です。<span class="code-chip">worldMatrix</span> を直接上書きすると、次フレームで CPU 側の逆算処理が強制実行されて大台数で数 ms の遅延が生じ、子カメラ等の子孫 prim にも姿勢が伝播しません。</li>
+          <li><strong>なぜ本番コードには「USD 書込直後の 2〜3 フレーム再送（<span class="code-chip">_repush_frames</span>）」があるのか</strong>：初期化時・VariantSet 切替時・<span class="code-chip">flush_to_usd()</span> 呼び出し時に USD Sublayer を書き換えると、直後の <span class="code-chip">app.update()</span> で USD から Fabric への遅延同期が走り、直後に Fabric へ書いた新姿勢を 1 フレームだけ古い USD 値で上書きしてしまいます。本番コードの <span class="code-chip">_on_update</span> はこの 1 フレーム巻き戻りを防ぐためだけに存在します。</li>
+          <li><strong>なぜ除外フィルタは Newton パイプライン構築時に固定するのか</strong>：Newton 1.6.1 の <span class="code-chip">CollisionPipeline.__init__</span> は構築時に CPU 上で <span class="code-chip">shape_flags</span> と形状ペア表を確定させる仕様であるため、実行中に GPU 上でフラグ配列だけを書き換えても有効・無効は切り替わりません。</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Section 2: Quantitative breakdown of why production robot.py feels dense -->
+    <section id="sec-noise-separation">
+      <h2>2. なぜ本番の <span class="code-chip">runtime/robot.py</span> は長く見えるのか（本筋と周辺責務の内訳）</h2>
+      <div class="prose">
+        <p>
+          本番の <span class="code-chip">runtime/robot.py</span>（全体 2,325 行・クラス内メソッド合計 1,959 行）を先頭から順番に読もうとすると、中核の 4 段階以外に「運用中に起きる外部変化や多様な入力形式を受け止める周辺処理」が同じクラス内に並んでいるため、脳内の作業記憶が圧迫されます。Python 構文木（<span class="code-chip">ast.If</span>）で計測した条件分岐 221 個の責務別内訳を次のグラフに示します。
+        </p>
+      </div>
+
+      <div class="diagram-card">
+        <div class="diagram-header">
+          <span class="diagram-title">本番 <span class="code-chip">runtime/robot.py</span> 内の <span class="code-chip">if</span> 文 221 個のうち、約 79% は実行パイプライン以外の周辺責務が占める</span>
+          <span class="diagram-hint">降順ソート・0 基準（実測対象: myext/robot/geometric_newton/runtime/robot.py）</span>
+        </div>
+        <div class="svg-wrap">
+          <svg class="diag-svg" viewBox="0 0 820 270" role="img" aria-label="runtime/robot.py の責務別 if 文個数とメソッド行数の横棒グラフ">
+            <line x1="295" y1="26" x2="295" y2="232" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="435" y1="26" x2="435" y2="232" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+            <line x1="575" y1="26" x2="575" y2="232" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+            <line x1="715" y1="26" x2="715" y2="232" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+
+            <text x="295" y="18" font-size="12" fill="#64748b" text-anchor="middle">0 個</text>
+            <text x="435" y="18" font-size="12" fill="#64748b" text-anchor="middle">25 個</text>
+            <text x="575" y="18" font-size="12" fill="#64748b" text-anchor="middle">50 個</text>
+            <text x="715" y="18" font-size="12" fill="#64748b" text-anchor="middle">75 個</text>
+
+            <!-- 5.6 px per if -->
+            <text x="285" y="52" font-size="12.5" fill="#334155" text-anchor="end">USD 構造監視・Variant 切替・Sublayer 挿抜</text>
+            <rect x="295" y="37" width="341.6" height="22" rx="4" fill="#94a3b8" />
+            <text x="644" y="53" font-size="12" font-weight="700" fill="#334155">61 個（27.6% / 371 行）</text>
+
+            <text x="285" y="92" font-size="12.5" fill="#334155" text-anchor="end">辞書・軸名入力変換・単位換算・可動範囲リミット</text>
+            <rect x="295" y="77" width="285.6" height="22" rx="4" fill="#94a3b8" />
+            <text x="588" y="93" font-size="12" font-weight="700" fill="#334155">51 個（23.1% / 518 行）</text>
+
+            <text x="285" y="132" font-size="12.5" font-weight="700" fill="#2563eb" text-anchor="end">順運動学バックエンド・書込先・巻き戻り防止再送</text>
+            <rect x="295" y="117" width="263.2" height="22" rx="4" fill="#2563eb" />
+            <text x="566" y="133" font-size="12" font-weight="700" fill="#2563eb">47 個（21.3% / 302 行）← 最小実装で一直線化</text>
+
+            <text x="285" y="172" font-size="12.5" fill="#334155" text-anchor="end">初期化・複数台 View 委譲・基本姿勢・逆運動学</text>
+            <rect x="295" y="157" width="235.2" height="22" rx="4" fill="#94a3b8" />
+            <text x="538" y="173" font-size="12" font-weight="700" fill="#334155">42 個（19.0% / 548 行）</text>
+
+            <text x="285" y="212" font-size="12.5" font-weight="600" fill="#059669" text-anchor="end">干渉判定呼び出し・除外フィルタ・コライダー描画</text>
+            <rect x="295" y="197" width="112.0" height="22" rx="4" fill="#059669" />
+            <text x="415" y="213" font-size="12" font-weight="700" fill="#059669">20 個（9.0% / 220 行）← Newton 専用で分岐消去</text>
+
+            <text x="295" y="256" font-size="12" fill="#64748b">横軸: Python 構文木（ast.If）上の条件分岐数 [個]（灰色バーは最小実装で削ぎ落とした周辺責務）</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          そこで <span class="code-chip">docs/minimal_reference/</span> には、灰色で示した周辺責務（VariantSet 監視、辞書や軸名での部分指定、複数台 View からの委譲フック、PhysX 干渉バックエンドへの分岐）をすべて取り除き、<strong>実運用で使われる 2 つの代表パイプラインだけを <span class="code-chip">if</span> 分岐なしの一直線で記述した実行可能コード</strong>を用意しています。まずこの 2 本で中核のデータ経路を掴んでから本番コードへ進むと、周辺分岐を「あとから被せた保護層」として切り分けて読めるようになります。
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: Minimal Single CPU + Newton Mapping -->
+    <section id="sec-single-map" data-ref-group>
+      <h2>3. 単体 CPU 版の最小実装（<span class="code-chip">MinimalCpuNewtonRobot</span>）と本番コード対応地図</h2>
+      <div class="prose">
+        <p>
+          1 台のロボットを駆動する基本構成（<span class="code-chip">docs/minimal_reference/minimal_single_cpu_newton.py</span>）は、CPU NumPy による順運動学と <span class="code-chip">GeometricFabricWriter</span>、および <span class="code-chip">GeometricScene</span> を直結した約 110 行のクラスです。単独でヘッドレス検証まで実行できます。
+        </p>
+      </div>
+
+      <div class="code-ex pg-code" data-lang="python"><span class="tok-comment"># 実行コマンド:</span>
+<span class="tok-comment"># C:\isaacsim-6.2.0\tools\myext\run_sim.bat extsUser\Extentions\myext.robot.geometric_newton\docs\minimal_reference\minimal_single_cpu_newton.py --headless</span>
+
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pathlib</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Path</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pxr</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Usd</span><span class="tok-op">,</span> <span class="tok-type">UsdGeom</span>
+
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">collision</span><span class="tok-op">.</span><span class="tok-type">newton_scene</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricScene</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">collision</span><span class="tok-op">.</span><span class="tok-type">types</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricCollisionPair</span><span class="tok-op">,</span> <span class="tok-type">GeometricLinkSet</span><span class="tok-op">,</span> <span class="tok-type">find_colliders</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">model</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricCollisionFilter</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-type">layer</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricLayer</span><span class="tok-op">,</span> <span class="tok-type">GeometricLayerOptions</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-type">reader</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">UsdArticulationSource</span><span class="tok-op">,</span> <span class="tok-type">_np</span><span class="tok-op">,</span> <span class="tok-type">read_articulation</span><span class="tok-op">,</span> <span class="tok-type">split_scale</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-type">writer</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricFabricWriter</span><span class="tok-op">,</span> <span class="tok-type">GeometricUsdWriter</span><span class="tok-op">,</span> <span class="tok-type">LocalPoseSolver</span>
+
+
+<span class="tok-kw-decl">class</span> <span class="tok-type">MinimalCpuNewtonRobot</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;単体ロボットを CPU 順運動学 + Fabric 書込 + Newton 干渉判定で動かす最小クラス。&quot;&quot;&quot;</span>
+
+    <span class="tok-kw-decl">def</span> <span class="tok-func">__init__</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">stage</span><span class="tok-op">:</span> <span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">Stage</span><span class="tok-op">,</span> <span class="tok-var">prim_path</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-comment"># [1] USD Articulation から関節木を読み取り、初期ワールド姿勢を計算する</span>
+        <span class="tok-type">model</span><span class="tok-op">,</span> <span class="tok-var">info</span> <span class="tok-op">=</span> <span class="tok-func">read_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-type">UsdArticulationSource</span><span class="tok-op">(</span><span class="tok-var">prim_path</span><span class="tok-op">,</span> <span class="tok-var">auto_components</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-type">model</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">name</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-type">model</span><span class="tok-op">,</span> <span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-var">name</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">root_prim_paths</span> <span class="tok-op">=</span> <span class="tok-type">list</span><span class="tok-op">(</span><span class="tok-var">info</span><span class="tok-op">.</span><span class="tok-var">root_prim_paths</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span> <span class="tok-op">=</span> <span class="tok-op">{</span><span class="tok-var">n</span><span class="tok-op">:</span> <span class="tok-var">p</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">n</span><span class="tok-op">,</span> <span class="tok-var">p</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">info</span><span class="tok-op">.</span><span class="tok-var">link_prim_paths</span><span class="tok-op">.</span><span class="tok-func">items</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">if</span> <span class="tok-var">p</span><span class="tok-op">}</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_link_indices</span> <span class="tok-op">=</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-var">i</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">i</span><span class="tok-op">,</span> <span class="tok-var">n</span> <span class="tok-kw-ctrl">in</span> <span class="tok-func">enumerate</span><span class="tok-op">(</span><span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-var">link_names</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">if</span> <span class="tok-var">n</span> <span class="tok-kw-ctrl">in</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">int</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_paths</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">[</span><span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-var">link_names</span><span class="tok-op">[</span><span class="tok-var">i</span><span class="tok-op">]</span><span class="tok-op">]</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">i</span> <span class="tok-kw-ctrl">in</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_link_indices</span><span class="tok-op">]</span>
+
+        <span class="tok-var">root_prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">[</span><span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-var">root_link</span><span class="tok-op">]</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_base</span> <span class="tok-op">=</span> <span class="tok-func">split_scale</span><span class="tok-op">(</span><span class="tok-func">_np</span><span class="tok-op">(</span><span class="tok-type">UsdGeom</span><span class="tok-op">.</span><span class="tok-type">XformCache</span><span class="tok-op">(</span><span class="tok-type">Usd</span><span class="tok-op">.</span><span class="tok-type">TimeCode</span><span class="tok-op">.</span><span class="tok-type">Default</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">GetLocalToWorldTransform</span><span class="tok-op">(</span><span class="tok-var">root_prim</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">[</span><span class="tok-num">0</span><span class="tok-op">]</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_lower</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_upper</span> <span class="tok-op">=</span> <span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-var">dof_lower_limits</span><span class="tok-op">,</span> <span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-var">dof_upper_limits</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_q</span> <span class="tok-op">=</span> <span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-func">resolve_mimic</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">clip</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">zeros</span><span class="tok-op">(</span><span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-var">num_dofs</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_lower</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_upper</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_world</span> <span class="tok-op">=</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_base</span> <span class="tok-op">@</span> <span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-func">forward_kinematics</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_q</span><span class="tok-op">,</span> <span class="tok-var">resolve_mimic</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+        <span class="tok-comment"># [2] Session Sublayer で PhysX 関節とコライダーを非破壊で無効化し、Fabric ライターを準備する</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-type">layer</span> <span class="tok-op">=</span> <span class="tok-type">GeometricLayer</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-type">GeometricLayerOptions</span><span class="tok-op">(</span><span class="tok-var">collision_mode</span><span class="tok-op">=</span><span class="tok-str">&quot;none&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">adjacent</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">[</span><span class="tok-var">a</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">[</span><span class="tok-var">b</span><span class="tok-op">]</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">a</span><span class="tok-op">,</span> <span class="tok-var">b</span><span class="tok-op">,</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-func">adjacent_link_pairs</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">if</span> <span class="tok-var">a</span> <span class="tok-kw-ctrl">in</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span> <span class="tok-kw-decl">and</span> <span class="tok-var">b</span> <span class="tok-kw-ctrl">in</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">]</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-type">layer</span><span class="tok-op">.</span><span class="tok-func">register</span><span class="tok-op">(</span><span class="tok-var">link_prim_paths</span><span class="tok-op">=</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_paths</span><span class="tok-op">,</span> <span class="tok-var">articulation_root_paths</span><span class="tok-op">=</span><span class="tok-type">list</span><span class="tok-op">(</span><span class="tok-var">info</span><span class="tok-op">.</span><span class="tok-var">articulation_root_paths</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">joint_prim_paths</span><span class="tok-op">=</span><span class="tok-type">list</span><span class="tok-op">(</span><span class="tok-var">info</span><span class="tok-op">.</span><span class="tok-var">joint_prim_paths</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">adjacent_link_paths</span><span class="tok-op">=</span><span class="tok-var">adjacent</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-type">layer</span><span class="tok-op">.</span><span class="tok-func">apply</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_solver</span> <span class="tok-op">=</span> <span class="tok-type">LocalPoseSolver</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_paths</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_usd_writer</span> <span class="tok-op">=</span> <span class="tok-type">GeometricUsdWriter</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-type">layer</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_paths</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_fabric_writer</span> <span class="tok-op">=</span> <span class="tok-type">GeometricFabricWriter</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_paths</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_usd_writer</span><span class="tok-op">.</span><span class="tok-func">write</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_solver</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_world</span><span class="tok-op">[</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_link_indices</span><span class="tok-op">]</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_fabric_writer</span><span class="tok-op">.</span><span class="tok-func">write</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_solver</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_world</span><span class="tok-op">[</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_link_indices</span><span class="tok-op">]</span><span class="tok-op">)</span>
+
+        <span class="tok-comment"># [3] 除外ペアフィルタと Newton 自前コリジョン空間 (GeometricScene) を初期化する</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">structure_version</span> <span class="tok-op">=</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">collider_version</span> <span class="tok-op">=</span> <span class="tok-num">0</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">collider_paths</span> <span class="tok-op">=</span> <span class="tok-op">{</span><span class="tok-var">n</span><span class="tok-op">:</span> <span class="tok-func">find_colliders</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">p</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_paths</span><span class="tok-op">)</span> <span class="tok-kw-ctrl">for</span> <span class="tok-var">n</span><span class="tok-op">,</span> <span class="tok-var">p</span> <span class="tok-kw-ctrl">in</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">link_path_map</span><span class="tok-op">.</span><span class="tok-func">items</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">}</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">collision_filter</span> <span class="tok-op">=</span> <span class="tok-type">GeometricCollisionFilter</span><span class="tok-op">.</span><span class="tok-func">from_model</span><span class="tok-op">(</span><span class="tok-type">model</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">scene</span> <span class="tok-op">=</span> <span class="tok-type">GeometricScene</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-var">device</span><span class="tok-op">=</span><span class="tok-str">&quot;auto&quot;</span><span class="tok-op">,</span> <span class="tok-var">convex_meshes</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">scene</span><span class="tok-op">.</span><span class="tok-func">add_robot</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span>
+
+    <span class="tok-kw-decl">def</span> <span class="tok-func">_default_scope</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">str</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">return</span> <span class="tok-str">&quot;all&quot;</span>
+
+    <span class="tok-kw-decl">def</span> <span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">positions</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-comment"># クランプ -&gt; mimic 解決 -&gt; CPU NumPy 順運動学 -&gt; Fabric ローカル行列更新</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_q</span> <span class="tok-op">=</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-func">resolve_mimic</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">clip</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">asarray</span><span class="tok-op">(</span><span class="tok-var">positions</span><span class="tok-op">,</span> <span class="tok-var">dtype</span><span class="tok-op">=</span><span class="tok-type">float</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_lower</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_upper</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_world</span> <span class="tok-op">=</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_base</span> <span class="tok-op">@</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-func">forward_kinematics</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_q</span><span class="tok-op">,</span> <span class="tok-var">resolve_mimic</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+        <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_fabric_writer</span><span class="tok-op">.</span><span class="tok-func">write</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_solver</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_world</span><span class="tok-op">[</span><span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">_prim_link_indices</span><span class="tok-op">]</span><span class="tok-op">)</span>
+
+    <span class="tok-kw-decl">def</span> <span class="tok-func">check_collisions</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">clearance</span><span class="tok-op">:</span> <span class="tok-type">float</span> <span class="tok-op">=</span> <span class="tok-num">0.0</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">list</span><span class="tok-op">[</span><span class="tok-type">GeometricCollisionPair</span><span class="tok-op">]</span><span class="tok-op">:</span>
+        <span class="tok-comment"># USD フラッシュ不要・0 フレーム遅延で Newton 干渉判定を実行する</span>
+        <span class="tok-kw-ctrl">return</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">scene</span><span class="tok-op">.</span><span class="tok-func">check_collisions</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-var">link_set</span><span class="tok-op">=</span><span class="tok-type">GeometricLinkSet</span><span class="tok-op">(</span><span class="tok-kw-decl">self</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-type">model</span><span class="tok-op">.</span><span class="tok-var">link_names</span><span class="tok-op">,</span> <span class="tok-kw-decl">self</span><span class="tok-op">.</span><span class="tok-var">name</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">scope</span><span class="tok-op">=</span><span class="tok-str">&quot;all&quot;</span><span class="tok-op">,</span> <span class="tok-var">clearance</span><span class="tok-op">=</span><span class="tok-var">clearance</span><span class="tok-op">)</span></div>
+
+      <div class="table-wrap" data-ref-scope>
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th>段階</th>
+              <th>最小実装（<span class="code-chip">MinimalCpuNewtonRobot</span>）の処理</th>
+              <th>本番コードの対応箇所</th>
+              <th>本番コード側で追加されている周辺処理（読解時に飛ばしてよい枝）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-ref="single-1" data-color="1" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="single-1" data-color="1" data-ref-role="target">❶</span>初期化・読取</td>
+              <td><span class="code-chip">read_articulation()</span> と初期姿勢配列 <span class="code-chip">_q</span>・<span class="code-chip">_world</span> の生成</td>
+              <td><span class="code-chip">runtime/robot.py</span> の <span class="code-chip">from_articulation()</span>・<span class="code-chip">_setup_structure()</span></td>
+              <td><span class="code-chip">IsaacRobotAPI</span> からの <span class="code-chip">GeometricRobotComponent</span> 自動生成、Variant 再構築時の旧関節値の引き継ぎ（<span class="code-chip">keep</span>）。</td>
+            </tr>
+            <tr data-ref="single-2" data-color="2" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="single-2" data-color="2" data-ref-role="target">❷</span>Sublayer 隔離</td>
+              <td><span class="code-chip">GeometricLayer.register()</span> と <span class="code-chip">apply()</span>、初回 USD 確定</td>
+              <td><span class="code-chip">usd/layer.py</span> の <span class="code-chip">GeometricLayer</span>、<span class="code-chip">robot.py</span> の <span class="code-chip">_on_layer_changed()</span></td>
+              <td>複数台 <span class="code-chip">GeometricRobotView</span> 管理時の個別リスナー抑止（<span class="code-chip">_view_managed</span>）、USD 確定直後の 3 フレーム再送予約（<span class="code-chip">_repush_frames = 3</span>）。</td>
+            </tr>
+            <tr data-ref="single-3" data-color="3" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="single-3" data-color="3" data-ref-role="target">❸</span>姿勢更新</td>
+              <td><span class="code-chip">set_dof_positions()</span> 内のクランプ・順運動学・<span class="code-chip">_fabric_writer.write()</span></td>
+              <td><span class="code-chip">runtime/robot.py</span> の <span class="code-chip">set_dof_positions()</span>・<span class="code-chip">_set_positions_rad()</span>・<span class="code-chip">_push()</span></td>
+              <td>辞書や <span class="code-chip">dof_names=</span> の名前解決、<span class="code-chip">ignore_unknown</span>、<span class="code-chip">clip_length</span>、度／ラジアン換算、<span class="code-chip">batch_update()</span> による遅延実行、5 種類の <span class="code-chip">limit_policy</span>。</td>
+            </tr>
+            <tr data-ref="single-4" data-color="4" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="single-4" data-color="4" data-ref-role="target">❹</span>干渉判定</td>
+              <td><span class="code-chip">scene.check_collisions()</span> の直接呼び出し</td>
+              <td><span class="code-chip">runtime/robot.py</span> の <span class="code-chip">check_collisions()</span>、<span class="code-chip">runtime/handles.py</span> の <span class="code-chip">_check()</span></td>
+              <td><span class="code-chip">collision_backend="physx"</span> 指定時の <span class="code-chip">flush_to_usd()</span> と <span class="code-chip">GeometricCollisionChecker</span> への振り分け、デバッグ線分描画用の直近結果キャッシュ。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Minimal Batch GPU + Newton Mapping -->
+    <section id="sec-batch-map" data-ref-group>
+      <h2>4. 複数台 GPU 版の最小実装（<span class="code-chip">MinimalGpuBatchRobots</span>）と本番コード対応地図</h2>
+      <div class="prose">
+        <p>
+          同一構造のロボット <span class="code-chip">N</span> 台を一括駆動・一括干渉判定する高速構成（<span class="code-chip">docs/minimal_reference/minimal_batch_gpu_newton.py</span>）では、単体版との違いは「計算と描画データ転送がすべて GPU 上で完結し、定常フレームで GPU から CPU への行列コピーが 0 バイトになること」の 1 点に集約されます。
+        </p>
+      </div>
+
+      <div class="code-ex pg-code" data-lang="python"><span class="tok-comment"># 実行コマンド:</span>
+<span class="tok-comment"># C:\isaacsim-6.2.0\tools\myext\run_sim.bat extsUser\Extentions\myext.robot.geometric_newton\docs\minimal_reference\minimal_batch_gpu_newton.py --headless</span>
+
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">collision</span><span class="tok-op">.</span><span class="tok-type">newton_batched</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">BatchedNewtonScene</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-type">writer</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricGpuFabricWriter</span><span class="tok-op">,</span> <span class="tok-type">LocalPoseSolver</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">run_gpu_batch_step</span><span class="tok-op">(</span>
+    <span class="tok-var">newton_scene</span><span class="tok-op">:</span> <span class="tok-type">BatchedNewtonScene</span><span class="tok-op">,</span>
+    <span class="tok-var">gpu_fabric_writer</span><span class="tok-op">:</span> <span class="tok-type">GeometricGpuFabricWriter</span><span class="tok-op">,</span>
+    <span class="tok-var">q_batch</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span>
+    <span class="tok-var">base_batch</span><span class="tok-op">:</span> <span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-type">ndarray</span><span class="tok-op">,</span>
+<span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;複数台 GPU バッチ構成における 1 フレーム分の更新と干渉判定の本筋。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 1. Newton の CUDA Graph (eval_fk) で GPU 上の剛体姿勢配列 newton_state.body_q だけを更新する</span>
+    <span class="tok-comment">#    return_matrices=False にすることで GPU -&gt; CPU の行列読み戻しを一切発生させない</span>
+    <span class="tok-var">newton_scene</span><span class="tok-op">.</span><span class="tok-func">eval_fk_batch</span><span class="tok-op">(</span><span class="tok-var">q_batch</span><span class="tok-op">,</span> <span class="tok-var">base_batch</span><span class="tok-op">,</span> <span class="tok-var">resolve_mimic</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">,</span> <span class="tok-var">return_matrices</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 2. Warp GPU カーネルで newton_state.body_q から omni:fabric:localMatrix を直接計算して書き込み、</span>
+    <span class="tok-comment">#    続けて IFabricHierarchy (512 prim 以上は update_world_xforms_gpu) で子孫 prim へ伝播させる</span>
+    <span class="tok-var">gpu_fabric_writer</span><span class="tok-op">.</span><span class="tok-func">write_body_q</span><span class="tok-op">(</span>
+        <span class="tok-var">newton_scene</span><span class="tok-op">.</span><span class="tok-var">newton_state</span><span class="tok-op">.</span><span class="tok-var">body_q</span><span class="tok-op">,</span>
+        <span class="tok-type">int</span><span class="tok-op">(</span><span class="tok-var">newton_scene</span><span class="tok-op">.</span><span class="tok-var">newton_model</span><span class="tok-op">.</span><span class="tok-var">body_count</span><span class="tok-op">)</span><span class="tok-op">,</span>
+    <span class="tok-op">)</span>
+
+    <span class="tok-comment"># 3. 録画済み CUDA Graph (eval_fk + collide + eval_rigid_contact_kinematics) を 1 回起動し、</span>
+    <span class="tok-comment">#    全 N 台の自己干渉および world=-1 の共有環境障害物との干渉を一括取得する</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-var">newton_scene</span><span class="tok-op">.</span><span class="tok-func">check_collisions_batch</span><span class="tok-op">(</span><span class="tok-var">q_batch</span><span class="tok-op">,</span> <span class="tok-var">base_batch</span><span class="tok-op">,</span> <span class="tok-var">scope</span><span class="tok-op">=</span><span class="tok-str">&quot;all&quot;</span><span class="tok-op">,</span> <span class="tok-var">resolve_mimic</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">)</span></div>
+
+      <div class="table-wrap" data-ref-scope>
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th>段階</th>
+              <th>最小実装（<span class="code-chip">MinimalGpuBatchRobots</span>）の処理</th>
+              <th>本番コードの対応箇所</th>
+              <th>本番コード側で追加されている周辺処理</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-ref="batch-1" data-color="1" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="batch-1" data-color="1" data-ref-role="target">❶</span>テンプレート複製</td>
+              <td>1 台目のみ <span class="code-chip">read_articulation()</span> を呼び、2 台目以降はパス接頭辞置換と <span class="code-chip">layer.register_many()</span> で一括登録</td>
+              <td><span class="code-chip">runtime/robot_view.py</span> の <span class="code-chip">_create_view_robots()</span></td>
+              <td>途中プライムの個別オーバーライド有無を検査する構成指紋チェック（<span class="code-chip">_pure_root_composition_fingerprint()</span>）と台数増減 API（<span class="code-chip">with_articulations()</span>）。</td>
+            </tr>
+            <tr data-ref="batch-2" data-color="2" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="batch-2" data-color="2" data-ref-role="target">❷</span>マルチワールド構築</td>
+              <td>1 台分の <span class="code-chip">ModelBuilder</span> を <span class="code-chip">wb.replicate()</span> で <span class="code-chip">N</span> ワールドへ複製し、ウォームアップ後に <span class="code-chip">ScopedCapture</span> で録画</td>
+              <td><span class="code-chip">collision/newton_batched.py</span> の <span class="code-chip">BatchedNewtonScene.__init__()</span></td>
+              <td>フィルタ世代番号（<span class="code-chip">GeometricCollisionFilter.global_version()</span>）を用いた <span class="code-chip">O(1)</span> キャッシュ失効判定。</td>
+            </tr>
+            <tr data-ref="batch-3" data-color="3" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="batch-3" data-color="3" data-ref-role="target">❸</span>GPU 直接書込</td>
+              <td><span class="code-chip">eval_fk_batch(..., return_matrices=False)</span> から <span class="code-chip">GeometricGpuFabricWriter.write_body_q()</span> へ直結</td>
+              <td><span class="code-chip">runtime/robot_view.py</span> の <span class="code-chip">_push()</span>、<span class="code-chip">usd/writer.py</span> の <span class="code-chip">GeometricGpuFabricWriter</span></td>
+              <td>単体 <span class="code-chip">robot.get_link_world_matrices()</span> が呼ばれた瞬間だけ GPU から CPU へ遅延読み戻しする <span class="code-chip">_ensure_world()</span> デリゲート連携。</td>
+            </tr>
+            <tr data-ref="batch-4" data-color="4" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="batch-4" data-color="4" data-ref-role="target">❹</span>バッチ干渉判定</td>
+              <td><span class="code-chip">check_collisions_batch()</span> で接触数クランプ後に GPU スライス <span class="code-chip">[:n].numpy()</span> のみ転送</td>
+              <td><span class="code-chip">collision/newton_batched.py</span> の <span class="code-chip">check_collisions_batch()</span></td>
+              <td>動的剛体障害物と静的障害物を自動判別して変更分だけ転送する <span class="code-chip">sync_environment()</span>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 5: Active Retrieval Probes -->
+    <section id="sec-probes">
+      <h2>5. 理解確認のための検索プローブ</h2>
+      <div class="prose">
+        <p>
+          コードを読み終えたあと、次の 2 つの問いに自分の言葉で答えられるかを確認すると、本番コードのデバッグ時に迷わなくなります。
+        </p>
+      </div>
+
+      <div class="probe-card">
+        <h3>プローブ 1：もし <span class="code-chip">MinimalGpuBatchRobots.set_dof_positions_batch()</span> で <span class="code-chip">return_matrices=True</span> を渡したら、何が余分に発生して遅くなりますか？</h3>
+        <details>
+          <summary>解答と根拠を確認する</summary>
+          <p style="margin:0.55rem 0 0;">
+            毎フレーム <span class="code-chip">BatchedNewtonScene.read_world_matrices()</span> が呼ばれ、全 <span class="code-chip">N</span> 台・全リンクの <span class="code-chip">state.body_q</span> を GPU から CPU へコピー（DtoH 転送）したうえで NumPy で <span class="code-chip">(N, num_links, 4, 4)</span> 行列へ変換する無駄な往復が発生します。<span class="code-chip">GeometricGpuFabricWriter.write_body_q()</span> は GPU 上の <span class="code-chip">state.body_q</span> を直接読むため、描画更新だけなら CPU 側の <span class="code-chip">4x4</span> 行列は一切不要です。
+          </p>
+        </details>
+      </div>
+
+      <div class="probe-card">
+        <h3>プローブ 2：最小実装（<span class="code-chip">MinimalCpuNewtonRobot</span>）には <span class="code-chip">_on_update</span> イベント購読がありませんが、どんな操作を足した瞬間に本番の <span class="code-chip">_repush_frames</span>（2〜3 フレーム再送）が必要になりますか？</h3>
+        <details>
+          <summary>解答と根拠を確認する</summary>
+          <p style="margin:0.55rem 0 0;">
+            実行中に <span class="code-chip">VariantSet</span> を切り替えたとき、または <span class="code-chip">flush_to_usd()</span> で USD Sublayer に姿勢を書き戻した直後に同じフレーム内で続けて <span class="code-chip">Fabric</span> へ新しい姿勢を書き込んだ瞬間です。USD Sublayer の変更が次の <span class="code-chip">app.update()</span> で Fabric へ遅延同期される際、Fabric 側の新しい姿勢を 1 フレームだけ上書きして巻き戻すため、2〜3 フレームの再送が必要になります。
+          </p>
+        </details>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const svgLayer = document.getElementById('ref-connector-layer');
+  const returnBtn = document.getElementById('ref-return-btn');
+  let savedScrollY = null;
+
+  const isInViewport = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 &&
+           r.top >= 0 && r.bottom <= window.innerHeight &&
+           r.left >= 0 && r.right <= window.innerWidth;
+  };
+
+  const clearLines = () => { if (svgLayer) svgLayer.innerHTML = ''; };
+
+  const drawConnector = (fromEl, toEl) => {
+    if (!svgLayer || !isInViewport(fromEl) || !isInViewport(toEl)) return;
+    const a = fromEl.getBoundingClientRect();
+    const b = toEl.getBoundingClientRect();
+    const x1 = a.left + a.width / 2;
+    const y1 = a.top + a.height / 2;
+    const x2 = b.left + b.width / 2;
+    const y2 = b.top + b.height / 2;
+    const mx = (x1 + x2) / 2;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', '#2563eb');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-dasharray', '4 3');
+    path.setAttribute('opacity', '0.7');
+    svgLayer.appendChild(path);
+  };
+
+  const setActive = (refId, originEl) => {
+    const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+    const scopes = new Set();
+    peers.forEach((el) => {
+      el.classList.add('is-active');
+      const sc = el.closest('[data-ref-scope]');
+      if (sc) scopes.add(sc);
+    });
+    scopes.forEach((sc) => sc.classList.add('is-dimming'));
+    clearLines();
+    if (originEl) {
+      peers.filter((el) => el !== originEl).forEach((peer) => drawConnector(originEl, peer));
+    }
+  };
+
+  const clearActive = () => {
+    document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+    document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+    clearLines();
+  };
+
+  document.querySelectorAll('[data-ref]').forEach((el) => {
+    const refId = el.dataset.ref;
+    el.addEventListener('mouseenter', () => setActive(refId, el));
+    el.addEventListener('mouseleave', clearActive);
+    el.addEventListener('focus', () => setActive(refId, el));
+    el.addEventListener('blur', clearActive);
+    el.addEventListener('click', () => {
+      const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`)).filter((p) => p !== el);
+      if (peers.length === 0) return;
+      const target = peers.find((p) => p.dataset.refRole !== el.dataset.refRole) || peers[0];
+      if (!isInViewport(target) && returnBtn) {
+        savedScrollY = window.scrollY;
+        returnBtn.classList.add('is-visible');
+      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('is-pulsing');
+      void target.offsetWidth;
+      target.classList.add('is-pulsing');
+    });
+  });
+
+  if (returnBtn) {
+    returnBtn.addEventListener('click', () => {
+      if (savedScrollY !== null) {
+        window.scrollTo({ top: savedScrollY, behavior: 'smooth' });
+        savedScrollY = null;
+      }
+      returnBtn.classList.remove('is-visible');
+    });
+  }
+
+  const tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
+  const sections = tocLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (sections.length > 0) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        tocLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${id}`));
+      });
+    }, { rootMargin: '-15% 0px -75% 0px' });
+    sections.forEach((sec) => observer.observe(sec));
+  }
+})();
+</script>
+</body>
+</html>

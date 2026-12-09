@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ドキュメントポータル — myext.robot.geometric_newton_clean</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --text-strong: #0f172a;
+  --muted: #64748b;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+  --c1: #2563eb; --c1-bg: #dbeafe;
+  --c2: #059669; --c2-bg: #d1fae5;
+  --c3: #d97706; --c3-bg: #fef3c7;
+  --c4: #7c3aed; --c4-bg: #ede9fe;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 0.6rem 1.4rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.8rem; flex-wrap: wrap;
+}
+.topbar-title {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-weight: 700; color: var(--text-strong); font-size: 0.94rem;
+}
+.doc-type-pill {
+  display: inline-block; padding: 0.12rem 0.6rem; border-radius: 999px;
+  font-size: 0.76rem; font-weight: 700;
+}
+.pill-portal { background: var(--c1-bg); color: var(--c1); }
+
+.topbar-nav { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.nav-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.32rem 0.72rem; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-strong); text-decoration: none;
+  font-size: 0.81rem; font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.nav-btn:hover { background: var(--c1-bg); border-color: var(--c1); color: var(--c1); }
+.nav-btn.is-active { background: var(--c1); border-color: var(--c1); color: #fff; }
+
+.page-layout {
+  max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: 250px minmax(0, 1fr);
+  gap: 2.2rem; padding: 1.8rem 1.5rem 5rem;
+}
+@media (max-width: 1060px) {
+  .page-layout { grid-template-columns: 1fr; }
+  .toc-rail { display: none; }
+}
+.toc-rail {
+  position: sticky; top: 4.6rem; align-self: start;
+  max-height: calc(100vh - 5.6rem); overflow-y: auto; padding-right: 0.4rem;
+}
+.toc-label {
+  font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--muted); margin: 0 0 0.55rem;
+}
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0.14rem 0; }
+.toc a {
+  display: block; padding: 0.28rem 0.6rem;
+  border-left: 2px solid var(--border-light);
+  color: var(--muted); text-decoration: none;
+  font-size: 0.81rem; line-height: 1.4;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.toc a:hover { color: var(--text-strong); border-left-color: var(--border); }
+.toc a.is-current {
+  color: var(--c1); border-left-color: var(--c1);
+  background: var(--c1-bg); font-weight: 700; border-radius: 0 6px 6px 0;
+}
+
+.prose { max-width: 68ch; line-height: 1.82; color: var(--text); }
+.prose ul, .prose ol { padding-left: 1.35rem; margin: 0.35rem 0 1.05rem; }
+.prose li { margin-bottom: 0.42rem; }
+.hero { margin-bottom: 2rem; padding-bottom: 1.35rem; border-bottom: 1px solid var(--border-light); }
+.hero h1 { margin: 0 0 0.6rem; font-size: 1.82rem; line-height: 1.32; color: var(--text-strong); }
+.hero-lead { max-width: 68ch; color: var(--muted); font-size: 0.98rem; margin: 0; }
+
+section { scroll-margin-top: 5rem; }
+h2 {
+  margin-top: 2.8rem; margin-bottom: 0.7rem; font-size: 1.38rem;
+  color: var(--text-strong); padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--border-light);
+}
+h3 { margin-top: 1.8rem; margin-bottom: 0.45rem; font-size: 1.08rem; color: var(--text-strong); }
+p { margin-top: 0; margin-bottom: 1rem; }
+
+.ui-chip {
+  display: inline-block; padding: 0.05em 0.46em; border-radius: 6px;
+  border: 1px solid #94a3b8; background: #f1f5f9;
+  font-weight: 600; font-size: 0.89em; color: #0f172a;
+}
+.code-chip {
+  display: inline-block; padding: 0.04em 0.36em; border-radius: 4px;
+  border: 1px solid #cbd5e1; background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em; color: #0f172a;
+  white-space: nowrap;
+}
+
+.card-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem; margin: 1rem 0 1.6rem;
+}
+.nav-card {
+  display: block; text-decoration: none; color: inherit;
+  background: #fff; border: 1.5px solid var(--border); border-radius: 11px;
+  padding: 1.05rem 1.15rem; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.nav-card:hover { border-color: var(--c1); box-shadow: 0 6px 18px rgba(37,99,235,0.1); }
+.nav-card h3 { margin: 0 0 0.38rem; font-size: 1.02rem; color: var(--text-strong); }
+.nav-card p { margin: 0; font-size: 0.87rem; color: var(--muted); line-height: 1.6; }
+
+.code-ex {
+  background: #0b1220; color: #e2e8f0; border-radius: 8px;
+  padding: 0.8rem 1rem; margin: 0.65rem 0 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.81rem; line-height: 1.58; overflow-x: auto; white-space: pre;
+}
+
+.callout {
+  border-left: 4px solid var(--c1); background: var(--surface);
+  border-radius: 0 10px 10px 0; padding: 0.85rem 1.05rem;
+  margin: 1rem 0 1.35rem; max-width: 68ch; font-size: 0.9rem; line-height: 1.72;
+}
+.callout.warn { border-left-color: var(--c3); background: #fffbeb; }
+.callout strong { color: var(--text-strong); }
+
+.diagram-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1rem 1.15rem; margin: 1rem 0 1.5rem;
+}
+.diagram-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; margin-bottom: 0.8rem; flex-wrap: wrap;
+}
+.diagram-title { font-weight: 700; font-size: 0.95rem; color: var(--text-strong); }
+.diagram-hint { font-size: 0.78rem; color: var(--muted); }
+.svg-wrap { width: 100%; overflow-x: auto; background: #fff; border: 1px solid var(--border-light); border-radius: 9px; padding: 0.6rem; }
+.diag-svg { display: block; width: 100%; min-width: 720px; height: auto; font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif; }
+
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-title">
+    <span class="doc-type-pill pill-portal">ポータル / Home</span>
+    <span>myext.robot.geometric_newton_clean</span>
+  </div>
+  <nav class="topbar-nav" aria-label="ドキュメント種別">
+    <a class="nav-btn is-active" href="index.html">ポータル</a>
+    <a class="nav-btn" href="explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn" href="api_reference.html">API リファレンス</a>
+  </nav>
+</header>
+
+<div class="page-layout">
+  <aside class="toc-rail" aria-label="ページ内目次">
+    <p class="toc-label">目次</p>
+    <nav class="toc">
+      <ul>
+        <li><a href="#sec-overview">1. 全体像とドキュメント案内</a></li>
+        <li><a href="#sec-refactor-charts">2. 旧構成からの整理結果（グラフ）</a></li>
+        <li><a href="#sec-quickstart">3. 最短クイックスタート</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <h1>myext.robot.geometric_newton_clean ドキュメント</h1>
+      <p class="hero-lead">
+        Newton 1.6.1 自前コリジョン空間へ一本化し、実行・書込経路を 1 つの <span class="code-chip">pipeline</span> 引数（Strategy クラス）へ分離した幾何ロボット制御拡張機能の自己完結ドキュメント群です。
+      </p>
+    </div>
+
+    <section id="sec-overview">
+      <h2>1. 拡張機能の全体像とドキュメント案内</h2>
+      <div class="callout warn">
+        <strong>適用ステージ前提（単位規約）：</strong>
+        本拡張は <strong><span class="code-chip">metersPerUnit = 1.0</span>（メートル単位）のステージ専用</strong>です。長さ・距離・クリアランス・直動関節位置はすべてメートル（m）、回転関節の内部単位はラジアン（rad）として扱います。
+      </div>
+      <div class="prose">
+        <p>
+          <span class="code-chip">myext.robot.geometric_newton_clean</span> は、物理ソルバーや Joint Drive を使わずに関節角度からリンクのワールド姿勢を計算し、Session Layer 配下の無名 Sublayer（<span class="code-chip">GeometricLayer</span>）と Fabric ローカル行列（<span class="code-chip">omni:fabric:localMatrix</span>）で非破壊描画を行う拡張機能です。干渉判定はすべて Newton 1.6.1 の自前空間（単体・共有用 <span class="code-chip">GeometricScene</span> および複数台 GPU バッチ用 <span class="code-chip">BatchedNewtonScene</span>）が担当し、<span class="ui-chip">Stop</span> 中でも <span class="ui-chip">Play=ON</span> 中でも USD フラッシュ不要・0 フレーム遅延で動作します。
+        </p>
+      </div>
+
+      <div class="card-grid">
+        <a class="nav-card" href="explanation_architecture.html">
+          <h3>アーキテクチャ解説・パイプライン分離設計</h3>
+          <p>4 層一方向依存構造、runtime/ を構成する 7 つの責務別モジュールの役割、3 種の ExecutionPipeline（cpu_fabric / gpu_fabric / usd_only）のデータ経路と 1 フレーム巻き戻り防止の仕組みを解説します。</p>
+        </a>
+        <a class="nav-card" href="api_reference.html">
+          <h3>実践 API リファレンス（即時フィルタ検索付き）</h3>
+          <p>GeometricRobot・GeometricRobotView・ExecutionPipeline・部位ハンドル・GeometricScene・拡張設定キーの完全シグネチャ、引数デフォルトと未指定時の適用値、配列形状、単位、ホットパス区分、自己完結コード例を網羅しています。</p>
+        </a>
+      </div>
+    </section>
+
+    <section id="sec-refactor-charts">
+      <h2>2. 旧構成（<span class="code-chip">geometric_newton</span>）からの整理結果</h2>
+      <div class="prose">
+        <p>
+          旧拡張 <span class="code-chip">myext.robot.geometric_newton</span> では、5 つの実行・書込・干渉系フラグと周辺責務が単一ファイルに同居していたため、本筋のデータ経路を追う際に多数の条件分岐を同時に保持する必要がありました。本拡張では PhysX 干渉分岐を廃止し、実行経路を独立クラスへ切り出したことで、単体・複数台クラスともに条件分岐数とファイル規模を大幅に削減しています。
+        </p>
+      </div>
+
+      <div class="diagram-card">
+        <div class="diagram-header">
+          <span class="diagram-title"><span class="code-chip">runtime/robot.py</span> の <span class="code-chip">if</span> 文を 221 個 → 98 個（−55.7%）へ削減し、本体内のバックエンド分岐を 0 個に解消</span>
+          <span class="diagram-hint">比較基準: myext.robot.geometric_newton（赤）→ myext.robot.geometric_newton_clean（緑）、Python ast.If 実測（0 基準）</span>
+        </div>
+        <div class="svg-wrap">
+          <svg class="diag-svg" viewBox="0 0 820 230" role="img" aria-label="旧拡張と本拡張における if 文個数とコンストラクタ引数個数の比較グラフ">
+            <line x1="270" y1="24" x2="270" y2="192" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="370" y1="24" x2="370" y2="192" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+            <line x1="470" y1="24" x2="470" y2="192" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+            <line x1="570" y1="24" x2="570" y2="192" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+            <line x1="670" y1="24" x2="670" y2="192" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+
+            <text x="270" y="17" font-size="12" fill="#64748b" text-anchor="middle">0 個</text>
+            <text x="370" y="17" font-size="12" fill="#64748b" text-anchor="middle">60 個</text>
+            <text x="470" y="17" font-size="12" fill="#64748b" text-anchor="middle">120 個</text>
+            <text x="570" y="17" font-size="12" fill="#64748b" text-anchor="middle">180 個</text>
+            <text x="670" y="17" font-size="12" fill="#64748b" text-anchor="middle">240 個</text>
+
+            <text x="260" y="50" font-size="12.5" font-weight="700" fill="#1e293b" text-anchor="end">単体クラス runtime/robot.py</text>
+            <rect x="270" y="34" width="368.3" height="16" rx="3" fill="#dc2626" opacity="0.82" />
+            <text x="646" y="47" font-size="12" font-weight="600" fill="#dc2626">旧: 221 個（2,325 行）</text>
+            <rect x="270" y="54" width="163.3" height="16" rx="3" fill="#059669" />
+            <text x="441" y="67" font-size="12" font-weight="700" fill="#059669">本拡張: 98 個（1,418 行 / 分岐 −55.7%）</text>
+
+            <text x="260" y="110" font-size="12.5" font-weight="700" fill="#1e293b" text-anchor="end">複数台クラス runtime/robot_view.py</text>
+            <rect x="270" y="94" width="163.3" height="16" rx="3" fill="#dc2626" opacity="0.82" />
+            <text x="441" y="107" font-size="12" font-weight="600" fill="#dc2626">旧: 98 個（1,282 行）</text>
+            <rect x="270" y="114" width="123.3" height="16" rx="3" fill="#059669" />
+            <text x="401" y="127" font-size="12" font-weight="700" fill="#059669">本拡張: 74 個（956 行 / 分岐 −24.5%）</text>
+
+            <text x="260" y="170" font-size="12.5" font-weight="700" fill="#1e293b" text-anchor="end">実行・書込・干渉系コンストラクタ引数</text>
+            <rect x="270" y="154" width="60.0" height="16" rx="3" fill="#dc2626" opacity="0.82" />
+            <text x="338" y="167" font-size="12" font-weight="600" fill="#dc2626">旧: 5 引数（個別フラグの組合せ）</text>
+            <rect x="270" y="174" width="12.0" height="16" rx="3" fill="#059669" />
+            <text x="290" y="187" font-size="12" font-weight="700" fill="#059669">本拡張: 1 引数（pipeline="cpu_fabric" | "gpu_fabric" | "usd_only"）</text>
+
+            <text x="270" y="216" font-size="12" fill="#64748b">上 2 段の横軸: Python 構文木（ast.If）の条件分岐数 [個] ／ 下段: 実行・干渉指定の引数個数（比率表示）</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="diagram-card">
+        <div class="diagram-header">
+          <span class="diagram-title">分離後の <span class="code-chip">runtime/</span> サブパッケージ 7 モジュールの行数内訳（関心事ごとの個別読解に対応）</span>
+          <span class="diagram-hint">降順ソート・0 基準（実測対象: myext/robot/geometric_newton_clean/runtime/）</span>
+        </div>
+        <div class="svg-wrap">
+          <svg class="diag-svg" viewBox="0 0 820 250" role="img" aria-label="runtime サブパッケージ 7 モジュールのファイル行数グラフ">
+            <line x1="285" y1="22" x2="285" y2="218" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="410" y1="22" x2="410" y2="218" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+            <line x1="535" y1="22" x2="535" y2="218" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+            <line x1="660" y1="22" x2="660" y2="218" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" />
+
+            <text x="285" y="15" font-size="12" fill="#64748b" text-anchor="middle">0 行</text>
+            <text x="410" y="15" font-size="12" fill="#64748b" text-anchor="middle">500 行</text>
+            <text x="535" y="15" font-size="12" fill="#64748b" text-anchor="middle">1,000 行</text>
+            <text x="660" y="15" font-size="12" fill="#64748b" text-anchor="middle">1,500 行</text>
+
+            <text x="276" y="44" font-size="12" fill="#1e293b" text-anchor="end">robot.py（単体ロボット統合窓口）</text>
+            <rect x="285" y="31" width="354.5" height="17" rx="3" fill="#2563eb" />
+            <text x="647" y="44" font-size="12" font-weight="600" fill="#1e293b">1,418 行（98 ifs）</text>
+
+            <text x="276" y="72" font-size="12" fill="#1e293b" text-anchor="end">robot_view.py（複数台バッチ管理）</text>
+            <rect x="285" y="59" width="239.0" height="17" rx="3" fill="#2563eb" opacity="0.82" />
+            <text x="531" y="72" font-size="12" font-weight="600" fill="#1e293b">956 行（74 ifs）</text>
+
+            <text x="276" y="100" font-size="12" font-weight="700" fill="#059669" text-anchor="end">execution_pipeline.py（6 パイプライン）</text>
+            <rect x="285" y="87" width="173.25" height="17" rx="3" fill="#059669" />
+            <text x="466" y="100" font-size="12" font-weight="700" fill="#059669">693 行（1 クラス平均 約 100 行）</text>
+
+            <text x="276" y="128" font-size="12" fill="#334155" text-anchor="end">dof_input_normalizer.py（入力・リミット）</text>
+            <rect x="285" y="115" width="87.75" height="17" rx="3" fill="#94a3b8" />
+            <text x="380" y="128" font-size="12" fill="#334155">351 行（40 ifs）</text>
+
+            <text x="276" y="156" font-size="12" fill="#334155" text-anchor="end">robot_part_handles.py（部位・関節・リンク）</text>
+            <rect x="285" y="143" width="87.25" height="17" rx="3" fill="#94a3b8" />
+            <text x="380" y="156" font-size="12" fill="#334155">349 行（23 ifs）</text>
+
+            <text x="276" y="184" font-size="12" fill="#334155" text-anchor="end">usd_structure_watcher.py（Variant 監視）</text>
+            <rect x="285" y="171" width="57.5" height="17" rx="3" fill="#94a3b8" />
+            <text x="350" y="184" font-size="12" fill="#334155">230 行（31 ifs）</text>
+
+            <text x="276" y="212" font-size="12" fill="#334155" text-anchor="end">collider_sublayer_manager.py（Sublayer 挿抜）</text>
+            <rect x="285" y="199" width="31.5" height="17" rx="3" fill="#94a3b8" />
+            <text x="324" y="212" font-size="12" fill="#334155">126 行（23 ifs）</text>
+
+            <text x="285" y="239" font-size="12" fill="#64748b">横軸: ファイル行数 [行]</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-quickstart">
+      <h2>3. 最短クイックスタート（単体・複数台 GPU バッチ・動的パイプライン切替）</h2>
+      <div class="prose">
+        <p>
+          単体制御では <span class="code-chip">pipeline="cpu_fabric"</span>（未指定時の適用値）、多数台の毎フレーム一括更新・干渉判定では <span class="code-chip">pipeline="gpu_fabric"</span> を指定します。作成後に <span class="code-chip">set_pipeline()</span> を呼ぶと、実行パイプラインのインスタンスを丸ごと安全に差し替えられます。
+        </p>
+      </div>
+      <div class="code-ex pg-code" data-lang="python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">numpy</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">np</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">myext</span><span class="tok-op">.</span><span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-type">geometric_newton_clean</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">GeometricRobot</span><span class="tok-op">,</span> <span class="tok-type">GeometricRobotView</span>
+
+<span class="tok-comment"># 現在の USD ステージ（metersPerUnit = 1.0）を取得する</span>
+<span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 1. 単体ロボットの生成（未指定時の適用値: pipeline=&quot;cpu_fabric&quot;, collision_mode=&quot;none&quot;, convex_meshes=True）</span>
+<span class="tok-type">robot</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobot</span><span class="tok-op">.</span><span class="tok-func">from_articulation</span><span class="tok-op">(</span><span class="tok-var">stage</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/UR10e&quot;</span><span class="tok-op">)</span>
+<span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">ignore_touching_pairs</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 複数部位を持つロボットでも with robot.batch_update(): で順運動学と Fabric 書込を 1 回に集約できる</span>
+<span class="tok-kw-ctrl">with</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">batch_update</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">array</span><span class="tok-op">(</span><span class="tok-op">[</span><span class="tok-num">0.0</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.57</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.20</span><span class="tok-op">,</span> <span class="tok-op">-</span><span class="tok-num">1.57</span><span class="tok-op">,</span> <span class="tok-num">1.57</span><span class="tok-op">,</span> <span class="tok-num">0.0</span><span class="tok-op">]</span><span class="tok-op">)</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># USD フラッシュ不要・0 フレーム遅延で Newton 干渉判定と 5 cm 以内のクリアランスを取得する</span>
+<span class="tok-var">collisions</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">check_collisions</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">near_pairs</span> <span class="tok-op">=</span> <span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">compute_clearances</span><span class="tok-op">(</span><span class="tok-var">max_distance</span><span class="tok-op">=</span><span class="tok-num">0.05</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 作成後に GPU 順運動学 + GPU 直接 Fabric 書き込み経路へ切り替える場合</span>
+<span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">set_pipeline</span><span class="tok-op">(</span><span class="tok-str">&quot;gpu_fabric&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. 同一構造ロボット複数台の一括 GPU バッチ制御</span>
+<span class="tok-var">view</span> <span class="tok-op">=</span> <span class="tok-type">GeometricRobotView</span><span class="tok-op">.</span><span class="tok-func">from_articulations</span><span class="tok-op">(</span>
+    <span class="tok-var">stage</span><span class="tok-op">,</span>
+    <span class="tok-op">[</span><span class="tok-str">&quot;/World/UR_0&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/UR_1&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/UR_2&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/World/UR_3&quot;</span><span class="tok-op">]</span><span class="tok-op">,</span>
+    <span class="tok-var">pipeline</span><span class="tok-op">=</span><span class="tok-str">&quot;gpu_fabric&quot;</span><span class="tok-op">,</span>
+<span class="tok-op">)</span>
+<span class="tok-var">view</span><span class="tok-op">.</span><span class="tok-func">set_dof_positions</span><span class="tok-op">(</span><span class="tok-type">np</span><span class="tok-op">.</span><span class="tok-func">zeros</span><span class="tok-op">(</span><span class="tok-op">(</span><span class="tok-num">4</span><span class="tok-op">,</span> <span class="tok-var">view</span><span class="tok-op">.</span><span class="tok-var">num_dofs</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span>
+<span class="tok-var">batch_collisions</span> <span class="tok-op">=</span> <span class="tok-var">view</span><span class="tok-op">.</span><span class="tok-func">check_collisions_batch</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># Sublayer を取り外して元の Articulation 構成へ 100% 復元する</span>
+<span class="tok-var">view</span><span class="tok-op">.</span><span class="tok-func">close</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-type">robot</span><span class="tok-op">.</span><span class="tok-func">close</span><span class="tok-op">(</span><span class="tok-op">)</span></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
+  const sections = tocLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (sections.length > 0) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        tocLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${id}`));
+      });
+    }, { rootMargin: '-15% 0px -75% 0px' });
+    sections.forEach((sec) => observer.observe(sec));
+  }
+})();
+</script>
+</body>
+</html>

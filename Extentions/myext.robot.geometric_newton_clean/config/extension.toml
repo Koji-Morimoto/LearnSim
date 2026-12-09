@@ -1,0 +1,48 @@
+[package]
+version = "0.1.0"
+title = "MyExt Geometric Robot (Newton Clean)"
+description = "物理ソルバーも Joint Drive も使わず、関節角度からリンク姿勢を計算して動かす幾何ロボット API のリファクタリング版。PhysX 干渉を廃止して Newton 1.6.1 自前コリジョン空間へ一本化し、実行・書き込み経路を pipeline='cpu_fabric' | 'gpu_fabric' | 'usd_only' の Strategy クラスへ分離した拡張機能。"
+category = "MyExt"
+keywords = ["myext", "robot", "kinematics", "articulation", "sublayer", "ik", "collision", "newton", "warp", "dh"]
+authors = ["myext"]
+readme = "docs/README.md"
+
+[dependencies]
+"omni.usd" = {}
+"omni.timeline" = {}
+"omni.physx" = {}
+"omni.usd.schema.physx" = {}
+"omni.usd.schema.newton" = {}
+"omni.warp.core" = {}
+"isaacsim.pip.newton" = {}
+"usdrt.scenegraph" = {}
+"isaacsim.core.experimental.prims" = {}
+"isaacsim.core.experimental.utils" = {}
+
+[[python.module]]
+name = "myext.robot.geometric_newton_clean"
+
+[settings]
+# Sublayer を差し込む場所。"session" = Session Layer の下(保存しても元ファイルに混ざらない)、"root" = Root Layer の下
+exts."myext.robot.geometric_newton_clean".layer_target = "session"
+# layer_target = "root" のときの Sublayer のファイルパス(.usda)
+exts."myext.robot.geometric_newton_clean".root_layer_file = ""
+# リンクの PhysX コリジョンの扱い。"none" = PhysX 干渉立体を完全無効化(既定・Newton 専用時の最軽量)、"static" = PhysX 静的コライダー、"kinematic" = PhysX kinematic 剛体
+exts."myext.robot.geometric_newton_clean".collision_mode = "none"
+# 順運動学およびステージ書き込みの実行パイプライン:
+#   "cpu_fabric" (既定) = CPU NumPy 順運動学 + CPU Fabric ローカル行列書き込み
+#   "gpu_fabric"       = Newton GPU 順運動学 + GPU 直接 Fabric ローカル行列書き込み (遅延 CPU 読戻つき)
+#   "usd_only"         = CPU NumPy 順運動学 + USD Sublayer 書き込み (Kit 外単体テスト・USD 直接参照向け)
+exts."myext.robot.geometric_newton_clean".pipeline = "cpu_fabric"
+# 回転関節の値の既定の単位。"rad" か "deg"(直動関節はいつも長さ)
+exts."myext.robot.geometric_newton_clean".angle_unit = "rad"
+# 関節リミット超過時の既定ポリシー。"clip" = 境界でクランプ(既定)、"reject" = 指令全体を拒否、"warn" = 警告+クランプ、"error" = ValueError、"ignore" = 無視
+exts."myext.robot.geometric_newton_clean".limit_policy = "clip"
+# Newton コリジョン・GPU 順運動学の実行デバイス。"auto" = CUDA があれば "cuda:0" なければ "cpu"
+exts."myext.robot.geometric_newton_clean".newton_device = "auto"
+# Newton コライダー登録時に UsdGeom.Mesh を単一凸包へ変換するか (true = 単一凸包、false = 元の三角形メッシュそのまま)
+exts."myext.robot.geometric_newton_clean".convex_meshes = true
+# USD に IsaacRobotAPI が付いている場合、生成・再構築時に GeometricRobotComponent を自動生成するか (既定 true)
+exts."myext.robot.geometric_newton_clean".auto_components = true
+# VariantSet 経由でぶら下がる子 IsaacRobotAPI を独立コンポーネントにせず親コンポーネントへ取り込むか (既定 false)
+exts."myext.robot.geometric_newton_clean".merge_variant_components = false

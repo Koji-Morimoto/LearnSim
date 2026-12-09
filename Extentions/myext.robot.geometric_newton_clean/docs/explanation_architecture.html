@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アーキテクチャ解説・パイプライン分離設計 — myext.robot.geometric_newton_clean</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --text: #1e293b;
+  --text-strong: #0f172a;
+  --muted: #64748b;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+  --c1: #2563eb; --c1-bg: #dbeafe;
+  --c2: #059669; --c2-bg: #d1fae5;
+  --c3: #d97706; --c3-bg: #fef3c7;
+  --c4: #7c3aed; --c4-bg: #ede9fe;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.78;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  padding: 0.6rem 1.4rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.8rem; flex-wrap: wrap;
+}
+.topbar-title {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-weight: 700; color: var(--text-strong); font-size: 0.94rem;
+}
+.doc-type-pill {
+  display: inline-block; padding: 0.12rem 0.6rem; border-radius: 999px;
+  font-size: 0.76rem; font-weight: 700;
+}
+.pill-exp { background: var(--c4-bg); color: var(--c4); }
+.topbar-nav { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.nav-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.32rem 0.72rem; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-strong); text-decoration: none;
+  font-size: 0.81rem; font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.nav-btn:hover { background: var(--c1-bg); border-color: var(--c1); color: var(--c1); }
+.nav-btn.is-active { background: var(--c1); border-color: var(--c1); color: #fff; }
+
+.page-layout {
+  max-width: 1440px; margin: 0 auto;
+  display: grid; grid-template-columns: 260px minmax(0, 1fr);
+  gap: 2.2rem; padding: 1.8rem 1.5rem 5rem;
+}
+@media (max-width: 1060px) {
+  .page-layout { grid-template-columns: 1fr; }
+  .toc-rail { display: none; }
+}
+.toc-rail {
+  position: sticky; top: 4.6rem; align-self: start;
+  max-height: calc(100vh - 5.6rem); overflow-y: auto; padding-right: 0.4rem;
+}
+.toc-label {
+  font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--muted); margin: 0 0 0.55rem;
+}
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0.14rem 0; }
+.toc a {
+  display: block; padding: 0.28rem 0.6rem;
+  border-left: 2px solid var(--border-light);
+  color: var(--muted); text-decoration: none;
+  font-size: 0.81rem; line-height: 1.4;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.toc a:hover { color: var(--text-strong); border-left-color: var(--border); }
+.toc a.is-current {
+  color: var(--c1); border-left-color: var(--c1);
+  background: var(--c1-bg); font-weight: 700; border-radius: 0 6px 6px 0;
+}
+
+.prose { max-width: 68ch; line-height: 1.82; color: var(--text); }
+.prose ul, .prose ol { padding-left: 1.35rem; margin: 0.35rem 0 1.05rem; }
+.prose li { margin-bottom: 0.45rem; }
+.hero { margin-bottom: 2rem; padding-bottom: 1.35rem; border-bottom: 1px solid var(--border-light); }
+.hero h1 { margin: 0 0 0.6rem; font-size: 1.82rem; line-height: 1.32; color: var(--text-strong); }
+.hero-lead { max-width: 68ch; color: var(--muted); font-size: 0.98rem; margin: 0; }
+
+section { scroll-margin-top: 5rem; }
+h2 {
+  margin-top: 2.8rem; margin-bottom: 0.7rem; font-size: 1.38rem;
+  color: var(--text-strong); padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--border-light);
+}
+h3 { margin-top: 1.8rem; margin-bottom: 0.45rem; font-size: 1.08rem; color: var(--text-strong); }
+p { margin-top: 0; margin-bottom: 1rem; }
+
+.ref-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.42em; height: 1.42em; padding: 0 0.32em; border-radius: 999px;
+  font-size: 0.78em; font-weight: 700; color: #fff; background: var(--c1);
+  cursor: pointer; vertical-align: 0.06em; margin-right: 0.22em; user-select: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.ref-badge[data-color="1"] { background: var(--c1); }
+.ref-badge[data-color="2"] { background: var(--c2); }
+.ref-badge[data-color="3"] { background: var(--c3); }
+.ref-badge[data-color="4"] { background: var(--c4); }
+
+.ui-chip {
+  display: inline-block; padding: 0.05em 0.46em; border-radius: 6px;
+  border: 1px solid #94a3b8; background: #f1f5f9;
+  font-weight: 600; font-size: 0.89em; color: #0f172a;
+}
+.code-chip {
+  display: inline-block; padding: 0.04em 0.36em; border-radius: 4px;
+  border: 1px solid #cbd5e1; background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em; color: #0f172a;
+  white-space: nowrap;
+}
+
+[data-ref-scope].is-dimming [data-ref]:not(.is-active),
+[data-ref-scope].is-dimming .dim-candidate:not(.is-active) {
+  opacity: 0.28; transition: opacity 0.15s ease;
+}
+[data-ref].is-active {
+  outline: 2px solid var(--c1); outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(37,99,235,0.2);
+}
+[data-ref][data-color="2"].is-active { outline-color: var(--c2); box-shadow: 0 0 0 4px rgba(5,150,105,0.22); }
+[data-ref][data-color="3"].is-active { outline-color: var(--c3); box-shadow: 0 0 0 4px rgba(217,119,6,0.22); }
+[data-ref][data-color="4"].is-active { outline-color: var(--c4); box-shadow: 0 0 0 4px rgba(124,58,237,0.22); }
+svg g[data-ref] { cursor: pointer; transition: opacity 0.15s ease, filter 0.15s ease; }
+svg g[data-ref].is-active { outline: none; box-shadow: none; filter: drop-shadow(0 0 5px rgba(37,99,235,0.55)); }
+svg g[data-ref][data-color="2"].is-active { filter: drop-shadow(0 0 5px rgba(5,150,105,0.6)); }
+svg g[data-ref][data-color="3"].is-active { filter: drop-shadow(0 0 5px rgba(217,119,6,0.6)); }
+svg g[data-ref][data-color="4"].is-active { filter: drop-shadow(0 0 5px rgba(124,58,237,0.6)); }
+
+@keyframes ref-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(37,99,235,0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(37,99,235,0); }
+}
+.is-pulsing { animation: ref-pulse 0.8s ease-out 1; }
+
+.code-ex {
+  background: #0b1220; color: #e2e8f0; border-radius: 8px;
+  padding: 0.8rem 1rem; margin: 0.65rem 0 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.81rem; line-height: 1.58; overflow-x: auto; white-space: pre;
+}
+
+.table-wrap { overflow-x: auto; margin: 0.85rem 0 1.35rem; border: 1px solid var(--border-light); border-radius: 10px; }
+table.ergo-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+table.ergo-table thead th {
+  position: sticky; top: 0; background: var(--surface);
+  border-bottom: 2px solid var(--border); text-align: left;
+  padding: 0.58rem 0.75rem; color: var(--text-strong); font-weight: 700;
+}
+table.ergo-table tbody tr { transition: background 0.12s ease; }
+table.ergo-table tbody tr:hover { background: #eff6ff; }
+table.ergo-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border-light); vertical-align: top; line-height: 1.6; }
+table.ergo-table tbody tr:last-child td { border-bottom: none; }
+
+.callout {
+  border-left: 4px solid var(--c1); background: var(--surface);
+  border-radius: 0 10px 10px 0; padding: 0.85rem 1.05rem;
+  margin: 1rem 0 1.35rem; max-width: 68ch; font-size: 0.9rem; line-height: 1.72;
+}
+.callout.warn { border-left-color: var(--c3); background: #fffbeb; }
+.callout strong { color: var(--text-strong); }
+
+.diagram-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1rem 1.15rem; margin: 1rem 0 1.5rem;
+}
+.diagram-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; margin-bottom: 0.8rem; flex-wrap: wrap;
+}
+.diagram-title { font-weight: 700; font-size: 0.95rem; color: var(--text-strong); }
+.diagram-hint { font-size: 0.78rem; color: var(--muted); }
+.svg-wrap { width: 100%; overflow-x: auto; background: #fff; border: 1px solid var(--border-light); border-radius: 9px; padding: 0.6rem; }
+.diag-svg { display: block; width: 100%; min-width: 720px; height: auto; font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif; }
+
+.probe-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 0.95rem 1.15rem; margin: 0.9rem 0 1.2rem; max-width: 68ch;
+}
+.probe-card h3 { margin-top: 0; font-size: 1rem; }
+.probe-card details {
+  margin-top: 0.6rem; background: var(--surface); border-radius: 8px;
+  padding: 0.55rem 0.85rem; border: 1px solid var(--border-light);
+}
+.probe-card summary { cursor: pointer; font-weight: 700; color: var(--c1); font-size: 0.88rem; }
+
+#ref-return-btn {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 9999;
+  display: none; padding: 0.52rem 0.92rem; border-radius: 999px;
+  border: 1px solid var(--c1); background: var(--c1); color: #fff;
+  font-size: 0.83rem; font-weight: 700; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(37,99,235,0.3);
+}
+#ref-return-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+</style>
+</head>
+<body>
+<svg id="ref-connector-layer" style="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9990;"></svg>
+<button id="ref-return-btn" type="button">↩ 元の位置へ戻る</button>
+
+<header class="topbar">
+  <div class="topbar-title">
+    <span class="doc-type-pill pill-exp">解説 / Explanation</span>
+    <span>アーキテクチャ解説・パイプライン分離設計</span>
+  </div>
+  <nav class="topbar-nav" aria-label="ドキュメント種別">
+    <a class="nav-btn" href="index.html">ポータル</a>
+    <a class="nav-btn is-active" href="explanation_architecture.html">アーキテクチャ解説</a>
+    <a class="nav-btn" href="api_reference.html">API リファレンス</a>
+  </nav>
+</header>
+
+<div class="page-layout">
+  <aside class="toc-rail" aria-label="ページ内目次">
+    <p class="toc-label">目次</p>
+    <nav class="toc">
+      <ul>
+        <li><a href="#sec-layers">1. 4 層一方向依存と先出し制約</a></li>
+        <li><a href="#sec-pipelines">2. 3 種の ExecutionPipeline 分離</a></li>
+        <li><a href="#sec-runtime-split">3. runtime 7 モジュールの責務境界</a></li>
+        <li><a href="#sec-probes">4. 設計理解の確認プローブ</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <h1>アーキテクチャ解説：一方向依存とパイプライン Strategy 分離</h1>
+      <p class="hero-lead">
+        <span class="code-chip">myext.robot.geometric_newton_clean</span> が採用している 4 層の一方向依存構造と、実行・書き込み経路を <span class="code-chip">ExecutionPipeline</span> クラスへ分離して本体からバックエンド分岐を無くした設計根拠を解説します。
+      </p>
+    </div>
+
+    <!-- Section 1: 4-Layer Architecture -->
+    <section id="sec-layers" data-ref-group>
+      <h2>1. 4 層一方向依存構造と先出し前提制約</h2>
+      <div class="prose">
+        <p>
+          パッケージ全体は上位から下位への一方向依存（<span class="ref-badge" data-ref="lyr-3" data-color="4" data-ref-role="source">❹</span><span class="code-chip">runtime/</span> → <span class="ref-badge" data-ref="lyr-2" data-color="3" data-ref-role="source">❸</span><span class="code-chip">collision/</span> → <span class="ref-badge" data-ref="lyr-1" data-color="2" data-ref-role="source">❷</span><span class="code-chip">usd/</span> → <span class="ref-badge" data-ref="lyr-0" data-color="1" data-ref-role="source">❶</span><span class="code-chip">model/</span>）を守っており、逆方向の import は存在しません。
+        </p>
+      </div>
+
+      <div class="diagram-card" data-ref-scope>
+        <div class="diagram-header">
+          <span class="diagram-title">4 層の依存方向（上位層のみが下位層を参照し、model/ は純 NumPy で完結する）</span>
+          <span class="diagram-hint">番号バッジまたは図のレイヤーにホバーで連動</span>
+        </div>
+        <div class="svg-wrap">
+          <svg class="diag-svg" viewBox="0 0 860 220" role="img" aria-label="4層一方向依存アーキテクチャ図">
+            <defs>
+              <marker id="arr-dep" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              </marker>
+            </defs>
+
+            <g data-ref="lyr-3" data-color="4" data-ref-role="target">
+              <rect x="650" y="24" width="196" height="170" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2" />
+              <circle cx="672" cy="48" r="12" fill="#7c3aed" />
+              <text x="672" y="53" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+              <text x="692" y="52" font-size="13" font-weight="700" fill="#0f172a">Layer 3: runtime/</text>
+              <text x="662" y="78" font-size="12" fill="#1e293b">・robot.py / robot_view.py</text>
+              <text x="662" y="98" font-size="12" fill="#1e293b">・execution_pipeline.py</text>
+              <text x="662" y="118" font-size="12" fill="#1e293b">・dof_input_normalizer.py</text>
+              <text x="662" y="138" font-size="12" fill="#1e293b">・usd_structure_watcher.py</text>
+              <text x="662" y="158" font-size="12" fill="#1e293b">・collider_sublayer_manager.py</text>
+              <text x="662" y="178" font-size="12" fill="#1e293b">・robot_part_handles.py</text>
+            </g>
+
+            <line x1="648" y1="108" x2="622" y2="108" stroke="#64748b" stroke-width="2" marker-end="url(#arr-dep)" />
+
+            <g data-ref="lyr-2" data-color="3" data-ref-role="target">
+              <rect x="436" y="24" width="184" height="170" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+              <circle cx="458" cy="48" r="12" fill="#d97706" />
+              <text x="458" y="53" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+              <text x="478" y="52" font-size="13" font-weight="700" fill="#0f172a">Layer 2: collision/</text>
+              <text x="448" y="82" font-size="12" fill="#1e293b">・newton_scene.py</text>
+              <text x="448" y="104" font-size="12" fill="#1e293b">・newton_batched.py</text>
+              <text x="448" y="126" font-size="12" fill="#1e293b">・newton_shapes.py</text>
+              <text x="448" y="148" font-size="12" fill="#1e293b">・types.py（Newton 専用）</text>
+            </g>
+
+            <line x1="434" y1="108" x2="408" y2="108" stroke="#64748b" stroke-width="2" marker-end="url(#arr-dep)" />
+
+            <g data-ref="lyr-1" data-color="2" data-ref-role="target">
+              <rect x="224" y="24" width="182" height="170" rx="10" fill="#d1fae5" stroke="#059669" stroke-width="2" />
+              <circle cx="246" cy="48" r="12" fill="#059669" />
+              <text x="246" y="53" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+              <text x="266" y="52" font-size="13" font-weight="700" fill="#0f172a">Layer 1: usd/</text>
+              <text x="236" y="82" font-size="12" fill="#1e293b">・reader.py（関節木読取）</text>
+              <text x="236" y="104" font-size="12" fill="#1e293b">・layer.py（無名 Sublayer）</text>
+              <text x="236" y="126" font-size="12" fill="#1e293b">・writer.py（USD/Fabric）</text>
+              <text x="236" y="148" font-size="12" fill="#1e293b">・builder.py（簡易形状）</text>
+            </g>
+
+            <line x1="222" y1="108" x2="196" y2="108" stroke="#64748b" stroke-width="2" marker-end="url(#arr-dep)" />
+
+            <g data-ref="lyr-0" data-color="1" data-ref-role="target">
+              <rect x="14" y="24" width="180" height="170" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2" />
+              <circle cx="36" cy="48" r="12" fill="#2563eb" />
+              <text x="36" y="53" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+              <text x="56" y="52" font-size="13" font-weight="700" fill="#0f172a">Layer 0: model/</text>
+              <text x="26" y="82" font-size="12" fill="#1e293b">・spec.py / chain.py</text>
+              <text x="26" y="104" font-size="12" fill="#1e293b">・ik.py / command.py</text>
+              <text x="26" y="126" font-size="12" fill="#1e293b">・collision_filter.py</text>
+              <text x="26" y="148" font-size="12" fill="#1e293b">・純 NumPy 完結（Kit 非依存）</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="prose" data-ref-scope>
+        <ul>
+          <li class="dim-candidate">
+            <span class="ref-badge" data-ref="lyr-0" data-color="1" data-ref-role="source">❶</span>
+            <strong>Layer 0（<span class="code-chip">model/</span>）</strong>：OpenUSD・Kit・Warp・Newton に一切依存しない純 NumPy 層です。深さ別一括順運動学、解析ヤコビアン、逆運動学（IK）、コマンド変換、衝突除外フィルタを提供します。
+          </li>
+          <li class="dim-candidate">
+            <span class="ref-badge" data-ref="lyr-1" data-color="2" data-ref-role="source">❷</span>
+            <strong>Layer 1（<span class="code-chip">usd/</span>）</strong>：USD アセットからの関節木抽出、元の Root Layer を汚さず幾何駆動に切り替える無名 Session Sublayer（<span class="code-chip">GeometricLayer</span>）、および USD・CPU Fabric・GPU Fabric への変換行列ライター群を担当します。
+          </li>
+          <li class="dim-candidate">
+            <span class="ref-badge" data-ref="lyr-2" data-color="3" data-ref-role="source">❸</span>
+            <strong>Layer 2（<span class="code-chip">collision/</span>）</strong>：Newton 1.6.1 の <span class="code-chip">ModelBuilder</span>・<span class="code-chip">eval_fk</span>・<span class="code-chip">CollisionPipeline</span> を用いた自前コリジョン空間です。PhysX の空間クエリに依存しないため、USD へ姿勢をフラッシュせずに 0 フレーム遅延で干渉とクリアランスを評価します。
+          </li>
+          <li class="dim-candidate">
+            <span class="ref-badge" data-ref="lyr-3" data-color="4" data-ref-role="source">❹</span>
+            <strong>Layer 3（<span class="code-chip">runtime/</span>）</strong>：利用者が触る <span class="code-chip">GeometricRobot</span> と <span class="code-chip">GeometricRobotView</span>、および関心事ごとに分離されたパイプライン・入力正規化・構造監視クラス群です。
+          </li>
+        </ul>
+      </div>
+
+      <div class="callout warn">
+        <strong>バックエンド・実行環境のハード制約（設計の前提）：</strong>
+        <ul style="margin:0.4rem 0 0; padding-left:1.25rem;">
+          <li><strong>行列の向きと四元数の順序</strong>：内部計算（<span class="code-chip">GeometricRobotModel</span>）は列ベクトル形式 <span class="code-chip">4x4</span> 行列・四元数 <span class="code-chip">(w, x, y, z)</span>、USD と Fabric は行ベクトル形式 <span class="code-chip">Gf.Matrix4d</span>、Newton と Warp は <span class="code-chip">[px, py, pz, qx, qy, qz, qw]</span> を使用します。変換はライターと <span class="code-chip">newton_shapes.py</span> の境界でのみ行います。</li>
+          <li><strong>除外フィルタの構築時固定</strong>：Newton の <span class="code-chip">CollisionPipeline</span> は構築時に CPU 上で除外ペアと形状種別ルーティングを確定します。<span class="code-chip">robot.collision_filter</span> を変更するとフィルタ世代番号が進み、次回の判定時にパイプラインが自動再構築されます。</li>
+          <li><strong>凹形状メッシュの条件</strong>：<span class="code-chip">convex_meshes=False</span>（元の三角形メッシュそのまま）を選ぶ場合、対象メッシュは穴や隙間のない閉じた形状（<span class="code-chip">watertight</span>）かつ内部に重なり合う面がないことが必須です。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 2: 3 Execution Pipelines -->
+    <section id="sec-pipelines" data-ref-group>
+      <h2>2. 3 種の <span class="code-chip">ExecutionPipeline</span>（Strategy パターン）と 1 フレーム巻き戻り防止</h2>
+      <div class="prose">
+        <p>
+          <span class="code-chip">runtime/execution_pipeline.py</span> は、順運動学とステージ書き込みの組み合わせを 3 つの独立したクラス（単体用 <span class="code-chip">SingleExecutionPipeline</span> 3 種・複数台用 <span class="code-chip">BatchExecutionPipeline</span> 3 種）として実装しています。<span class="code-chip">GeometricRobot</span> 本体は保持しているパイプラインの <span class="code-chip">push(self)</span> を呼ぶだけであるため、本体側にバックエンド切り替えの <span class="code-chip">if</span> 文は 1 つもありません。
+        </p>
+      </div>
+
+      <div class="table-wrap" data-ref-scope>
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th><span class="code-chip">pipeline</span> 指定値</th>
+              <th>単体／バッチ実装クラス</th>
+              <th>順運動学の評価場所</th>
+              <th>ステージへの書き込み先</th>
+              <th>適した用途と内部同期の挙動</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-ref="pipe-1" data-color="1" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="pipe-1" data-color="1" data-ref-role="target">❶</span><span class="code-chip">"cpu_fabric"</span></td>
+              <td><span class="code-chip">CpuFabricPipeline</span><br><span class="code-chip">BatchCpuFabricPipeline</span></td>
+              <td>CPU NumPy（<span class="code-chip">model.forward_kinematics</span>）</td>
+              <td>CPU から <span class="code-chip">GeometricFabricWriter</span> で <span class="code-chip">omni:fabric:localMatrix</span> へ書込</td>
+              <td>単体〜少数台の標準経路（未指定時の適用値）。USD 書込は省略し、<span class="code-chip">flush_to_usd()</span> 直後の 2 フレームのみ自動再送します。</td>
+            </tr>
+            <tr data-ref="pipe-2" data-color="2" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="pipe-2" data-color="2" data-ref-role="target">❷</span><span class="code-chip">"gpu_fabric"</span></td>
+              <td><span class="code-chip">GpuFabricPipeline</span><br><span class="code-chip">BatchGpuFabricPipeline</span></td>
+              <td>Newton GPU カーネル（<span class="code-chip">eval_fk</span> / <span class="code-chip">CUDA Graph</span>）</td>
+              <td>Warp カーネル（<span class="code-chip">GeometricGpuFabricWriter</span>）で GPU 上のまま <span class="code-chip">omni:fabric:localMatrix</span> へ直接書込</td>
+              <td>多数台ロボットの一括更新＋毎フレーム干渉判定向け。定常フレームの GPU → CPU 転送は 0 バイトで、<span class="code-chip">get_link_world_matrices()</span> 呼び出し時のみ遅延読み戻しを行います。</td>
+            </tr>
+            <tr data-ref="pipe-3" data-color="3" data-ref-role="source">
+              <td><span class="ref-badge" data-ref="pipe-3" data-color="3" data-ref-role="target">❸</span><span class="code-chip">"usd_only"</span></td>
+              <td><span class="code-chip">UsdOnlyPipeline</span><br><span class="code-chip">BatchUsdOnlyPipeline</span></td>
+              <td>CPU NumPy（<span class="code-chip">model.forward_kinematics</span>）</td>
+              <td><span class="code-chip">GeometricUsdWriter</span>（<span class="code-chip">Sdf.ChangeBlock</span>）で無名 Sublayer へ直接書込</td>
+              <td>Kit 非起動の純 OpenUSD 単体テスト、または毎フレーム USD 側の属性値を直接読む外部処理と組み合わせる用途向け（再送カウンタ不要）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Runtime 7-module responsibilities -->
+    <section id="sec-runtime-split">
+      <h2>3. <span class="code-chip">runtime/</span> 7 モジュールの責務境界（どこを読めばよいか）</h2>
+      <div class="prose">
+        <p>
+          コードを読む際や改修する際は、対象の関心事に対応する 1 ファイルだけを開けば完結するように責務を切り分けています。
+        </p>
+      </div>
+      <div class="table-wrap">
+        <table class="ergo-table">
+          <thead>
+            <tr>
+              <th>ファイル名</th>
+              <th>単一の責務</th>
+              <th>他のモジュールへ漏らさない内部状態</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="code-chip">execution_pipeline.py</span></td>
+              <td>順運動学の呼び出し、Fabric / GPU Fabric / USD ライターの保持、USD 書込後の再送同期</td>
+              <td><span class="code-chip">_fabric_writer</span>、<span class="code-chip">_gpu_writer</span>、<span class="code-chip">_usd_dirty</span>、<span class="code-chip">_usd_sync_pending</span>、<span class="code-chip">_repush_frames</span></td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">dof_input_normalizer.py</span></td>
+              <td>配列・辞書・軸名リストのインデックス解決、度／ラジアン換算、<span class="code-chip">LimitPolicy</span> 検査、<span class="code-chip">GeometricDofBinder</span></td>
+              <td><span class="code-chip">ignore_unknown</span>・<span class="code-chip">clip_length</span> の分岐ロジック、バインダーの世代キャッシュ</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">usd_structure_watcher.py</span></td>
+              <td><span class="code-chip">Usd.Notice.ObjectsChanged</span> 監視、構造指紋算出、<span class="code-chip">VariantSet</span> 読み書き（同一値ガード付き）</td>
+              <td><span class="code-chip">Tf.Notice</span> リスナーハンドル、<span class="code-chip">maybe_changed</span>、<span class="code-chip">signature</span></td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">collider_sublayer_manager.py</span></td>
+              <td>カスタムコライダー <span class="code-chip">.usda</span> Sublayer の挿入位置決定、Mute / Unmute、取り外し</td>
+              <td>取り付け済み Sublayer 識別子とターゲットレイヤーの対応リスト</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">robot_part_handles.py</span></td>
+              <td>関節単体（<span class="code-chip">GeometricJoint</span>）・リンク単体（<span class="code-chip">GeometricLink</span>）・構成要素（<span class="code-chip">GeometricRobotComponent</span>）の部分操作</td>
+              <td>構成要素ごとの <span class="code-chip">(structure_version, link_names, dof_indices)</span> キャッシュ</td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">robot.py</span></td>
+              <td>単体 <span class="code-chip">GeometricRobot</span> の公開 API 統合、逆運動学（IK）、コマンド変換、Newton <span class="code-chip">GeometricScene</span> 連携</td>
+              <td>関節値 <span class="code-chip">_q</span>、根リンク姿勢 <span class="code-chip">_base</span>、ワールド行列 <span class="code-chip">_world</span></td>
+            </tr>
+            <tr>
+              <td><span class="code-chip">robot_view.py</span></td>
+              <td>同一構造 <span class="code-chip">N</span> 台のテンプレート高速複製、バッチ配列共有、<span class="code-chip">BatchedNewtonScene</span> 一括干渉判定</td>
+              <td><span class="code-chip">(N, num_dofs)</span> 連続配列、集約 <span class="code-chip">Usd.Notice</span> 辞書</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Active Retrieval Probes -->
+    <section id="sec-probes">
+      <h2>4. 設計理解の確認プローブ</h2>
+      <div class="probe-card">
+        <h3>プローブ 1：<span class="code-chip">pipeline="gpu_fabric"</span> で毎フレーム <span class="code-chip">set_dof_positions()</span> と <span class="code-chip">check_collisions_batch()</span> だけを呼んでいるとき、CPU 側の <span class="code-chip">_world</span> 行列はいつ計算されますか？</h3>
+        <details>
+          <summary>解答を確認する</summary>
+          <p style="margin:0.55rem 0 0;">
+            一度も計算されません（GPU → CPU への姿勢行列コピーは 0 バイトのまま推移します）。<span class="code-chip">_world_dirty = True</span> の印だけが立ち、利用者が <span class="code-chip">get_link_world_matrices()</span>・<span class="code-chip">get_link_world_poses()</span>・<span class="code-chip">flush_to_usd()</span>・<span class="code-chip">set_pipeline()</span> のいずれかを呼んだ瞬間に初めて <span class="code-chip">ensure_world()</span> が GPU から読み戻します。
+          </p>
+        </details>
+      </div>
+
+      <div class="probe-card">
+        <h3>プローブ 2：作成後に <span class="code-chip">robot.set_pipeline("usd_only")</span> を呼んだとき、ホットパスに <span class="code-chip">if</span> 文を増やさずに切り替わるのはなぜですか？</h3>
+        <details>
+          <summary>解答を確認する</summary>
+          <p style="margin:0.55rem 0 0;">
+            旧パイプライン（<span class="code-chip">CpuFabricPipeline</span> 等）の <span class="code-chip">close()</span> でリソースを解放したあと、<span class="code-chip">robot._pipeline</span> の参照先インスタンス自体を <span class="code-chip">UsdOnlyPipeline()</span> に丸ごと差し替えているためです。差し替え後の <span class="code-chip">set_dof_positions()</span> は変わらず <span class="code-chip">self._pipeline.push(self)</span> を 1 回呼ぶだけで動作します。
+          </p>
+        </details>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const svgLayer = document.getElementById('ref-connector-layer');
+  const returnBtn = document.getElementById('ref-return-btn');
+  let savedScrollY = null;
+
+  const isInViewport = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 &&
+           r.top >= 0 && r.bottom <= window.innerHeight &&
+           r.left >= 0 && r.right <= window.innerWidth;
+  };
+
+  const clearLines = () => { if (svgLayer) svgLayer.innerHTML = ''; };
+
+  const drawConnector = (fromEl, toEl) => {
+    if (!svgLayer || !isInViewport(fromEl) || !isInViewport(toEl)) return;
+    const a = fromEl.getBoundingClientRect();
+    const b = toEl.getBoundingClientRect();
+    const x1 = a.left + a.width / 2;
+    const y1 = a.top + a.height / 2;
+    const x2 = b.left + b.width / 2;
+    const y2 = b.top + b.height / 2;
+    const mx = (x1 + x2) / 2;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', '#2563eb');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-dasharray', '4 3');
+    path.setAttribute('opacity', '0.7');
+    svgLayer.appendChild(path);
+  };
+
+  const setActive = (refId, originEl) => {
+    const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`));
+    const scopes = new Set();
+    peers.forEach((el) => {
+      el.classList.add('is-active');
+      const sc = el.closest('[data-ref-scope]');
+      if (sc) scopes.add(sc);
+    });
+    scopes.forEach((sc) => sc.classList.add('is-dimming'));
+    clearLines();
+    if (originEl) {
+      peers.filter((el) => el !== originEl).forEach((peer) => drawConnector(originEl, peer));
+    }
+  };
+
+  const clearActive = () => {
+    document.querySelectorAll('[data-ref].is-active').forEach((el) => el.classList.remove('is-active'));
+    document.querySelectorAll('[data-ref-scope].is-dimming').forEach((sc) => sc.classList.remove('is-dimming'));
+    clearLines();
+  };
+
+  document.querySelectorAll('[data-ref]').forEach((el) => {
+    const refId = el.dataset.ref;
+    el.addEventListener('mouseenter', () => setActive(refId, el));
+    el.addEventListener('mouseleave', clearActive);
+    el.addEventListener('focus', () => setActive(refId, el));
+    el.addEventListener('blur', clearActive);
+    el.addEventListener('click', () => {
+      const peers = Array.from(document.querySelectorAll(`[data-ref="${CSS.escape(refId)}"]`)).filter((p) => p !== el);
+      if (peers.length === 0) return;
+      const target = peers.find((p) => p.dataset.refRole !== el.dataset.refRole) || peers[0];
+      if (!isInViewport(target) && returnBtn) {
+        savedScrollY = window.scrollY;
+        returnBtn.classList.add('is-visible');
+      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('is-pulsing');
+      void target.offsetWidth;
+      target.classList.add('is-pulsing');
+    });
+  });
+
+  if (returnBtn) {
+    returnBtn.addEventListener('click', () => {
+      if (savedScrollY !== null) {
+        window.scrollTo({ top: savedScrollY, behavior: 'smooth' });
+        savedScrollY = null;
+      }
+      returnBtn.classList.remove('is-visible');
+    });
+  }
+
+  const tocLinks = Array.from(document.querySelectorAll('.toc a[href^="#"]'));
+  const sections = tocLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (sections.length > 0) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        tocLinks.forEach((a) => a.classList.toggle('is-current', a.getAttribute('href') === `#${id}`));
+      });
+    }, { rootMargin: '-15% 0px -75% 0px' });
+    sections.forEach((sec) => observer.observe(sec));
+  }
+})();
+</script>
+</body>
+</html>
