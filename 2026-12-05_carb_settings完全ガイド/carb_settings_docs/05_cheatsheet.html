@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>05 チートシート集（反映 5 類型・デバッグ・CI・62 階層・デフォルト比較） | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    /* 05 ページ専用レイアウト補助（常時アニメーション禁止） */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .filter-count {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .filter-reset-btn {
+      padding: 3px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-reset-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+    .filter-reset-btn[hidden] {
+      display: none;
+    }
+    .data-table tr.is-hidden {
+      display: none;
+    }
+    .empty-row td {
+      text-align: center;
+      color: var(--text-dim);
+      padding: 20px 12px;
+      font-style: normal;
+    }
+    .table-scroll-tall {
+      max-height: 680px;
+      overflow-y: auto;
+    }
+    .key-cell {
+      min-width: 240px;
+      word-break: break-all;
+    }
+    .timing-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .timing-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .source-cell {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      min-width: 210px;
+    }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+    .summary-tile {
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+    }
+    .summary-tile.tile-green  { border-left-color: var(--green); }
+    .summary-tile.tile-amber  { border-left-color: var(--amber); }
+    .summary-tile.tile-rose   { border-left-color: var(--rose); }
+    .summary-tile.tile-purple { border-left-color: var(--purple); }
+    .summary-tile.tile-slate  { border-left-color: var(--slate-tag); }
+    .summary-tile-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .summary-tile-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .chart-card {
+      margin: 16px 0 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .chart-head {
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .chart-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .chart-sub {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .chart-body {
+      padding: 14px 16px;
+      overflow-x: auto;
+      background: var(--bg-surface);
+    }
+    .chart-body svg {
+      display: block;
+      width: 100%;
+      max-width: 920px;
+      min-width: 620px;
+      height: auto;
+      margin: 0 auto;
+    }
+    .reason-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .reason-card {
+      padding: 14px 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--purple);
+      border-radius: var(--radius-md);
+    }
+    .reason-card h3 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+    }
+    .reason-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-main);
+    }
+    .diff-pos {
+      color: var(--blue);
+      font-weight: 700;
+    }
+  
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+  <header id="site-nav" data-current="05"></header>
+
+  <div class="page-shell">
+    <main class="page-main">
+      <!-- ヒーローヘッダー -->
+      <section class="page-hero">
+        <div class="hero-badges">
+          <span class="badge badge-cheat">チートシート</span>
+          <span class="status-badge status-confirmed">V-01 / V-06 / V-12 / V-13 照合済み</span>
+          <span class="status-badge status-conditional">非公開バイナリ項目を明示区別</span>
+        </div>
+        <h1>現場で即引く <code>carb.settings</code> チートシート集</h1>
+        <p class="hero-sub">
+          Isaac Sim 6.2.0（Omniverse Kit 110.4.0、リリースビルド構成）の公開ソースコード・実機実行・全設定ダンプ（<code>carb_settings_dump.txt</code>）から確定した 5 つの逆引き表を収録しています。非公開バイナリ内の処理で実効性を断定できない項目と前提条件付きの項目は、専用ステータスバッジで確定項目と明確に区別しています。
+        </p>
+        <div class="env-strip" aria-label="検証済み基準環境">
+          <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
+          <span class="env-chip">Kit 110.4.0 (buildConfig='release')</span>
+          <span class="env-chip">Python 3.12 / OpenUSD 25.11</span>
+          <span class="env-chip">Windows 11 Pro / RTX 3060 / Driver 610.88</span>
+          <span class="env-chip">標準アプリ: isaacsim.exp.full.kit</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           チートシート 1：主要 27 キー 反映タイミング 5 類型マトリクス
+           ================================================================= -->
+      <section class="content-section" id="cs1-timing-matrix">
+        <h2>
+          <span class="badge badge-cheat">チートシート 1</span>
+          主要 27 キー「反映タイミング 5 類型」確定マトリクス（V-06 全収録）
+        </h2>
+        <p class="prose">
+          Isaac Sim 6.2.0 のインストール先ソースコードと実機実行（V-06）で確定した主要 27 キーの一覧です。<code>carb.settings</code> へ値を書き込んだ後にいつ反映されるかを 5 類型（<span class="status-badge timing-startup">起動時 1 回</span>・<span class="status-badge timing-stage">ステージ開閉・展開時</span>・<span class="status-badge timing-play">Play 遷移時</span>・<span class="status-badge timing-frame">毎フレーム・操作時</span>・<span class="status-badge timing-reactive">即時リアクティブ</span>）で分類しています。FSD（Fabric Scene Delegate）や RTX レンダラ内部の非公開バイナリに依存する 6 キーには、<span class="status-badge status-conditional">条件付き（非公開バイナリ）</span> または <span class="status-badge status-unverified">未確認（非公開バイナリ）</span> を付与しています。
+        </p>
+
+        <div class="summary-strip" aria-label="27 キーの検証ステータス集計">
+          <div class="summary-tile tile-purple">
+            <span class="summary-tile-label">収録キー総数</span>
+            <span class="summary-tile-val">27 件</span>
+          </div>
+          <div class="summary-tile tile-green">
+            <span class="summary-tile-label">検証ステータス：確定</span>
+            <span class="summary-tile-val">21 件</span>
+          </div>
+          <div class="summary-tile tile-amber">
+            <span class="summary-tile-label">条件付き（非公開バイナリ）</span>
+            <span class="summary-tile-val">5 件</span>
+          </div>
+          <div class="summary-tile tile-slate">
+            <span class="summary-tile-label">未確認（非公開バイナリ）</span>
+            <span class="summary-tile-val">1 件</span>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="region" aria-label="主要 27 キーの絞り込み">
+          <div class="filter-row">
+            <input
+              type="search"
+              id="cs1-search"
+              class="filter-input"
+              placeholder="キー名・ソース箇所・罠のキーワードで絞り込み（例: physics / readLights / abisko）"
+              aria-label="主要 27 キーを検索"
+            />
+          </div>
+          <div class="filter-row">
+            <div class="filter-pills" id="cs1-filters" role="group" aria-label="反映類型フィルタ">
+              <button type="button" class="filter-pill is-active" data-filter="all">すべて</button>
+              <button type="button" class="filter-pill" data-filter="startup">起動時1回</button>
+              <button type="button" class="filter-pill" data-filter="stage">ステージ開閉</button>
+              <button type="button" class="filter-pill" data-filter="play">Play遷移</button>
+              <button type="button" class="filter-pill" data-filter="frame">毎フレーム・操作</button>
+              <button type="button" class="filter-pill" data-filter="reactive">即時リアクティブ</button>
+            </div>
+          </div>
+          <div class="filter-meta">
+            <span>表示件数：<span class="filter-count" id="cs1-count">27 / 27 件</span>（複数の類型にまたがるキーは該当する各ボタンで表示されます）</span>
+            <button type="button" class="filter-reset-btn" id="cs1-reset" hidden>絞り込みを解除</button>
+          </div>
+        </div>
+
+        <div class="table-wrap table-scroll-tall">
+          <table class="data-table" id="cs1-table">
+            <thead>
+              <tr>
+                <th>キー名</th>
+                <th>反映類型</th>
+                <th>検証ステータス</th>
+                <th>根拠（ソース箇所・実測）</th>
+                <th>備考・ハマりどころ（罠）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-timing="stage startup" data-status="confirmed">
+                <td class="key-cell"><code>/app/useFabricSceneDelegate</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-stage">ステージ開閉・展開時</span>
+                    <span class="timing-note">＋起動時 1 回制約あり</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>UsdContext.h:242-247</code>、<code>omni.hydra.rtx/config/extension.toml:26</code></td>
+                <td>起動時に <code>false</code> の状態だと <code>omni.hydra.usdrt_delegate</code> 拡張が未ロードになるため、後から <code>true</code> へ変更してステージを再読み込みしても有効化できません。</td>
+              </tr>
+              <tr data-timing="stage" data-status="confirmed">
+                <td class="key-cell"><code>/app/usdrt/population/utils/readLights</code></td>
+                <td><span class="status-badge timing-stage">ステージ開閉・展開時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>UtilsSettings.h:15, 33</code>、V-05 実測（再オープンで平均 RGB <code>13.60→1.32</code>）</td>
+                <td>開いている既存ステージ上で値を変更しても無効です。UI から変更した際の通知や再読み込みを促す注意書きも表示されません。</td>
+              </tr>
+              <tr data-timing="stage" data-status="confirmed">
+                <td class="key-cell"><code>/app/usdrt/population/utils/populateAllAuthoredAttributes</code></td>
+                <td><span class="status-badge timing-stage">ステージ開閉・展開時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>UtilsSettings.h:25, 39</code>（<code>SETTINGS_AFFECTING_CACHE</code> 対象。読込本体は <code>usdrt.population.plugin.dll</code> 内）</td>
+                <td>キャッシュハッシュに影響するため population（USD から Fabric への展開）時に評価されます。独自属性だけが必要な場合は USDRT の <code>CreateAttribute</code> を使う方が効率的です。</td>
+              </tr>
+              <tr data-timing="stage" data-status="unverified">
+                <td class="key-cell"><code>/app/usdrt/population/utils/singleThreaded</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-stage">ステージ開閉・展開時</span>
+                    <span class="timing-note">推定（非公開バイナリ）</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-unverified">未確認（非公開バイナリ）</span></td>
+                <td class="source-cell"><code>UtilsSettings.h:19</code>（<code>SETTINGS_AFFECTING_CACHE</code> 非含有）</td>
+                <td>読み込み本体が非公開バイナリ内にあります。population 実行時に参照されると推定されますが、プラグイン初期化時に 1 回だけ読む可能性も残ります。</td>
+              </tr>
+              <tr data-timing="reactive" data-status="confirmed">
+                <td class="key-cell"><code>/physics/updateToUsd</code></td>
+                <td><span class="status-badge timing-reactive">即時リアクティブ</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>OmniPhysX.cpp:451-460</code>（<code>subscribeToNodeChangeEvents</code>）、V-06 実測</td>
+                <td>Play 中に <code>False</code> へ切り替えると次の物理ステップから USD（Universal Scene Description）への姿勢更新が即座に停止し、<code>True</code> へ戻すと即座に再開します。</td>
+              </tr>
+              <tr data-timing="reactive" data-status="confirmed">
+                <td class="key-cell"><code>/physics/updateVelocitiesToUsd</code></td>
+                <td><span class="status-badge timing-reactive">即時リアクティブ</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>OmniPhysX.cpp:473-482</code>（<code>subscribeToNodeChangeEvents</code>）、V-06 実測</td>
+                <td><code>/physics/updateToUsd</code> と同じく変更イベントを購読しているため、Play 中の切り替えが即座に速度の USD 反映へ適用されます。</td>
+              </tr>
+              <tr data-timing="play" data-status="confirmed">
+                <td class="key-cell"><code>/physics/suppressReadback</code></td>
+                <td><span class="status-badge timing-play">Play 遷移時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>PhysXScene.cpp:1394, 1455-1468</code>（<code>createPhysicsScene</code> でのみ参照、購読なし）、V-06 実測</td>
+                <td>既に <code>PxScene</code> が生成されている Play 中は変更しても無効です。Stop 後に再度 Play へ遷移した時点から読み戻しの抑止が効きます。</td>
+              </tr>
+              <tr data-timing="frame" data-status="confirmed">
+                <td class="key-cell"><code>/physics/resetOnStop</code></td>
+                <td><span class="status-badge timing-frame">毎フレーム・操作時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>OmniPhysX.cpp:173</code>（Stop 時の <code>resetSimulation()</code> で都度 <code>getAsBool</code>）、V-06 実測</td>
+                <td>永続設定側の <code>/persistent/physics/resetOnStop</code> とは別のキーであるため、変更先を混同しないよう注意が必要です。</td>
+              </tr>
+              <tr data-timing="play" data-status="confirmed">
+                <td class="key-cell"><code>/physics/enableSynchronousKernelLaunches</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-play">Play 遷移時</span>
+                    <span class="timing-note">Stop 後の次回 Play</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>OmniPhysX.cpp:540-549</code>＋<code>Setup.cpp:364-420, 510</code>、V-06 実測</td>
+                <td>Pause 中に変更して Resume すると <code>change deferred... Stop the simulation</code> 警告が出力され、既存 <code>PxScene</code> が解放される Stop 後の次回 Play まで適用が遅延します。</td>
+              </tr>
+              <tr data-timing="startup play" data-status="conditional">
+                <td class="key-cell"><code>/physics/cudaDevice</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-startup">起動時 1 回</span>
+                    <span class="status-badge timing-play">Play 遷移時</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></td>
+                <td class="source-cell"><code>Setup.cpp:499-510</code>（<code>createOrRefreshPxCudaContextManager</code> 呼出）、<code>simulation_app.py:481</code></td>
+                <td><code>omni.physx.foundation.plugin.dll</code> が非公開であり、単一 GPU 環境ではコンテキスト再生成の成否を確認できていません。実運用では起動時指定を前提とします。</td>
+              </tr>
+              <tr data-timing="frame" data-status="confirmed">
+                <td class="key-cell"><code>/app/runLoops/main/rateLimitEnabled</code></td>
+                <td><span class="status-badge timing-frame">毎フレーム・操作時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>RunLoopRunner.cpp:325, 435, 509</code>（毎フレーム <code>updateSettings()</code> でポーリング）</td>
+                <td>変更したフレーム末尾の待機判定から即座に反映されます。</td>
+              </tr>
+              <tr data-timing="frame" data-status="confirmed">
+                <td class="key-cell"><code>/app/runLoops/main/rateLimitFrequency</code></td>
+                <td><span class="status-badge timing-frame">毎フレーム・操作時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>RunLoopRunner.cpp:325, 435-437, 507-508, 528</code>（毎フレームポーリング）</td>
+                <td>シミュレーション刻み時間 <code>dt</code> 自体は変えず、フレーム末尾の待機長だけを制御します。</td>
+              </tr>
+              <tr data-timing="frame" data-status="confirmed">
+                <td class="key-cell"><code>/app/runLoops/main/rateLimitUseBusyLoop</code></td>
+                <td><span class="status-badge timing-frame">毎フレーム・操作時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>RunLoopRunner.cpp:325, 438-444, 510</code>、V-09 実測</td>
+                <td><code>if / else if</code> 分岐で先に評価されるため、<code>rateLimitUsePrecisionSleep</code> より優先度が高くなります。</td>
+              </tr>
+              <tr data-timing="frame" data-status="confirmed">
+                <td class="key-cell"><code>/app/runLoops/main/rateLimitUsePrecisionSleep</code></td>
+                <td><span class="status-badge timing-frame">毎フレーム・操作時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>RunLoopRunner.cpp:325, 445-448, 511</code>、V-09 実測</td>
+                <td><code>rateLimitUseBusyLoop=False</code> のときだけ有効になります。初回は Welford オンライン推定が収束するまで数フレームを要します。</td>
+              </tr>
+              <tr data-timing="frame" data-status="confirmed">
+                <td class="key-cell"><code>/app/runLoops/main/manualModeEnabled</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-frame">毎フレーム・操作時</span>
+                    <span class="timing-note">1 フレーム遅れ</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>RunLoopRunner.cpp:308-311, 325, 516</code>、V-06 実測（切替直後 1 フレーム目は <code>0.016667</code> のまま）</td>
+                <td>フレーム内の <code>dt</code> 判定が <code>updateSettings()</code> より先にあるため、<code>carb.settings</code> 経由で変更した場合は次のフレームから効きます。</td>
+              </tr>
+              <tr data-timing="frame reactive" data-status="conditional">
+                <td class="key-cell"><code>/app/hydra/renderSettings/useUsdAttributes</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-frame">毎フレーム・操作時</span>
+                    <span class="status-badge timing-reactive">即時リアクティブ</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></td>
+                <td class="source-cell"><code>omni.usd.schema.render_settings.rtx/config/extension.toml:66</code>、<code>annotators_default.py:114</code>、V-10 実測</td>
+                <td>読み込み本体は非公開バイナリ内にあります。FSD 有効時に USD の <code>RenderProduct</code> 属性を止めるには、<code>useFabricAttributes</code> と<strong>両方</strong> <code>False</code> にする必要があります。</td>
+              </tr>
+              <tr data-timing="frame reactive" data-status="conditional">
+                <td class="key-cell"><code>/app/hydra/renderSettings/useFabricAttributes</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-frame">毎フレーム・操作時</span>
+                    <span class="status-badge timing-reactive">即時リアクティブ</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></td>
+                <td class="source-cell"><code>omni.usd.schema.render_settings.rtx/config/extension.toml:70</code>、<code>annotators_default.py:115</code>、V-10 実測</td>
+                <td>読み込み本体は非公開バイナリ内にあります。片方だけでは別経路が生き残るため、<code>useUsdAttributes</code> と対で管理する必要があります。</td>
+              </tr>
+              <tr data-timing="frame" data-status="confirmed">
+                <td class="key-cell"><code>/app/hydra/renderSettings/saveUsdAttributes</code></td>
+                <td><span class="status-badge timing-frame">毎フレーム・操作時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>omni.usd.schema.render_settings.rtx/__init__.py:37</code>、<code>omni.kit.viewport.utility/__init__.py:301</code>、<code>omni.kit.viewport.actions/actions.py:84</code></td>
+                <td>Python 経路では各操作時に都度 <code>get()</code> で参照します。ネイティブ側の書き戻し経路は非公開バイナリ内にあります。</td>
+              </tr>
+              <tr data-timing="stage" data-status="confirmed">
+                <td class="key-cell"><code>/app/omni.usd/loadRenderSettingsFromUsdStage</code></td>
+                <td><span class="status-badge timing-stage">ステージ開閉・展開時</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>omni.rtx.settings.core/tests/test_settings.py:438-455</code>、V-10 実測</td>
+                <td>ステージ読み込み時の旧形式 <code>customLayerData.renderSettings</code> から <code>carb.settings</code> への反映だけを制御し、新形式の USD <code>RenderProduct</code> 属性の読み取りは止めません。</td>
+              </tr>
+              <tr data-timing="startup" data-status="confirmed">
+                <td class="key-cell"><code>/app/vulkan</code></td>
+                <td><span class="status-badge timing-startup">起動時 1 回</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>omni.gpu_foundation/config/extension.toml:9-12, 25-26</code>（<code>order=-100000</code>, <code>reloadable=false</code>）、V-06・V-11 実測</td>
+                <td>起動直後にグラフィックスバックエンド（Vulkan または D3D12）がロックされるため、実行中に値を反転しても切り替わりません。</td>
+              </tr>
+              <tr data-timing="reactive frame" data-status="conditional">
+                <td class="key-cell"><code>/rtx/ecoMode/enabled</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-reactive">即時リアクティブ</span>
+                    <span class="status-badge timing-frame">毎フレーム・操作時</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></td>
+                <td class="source-cell"><code>isaacsim.core.throttling/extension.py:260, 277, 295</code>、<code>omni.replicator.core/orchestrator.py:87, 1177</code>、V-05/V-09/V-11 実測</td>
+                <td><code>isaacsim.core.throttling</code> が有効な環境では、Timeline の Play 遷移時と Stop 遷移時に自動で上書きされる点に注意が必要です。</td>
+              </tr>
+              <tr data-timing="reactive frame startup" data-status="confirmed">
+                <td class="key-cell"><code>/rtx/rendermode</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-reactive">即時リアクティブ</span>
+                    <span class="timing-note">例外：<code>"abisko"</code> は起動時 1 回</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>omni.rtx.window.settings/rtx_settings_widget.py:46, 77-84</code>、<code>RtxSettings.h:784-800</code></td>
+                <td>通常の <code>RealTimePathTracing</code> と <code>PathTracing</code> の切り替えは実行中に反映されますが、<code>"abisko"</code> 判定だけは初回キャッシュで固定されます。</td>
+              </tr>
+              <tr data-timing="reactive frame" data-status="conditional">
+                <td class="key-cell"><code>/rtx/debugView/pixelDebug/enabled</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-reactive">即時リアクティブ</span>
+                    <span class="status-badge timing-frame">毎フレーム・操作時</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-conditional">条件付き（非公開バイナリ）</span></td>
+                <td class="source-cell"><code>omni.rtx.settings.core/widgets/common_widgets.py:1272-1277</code>（UI トグル直結）、V-06・V-12 実測</td>
+                <td>読み込み本体は非公開バイナリ内にあります。有効化するとシェーダバリアント初期化等により起動と初回描画が大幅に重くなります。</td>
+              </tr>
+              <tr data-timing="startup" data-status="confirmed">
+                <td class="key-cell"><code>/log/outputStreamLevel</code></td>
+                <td><span class="status-badge timing-startup">起動時 1 回</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>StartupUtils.h:1233</code> → <code>LoggingSettingsUtils.h:202, 351-352</code>（購読なし）、V-06 実測</td>
+                <td>実行中に <code>carb.settings</code> から書き換えても無効です。実行中にログレベルを変更する場合は <code>carb.logging</code> API を直接呼び出します。</td>
+              </tr>
+              <tr data-timing="startup" data-status="confirmed">
+                <td class="key-cell"><code>/log/enableStandardStreamOutput</code></td>
+                <td><span class="status-badge timing-startup">起動時 1 回</span></td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>StartupUtils.h:1233</code> → <code>LoggingSettingsUtils.h:202, 277</code>（購読なし）、V-06 実測</td>
+                <td>CLI（コマンドライン引数）または起動前の設定ファイルで指定した場合だけ有効になり、実行中に <code>False</code> にしても標準出力は止まりません。</td>
+              </tr>
+              <tr data-timing="startup" data-status="confirmed">
+                <td class="key-cell"><code>/app/settings/persistent</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-startup">起動時 1 回</span>
+                    <span class="timing-note">書出側の実行中切替は非公開バイナリ</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>apps/isaacsim.exp.base.kit:206</code>、V-02・V-13 実測</td>
+                <td>既存の <code>user.config.json</code> の読み込みは止めないため、完全隔離する場合は <code>/app/settings/loadUserConfig=false</code> とセットで起動時に指定します。</td>
+              </tr>
+              <tr data-timing="reactive" data-status="confirmed">
+                <td class="key-cell"><code>/crashreporter/enabled</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-reactive">即時リアクティブ</span>
+                    <span class="timing-note">プラグイン読込済み時のみ</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td class="source-cell"><code>IWatchedConfig.h:155-156</code>、<code>profiler_utils.py:62</code>、<code>simulation_app.py:284-285</code></td>
+                <td><code>SimulationApp</code> 等で起動時に <code>carb.crashreporter-breakpad.plugin</code> 自体を未ロードにした場合、後から <code>True</code> へ変更しても有効になりません。</td>
+              </tr>
+              <tr class="empty-row is-hidden" id="cs1-empty">
+                <td colspan="5">条件に一致する設定キーがありません。検索語または反映類型フィルタを変更してください。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           チートシート 2：デバッグ用設定（リリースビルド実効性付き）
+           ================================================================= -->
+      <section class="content-section" id="cs2-debug-release">
+        <h2>
+          <span class="badge badge-cheat">チートシート 2</span>
+          デバッグ用設定のリリースビルド実効性一覧（V-12 対象 12 項目＋V-06 関連 1 項目）
+        </h2>
+        <p class="prose">
+          Isaac Sim 6.2.0 の配布パッケージは <code>buildConfig='release'</code> でビルドされています。V-12 で検証した主要デバッグ設定 12 項目（<span class="status-badge status-confirmed">動作確定</span> 7 件・<span class="status-badge status-conditional">条件付き</span> 1 件・<span class="status-badge status-unverified">未確認（非公開バイナリ）</span> 4 件）に加え、V-06 で確認した USD から Fabric への展開直列化設定（<code>/app/usdrt/population/utils/singleThreaded</code>、未確認 1 件）を含めた全 13 項目を掲載しています。
+        </p>
+
+        <div class="summary-strip" aria-label="デバッグ 13 項目の実効性内訳">
+          <div class="summary-tile tile-green">
+            <span class="summary-tile-label">動作確定（V-12）</span>
+            <span class="summary-tile-val">7 件</span>
+          </div>
+          <div class="summary-tile tile-amber">
+            <span class="summary-tile-label">条件付き失敗（V-12）</span>
+            <span class="summary-tile-val">1 件</span>
+          </div>
+          <div class="summary-tile tile-slate">
+            <span class="summary-tile-label">未確認・非公開（V-12: 4＋V-06: 1）</span>
+            <span class="summary-tile-val">5 件</span>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="region" aria-label="デバッグ設定の絞り込み">
+          <div class="filter-row">
+            <input
+              type="search"
+              id="cs2-search"
+              class="filter-input"
+              placeholder="目的・キー名・観測結果で絞り込み（例: hangDetector / Vulkan / Aftermath）"
+              aria-label="デバッグ用設定を検索"
+            />
+          </div>
+          <div class="filter-row">
+            <div class="filter-pills" id="cs2-filters" role="group" aria-label="リリースビルド実効性フィルタ">
+              <button type="button" class="filter-pill is-active" data-filter="all">すべて</button>
+              <button type="button" class="filter-pill" data-filter="confirmed">動作確定</button>
+              <button type="button" class="filter-pill" data-filter="conditional">条件付き</button>
+              <button type="button" class="filter-pill" data-filter="unverified">未確認</button>
+            </div>
+          </div>
+          <div class="filter-meta">
+            <span>表示件数：<span class="filter-count" id="cs2-count">13 / 13 件</span></span>
+            <button type="button" class="filter-reset-btn" id="cs2-reset" hidden>絞り込みを解除</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="cs2-table">
+            <thead>
+              <tr>
+                <th>目的</th>
+                <th>キー名</th>
+                <th>デバッグ値</th>
+                <th>反映類型</th>
+                <th>リリースビルド実効性</th>
+                <th>観測結果・注意点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-effect="unverified">
+                <td>USD→Fabric 展開の直列化</td>
+                <td class="key-cell"><code>/app/usdrt/population/utils/singleThreaded</code></td>
+                <td><code>True</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-stage">ステージ開閉時</span>
+                    <span class="timing-note">推定（V-06 関連）</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-unverified">未確認（非公開バイナリ）</span></td>
+                <td>並列実行の競合バグ（Race Condition）の切り分け・ログ順序固定・C++ ステップ実行向けの設定です。読み込み本体は非公開バイナリ内にあります。</td>
+              </tr>
+              <tr data-effect="confirmed">
+                <td>PhysX GPU 実行の同期化</td>
+                <td class="key-cell"><code>/physics/enableSynchronousKernelLaunches</code></td>
+                <td><code>True</code></td>
+                <td><span class="status-badge timing-play">Play 遷移時</span></td>
+                <td><span class="status-badge status-confirmed">動作確定</span></td>
+                <td><code>Setup.cpp:364-510</code> に <code>#ifdef _DEBUG</code> 制限がなくリリースビルドへ組み込まれています。CUDA カーネルエラー発生箇所の特定に使います。</td>
+              </tr>
+              <tr data-effect="confirmed">
+                <td>デバッガ接続待ち</td>
+                <td class="key-cell"><code>/app/waitForDebugger</code></td>
+                <td><code>True</code></td>
+                <td><span class="status-badge timing-startup">起動時 1 回</span></td>
+                <td><span class="status-badge status-confirmed">動作確定</span></td>
+                <td>起動直後に PID（プロセス ID）を表示して完全停止します（実測で 10.01 秒タイムアウトまでブロック）。<strong>ヘッドレス実行や CI（継続的インテグレーション）へ混ぜると必ずハングするため要注意です</strong>。</td>
+              </tr>
+              <tr data-effect="confirmed">
+                <td>フリーズ（ハング）検知</td>
+                <td class="key-cell"><code>/app/hangDetector/enabled</code></td>
+                <td><code>True</code></td>
+                <td><span class="status-badge timing-startup">起動時 1 回</span></td>
+                <td><span class="status-badge status-confirmed">動作確定</span></td>
+                <td><code>timeout=2</code> とメインスレッド 4.5 秒スリープの組み合わせで、スリープ開始の <code>2.001 秒後</code> に <code>Hang detected</code> が発火することを実測確認しました。</td>
+              </tr>
+              <tr data-effect="confirmed">
+                <td>開発者向け警告の表示</td>
+                <td class="key-cell"><code>/app/enableDeveloperWarnings</code></td>
+                <td><code>True</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-startup">起動時 1 回</span>
+                    <span class="status-badge timing-frame">毎フレーム・操作時</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">動作確定</span></td>
+                <td>標準出力の警告件数が <code>11 件 → 70 件</code> へ増加し、非推奨 API のコールスタック付き警告（例：<code>get_update_event_stream</code> 警告 25 件）が出力されました。</td>
+              </tr>
+              <tr data-effect="confirmed">
+                <td>USD 診断ログのミュート解除</td>
+                <td class="key-cell"><code>/persistent/app/usd/muteUsdDiagnostics</code></td>
+                <td><code>False</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-startup">起動時 1 回</span>
+                    <span class="status-badge timing-frame">毎フレーム・操作時</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">動作確定</span></td>
+                <td>既定（<code>True</code>）では 0 件に抑止される <code>Tf.Warn</code> 等の OpenUSD 診断メッセージが、<code>False</code> により <code>[Warning] [omni.usd]</code> として出力されます。</td>
+              </tr>
+              <tr data-effect="confirmed">
+                <td>コンソールログの詳細化</td>
+                <td class="key-cell"><code>/log/outputStreamLevel</code></td>
+                <td><code>'Info'</code></td>
+                <td><span class="status-badge timing-startup">起動時 1 回</span></td>
+                <td><span class="status-badge status-confirmed">動作確定</span></td>
+                <td>標準出力の <code>[Info]</code> 行数が既定（<code>Warning</code>）の <code>1 行 → 31,228 行</code> へ増加しました。起動後変更は無効なため必ず CLI 引数で渡します。</td>
+              </tr>
+              <tr data-effect="confirmed">
+                <td>ピクセル単位の描画値調査</td>
+                <td class="key-cell"><code>/rtx/debugView/pixelDebug/enabled</code></td>
+                <td><code>True</code></td>
+                <td>
+                  <div class="timing-stack">
+                    <span class="status-badge timing-reactive">即時リアクティブ</span>
+                    <span class="status-badge timing-frame">毎フレーム・操作時</span>
+                  </div>
+                </td>
+                <td><span class="status-badge status-confirmed">動作確定（重負荷）</span></td>
+                <td>UI トグル直結で受理されます。他デバッグ設定と併用した実測では Viewport 初期化待ちが約 100 秒延び、起動〜終了時間が <code>21.19 秒 → 122.93 秒</code> へ増加しました。</td>
+              </tr>
+              <tr data-effect="conditional">
+                <td>グラフィックス API 検証</td>
+                <td class="key-cell"><code>/renderer/debug/validation/enabled</code></td>
+                <td><code>True</code></td>
+                <td><span class="status-badge timing-startup">起動時 1 回</span></td>
+                <td><span class="status-badge status-conditional">条件付き（既定環境は失敗）</span></td>
+                <td>Aftermath を自動無効化して Vulkan バリデーション層のロードを試みますが、<code>VkLayer_khronos_validation.dll</code> に対応する <code>VkLayer_khronos_validation.json</code> が配布物に欠落しているため既定環境ではエラーになります（別途 Vulkan SDK の manifest 配置が必要です）。</td>
+              </tr>
+              <tr data-effect="unverified">
+                <td>実行グラフタスクの直列化</td>
+                <td class="key-cell"><code>/app/execution/debug/forceSerial</code></td>
+                <td><code>True</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td><span class="status-badge status-unverified">未確認（非公開バイナリ）</span></td>
+                <td>設定値自体は <code>True</code> として受理されますが、参照元（<code>omni.kit.exec.core</code>）が非公開バイナリであり、軽量シーン計測（<code>7.026 ms</code> vs <code>6.971 ms</code>）からは動作有無を断定できません。</td>
+              </tr>
+              <tr data-effect="unverified">
+                <td>Hydra Sprim 同期の直列化</td>
+                <td class="key-cell"><code>/persistent/omnihydra/parallelHydraSprimSync</code></td>
+                <td><code>False</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td><span class="status-badge status-unverified">未確認（非公開バイナリ）</span></td>
+                <td>多数の <code>extension.toml</code> のテスト引数で参照される実在キーですが、Hydra 内部が非公開バイナリのためリリースビルドでの挙動差は未確定です。</td>
+              </tr>
+              <tr data-effect="unverified">
+                <td>グラフィックス送信同期化</td>
+                <td class="key-cell"><code>/graphicsmux/forceSyncSubmit</code></td>
+                <td><code>True</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td><span class="status-badge status-unverified">未確認（非公開バイナリ）</span></td>
+                <td>設定値は <code>True</code> として受理されますが、参照元（<code>gpu.foundation</code> / <code>graphicsmux</code>）が非公開バイナリのため専用ログや明確なフレーム差は観測されていません。</td>
+              </tr>
+              <tr data-effect="unverified">
+                <td>Fabric 内部データの整合検証</td>
+                <td class="key-cell"><code>/app/settings/fabricValidation</code></td>
+                <td><code>True</code></td>
+                <td><span class="status-badge status-unverified">未確認</span></td>
+                <td><span class="status-badge status-unverified">未確認（非公開バイナリ）</span></td>
+                <td>設定値は受理されますが、検証ログや速度低下は観測されず、非公開バイナリ <code>omni.fabric.plugin</code> 内でリリースビルド時に <code>#ifdef</code> 除外されているかは未確定です。</td>
+              </tr>
+              <tr class="empty-row is-hidden" id="cs2-empty">
+                <td colspan="6">条件に一致するデバッグ設定がありません。検索語または実効性フィルタを変更してください。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           チートシート 3：テスト・CI 隔離フラグ 9 個＋omni.kit.test 自動付与引数
+           ================================================================= -->
+      <section class="content-section" id="cs3-test-ci">
+        <h2>
+          <span class="badge badge-cheat">チートシート 3</span>
+          テスト・CI 隔離フラグ 9 個と <code>omni.kit.test</code> 自動付与・制御引数（V-13 確定）
+        </h2>
+        <p class="prose">
+          自動テストや CI 実行において、個人の <code>user.config.json</code> を汚染せず、かつ未保存変更ダイアログやクラッシュ画面でプロセスが停止しないようにするための設定一覧です。1 行 1 項目で展開し、V-13 実機検証で使用した<strong>隔離フラグ 9 個</strong>と、テストランナー拡張 <code>omni.kit.test-2.2.3</code>（<code>exttests.py</code>）が子プロセスへ自動付与する引数を区別して記載しています。
+        </p>
+
+        <div class="callout callout-success">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-13 実機検証結果</span>
+            隔離フラグ 9 個の併用により未保存ステージでも <code>post_quit(0)</code> で 18.16 秒正常終了
+          </div>
+          <p style="margin-bottom: 0;">
+            ステージへ未保存プリム <code>/World/DirtyUnsavedCube</code> を追加し、さらに <code>/persistent</code> 配下へテスト値を書き込んだ状態で通常の <code>app.post_quit(0)</code> を実行した結果、確認ダイアログで停止せずに <strong>18.16 秒</strong>で正常終了し、<code>user.config.json</code>（サイズ <code>125,730 bytes</code>）は 1 バイトも書き換わりませんでした。対照実験で <code>ignoreUnsavedOnExit=true</code> を外した場合は終了がブロックされ続けました。
+          </p>
+        </div>
+
+        <div class="filter-bar" role="region" aria-label="テスト・CI フラグの絞り込み">
+          <div class="filter-row">
+            <input
+              type="search"
+              id="cs3-search"
+              class="filter-input"
+              placeholder="フラグ名・目的で絞り込み（例: ignoreUnsaved / crashreporter / manualMode）"
+              aria-label="テスト・CI フラグを検索"
+            />
+          </div>
+          <div class="filter-row">
+            <div class="filter-pills" id="cs3-filters" role="group" aria-label="フラグ種別フィルタ">
+              <button type="button" class="filter-pill is-active" data-filter="all">すべて</button>
+              <button type="button" class="filter-pill" data-filter="v13-9">V-13 隔離 9 引数</button>
+              <button type="button" class="filter-pill" data-filter="auto">omni.kit.test 自動付与</button>
+              <button type="button" class="filter-pill" data-filter="extra">追加隔離・決定論・ランナー</button>
+            </div>
+          </div>
+          <div class="filter-meta">
+            <span>表示件数：<span class="filter-count" id="cs3-count">25 / 25 件</span>（うち V-13 実機検証 隔離フラグ 9 個）</span>
+            <button type="button" class="filter-reset-btn" id="cs3-reset" hidden>絞り込みを解除</button>
+          </div>
+        </div>
+
+        <div class="table-wrap table-scroll-tall">
+          <table class="data-table" id="cs3-table">
+            <thead>
+              <tr>
+                <th>カテゴリ</th>
+                <th>フラグ・設定キー</th>
+                <th>推奨値・付与値</th>
+                <th>区分</th>
+                <th>目的・効果</th>
+                <th><code>omni.kit.test</code> 自動付与状況</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- グループ A：V-13 実機検証 隔離フラグ 9 個 -->
+              <tr class="table-group-row" data-group="v13-9">
+                <td colspan="6">V-13 実機検証 隔離フラグ 9 個（<code>kit.exe</code> 起動時に明示指定する基本セット）</td>
+              </tr>
+              <tr data-kind="v13-9">
+                <td>ユーザー環境隔離</td>
+                <td class="key-cell"><code>/app/settings/persistent</code></td>
+                <td><code>false</code></td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td><code>/persistent</code> 配下の変更を <code>user.config.json</code> へ自動保存しないようにします。</td>
+                <td>なし（個別指定が必要）</td>
+              </tr>
+              <tr data-kind="v13-9">
+                <td>ユーザー環境隔離</td>
+                <td class="key-cell"><code>/app/settings/loadUserConfig</code></td>
+                <td><code>false</code></td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td>起動時に既存の <code>user.config.json</code> を一切読み込まないようにします。</td>
+                <td>なし（個別指定が必要）</td>
+              </tr>
+              <tr data-kind="v13-9">
+                <td>終了ハング防止</td>
+                <td class="key-cell"><code>/app/file/ignoreUnsavedOnExit</code></td>
+                <td><code>true</code></td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td>未保存の変更があっても終了確認ダイアログでプロセスを止めずに終了させます。</td>
+                <td>起動のみテスト時（<code>quitAfter=10</code> 併用時）だけ自動付与</td>
+              </tr>
+              <tr data-kind="v13-9">
+                <td>終了ハング防止</td>
+                <td class="key-cell"><code>/app/file/ignoreUnsavedStage</code></td>
+                <td><code>true</code></td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td><code>isaacsim.exp.full.kit:162</code> が <code>false</code> に設定しているため、<code>post_quit(0)</code> で正常終了させるには明示指定が必須です。</td>
+                <td>なし（明示指定を推奨）</td>
+              </tr>
+              <tr data-kind="v13-9">
+                <td>ヘッドレス・高速化</td>
+                <td class="key-cell"><code>/app/content/emptyStageOnStart</code></td>
+                <td><code>true</code></td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td>起動時に重い既定テンプレートを開かず空ステージだけを作成します。</td>
+                <td>なし</td>
+              </tr>
+              <tr data-kind="v13-9">
+                <td>ヘッドレス・高速化</td>
+                <td class="key-cell"><code>/app/window/enabled</code></td>
+                <td><code>false</code></td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td>アプリケーションウィンドウ生成を無効化してヘッドレス実行にします。</td>
+                <td>なし（<code>--no-window</code> を併用）</td>
+              </tr>
+              <tr data-kind="v13-9 auto">
+                <td>ヘッドレス・高速化</td>
+                <td class="key-cell"><code>--no-window</code></td>
+                <td>CLI フラグ</td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td>ウィンドウ系拡張を無効化してヘッドレスモードで起動します。</td>
+                <td>CI 環境または <code>autoAddNoWindow=true</code> 時に自動付与</td>
+              </tr>
+              <tr data-kind="v13-9">
+                <td>外部通信・ポップアップ抑止</td>
+                <td class="key-cell"><code>/crashreporter/enabled</code></td>
+                <td><code>false</code></td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td>クラッシュレポートのアップロード処理と関連ダイアログを抑止します。</td>
+                <td>なし（代わりに <code>gatherUserStory=0</code> 等を自動付与）</td>
+              </tr>
+              <tr data-kind="v13-9">
+                <td>外部通信・ポップアップ抑止</td>
+                <td class="key-cell"><code>/telemetry/enableAnonymousData</code></td>
+                <td><code>false</code></td>
+                <td><span class="status-badge status-confirmed">V-13 隔離 9 引数</span></td>
+                <td>匿名利用統計データの外部送信を無効化します。</td>
+                <td>なし（代わりに <code>mode=test</code> を自動付与）</td>
+              </tr>
+
+              <!-- グループ B：omni.kit.test 自動付与引数 -->
+              <tr class="table-group-row" data-group="auto">
+                <td colspan="6"><code>omni.kit.test</code> がテスト子プロセスへ自動付与する引数（<code>exttests.py:410-757</code> 確認済み）</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>外部通信・ポップアップ抑止</td>
+                <td class="key-cell"><code>/crashreporter/gatherUserStory</code></td>
+                <td><code>0</code>（手動時は <code>false</code>）</td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>クラッシュ発生時にユーザー説明入力 GUI ダイアログが開いて CI がハングする事態を防ぎます。</td>
+                <td>自動付与（<code>=0</code>）</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>クラッシュダンプ保全</td>
+                <td class="key-cell"><code>/crashreporter/preserveDump</code></td>
+                <td><code>1</code></td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>テスト失敗時のクラッシュダンプファイルを削除せず解析用に残します。</td>
+                <td>自動付与（<code>=1</code>）</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>クラッシュダンプ出力先</td>
+                <td class="key-cell"><code>/crashreporter/dumpDir</code></td>
+                <td><code>'&lt;output_path&gt;'</code></td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>クラッシュダンプをテスト成果物ディレクトリへ集約して出力します。</td>
+                <td>自動付与</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>外部通信・データ分離</td>
+                <td class="key-cell"><code>/telemetry/mode</code></td>
+                <td><code>'test'</code></td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>テスト実行ログで本番テレメトリ分析データが汚染されるのを防ぎます。</td>
+                <td>自動付与（<code>=test</code>）</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>テストランナー制御</td>
+                <td class="key-cell"><code>/app/isTestRun</code></td>
+                <td><code>1</code></td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>現在テスト実行中であることをアプリ・拡張機能側へ知らせるマーカーを付与します。</td>
+                <td>自動付与（<code>=1</code>）</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>テストランナー制御</td>
+                <td class="key-cell"><code>/log/flushStandardStreamOutput</code></td>
+                <td><code>1</code></td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>標準出力バッファを即時フラッシュし、クラッシュ直前のログ欠落を防ぎます。</td>
+                <td>自動付与（<code>=1</code>）</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>テストログ出力</td>
+                <td class="key-cell"><code>/log/file</code></td>
+                <td><code>'&lt;output_path&gt;/...'</code></td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>テスト子プロセス単位でログファイルを分離して保存します。</td>
+                <td>自動付与</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>テストログ出力</td>
+                <td class="key-cell"><code>/log/channels/omni.kit.test.markers</code></td>
+                <td><code>'info'</code></td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>テスト開始・終了マーカー用のログチャンネルを <code>info</code> レベルで有効化します。</td>
+                <td>自動付与</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>描画安定化</td>
+                <td class="key-cell"><code>/rtx-transient/dlssg/enabled</code></td>
+                <td><code>false</code></td>
+                <td><span class="status-badge timing-frame">自動付与</span></td>
+                <td>DLSS Frame Generation を無効化してテスト時のフレーム生成差異を抑えます。</td>
+                <td>自動付与</td>
+              </tr>
+              <tr data-kind="auto">
+                <td>CI 出力抑制</td>
+                <td class="key-cell"><code>/app/enableStdoutOutput</code></td>
+                <td><code>0</code></td>
+                <td><span class="status-badge timing-frame">自動付与（CI のみ）</span></td>
+                <td>CI 環境で標準出力の重複や冗長出力を抑制します。</td>
+                <td>CI 環境のみ自動付与</td>
+              </tr>
+
+              <!-- グループ C：追加隔離・決定論制御・ランナー設定 -->
+              <tr class="table-group-row" data-group="extra">
+                <td colspan="6">追加の隔離・決定論ステップ制御・<code>omni.kit.test</code> ランナー設定</td>
+              </tr>
+              <tr data-kind="extra">
+                <td>ユーザー環境初期化</td>
+                <td class="key-cell"><code>--reset-user</code></td>
+                <td>CLI フラグ</td>
+                <td><span class="status-badge status-conditional">破壊注意</span></td>
+                <td>既存 <code>user.config.json</code> を無視して既定値で初期化します。<code>/app/settings/persistent=true</code> のまま実行すると <code>user.config.json</code> をバックアップなしで上書き破壊するため、隔離テストでは <code>/app/settings/persistent=false</code> と <code>/app/settings/loadUserConfig=false</code> の 2 引数を併用する方が安全です。</td>
+                <td>なし（個別拡張の <code>[[test]]</code> で指定される場合あり）</td>
+              </tr>
+              <tr data-kind="extra">
+                <td>決定論的ステップ制御</td>
+                <td class="key-cell"><code>/app/runLoops/main/manualModeEnabled</code></td>
+                <td><code>true</code></td>
+                <td><span class="status-badge badge-cheat">決定論制御</span></td>
+                <td>実経過時間ではなく手動指定した固定刻み幅でメインループのステップを進めます。</td>
+                <td>なし</td>
+              </tr>
+              <tr data-kind="extra">
+                <td>決定論的ステップ制御</td>
+                <td class="key-cell"><code>/app/player/useFixedTimeStepping</code></td>
+                <td><code>true</code></td>
+                <td><span class="status-badge badge-cheat">決定論制御</span></td>
+                <td>Timeline 再生時のタイムステップ進行を固定刻みにします。</td>
+                <td>なし</td>
+              </tr>
+              <tr data-kind="extra">
+                <td>テストランナー制御</td>
+                <td class="key-cell"><code>/exts/omni.kit.test/runTestsAndQuit</code></td>
+                <td><code>true</code></td>
+                <td><span class="status-badge badge-cheat">ランナー設定</span></td>
+                <td>テストスイートの実行完了後に Kit アプリケーションを自動で終了させます。</td>
+                <td>ランナー設定</td>
+              </tr>
+              <tr data-kind="extra">
+                <td>テストランナー制御</td>
+                <td class="key-cell"><code>/exts/omni.kit.test/runTestsFilter</code></td>
+                <td>フィルタ文字列</td>
+                <td><span class="status-badge badge-cheat">ランナー設定</span></td>
+                <td>実行するテストケース名をパターン指定で絞り込みます。</td>
+                <td>ランナー設定</td>
+              </tr>
+              <tr data-kind="extra">
+                <td>テストランナー制御</td>
+                <td class="key-cell"><code>/exts/omni.kit.test/testExtDefaultTimeout</code></td>
+                <td>秒数（既定 <code>300</code>）</td>
+                <td><span class="status-badge badge-cheat">ランナー設定</span></td>
+                <td>1 拡張機能あたりのテスト実行タイムアウト上限（既定 300 秒）を設定します。</td>
+                <td>ランナー設定</td>
+              </tr>
+              <tr class="empty-row is-hidden" id="cs3-empty">
+                <td colspan="6">条件に一致するテスト・CI フラグがありません。検索語またはフィルタを変更してください。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-block" data-lang="powershell">
+          <div class="code-block-head"><span>PowerShell — V-13 実機検証済み 隔離フラグ 9 個の最小起動コマンド例</span></div>
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 既存の user.config.json を一切読み書きせず、未保存ステージがあっても post_quit(0) で停止せずに終了する 9 引数構成</span>
+&amp; <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\kit\kit.exe</span><span class="tok-str">&quot;</span> `
+  <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</span><span class="tok-str">&quot;</span> `
+  --/app/settings/persistent=false `
+  --/app/settings/loadUserConfig=false `
+  --/app/file/ignoreUnsavedOnExit=true `
+  --/app/file/ignoreUnsavedStage=true `
+  --/app/content/emptyStageOnStart=true `
+  --/app/window/enabled=false `
+  --/crashreporter/enabled=false `
+  --/telemetry/enableAnonymousData=false `
+  --no-window `
+  --exec <span class="tok-str">&quot;</span><span class="tok-str">path\to\your_test_script.py</span><span class="tok-str">&quot;</span></code></pre>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           チートシート 4：ルート直下 62 階層のカテゴリ別索引
+           ================================================================= -->
+      <section class="content-section" id="cs4-root-62">
+        <h2>
+          <span class="badge badge-cheat">チートシート 4</span>
+          ルート直下 62 階層のカテゴリ別索引（<code>carb_settings_dump.txt</code> 全収録）
+        </h2>
+        <p class="prose">
+          Isaac Sim 6.2.0 の実ダンプ（<code>carb_settings_dump.txt</code>）に存在するルート直下の全 62 階層を 6 領域へ分類し、1 行 1 階層で展開した索引表です。「直下キー数」は各ルート階層の直下に並ぶサブグループまたは末端キーの個数を示します。全 6,384 キーの具体的な値と階層構造を検索したい場合は <a href="06_dump_viewer.html">06 設定一覧インタラクティブビューア</a> を利用できます。
+        </p>
+
+        <div class="filter-bar" role="region" aria-label="ルート直下 62 階層の絞り込み">
+          <div class="filter-row">
+            <input
+              type="search"
+              id="cs4-search"
+              class="filter-input"
+              placeholder="ルート階層名・役割で絞り込み（例: /rtx / physics / UJITSO / defaults）"
+              aria-label="ルート直下 62 階層を検索"
+            />
+          </div>
+          <div class="filter-row">
+            <div class="filter-pills" id="cs4-filters" role="group" aria-label="カテゴリフィルタ">
+              <button type="button" class="filter-pill is-active" data-filter="all">すべて (62)</button>
+              <button type="button" class="filter-pill" data-filter="cat1">アプリ・拡張基盤 (16)</button>
+              <button type="button" class="filter-pill" data-filter="cat2">物理・Isaac (6)</button>
+              <button type="button" class="filter-pill" data-filter="cat3">USD・キャッシュ (9)</button>
+              <button type="button" class="filter-pill" data-filter="cat4">描画・RTX・音声 (17)</button>
+              <button type="button" class="filter-pill" data-filter="cat5">合成データ (3)</button>
+              <button type="button" class="filter-pill" data-filter="cat6">ログ・計測・検証 (11)</button>
+            </div>
+          </div>
+          <div class="filter-meta">
+            <span>表示件数：<span class="filter-count" id="cs4-count">62 / 62 件</span></span>
+            <button type="button" class="filter-reset-btn" id="cs4-reset" hidden>絞り込みを解除</button>
+          </div>
+        </div>
+
+        <div class="table-wrap table-scroll-tall">
+          <table class="data-table" id="cs4-table">
+            <thead>
+              <tr>
+                <th>カテゴリ</th>
+                <th>ルート階層名</th>
+                <th class="num">直下キー数</th>
+                <th>役割解説</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- カテゴリ 1：アプリ本体・拡張機能・プラグイン基盤（16 階層） -->
+              <tr class="table-group-row" data-cat-group="cat1">
+                <td colspan="4">1. アプリ本体・拡張機能・プラグイン基盤（16 階層）</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/app</code></td>
+                <td class="num">67</td>
+                <td>アプリ全体の動作設定（RunLoop・ウィンドウ・ファイル入出力・Hydra・永続化スイッチ・デバッグ機能等）を集約する中核階層です。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/carb</code></td>
+                <td class="num">1</td>
+                <td>Carbonite 基盤フレームワーク側の基本設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/defaults</code></td>
+                <td class="num">3</td>
+                <td>PhysX 系（<code>/defaults/physics</code>・<code>/defaults/persistent/physics</code> 等）が UI リセット復元用に退避した既定値コピーを保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/ext</code></td>
+                <td class="num">5</td>
+                <td>拡張機能ローダ自身や個別拡張向けの補助設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/exts</code></td>
+                <td class="num">132</td>
+                <td>各拡張機能の <code>extension.toml</code> に定義された拡張固有設定（<code>/exts/&lt;ext_name&gt;/...</code>）を格納します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/feature</code></td>
+                <td class="num">2</td>
+                <td>Kit カーネルやアプリ定義で有効・無効を切り替える機能フラグ群を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/filter:platform</code></td>
+                <td class="num">3</td>
+                <td>OS やアーキテクチャごとの条件付き設定フィルタ（<code>windows-x86_64</code> 等）の評価結果を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/foundation</code></td>
+                <td class="num">3</td>
+                <td>GPU 基盤チェックやランタイム互換性検証など低層基盤モジュールの設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/omni</code></td>
+                <td class="num">2</td>
+                <td>Omniverse 共通モジュール向けの設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/omni.kit.plugin</code></td>
+                <td class="num">5</td>
+                <td><code>kit-core.json</code> 等で定義される Kit プラグイン管理・ライフサイクル設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/persistent</code></td>
+                <td class="num">16</td>
+                <td><code>user.config.json</code> へ次フレーム（約 15 ms 後）に自動保存され、次回起動時へ引き継がれるユーザー永続設定ツリーです。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/persistent-defaults</code></td>
+                <td class="num">1</td>
+                <td><code>/persistent</code> 配下のうち <code>*-defaults</code> 規約で退避された既定値コピーを保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/persistent-flags</code></td>
+                <td class="num">1</td>
+                <td><code>/persistent</code> 配下の項目に付与される内部フラグ（UI 表示やリセット制御用のメタ情報）を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/pluginSearchPaths</code></td>
+                <td class="num">0</td>
+                <td>ネイティブプラグイン検索パスの配列ノードです（標準起動ダンプでは直下子要素 0 件）。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/plugins</code></td>
+                <td class="num">8</td>
+                <td>Carbonite / Omniverse ネイティブプラグイン個別の初期化・動作設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat1">
+                <td>アプリ・拡張基盤</td>
+                <td><code>/pluginsLoaded</code></td>
+                <td class="num">0</td>
+                <td>ロード済みプラグイン記録用ノードです（標準起動ダンプでは直下子要素 0 件）。</td>
+              </tr>
+
+              <!-- カテゴリ 2：シミュレーション・物理演算・Isaac Sim 固有機能（6 階層） -->
+              <tr class="table-group-row" data-cat-group="cat2">
+                <td colspan="4">2. シミュレーション・物理演算・Isaac Sim 固有機能（6 階層）</td>
+              </tr>
+              <tr data-cat="cat2">
+                <td>物理・Isaac</td>
+                <td><code>/isaac</code></td>
+                <td class="num">1</td>
+                <td>Isaac Sim 固有のアプリケーションレベル設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat2">
+                <td>物理・Isaac</td>
+                <td><code>/physics</code></td>
+                <td class="num">51</td>
+                <td>PhysX 物理シミュレーション設定（USD 書き戻し・CUDA デバイス・同期カーネル実行・Stop 時リセット・進捗表示等）を格納します。</td>
+              </tr>
+              <tr data-cat="cat2">
+                <td>物理・Isaac</td>
+                <td><code>/simulation</code></td>
+                <td class="num">1</td>
+                <td>シミュレーション全体制御に関する設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat2">
+                <td>物理・Isaac</td>
+                <td><code>/animGraph</code></td>
+                <td class="num">5</td>
+                <td>アニメーショングラフ（キャラクターや状態遷移アニメーション）の実行設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat2">
+                <td>物理・Isaac</td>
+                <td><code>/behavior</code></td>
+                <td class="num">4</td>
+                <td>エージェントの行動制御やアクション・イベント生成拡張向けの動作設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat2">
+                <td>物理・Isaac</td>
+                <td><code>/xr</code></td>
+                <td class="num">1</td>
+                <td>VR / AR（XR）デバイス連携およびステレオ描画関連の設定を保持します。</td>
+              </tr>
+
+              <!-- カテゴリ 3：USD・アセット読み込み・データキャッシュ（9 階層） -->
+              <tr class="table-group-row" data-cat-group="cat3">
+                <td colspan="4">3. USD・アセット読み込み・データキャッシュ（9 階層）</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/usd</code></td>
+                <td class="num">2</td>
+                <td>OpenUSD ステージ処理やレイヤ扱いに関するグローバル設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/usdResolver</code></td>
+                <td class="num">1</td>
+                <td>USD アセットパスの名前解決（Asset Resolver）に関する設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/metricsAssembler</code></td>
+                <td class="num">4</td>
+                <td>単位系（メートル・センチメートル等）や上方向軸が異なる USD アセットを自動変換・統合する Metrics Assembler の設定です。</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/readAssetFromUrl</code></td>
+                <td class="num">3</td>
+                <td>URL 経由でのリモートアセット読み込み・キャッシュ動作を制御する設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/UJITSO</code></td>
+                <td class="num">26</td>
+                <td>ジオメトリ・テクスチャ等のオンデマンドキャッシュ／データストア基盤 UJITSO の本体設定を格納します。</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/UJITSO-defaults</code></td>
+                <td class="num">3</td>
+                <td><code>/UJITSO</code> 配下のうちリセット復元対象として登録された既定値コピーを保持します。</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/UJITSO-flags</code></td>
+                <td class="num">3</td>
+                <td><code>/UJITSO</code> 設定項目に付与される内部フラグ（メタ情報）を保持します。</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/GRPCDataStoreServer</code></td>
+                <td class="num">1</td>
+                <td><code>omni.datastore</code> が使用する gRPC データストアサーバー接続・制御設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat3">
+                <td>USD・キャッシュ</td>
+                <td><code>/realm</code></td>
+                <td class="num">13</td>
+                <td>センサーネットワークや分散データ共有（<code>omni.sensors.net</code> 等）に関わるランタイム設定を保持します。</td>
+              </tr>
+
+              <!-- カテゴリ 4：描画・RTX レンダリング・GPU・音声（17 階層） -->
+              <tr class="table-group-row" data-cat-group="cat4">
+                <td colspan="4">4. 描画・RTX レンダリング・GPU・音声（17 階層）</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/gpu</code></td>
+                <td class="num">1</td>
+                <td>GPU デバイス選択や基礎的なハードウェア制御設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/graphicsmux</code></td>
+                <td class="num">4</td>
+                <td>Vulkan / D3D12 を抽象化するグラフィックス抽象化層（送信同期 <code>forceSyncSubmit</code> 等）の設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/drivercachewrapper</code></td>
+                <td class="num">2</td>
+                <td>GPU ドライバのパイプラインキャッシュ・シェーダキャッシュラッパー動作を制御します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/ngx</code></td>
+                <td class="num">1</td>
+                <td>NVIDIA NGX（DLSS 等の AI 描画機能）ランタイム向けの設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/omnihydra</code></td>
+                <td class="num">2</td>
+                <td>Omniverse Hydra シーンデリゲートおよび描画同期処理に関する設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/renderer</code></td>
+                <td class="num">27</td>
+                <td>レンダラ共通設定（マルチ GPU・バリデーション層・アクティブレンダラ・解像度関連等）を格納します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/rendergraph</code></td>
+                <td class="num">8</td>
+                <td>レンダリングパイプラインのレンダーグラフ構築・実行制御設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/materialConfig</code></td>
+                <td class="num">3</td>
+                <td>MDL マテリアルコンパイル・検索・構成に関する設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/rtx</code></td>
+                <td class="num">83</td>
+                <td>RTX レンダラ本体設定（<code>rendermode</code>・パストレーシング・エコモード・ポスト処理・デバッグビュー等）を網羅する最大描画階層です。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/rtx-defaults</code></td>
+                <td class="num">78</td>
+                <td>Render Settings UI の個別・全体リセット（<code>RestoreDefaultRenderSetting</code>）が復元元として参照する <code>/rtx</code> の既定値コピーです。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/rtx-flags</code></td>
+                <td class="num">80</td>
+                <td><code>/rtx</code> 各項目のリセット対象可否・環境依存性・UI 連携を制御するビットフラグ群を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/rtx-transient</code></td>
+                <td class="num">30</td>
+                <td>シーンや一時セッション限りの RTX 揮発設定（DLSSG・ハッシュキャッシュ・一時メモリ管理状態等）を格納します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/rtx-transient-defaults</code></td>
+                <td class="num">17</td>
+                <td><code>/rtx-transient</code> のうちリセット復元用に登録された既定値コピーを保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/rtx-transient-flags</code></td>
+                <td class="num">17</td>
+                <td><code>/rtx-transient</code> 各項目に紐づく内部制御フラグ群を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/nvindex</code></td>
+                <td class="num">21</td>
+                <td>大規模ボリュームデータ可視化用の NVIDIA IndeX（<code>omni.index</code>）レンダリング設定を格納します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/profileRenderPreview</code></td>
+                <td class="num">3</td>
+                <td>レンダリングプレビュー計測・プロファイル表示用の補助設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat4">
+                <td>描画・RTX・音声</td>
+                <td><code>/audio</code></td>
+                <td class="num">9</td>
+                <td>音声出力デバイス・空間オーディオ・音量制御などのサウンド設定を保持します。</td>
+              </tr>
+
+              <!-- カテゴリ 5：合成データ生成（3 階層） -->
+              <tr class="table-group-row" data-cat-group="cat5">
+                <td colspan="4">5. 合成データ生成（3 階層）</td>
+              </tr>
+              <tr data-cat="cat5">
+                <td>合成データ</td>
+                <td><code>/syntheticdata</code></td>
+                <td class="num">1</td>
+                <td>Replicator / Synthetic Data（アノテータ・AOV 生成等）の本体設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat5">
+                <td>合成データ</td>
+                <td><code>/syntheticdata-defaults</code></td>
+                <td class="num">1</td>
+                <td><code>/syntheticdata</code> に対応する既定値コピーを保持します。</td>
+              </tr>
+              <tr data-cat="cat5">
+                <td>合成データ</td>
+                <td><code>/syntheticdata-flags</code></td>
+                <td class="num">1</td>
+                <td><code>/syntheticdata</code> に対応する内部制御フラグを保持します。</td>
+              </tr>
+
+              <!-- カテゴリ 6：ログ・計測・クラッシュ解析・検証・内部用（11 階層） -->
+              <tr class="table-group-row" data-cat-group="cat6">
+                <td colspan="4">6. ログ・計測・クラッシュ解析・検証・内部用（11 階層）</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/log</code></td>
+                <td class="num">32</td>
+                <td>コンソール・ファイル・チャンネル別のログレベルや出力フラッシュなど、標準ログ基盤の設定を格納します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/structuredLog</code></td>
+                <td class="num">20</td>
+                <td>構造化イベントログ（スキーマ出力・送信レベル・ログ保存先等）の制御設定を格納します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/profiler</code></td>
+                <td class="num">10</td>
+                <td>CPU / GPU パフォーマンスプロファイラ（Tracy 連携・サンプリング設定等）を保持します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/omnitrace</code></td>
+                <td class="num">3</td>
+                <td>Omniverse 実行トレース収集機能の設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/observability</code></td>
+                <td class="num">1</td>
+                <td>OpenTelemetry による可観測性計測（<code>/observability/disabled</code> 等）の制御設定を保持します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/crashreporter</code></td>
+                <td class="num">29</td>
+                <td>クラッシュ検知・ミニダンプ保存・送信先 URL・実行時収集メタデータ（<code>/crashreporter/data/*</code>）を格納します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/telemetry</code></td>
+                <td class="num">15</td>
+                <td>匿名利用統計・Sentry・OpenTelemetry コレクタ URL・実行モード（<code>test</code> 等）の制御設定を格納します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/privacy</code></td>
+                <td class="num">10</td>
+                <td>ユーザー識別子や個人関連データの収集同意・抑止フラグ群を格納します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/validate</code></td>
+                <td class="num">12</td>
+                <td>拡張機能やアセット検証ルール（<code>omni.kit.window.movie_capture</code> 等が参照する検証項目）を保持します。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/0</code></td>
+                <td class="num">1</td>
+                <td>設定配列や内部マージ処理で生成される数値インデックス名の内部ノードです。</td>
+              </tr>
+              <tr data-cat="cat6">
+                <td>ログ・計測・検証</td>
+                <td><code>/placeholder</code></td>
+                <td class="num">1</td>
+                <td>拡張機能の初期プレースホルダやテンプレート展開用に確保される内部ノードです。</td>
+              </tr>
+              <tr class="empty-row is-hidden" id="cs4-empty">
+                <td colspan="4">条件に一致するルート階層がありません。検索語またはカテゴリフィルタを変更してください。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           チートシート 5：デフォルト側と実設定側の項目数比較（SVG グラフ付き）
+           ================================================================= -->
+      <section class="content-section" id="cs5-defaults-compare">
+        <h2>
+          <span class="badge badge-cheat">チートシート 5</span>
+          デフォルト側と実設定側の項目数比較（実ダンプ集計）
+        </h2>
+        <p class="prose">
+          実ダンプ（<code>carb_settings_dump.txt</code>）を集計すると、6 系統すべてで本体側の項目数がデフォルト側を上回ります。ダンプファイルを目視したときにデフォルト側が多く見えやすいのは、ファイル上で <code>/rtx-defaults</code> と <code>/rtx-flags</code> が連続して並んでいること、さらに <code>/defaults/</code> の下に <code>persistent/physics</code> と <code>physics</code> の両方がまとまっているためです。
+        </p>
+
+        <!-- 0 基準線ペア横棒 SVG グラフ（集計粒度の違いを 2 段パネルへ分離） -->
+        <div class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title">実ダンプ集計では全 6 系統で本体側の項目数がデフォルト側を上回る</h3>
+            <p class="chart-sub">集計対象：Isaac Sim 6.2.0 標準起動（<code>isaacsim.exp.full.kit</code>）の実ダンプ <code>carb_settings_dump.txt</code>。集計粒度が異なる「直下サブグループ数」と「末端キー数」を 0 基準線の 2 段パネルに分けて比較しています。</p>
+          </div>
+          <div class="chart-body">
+            <svg viewBox="0 0 880 436" role="img" aria-label="本体側とデフォルト側の項目数比較ペア横棒グラフ（全 6 系統で本体側が上回る）" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <style>
+                  .ch-title { font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+                  .ch-axis  { font-family: "Cascadia Code", "Consolas", monospace; font-size: 11px; fill: #64748b; }
+                  .ch-label { font-family: "Cascadia Code", "Consolas", monospace; font-size: 12px; font-weight: 600; fill: #0f172a; }
+                  .ch-sub   { font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; font-size: 11px; fill: #475569; }
+                  .ch-val-b { font-family: "Cascadia Code", "Consolas", monospace; font-size: 11.5px; font-weight: 700; fill: #0369a1; }
+                  .ch-val-d { font-family: "Cascadia Code", "Consolas", monospace; font-size: 11.5px; font-weight: 600; fill: #475569; }
+                  .ch-diff  { font-family: "Cascadia Code", "Consolas", monospace; font-size: 11px; font-weight: 700; fill: #0284c7; }
+                  .ch-grid  { stroke: #e2e8f0; stroke-width: 1; }
+                  .ch-zero  { stroke: #64748b; stroke-width: 1.5; }
+                </style>
+              </defs>
+
+              <!-- 凡例（上部右寄せ） -->
+              <rect x="520" y="10" width="14" height="12" rx="2" fill="#0284c7" />
+              <text x="540" y="20" class="ch-sub" font-weight="700">本体側（実設定）</text>
+              <rect x="670" y="10" width="14" height="12" rx="2" fill="#94a3b8" />
+              <text x="690" y="20" class="ch-sub" font-weight="700">デフォルト側（退避領域）</text>
+
+              <!-- ================= パネル A：直下サブグループ数（0〜90 軸、x=245..745、幅 500px → 1単位=5.5556px） ================= -->
+              <text x="16" y="22" class="ch-title">A. 直下サブグループ数での比較（0 基準・上限 90 個）</text>
+
+              <!-- グリッド線（0, 30, 60, 90） -->
+              <line x1="245" y1="36" x2="245" y2="188" class="ch-zero" />
+              <line x1="411.7" y1="36" x2="411.7" y2="188" class="ch-grid" />
+              <line x1="578.3" y1="36" x2="578.3" y2="188" class="ch-grid" />
+              <line x1="745" y1="36" x2="745" y2="188" class="ch-grid" />
+              <text x="245" y="203" text-anchor="middle" class="ch-axis">0</text>
+              <text x="411.7" y="203" text-anchor="middle" class="ch-axis">30</text>
+              <text x="578.3" y="203" text-anchor="middle" class="ch-axis">60</text>
+              <text x="745" y="203" text-anchor="middle" class="ch-axis">90 個</text>
+
+              <!-- 行 A1: /rtx (83) vs /rtx-defaults (78) -->
+              <text x="234" y="57" text-anchor="end" class="ch-label">/rtx</text>
+              <text x="234" y="73" text-anchor="end" class="ch-sub">vs /rtx-defaults</text>
+              <rect x="245" y="44" width="461.1" height="16" rx="3" fill="#0284c7" />
+              <text x="714" y="56" class="ch-val-b">83 個</text>
+              <rect x="245" y="63" width="433.3" height="14" rx="3" fill="#94a3b8" />
+              <text x="686" y="74" class="ch-val-d">78 個</text>
+              <rect x="782" y="48" width="84" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
+              <text x="824" y="63" text-anchor="middle" class="ch-diff">差 +5</text>
+
+              <!-- 行 A2: /rtx-transient (30) vs /rtx-transient-defaults (17) -->
+              <text x="234" y="108" text-anchor="end" class="ch-label">/rtx-transient</text>
+              <text x="234" y="124" text-anchor="end" class="ch-sub">vs -defaults</text>
+              <rect x="245" y="95" width="166.7" height="16" rx="3" fill="#0284c7" />
+              <text x="419" y="107" class="ch-val-b">30 個</text>
+              <rect x="245" y="114" width="94.4" height="14" rx="3" fill="#94a3b8" />
+              <text x="347" y="125" class="ch-val-d">17 個</text>
+              <rect x="782" y="99" width="84" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
+              <text x="824" y="114" text-anchor="middle" class="ch-diff">差 +13</text>
+
+              <!-- 行 A3: /UJITSO (26) vs /UJITSO-defaults (3) -->
+              <text x="234" y="159" text-anchor="end" class="ch-label">/UJITSO</text>
+              <text x="234" y="175" text-anchor="end" class="ch-sub">vs /UJITSO-defaults</text>
+              <rect x="245" y="146" width="144.4" height="16" rx="3" fill="#0284c7" />
+              <text x="397" y="158" class="ch-val-b">26 個</text>
+              <rect x="245" y="165" width="16.7" height="14" rx="3" fill="#94a3b8" />
+              <text x="269" y="176" class="ch-val-d">3 個</text>
+              <rect x="782" y="150" width="84" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
+              <text x="824" y="165" text-anchor="middle" class="ch-diff">差 +23</text>
+
+              <!-- 区切り線 -->
+              <line x1="16" y1="220" x2="866" y2="220" stroke="#cbd5e1" stroke-dasharray="4 4" />
+
+              <!-- ================= パネル B：末端キー数（0〜320 軸、x=245..745、幅 500px → 1単位=1.5625px） ================= -->
+              <text x="16" y="244" class="ch-title">B. 末端キー数での比較（0 基準・上限 320 個、/persistent 全体は 300 個超）</text>
+
+              <!-- グリッド線（0, 100, 200, 300） -->
+              <line x1="245" y1="258" x2="245" y2="410" class="ch-zero" />
+              <line x1="401.25" y1="258" x2="401.25" y2="410" class="ch-grid" />
+              <line x1="557.5" y1="258" x2="557.5" y2="410" class="ch-grid" />
+              <line x1="713.75" y1="258" x2="713.75" y2="410" class="ch-grid" />
+              <text x="245" y="425" text-anchor="middle" class="ch-axis">0</text>
+              <text x="401.25" y="425" text-anchor="middle" class="ch-axis">100</text>
+              <text x="557.5" y="425" text-anchor="middle" class="ch-axis">200</text>
+              <text x="713.75" y="425" text-anchor="middle" class="ch-axis">300 個</text>
+
+              <!-- 行 B1: /persistent 全体 (300+) vs /defaults/persistent + /persistent-defaults (52) -->
+              <text x="234" y="279" text-anchor="end" class="ch-label">/persistent 全体</text>
+              <text x="234" y="295" text-anchor="end" class="ch-sub">vs 既定退避 (51+1)</text>
+              <rect x="245" y="266" width="468.75" height="16" rx="3" fill="#0284c7" />
+              <text x="721" y="278" class="ch-val-b">300+</text>
+              <rect x="245" y="285" width="81.25" height="14" rx="3" fill="#94a3b8" />
+              <text x="334" y="296" class="ch-val-d">52 個（51＋1）</text>
+              <rect x="782" y="270" width="84" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
+              <text x="824" y="285" text-anchor="middle" class="ch-diff">差 +250超</text>
+
+              <!-- 行 B2: /physics (53) vs /defaults/physics (48) -->
+              <text x="234" y="330" text-anchor="end" class="ch-label">/physics</text>
+              <text x="234" y="346" text-anchor="end" class="ch-sub">vs /defaults/physics</text>
+              <rect x="245" y="317" width="82.8" height="16" rx="3" fill="#0284c7" />
+              <text x="335" y="329" class="ch-val-b">53 個</text>
+              <rect x="245" y="336" width="75.0" height="14" rx="3" fill="#94a3b8" />
+              <text x="328" y="347" class="ch-val-d">48 個</text>
+              <rect x="782" y="321" width="84" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
+              <text x="824" y="336" text-anchor="middle" class="ch-diff">差 +5</text>
+
+              <!-- 行 B3: /persistent/physics (52) vs /defaults/persistent/physics (50) -->
+              <text x="234" y="381" text-anchor="end" class="ch-label">/persistent/physics</text>
+              <text x="234" y="397" text-anchor="end" class="ch-sub">vs /defaults/.../physics</text>
+              <rect x="245" y="368" width="81.25" height="16" rx="3" fill="#0284c7" />
+              <text x="334" y="380" class="ch-val-b">52 個</text>
+              <rect x="245" y="387" width="78.1" height="14" rx="3" fill="#94a3b8" />
+              <text x="331" y="398" class="ch-val-d">50 個</text>
+              <rect x="782" y="372" width="84" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
+              <text x="824" y="387" text-anchor="middle" class="ch-diff">差 +2</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>系統</th>
+                <th>集計粒度</th>
+                <th class="num">本体の項目数</th>
+                <th class="num">デフォルト側の項目数</th>
+                <th class="num">差分（本体 − デフォルト）</th>
+                <th>差が生じる代表例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>/rtx</code> vs <code>/rtx-defaults</code></td>
+                <td>直下サブグループ数</td>
+                <td class="num"><strong>83 個</strong></td>
+                <td class="num">78 個</td>
+                <td class="num diff-pos">+5</td>
+                <td><code>/rtx/shaderDb/appShaderCachePath</code> や <code>/rtx/verifyDriverVersion/enabled</code> などの環境依存値（<code>/rtx-flags=1</code> のみ登録）</td>
+              </tr>
+              <tr>
+                <td><code>/rtx-transient</code> vs <code>/rtx-transient-defaults</code></td>
+                <td>直下サブグループ数</td>
+                <td class="num"><strong>30 個</strong></td>
+                <td class="num">17 個</td>
+                <td class="num diff-pos">+13</td>
+                <td><code>hashed/*</code> の大半や一時メモリ管理の状態値</td>
+              </tr>
+              <tr>
+                <td><code>/UJITSO</code> vs <code>/UJITSO-defaults</code></td>
+                <td>直下サブグループ数</td>
+                <td class="num"><strong>26 個</strong></td>
+                <td class="num">3 個</td>
+                <td class="num diff-pos">+23</td>
+                <td>ローカルキャッシュパスやデータストア設定の多くはデフォルト側へ未登録</td>
+              </tr>
+              <tr>
+                <td><code>/physics</code> vs <code>/defaults/physics</code></td>
+                <td>末端キー数</td>
+                <td class="num"><strong>53 個</strong></td>
+                <td class="num">48 個</td>
+                <td class="num diff-pos">+5</td>
+                <td><code>/physics/progressBarEnabled</code> や <code>/physics/progressBarValue</code> などの実行時進捗状態</td>
+              </tr>
+              <tr>
+                <td><code>/persistent/physics</code> vs <code>/defaults/persistent/physics</code></td>
+                <td>末端キー数</td>
+                <td class="num"><strong>52 個</strong></td>
+                <td class="num">50 個</td>
+                <td class="num diff-pos">+2</td>
+                <td><code>resetOnStop</code> や <code>ui/simulator_toggle_exclusive</code> など</td>
+              </tr>
+              <tr>
+                <td><code>/persistent</code> 全体 vs <code>/defaults/persistent</code>＋<code>/persistent-defaults</code></td>
+                <td>末端キー数</td>
+                <td class="num"><strong>300 個超</strong></td>
+                <td class="num">52 個（51＋1）</td>
+                <td class="num diff-pos">+250 以上</td>
+                <td>UI レイアウト・最近開いたファイル履歴・有効化済み拡張機能一覧など</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="cs5-reasons">項目数が 1 対 1 で一致しない 2 つの理由</h3>
+        <div class="reason-list">
+          <div class="reason-card">
+            <h3>理由 1：システム全体で既定値コピーを自動生成しているわけではないため</h3>
+            <p>
+              V-01 で確認したとおり <code>carb::settings::ISettings</code> インターフェース自体には既定値を保護・退避する仕組みが存在しません。各拡張機能が「UI の <span class="ui-chip">Reset to Defaults</span> へ対応させたい項目」だけを個別に <code>/defaults/...</code> や <code>/rtx-defaults/...</code> へ登録しています。
+            </p>
+          </div>
+          <div class="reason-card">
+            <h3>理由 2：実行時専用の状態値や環境固定値はリセット対象外のため</h3>
+            <p>
+              進捗バーの現在値・ローカルキャッシュディレクトリパス・実行環境固有のフラグ・最近開いたファイル履歴は初期値へ戻す意味がないため、デフォルト側へは登録されません。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ページ送り -->
+      <nav class="page-pager" aria-label="前後のページへ移動">
+        <a class="pager-link" href="04_handson_howto.html">← 前へ：04 演習・レシピ（ハンズオン／ハウツー）</a>
+        <a class="pager-link" href="06_dump_viewer.html">次へ：06 設定一覧インタラクティブビューア →</a>
+      </nav>
+    </main>
+
+    <aside id="page-toc" class="page-toc" aria-label="ページ内目次"></aside>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      function normalize(str) {
+        return String(str || "").toLowerCase().trim();
+      }
+
+      /* 共通テーブル絞り込みエンジン */
+      function bindTableFilter(cfg) {
+        const table = document.getElementById(cfg.tableId);
+        const searchEl = document.getElementById(cfg.searchId);
+        const filterHost = document.getElementById(cfg.filtersId);
+        const countEl = document.getElementById(cfg.countId);
+        const resetBtn = document.getElementById(cfg.resetId);
+        const emptyRow = document.getElementById(cfg.emptyId);
+        if (!table || !searchEl || !filterHost || !countEl) return;
+
+        const pills = Array.from(filterHost.querySelectorAll(".filter-pill"));
+        const dataRows = Array.from(table.querySelectorAll("tbody tr")).filter(function (tr) {
+          return !tr.classList.contains("table-group-row") && !tr.classList.contains("empty-row");
+        });
+        const groupRows = Array.from(table.querySelectorAll("tbody tr.table-group-row"));
+        const total = dataRows.length;
+        let activeFilter = "all";
+
+        function apply() {
+          const q = normalize(searchEl.value);
+          let shown = 0;
+
+          dataRows.forEach(function (tr) {
+            const attrVal = (tr.getAttribute(cfg.attrName) || "").split(/\s+/).filter(Boolean);
+            const matchFilter = activeFilter === "all" || attrVal.indexOf(activeFilter) !== -1;
+            const matchText = !q || normalize(tr.textContent).indexOf(q) !== -1;
+            const visible = matchFilter && matchText;
+            tr.classList.toggle("is-hidden", !visible);
+            if (visible) shown += 1;
+          });
+
+          /* グループ見出し行は配下に表示行が 1 件以上ある場合だけ表示する */
+          groupRows.forEach(function (gr) {
+            let next = gr.nextElementSibling;
+            let hasVisible = false;
+            while (next && !next.classList.contains("table-group-row") && !next.classList.contains("empty-row")) {
+              if (!next.classList.contains("is-hidden")) {
+                hasVisible = true;
+                break;
+              }
+              next = next.nextElementSibling;
+            }
+            gr.classList.toggle("is-hidden", !hasVisible);
+          });
+
+          countEl.textContent = shown + " / " + total + " 件";
+          if (emptyRow) {
+            emptyRow.classList.toggle("is-hidden", shown > 0);
+          }
+          if (resetBtn) {
+            resetBtn.hidden = activeFilter === "all" && !q;
+          }
+        }
+
+        pills.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            activeFilter = btn.dataset.filter || "all";
+            pills.forEach(function (b) {
+              b.classList.toggle("is-active", b === btn);
+            });
+            apply();
+          });
+        });
+
+        searchEl.addEventListener("input", apply);
+
+        if (resetBtn) {
+          resetBtn.addEventListener("click", function () {
+            activeFilter = "all";
+            searchEl.value = "";
+            pills.forEach(function (b) {
+              b.classList.toggle("is-active", b.dataset.filter === "all");
+            });
+            apply();
+          });
+        }
+
+        apply();
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        bindTableFilter({
+          tableId: "cs1-table",
+          searchId: "cs1-search",
+          filtersId: "cs1-filters",
+          countId: "cs1-count",
+          resetId: "cs1-reset",
+          emptyId: "cs1-empty",
+          attrName: "data-timing"
+        });
+        bindTableFilter({
+          tableId: "cs2-table",
+          searchId: "cs2-search",
+          filtersId: "cs2-filters",
+          countId: "cs2-count",
+          resetId: "cs2-reset",
+          emptyId: "cs2-empty",
+          attrName: "data-effect"
+        });
+        bindTableFilter({
+          tableId: "cs3-table",
+          searchId: "cs3-search",
+          filtersId: "cs3-filters",
+          countId: "cs3-count",
+          resetId: "cs3-reset",
+          emptyId: "cs3-empty",
+          attrName: "data-kind"
+        });
+        bindTableFilter({
+          tableId: "cs4-table",
+          searchId: "cs4-search",
+          filtersId: "cs4-filters",
+          countId: "cs4-count",
+          resetId: "cs4-reset",
+          emptyId: "cs4-empty",
+          attrName: "data-cat"
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>03 性能設定総まとめ（RunLoop・Fabric・RenderSettings・Vulkan） | Isaac Sim 6.2.0 carb.settings ガイド</title>
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    /* Page 03 固有：インタラクティブ切替バー・V-10 状態バナー・ベンチマーク SVG カード */
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .control-row + .control-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .control-row-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .toggle-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+    .toggle-btn.is-on {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: var(--green-border);
+    }
+    .toggle-btn.is-off {
+      background: var(--rose-bg);
+      color: var(--rose);
+      border-color: var(--rose-border);
+    }
+    .toggle-state-pill {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.78);
+    }
+    .chart-card {
+      margin: 16px 0 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .chart-head {
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .chart-action-title {
+      margin: 0 0 4px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+    .chart-subtitle {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .chart-body {
+      padding: 14px 16px;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+    .chart-body svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 640px;
+    }
+    .cond-box {
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      margin: 12px 0 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .cond-box strong {
+      color: var(--text-main);
+    }
+    .cond-box ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+    .cond-box li {
+      margin-bottom: 4px;
+    }
+    .rgb-swatch {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      vertical-align: -2px;
+      margin-right: 5px;
+    }
+    .key-pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 14px 0 6px;
+    }
+    .pillar-card {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--blue);
+      background: var(--bg-subtle);
+    }
+    .pillar-card.accent-green  { border-top-color: var(--green); }
+    .pillar-card.accent-purple { border-top-color: var(--purple); }
+    .pillar-card.accent-amber  { border-top-color: var(--amber); }
+    .pillar-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0 0 4px;
+    }
+    .pillar-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.55;
+    }
+  
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+  <header id="site-nav" data-current="03"></header>
+
+  <div class="page-shell">
+    <main class="page-main">
+      <!-- ヒーロー -->
+      <section class="page-hero">
+        <div class="hero-badges">
+          <span class="badge badge-exp">解説</span>
+          <span class="status-badge status-confirmed">V-05 / V-06 / V-09 / V-10 / V-11 実機確定</span>
+          <span class="status-badge status-confirmed">図 4・図 5・実測グラフ収録</span>
+        </div>
+        <h1>03 性能設定総まとめ（RunLoop・USD / Fabric / Hydra・RenderSettings・Vulkan）</h1>
+        <p class="hero-sub">
+          Isaac Sim 6.2.0 の実行速度・周期精度・メモリ使用量・描画品質を左右する <code>carb.settings</code> の設定群は、独立した 4 つの層に分かれて動作します。各層は反映タイミングと排他条件が異なるため、全体構造を把握したうえで目的に合うスイッチを選ぶことが重要です。
+        </p>
+        <div class="env-strip" aria-label="検証済み基準環境">
+          <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
+          <span class="env-chip">Omniverse Kit 110.4.0</span>
+          <span class="env-chip">Core i7-13700K (16P / 24T)</span>
+          <span class="env-chip">RTX 3060 (12,113 MB) / Driver 610.88</span>
+          <span class="env-chip">Windows 11 Pro (26H2)</span>
+          <span class="env-chip">OpenUSD 25.11</span>
+        </div>
+
+        <div class="key-pillars" aria-label="本ページで扱う 4 つの性能制御層">
+          <div class="pillar-card">
+            <div class="pillar-title">1. RunLoop 待機方式</div>
+            <p class="pillar-desc">フレーム末尾の残り時間を OS スリープ・高精度スリープ・ビジーループのどれで待つかを制御します（毎フレーム評価）。</p>
+          </div>
+          <div class="pillar-card accent-purple">
+            <div class="pillar-title">2. USD → Fabric → Hydra 同期</div>
+            <p class="pillar-desc">物理結果の書き戻し先と、USD から Fabric へ展開する要素フィルタを制御します（即時〜ステージ展開時評価）。</p>
+          </div>
+          <div class="pillar-card accent-amber">
+            <div class="pillar-title">3. RenderSettings 二層同期</div>
+            <p class="pillar-desc">旧形式メタデータと新形式 <code>RenderProduct</code> 属性、および <code>carb.settings</code> の優先順位を制御します。</p>
+          </div>
+          <div class="pillar-card accent-green">
+            <div class="pillar-title">4. Graphics API 選択</div>
+            <p class="pillar-desc">起動時 1 回固定で Vulkan と Direct3D 12 の描画バックエンドとシェーダキャッシュを切り替えます。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           セクション 1：RunLoop と CPU 待機方式の実測比較（V-09）
+           ================================================================= -->
+      <section class="content-section">
+        <h2 id="runloop-bench">
+          <span class="badge badge-exp">解説</span>
+          <span class="status-badge status-confirmed">V-09 確定</span>
+          1. 実行ループ（<code>/app/runLoops</code>）と CPU 待機方式の実測比較
+        </h2>
+
+        <div class="prose">
+          <p>
+            Isaac Sim 6.2.0 のメインループを駆動する拡張機能 <code>omni.kit.loop-isaac</code> は、1 フレームの計算が目標周期（たとえば 60 Hz なら <code>16.6667 ms</code>）より早く終わったとき、次のフレーム開始時刻まで待機する仕組みを備えています。どの待機方式を選ぶかによって、フレーム周期のばらつきと CPU 使用率が大きく変わります。
+          </p>
+        </div>
+
+        <h3 id="runloop-priority">
+          1-1. <code>omni.kit.loop-isaac</code> における 3 つの待機方式と優先順位
+          <span class="status-badge timing-frame">毎フレーム・操作時</span>
+        </h3>
+
+        <div class="prose">
+          <p>
+            ソースコード <code>C:\isaac\IsaacSim\source\extensions\omni.kit.loop-isaac\plugins\omni.kit.loop\RunLoopRunner.cpp:433-454</code>（<code>RunLoopThread::update()</code> の末尾）は、毎フレーム <code>updateSettings()</code>（<code>RunLoopRunner.cpp:325</code>）で最新の設定値を読み取り、以下の <strong>排他 <code>if / else if / else</code> 分岐</strong> で残り時間の待機処理を選びます。
+          </p>
+          <ol>
+            <li>
+              <strong>最優先：<code>/app/runLoops/main/rateLimitUseBusyLoop = True</code></strong>（<code>RunLoopRunner.cpp:438-444</code>）
+              <br />
+              <code>while (high_resolution_clock::now() &lt; waitUntil) { ; }</code> という、<code>CARB_HARDWARE_PAUSE</code> 命令すら入れない純粋な空回しループを実行します。<code>rateLimitUsePrecisionSleep</code> を同時に <code>True</code> にしても、分岐順により <strong>ビジーループが優先</strong> されます（V-09 の両方有効テストでは 3.0 秒計測でプロセス CPU 使用率 <code>229.45%</code>、システム全体 <code>9.56%</code> を観測しました）。
+            </li>
+            <li>
+              <strong>第 2 優先：<code>/app/runLoops/main/rateLimitUsePrecisionSleep = True</code></strong>（分岐 <code>RunLoopRunner.cpp:445-448</code>、実装 <code>RunLoopRunner.cpp:99-199</code> の <code>PrecisionSleep</code> クラス）
+              <br />
+              Windows の <code>CreateWaitableTimer</code>・<code>SetWaitableTimerEx</code>・<code>WaitForSingleObject</code> を使い、OS の起床遅延（平均 <code>m_mean</code> と標準偏差 <code>stddev</code> を Welford のオンラインアルゴリズムでフレームごとに逐次学習した値）を差し引いた時間だけスリープし、最後の端数時間のみ <code>CARB_HARDWARE_PAUSE()</code> でスピン待機する方式です。
+            </li>
+            <li>
+              <strong>既定：両方 <code>False</code>（標準 OS スリープ）</strong>（<code>RunLoopRunner.cpp:449-452</code>）
+              <br />
+              <code>carb::cpp::this_thread::sleep_until(waitUntil)</code> を呼び出し、待機中の CPU 実行権を OS へ完全に譲ります。
+            </li>
+          </ol>
+          <p>
+            <code>C:\isaacsim-6.2.0\exts\omni.kit.loop-isaac\config\extension.toml:30-34</code> における既定値は <code>rateLimitEnabled = true</code>、<code>rateLimitFrequency = 120</code>、<code>rateLimitUseBusyLoop = false</code> です。<code>rateLimitUsePrecisionSleep</code> は <code>RunLoopRunner.cpp:490</code> で <code>false</code> が既定となっており、精度を優先する <code>kit/apps/omni.app.editor.base.kit:95</code> などでは <code>true</code> に上書きされています。なお <code>RunLoopRunner.cpp:327-330</code> のコメントどおり、<code>rateLimitFrequency</code> はシミュレーション時間幅 <code>dt</code> の値自体を変更せず、フレーム末尾の待機長だけを制御します。
+          </p>
+        </div>
+
+        <h3 id="runloop-v09-data">
+          1-2. 60 Hz 制限下の実測ベンチマーク（V-09 確定データ）
+          <span class="status-badge status-confirmed">実測確定</span>
+        </h3>
+
+        <div class="cond-box">
+          <strong>V-09 計測条件（固定条件・変化条件・測定スコープ）</strong>
+          <ul>
+            <li><strong>固定条件</strong>：空ステージ（<code>new_stage_async()</code>）、解像度 <code>1280×720</code>、<code>--no-window</code>、<code>rateLimitEnabled = True</code>、目標周波数 <code>rateLimitFrequency = 60.0 Hz</code>（目標周期 <code>16.6667 ms</code>）、VSync <code>False</code>（<code>--/app/vsync=false --/app/window/vsync=false</code>）、<code>/rtx/ecoMode/enabled = False</code>、隔離起動（<code>--/app/settings/persistent=false --/app/settings/loadUserConfig=false</code>）。各条件で 30 フレームのウォームアップ後に連続 <code>10.0 秒間</code>（両方有効時の優先度確認のみ <code>3.0 秒間</code>）計測。</li>
+            <li><strong>実行環境</strong>：Windows 11 Pro（Build 26300）、Intel Core i7-13700K（16 物理コア / 24 論理コア）、RTX 3060（Driver 610.88）。</li>
+            <li><strong>変化させた条件</strong>：<code>/app/runLoops/main/rateLimitUseBusyLoop</code> と <code>/app/runLoops/main/rateLimitUsePrecisionSleep</code> の真偽値のみ。</li>
+            <li><strong>測定スコープと単位</strong>：メインループ 1 反復あたりの実時間間隔を <code>time.perf_counter()</code>（単位：<code>ms</code>）で集計し、プロセス全体の全スレッド合算 CPU 時間を <code>time.process_time()</code> で計測して単一コア換算率（<code>%</code>、1 コア 100% 張り付き＝<code>100%</code>）および 24 論理コア全体に対する比率（<code>%</code>）を算出。</li>
+          </ul>
+        </div>
+
+        <!-- V-09 ゼロ基準線 横棒 SVG グラフ -->
+        <div class="chart-card" role="figure" aria-label="V-09 60 Hz 制限下の待機方式別フレーム間隔と CPU 使用率グラフ">
+          <div class="chart-head">
+            <p class="chart-action-title">
+              60 Hz 制限下では高精度スリープが目標周期 16.67 ms に最も近く（平均 16.958 ms）、ビジーループは CPU +85.07 pt 消費しながら周期精度も悪化
+            </p>
+            <p class="chart-subtitle">
+              V-09 実測（空ステージ・1280×720・--no-window・60 Hz 制限・10.0 秒連続計測・30 フレームウォームアップ後・24 論理コア）。両パネルとも 0 基準線から描画。
+            </p>
+          </div>
+          <div class="chart-body">
+            <svg viewBox="0 0 1120 355" xmlns="http://www.w3.org/2000/svg" aria-labelledby="v09-chart-title">
+              <title id="v09-chart-title">V-09 RunLoop 待機方式のフレーム間隔平均とプロセス CPU 使用率の比較</title>
+              <!-- パネル A：平均フレーム間隔 [ms]（x=190..430、0〜20 ms → 1 ms = 12.0 px） -->
+              <text x="16" y="24" font-size="13.5" font-weight="700" fill="#0f172a">A. 平均フレーム間隔 [ms]（目標 16.67 ms に近いほど高精度）</text>
+              <line x1="190" y1="40" x2="190" y2="215" stroke="#94a3b8" stroke-width="1.5" />
+              <line x1="250" y1="40" x2="250" y2="215" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="310" y1="40" x2="310" y2="215" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="370" y1="40" x2="370" y2="215" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="430" y1="40" x2="430" y2="215" stroke="#e2e8f0" stroke-width="1" />
+              <!-- 軸目盛り -->
+              <text x="190" y="232" font-size="11" fill="#64748b" text-anchor="middle">0</text>
+              <text x="250" y="232" font-size="11" fill="#64748b" text-anchor="middle">5</text>
+              <text x="310" y="232" font-size="11" fill="#64748b" text-anchor="middle">10</text>
+              <text x="370" y="232" font-size="11" fill="#64748b" text-anchor="middle">15</text>
+              <text x="430" y="232" font-size="11" fill="#64748b" text-anchor="middle">20 ms</text>
+              <!-- 16.667 ms 目標基準線 (190 + 16.667 * 12.0 = 390) -->
+              <line x1="390" y1="36" x2="390" y2="218" stroke="#059669" stroke-width="1.8" stroke-dasharray="5,3" />
+              <text x="390" y="250" font-size="11" font-weight="700" fill="#059669" text-anchor="middle">目標 16.67 ms (60 Hz)</text>
+
+              <!-- バー A-1: 高精度スリープ 16.958 ms (w=203.5) -->
+              <text x="180" y="72" font-size="12" font-weight="700" fill="#059669" text-anchor="end">高精度スリープ (推奨)</text>
+              <text x="180" y="88" font-size="10.5" fill="#64748b" text-anchor="end">Busy=F, Prec=T</text>
+              <rect x="190" y="56" width="203.5" height="32" rx="4" fill="#059669" />
+              <text x="401" y="71" font-size="12" font-weight="700" fill="#059669">16.958 ms</text>
+              <text x="401" y="86" font-size="10.5" fill="#475569">58.97 FPS / SD 4.31 ms</text>
+
+              <!-- バー A-2: 標準 OS スリープ 17.736 ms (w=212.8) -->
+              <text x="180" y="128" font-size="12" font-weight="700" fill="#334155" text-anchor="end">標準 OS スリープ (既定)</text>
+              <text x="180" y="144" font-size="10.5" fill="#64748b" text-anchor="end">Busy=F, Prec=F</text>
+              <rect x="190" y="112" width="212.8" height="32" rx="4" fill="#64748b" />
+              <text x="410" y="127" font-size="12" font-weight="700" fill="#334155">17.736 ms</text>
+              <text x="410" y="142" font-size="10.5" fill="#475569">56.38 FPS / SD 4.42 ms</text>
+
+              <!-- バー A-3: ビジーループ 18.414 ms (w=221.0) -->
+              <text x="180" y="184" font-size="12" font-weight="700" fill="#e11d48" text-anchor="end">ビジーループ (非推奨)</text>
+              <text x="180" y="200" font-size="10.5" fill="#64748b" text-anchor="end">Busy=T, Prec=F</text>
+              <rect x="190" y="168" width="221.0" height="32" rx="4" fill="#e11d48" />
+              <text x="418" y="183" font-size="12" font-weight="700" fill="#e11d48">18.414 ms</text>
+              <text x="418" y="198" font-size="10.5" fill="#e11d48">54.31 FPS / SD 11.01 ms</text>
+
+              <!-- パネル B：プロセス CPU 使用率 [%]（x=735..975、0〜250% → 1% = 0.96 px） -->
+              <line x1="575" y1="14" x2="575" y2="335" stroke="#e2e8f0" stroke-width="1" />
+              <text x="595" y="24" font-size="13.5" font-weight="700" fill="#0f172a">B. プロセス CPU 使用率 [%]（単一コア換算・0% 基準）</text>
+              <line x1="735" y1="40" x2="735" y2="275" stroke="#94a3b8" stroke-width="1.5" />
+              <line x1="783" y1="40" x2="783" y2="275" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="831" y1="40" x2="831" y2="275" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="879" y1="40" x2="879" y2="275" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="927" y1="40" x2="927" y2="275" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="975" y1="40" x2="975" y2="275" stroke="#e2e8f0" stroke-width="1" />
+              <!-- 軸目盛り -->
+              <text x="735" y="292" font-size="11" fill="#64748b" text-anchor="middle">0%</text>
+              <text x="783" y="292" font-size="11" fill="#64748b" text-anchor="middle">50%</text>
+              <text x="831" y="292" font-size="11" fill="#64748b" text-anchor="middle">100%</text>
+              <text x="879" y="292" font-size="11" fill="#64748b" text-anchor="middle">150%</text>
+              <text x="927" y="292" font-size="11" fill="#64748b" text-anchor="middle">200%</text>
+              <text x="975" y="292" font-size="11" fill="#64748b" text-anchor="middle">250%</text>
+
+              <!-- バー B-1: 標準 OS スリープ 127.30% (w=122.2) -->
+              <text x="725" y="72" font-size="12" font-weight="700" fill="#334155" text-anchor="end">標準 OS スリープ</text>
+              <text x="725" y="87" font-size="10.5" fill="#64748b" text-anchor="end">全体 5.30%</text>
+              <rect x="735" y="56" width="122.2" height="30" rx="4" fill="#64748b" />
+              <text x="864" y="75" font-size="12" font-weight="700" fill="#334155">127.30%（基準）</text>
+
+              <!-- バー B-2: 高精度スリープ 172.88% (w=166.0) -->
+              <text x="725" y="128" font-size="12" font-weight="700" fill="#059669" text-anchor="end">高精度スリープ</text>
+              <text x="725" y="143" font-size="10.5" fill="#64748b" text-anchor="end">全体 7.20%</text>
+              <rect x="735" y="112" width="166.0" height="30" rx="4" fill="#059669" />
+              <text x="908" y="131" font-size="12" font-weight="700" fill="#059669">172.88% (+45.58 pt)</text>
+
+              <!-- バー B-3: ビジーループ 212.37% (w=203.9) -->
+              <text x="725" y="184" font-size="12" font-weight="700" fill="#e11d48" text-anchor="end">ビジーループ</text>
+              <text x="725" y="199" font-size="10.5" fill="#64748b" text-anchor="end">全体 8.85%</text>
+              <rect x="735" y="168" width="203.9" height="30" rx="4" fill="#e11d48" />
+              <text x="946" y="187" font-size="12" font-weight="700" fill="#e11d48">212.37% (+85.07 pt)</text>
+
+              <!-- バー B-4: 両方 True (3.0s 優先確認) 229.45% (w=220.3) -->
+              <text x="725" y="240" font-size="12" font-weight="700" fill="#be123c" text-anchor="end">両方 True (3.0 s)</text>
+              <text x="725" y="255" font-size="10.5" fill="#64748b" text-anchor="end">全体 9.56%</text>
+              <rect x="735" y="224" width="220.3" height="30" rx="4" fill="#fda4af" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4,2" />
+              <text x="962" y="238" font-size="12" font-weight="700" fill="#be123c">229.45%</text>
+              <text x="962" y="252" font-size="10.5" fill="#be123c">BusyLoop 優先</text>
+
+              <!-- 注記帯 -->
+              <rect x="16" y="278" width="544" height="62" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+              <text x="28" y="299" font-size="11.5" font-weight="700" fill="#0f172a">単発スパイクの切り分け注記（全 3 方式共通）</text>
+              <text x="28" y="317" font-size="11" fill="#475569">全方式で最大値 76.86〜77.67 ms の単発スパイクが発生したが、待機方式の差ではなく</text>
+              <text x="28" y="332" font-size="11" fill="#475569">バックグラウンド定期クエリ等によるフレーム本体側のスパイクである。</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- V-09 正確値逆引き表 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>待機方式</th>
+                <th class="num">取得フレーム数 (10 s)</th>
+                <th class="num">実効 FPS</th>
+                <th class="num">フレーム間隔 平均 [ms]</th>
+                <th class="num">標準偏差 [ms]</th>
+                <th class="num">p95 [ms]</th>
+                <th class="num">最大 [ms]</th>
+                <th class="num">プロセス CPU（単一コア換算）</th>
+                <th class="num">システム全体 CPU (24T 基準)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>標準 OS スリープ</strong><br /><code>Busy=F, Prec=F</code>（既定）</td>
+                <td class="num">564</td>
+                <td class="num">56.38</td>
+                <td class="num">17.736</td>
+                <td class="num">4.420</td>
+                <td class="num">18.521</td>
+                <td class="num">77.669</td>
+                <td class="num"><strong>127.30%</strong>（基準 / 12.734 s）</td>
+                <td class="num">5.30%</td>
+              </tr>
+              <tr>
+                <td><strong>高精度スリープ</strong><br /><code>Busy=F, Prec=T</code>（推奨）</td>
+                <td class="num"><strong>590</strong></td>
+                <td class="num"><strong>58.97</strong></td>
+                <td class="num"><strong>16.958</strong></td>
+                <td class="num"><strong>4.310</strong></td>
+                <td class="num"><strong>17.552</strong></td>
+                <td class="num">76.857</td>
+                <td class="num"><strong>172.88%</strong>（+45.58 pt / 17.297 s）</td>
+                <td class="num">7.20%</td>
+              </tr>
+              <tr>
+                <td><strong>ビジーループ</strong><br /><code>Busy=T, Prec=F</code>（非推奨）</td>
+                <td class="num">547</td>
+                <td class="num">54.31</td>
+                <td class="num">18.414</td>
+                <td class="num">11.011</td>
+                <td class="num">17.612</td>
+                <td class="num">77.434</td>
+                <td class="num"><strong>212.37%</strong>（+85.07 pt / 21.391 s）</td>
+                <td class="num">8.85%</td>
+              </tr>
+              <tr>
+                <td><strong>両方有効（優先度確認・3.0 s）</strong><br /><code>Busy=T, Prec=T</code></td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num">—</td>
+                <td class="num"><strong>229.45%</strong>（<code>BusyLoop</code> 優先）</td>
+                <td class="num">9.56%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="prose">
+          <p>
+            <strong>なぜ <code>rateLimitUsePrecisionSleep</code> が既定で <code>True</code> になっていないのか</strong>：標準 OS スリープと比べるとプロセス CPU 使用率が単一コア換算で <code>+45.58 pt</code> 増えるため、省電力やアイドル時の発熱抑制を重視する既定値では <code>False</code> が採用されています。一方で、周期精度を重視する <code>omni.app.editor.base.kit:95</code> などでは <code>True</code> へ上書きされています。
+          </p>
+          <p>
+            <strong>実務上の選び方</strong>：Windows 環境で 60 Hz などの周期精度を高めたい場合は、<code>rateLimitUseBusyLoop = True</code> ではなく <strong><code>rateLimitUsePrecisionSleep = True</code> を選ぶべき</strong> です。<code>rateLimitUseBusyLoop = True</code> は約 1 論理コア分を常時 100% 張り付かせることで他スレッドと競合し、かえって標準偏差が <code>11.011 ms</code> へ悪化しました。低 CPU 負荷と省電力を最優先する場合は両方 <code>False</code> のまま使います。
+          </p>
+        </div>
+
+        <div class="code-block" data-lang="python">
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-comment"># carb.settings インターフェースを取得する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 1. 60 Hz レート制限を有効にする（毎フレーム末尾の updateSettings() で同フレームから反映）</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitEnabled&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitFrequency&quot;</span><span class="tok-op">,</span> <span class="tok-num">60.0</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. ビジーループは排他分岐で最優先されるため、明示的に False にしてから高精度スリープを有効にする</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitUseBusyLoop&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/runLoops/main/rateLimitUsePrecisionSleep&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <h3 id="manual-mode">
+          1-3. <code>manualModeEnabled</code> の正しい理解（GUI と Viewport は止まらない）
+          <span class="status-badge timing-frame">毎フレーム・1 フレーム遅れ</span>
+        </h3>
+
+        <div class="prose">
+          <p>
+            <code>/app/runLoops/main/manualModeEnabled = True</code> は、「1 回のループ更新で進めるシミュレーション時間幅 <code>dt</code> を、実時間の経過ではなく呼び出し側が指定した固定刻みにする」設定です。GUI 起動状態で <code>True</code> にしてもメインループ自体は回り続けるため、Stage タブで物体を動かせば Viewport も通常どおり更新されます。
+          </p>
+          <p>
+            画面更新そのものを止めたい場合は、<code>/app/runLoops/*/update/enabled = False</code> を指定するか、スタンドアロン実行スクリプトで <code>simulation_app.update()</code> を呼ばない構成を使います。また、V-06 の実測および <code>RunLoopRunner.cpp:308-311, 325, 516</code> の実装どおり、<code>dt</code> の判定（<code>L308</code>）が <code>updateSettings()</code>（<code>L325</code>）より先に実行されるため、<code>carb.settings</code> 経由で <code>True</code> から <code>False</code> へ切り替えた直後のフレーム列の <code>dt</code> は <code>[0.016667, 0.008341, 0.008686, ...]</code> となり、<strong>1 フレーム遅れて</strong> 実時間計測へ切り替わります。
+          </p>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           セクション 2：USD → Fabric → Hydra の同期・展開フィルタと図 4
+           ================================================================= -->
+      <section class="content-section">
+        <h2 id="usd-fabric-hydra">
+          <span class="badge badge-exp">解説</span>
+          <span class="status-badge status-confirmed">V-05 / V-06 確定</span>
+          2. USD → Fabric → Hydra の同期・展開フィルタと性能最適化
+        </h2>
+
+        <h3 id="sync-switches">2-1. 性能に直結する主要スイッチ</h3>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>設定キー</th>
+                <th>既定値</th>
+                <th>反映類型</th>
+                <th>役割・性能への影響とソースコード根拠</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>/physics/updateToUsd</code></td>
+                <td class="num"><code>True</code></td>
+                <td><span class="status-badge timing-reactive">即時リアクティブ</span></td>
+                <td>
+                  毎物理ステップの計算結果を CPU 側の OpenUSD ステージへ書き戻すかどうかを制御します。強化学習や大量剛体の高速シミュレーションでは <code>False</code> にすることで大きな CPU オーバーヘッドと PCIe 往復を削減でき、描画側は <code>omni.physx.fabric</code> 経由で Fabric へ同期する構成が Isaac Lab 標準です（<code>OmniPhysX.cpp:451-460</code> の <code>subscribeToNodeChangeEvents</code>。V-06 実測では落下中の球の USD 更新が <code>Z = 9.7875</code>・<code>Vz = -1.962</code> で即停止し、<code>True</code> 復帰で <code>Z = 8.5612</code>・<code>Vz = -5.232</code> へ即再開）。
+                </td>
+              </tr>
+              <tr>
+                <td><code>/physics/suppressReadback</code></td>
+                <td class="num"><code>False</code></td>
+                <td><span class="status-badge timing-play">Play 遷移時</span></td>
+                <td>
+                  GPU 物理から CPU への読み戻しを抑止します。<code>PhysXScene.cpp:1394, 1455-1468</code> の <code>createPhysicsScene</code> でのみ参照されるため、Play 中に <code>True</code> へ変えても既存 <code>PxScene</code> には効かず（V-06 実測では <code>Z = 7.5393</code> へ更新継続）、Stop 後に再 Play した時点で抑止されます（<code>Z = 10.0</code> で固定）。
+                </td>
+              </tr>
+              <tr>
+                <td><code>/app/useFabricSceneDelegate</code></td>
+                <td class="num"><code>True</code></td>
+                <td><span class="status-badge timing-stage">ステージ開閉</span><br /><span class="status-badge timing-startup">起動時 1 回制約</span></td>
+                <td>
+                  Hydra へのシーン供給を UsdImaging ではなく高速な Fabric Scene Delegate（FSD）へ切り替えます（Isaac Sim 6.2.0 既定 <code>True</code>）。<code>UsdContext.h:242-247</code> はステージロード時の値を保持しますが、起動時点で <code>False</code> だと <code>omni.hydra.rtx/config/extension.toml:26</code> の <code>filter:setting</code> によって <code>omni.hydra.usdrt_delegate</code> 拡張自体がロードされないため、後から <code>True</code> にしてステージを読み直しても有効化できません。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="population-utils">
+          2-2. <code>/app/usdrt/population/utils/*</code>（展開フィルタと Primvars）
+          <span class="status-badge timing-stage">ステージ開閉・展開時</span>
+        </h3>
+
+        <div class="prose">
+          <p>
+            Fabric Scene Delegate（FSD）が有効な環境では、ステージを開く際に USD Stage のプリム情報を高速キャッシュである Fabric へ展開（Populate）します。<code>/app/usdrt/population/utils/*</code> 配下のフィルタ群（公開ヘッダ <code>kit/dev/fabric/include/usdrt/population/UtilsSettings.h:14-44</code>、同梱文書 <code>usdrt.scenegraph-7.6.3/docs/fabricsd/configuration.rst:35-181</code>）を使うと、展開する描画要素を絞ってメモリ使用量とロード時間を抑えられます。
+          </p>
+          <ul>
+            <li>
+              <strong>描画要素スイッチ 5 項目（すべて既定 <code>True</code>）</strong>：<code>readCurves</code>、<code>readLights</code>、<code>readMaterials</code>、<code>readPrimvars</code>、<code>readVolumes</code>。これらを <code>False</code> にしてステージを開くと、USD 側を Stage タブで編集しても Fabric へ載らないため Viewport の描画へ一切反映されません（V-05 実測確定）。
+            </li>
+            <li>
+              <strong>Primvars（Primitive Variables）とは</strong>：メッシュやカーブなどのジオメトリに紐づく追加データ配列であり、USD 属性名は <code>primvars:</code> 接頭辞を持ちます。代表例はテクスチャ UV 座標（<code>primvars:st</code>）や頂点カラー（<code>primvars:displayColor</code>）です。<code>readPrimvars = False</code> にすると、テクスチャ座標や頂点カラーが描画へ渡らなくなります。
+            </li>
+          </ul>
+        </div>
+
+        <div class="callout callout-warn">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-05 / V-08 確定</span>
+            既存ステージ上の変更は無効・Preferences UI には再読み込み通知もラベル表記も存在しない
+          </div>
+          <p style="margin-bottom: 0;">
+            <code>omni.kit.window.preferences-1.8.5/.../rendering_page.py:91-101, 140-159</code> は <code>readMaterials</code>・<code>readLights</code>・<code>readPrimvars</code> の 3 キーだけを <span class="ui-chip">Preferences &gt; Rendering</span> に露出しており、<code>SettingChangeSubscription</code> も再読み込みを促す注意書きも登録していません。開いているステージ上で変更しても変化しないため、必ず <strong>ステージを開き直す前</strong> または <strong>CLI 起動引数</strong> で指定してください。
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>V-05 検証条件（<code>v05_scene.usda</code>、Stage Lighting・FSD=<code>True</code>）</th>
+                <th class="num">Fabric <code>/World/TestLight</code> 属性数</th>
+                <th class="num">Viewport 平均 RGB (0〜255)</th>
+                <th class="num">基準比 / ライト移動差分平均</th>
+                <th>実測から確定した挙動</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>基準状態</strong>（全スイッチ <code>True</code>）</td>
+                <td class="num">26</td>
+                <td class="num"><code>[13.60, 54.15, 25.81]</code></td>
+                <td class="num">基準</td>
+                <td>床の緑マテリアル（<code>GreenMat</code>）と箱の青 <code>displayColor</code> がライトで照らされます。</td>
+              </tr>
+              <tr>
+                <td><strong>既存ステージ上で <code>readLights = False</code></strong>（再オープンなし）</td>
+                <td class="num">26（変化なし）</td>
+                <td class="num">移動後 <code>[9.66, 43.20, 19.17]</code></td>
+                <td class="num">移動差分 <strong>31.33</strong></td>
+                <td>既存ステージ上での変更は無効であり、ライト移動がそのまま描画へ反映されます。</td>
+              </tr>
+              <tr>
+                <td><strong><code>readLights = False</code> → ステージ再オープン</strong>（Python）</td>
+                <td class="num">5（最小パススルーのみ）</td>
+                <td class="num"><code>[1.32, 1.27, 1.26]</code></td>
+                <td class="num">移動差分 <strong>0.003</strong></td>
+                <td><code>omni:fabric:worldMatrix</code> 等が消えてほぼ真っ暗になり、ライト移動も無効化されます。</td>
+              </tr>
+              <tr>
+                <td><strong><code>readMaterials = False</code> → ステージ再オープン</strong>（Python）</td>
+                <td class="num">26</td>
+                <td class="num"><code>[52.72, 15.92, 25.66]</code></td>
+                <td class="num">基準比差分 <strong>25.97</strong></td>
+                <td>床の緑マテリアルが読まれず、下層の赤 <code>primvars:displayColor</code> へフォールバックします。</td>
+              </tr>
+              <tr>
+                <td><strong><code>readPrimvars = False</code> → ステージ再オープン</strong>（Python）</td>
+                <td class="num">26</td>
+                <td class="num"><code>[16.67, 53.90, 14.45]</code></td>
+                <td class="num">基準比差分 <strong>4.98</strong></td>
+                <td>箱プリムから <code>primvars:displayColor:interpolation</code> が消え、青成分が低下します。</td>
+              </tr>
+              <tr>
+                <td><strong>CLI <code>--/app/usdrt/population/utils/readLights=false</code></strong></td>
+                <td class="num">5</td>
+                <td class="num"><code>[1.33, 1.28, 1.27]</code></td>
+                <td class="num">移動差分 <strong>0.006</strong></td>
+                <td>Python での事前設定＋ステージ再オープンと完全に同一の結果になります。</td>
+              </tr>
+              <tr>
+                <td><strong>CLI <code>readMaterials=false</code> ＋ <code>readPrimvars=false</code></strong></td>
+                <td class="num">26</td>
+                <td class="num"><code>[24.67, 23.69, 21.67]</code></td>
+                <td class="num">移動差分 <strong>24.82</strong></td>
+                <td>マテリアル色も頂点カラーも消えた無彩色グレーになり、ライト照明のみが機能します。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="custom-attribute-population">
+          2-3. <code>populateAllAuthoredAttributes = True</code> を使わない高効率な独自属性展開
+          <span class="status-badge status-conditional">条件付き</span>
+          <span class="status-badge status-unverified">未確認:非公開バイナリ（展開本体）</span>
+        </h3>
+
+        <div class="prose">
+          <p>
+            <code>/app/usdrt/population/utils/populateAllAuthoredAttributes = True</code>（既定 <code>False</code>）は、描画に不要な属性も含めて USD に記述された全属性を丸ごと Fabric へ展開する粗いスイッチです。公開ヘッダ <code>UtilsSettings.h:25, 39</code> の <code>USDRT_POPULATION_UTILS_SETTINGS_AFFECTING_CACHE()</code> に含まれており、キャッシュハッシュへ影響するためステージ展開時に評価されますが、読み込み処理本体は非公開バイナリ <code>usdrt.population.plugin.dll</code> の内部にあります。大規模シーンで有効化するとメモリ消費とロード時間が悪化します。
+          </p>
+          <p>
+            独自拡張機能のカスタム属性だけを効率よく Fabric へ載せるには、次の 2 つの正規手段を使います。
+          </p>
+          <ol>
+            <li>
+              <strong>Python / C++ 共通（USDRT 経由）</strong>：<code>usdrt.Usd.Stage.Attach(stage_id)</code> で現在のステージへ接続し、対象プリムに対して <code>usdrt_prim.CreateAttribute(...)</code> で必要な属性だけをピンポイントに作成・コピーします。
+            </li>
+            <li>
+              <strong>C++ Fabric API（明示的 Prefetch）</strong>：<code>StageReaderWriter</code> の <code>prefetchPrimFromUsdStage</code> などを使い、必要なプリムまたはサブツリー単位で明示的にキャッシュへ読み込みます。
+            </li>
+          </ol>
+        </div>
+
+        <div class="code-block" data-lang="python">
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">usdrt</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Sdf</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">UsdrtSdf</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">usdrt</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Usd</span> <span class="tok-kw-ctrl">as</span> <span class="tok-type">UsdrtUsd</span>
+
+<span class="tok-comment"># 1. 現在開いている USD ステージと、その内部識別子（stage_id）を取得する</span>
+<span class="tok-var">usd_context</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">usd_stage</span> <span class="tok-op">=</span> <span class="tok-var">usd_context</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">stage_id</span> <span class="tok-op">=</span> <span class="tok-var">usd_context</span><span class="tok-op">.</span><span class="tok-func">get_stage_id</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. stage_id を使って同じステージの USDRT（Fabric 側）ハンドルへ接続する</span>
+<span class="tok-var">usdrt_stage</span> <span class="tok-op">=</span> <span class="tok-type">UsdrtUsd</span><span class="tok-op">.</span><span class="tok-type">Stage</span><span class="tok-op">.</span><span class="tok-type">Attach</span><span class="tok-op">(</span><span class="tok-var">stage_id</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 3. 対象プリムの独自属性だけを USD から読み取り、Fabric 側へピンポイントで作成・コピーする</span>
+<span class="tok-var">prim_path</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/World/Robot&quot;</span>
+<span class="tok-var">usd_prim</span> <span class="tok-op">=</span> <span class="tok-var">usd_stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">prim_path</span><span class="tok-op">)</span>
+<span class="tok-var">usdrt_prim</span> <span class="tok-op">=</span> <span class="tok-var">usdrt_stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-type">UsdrtSdf</span><span class="tok-op">.</span><span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-var">prim_path</span><span class="tok-op">)</span><span class="tok-op">)</span>
+
+<span class="tok-kw-ctrl">if</span> <span class="tok-var">usd_prim</span><span class="tok-op">.</span><span class="tok-type">IsValid</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-kw-decl">and</span> <span class="tok-var">usdrt_prim</span><span class="tok-op">.</span><span class="tok-type">IsValid</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+    <span class="tok-var">usd_attr</span> <span class="tok-op">=</span> <span class="tok-var">usd_prim</span><span class="tok-op">.</span><span class="tok-type">GetAttribute</span><span class="tok-op">(</span><span class="tok-str">&quot;custom:sensorGain&quot;</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">usd_attr</span><span class="tok-op">.</span><span class="tok-type">IsValid</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-kw-decl">and</span> <span class="tok-var">usd_attr</span><span class="tok-op">.</span><span class="tok-type">HasAuthoredValue</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-comment"># populateAllAuthoredAttributes=True を使わず、必要な 1 属性だけを Fabric に登録する</span>
+        <span class="tok-var">fabric_attr</span> <span class="tok-op">=</span> <span class="tok-var">usdrt_prim</span><span class="tok-op">.</span><span class="tok-type">CreateAttribute</span><span class="tok-op">(</span><span class="tok-str">&quot;custom:sensorGain&quot;</span><span class="tok-op">,</span> <span class="tok-type">UsdrtSdf</span><span class="tok-op">.</span><span class="tok-type">ValueTypeNames</span><span class="tok-op">.</span><span class="tok-type">Float</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+        <span class="tok-var">fabric_attr</span><span class="tok-op">.</span><span class="tok-type">Set</span><span class="tok-op">(</span><span class="tok-type">float</span><span class="tok-op">(</span><span class="tok-var">usd_attr</span><span class="tok-op">.</span><span class="tok-type">Get</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <h3 id="single-threaded-debug">
+          2-4. <code>singleThreaded</code> と競合バグ（Race Condition）の切り分け
+          <span class="status-badge status-conditional">条件付き</span>
+          <span class="status-badge status-unverified">未確認:非公開バイナリ</span>
+        </h3>
+
+        <div class="prose">
+          <p>
+            <code>/app/usdrt/population/utils/singleThreaded = True</code>（既定 <code>False</code>）は、USD から Fabric への展開処理を並列実行からシングルスレッド実行へ固定するデバッグ用スイッチです。公開ヘッダ <code>UtilsSettings.h:19</code> にキー定数は定義されていますが、他の 6 キーと異なり <code>USDRT_POPULATION_UTILS_SETTINGS_AFFECTING_CACHE()</code> には含まれず、参照元の実装が非公開バイナリ <code>usdrt.population.plugin.dll</code> 内にあるため、<strong>ステージ展開時に毎回読まれるのか、プラグイン初期化時に 1 回だけ読まれるのかは公開ソースおよび実測ログからは未確認</strong>です。切り分け時は確実に反映させるため CLI 起動引数（<code>--/app/usdrt/population/utils/singleThreaded=true</code>）で指定してください。
+          </p>
+          <p>
+            並列展開時に発生する競合バグの代表例は次の 2 パターンです。
+          </p>
+          <ul>
+            <li>
+              <strong>共有テーブルへの同時書き込み</strong>：スレッド 1 がメッシュ A のマテリアル M を登録している途中で、スレッド 2 が同じマテリアル M を参照し、未完成データの読み込みや二重登録が発生します。
+            </li>
+            <li>
+              <strong>親子・参照関係の順序逆転</strong>：親プリムの変換行列が計算されるより先に子プリムが処理され、未初期化の値で姿勢が計算されて位置ズレやクラッシュが発生します。
+            </li>
+          </ul>
+          <p>
+            <code>singleThreaded = True</code> で現象が消えれば「並列実行時のスレッド競合が原因」、そのまま再現すれば「単体ロジックまたは USD データ自体の不備」と切り分けられます。さらに、C++ デバッガでステップ実行するときにブレークポイントが他スレッドへ飛び回る現象も防げます。
+          </p>
+        </div>
+
+        <!-- 図 4：性能制御の 2 軸マップ（インタラクティブ SVG ＋ インスペクタ） -->
+        <div class="diagram-card" id="fig4-card">
+          <div class="diagram-header">
+            <h3 class="diagram-title" style="margin: 0;">図 4：性能制御の 2 軸マップ（RunLoop 3 待機方式波形 × USD / Fabric / Hydra 同期経路）</h3>
+            <span class="diagram-hint">各波形帯・各ブロック・各スイッチをクリックすると詳細インスペクタが切り替わります</span>
+          </div>
+          <div class="diagram-stage">
+            <svg id="fig4-svg" viewBox="0 0 1240 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="図 4：RunLoop 3 待機方式の波形と USD Fabric Hydra 同期経路の 2 軸マップ">
+              <defs>
+                <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569" />
+                </marker>
+                <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669" />
+                </marker>
+                <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#e11d48" />
+                </marker>
+                <marker id="arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed" />
+                </marker>
+                <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7" />
+                </marker>
+              </defs>
+
+              <!-- ===== 上段エリア枠（y=12..246）：RunLoop 3 待機方式 ===== -->
+              <rect x="12" y="12" width="1216" height="234" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+              <text x="28" y="36" font-size="14" font-weight="700" fill="#0f172a">軸 1：RunLoop 待機方式の 1 フレーム波形比較（60 Hz 制限 / 目標周期 16.67 ms・V-09 実測）</text>
+
+              <!-- manualModeEnabled クリック可能チップ -->
+              <g data-node="rl-manual" tabindex="0" role="button">
+                <rect class="node-box" x="905" y="19" width="308" height="26" rx="13" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.2" />
+                <text x="1059" y="36" font-size="11.5" font-weight="700" fill="#0284c7" text-anchor="middle">manualModeEnabled：dt 固定（1F 遅れ・GUI 継続）</text>
+              </g>
+
+              <!-- 時間軸グリッド (x=250..1010 → 0〜20 ms, 1 ms = 38 px) -->
+              <line x1="250" y1="54" x2="250" y2="218" stroke="#94a3b8" stroke-width="1.4" />
+              <line x1="440" y1="54" x2="440" y2="218" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="630" y1="54" x2="630" y2="218" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="820" y1="54" x2="820" y2="218" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="1010" y1="54" x2="1010" y2="218" stroke="#e2e8f0" stroke-width="1" />
+              <!-- 16.67 ms 目標ライン (250 + 16.667 * 38 = 883.3) -->
+              <line x1="883.3" y1="50" x2="883.3" y2="222" stroke="#059669" stroke-width="2" stroke-dasharray="6,3" />
+              <text x="883.3" y="238" font-size="11.5" font-weight="700" fill="#059669" text-anchor="middle">目標 16.67 ms</text>
+              <text x="250" y="236" font-size="11" fill="#64748b" text-anchor="middle">0 ms</text>
+              <text x="440" y="236" font-size="11" fill="#64748b" text-anchor="middle">5 ms</text>
+              <text x="630" y="236" font-size="11" fill="#64748b" text-anchor="middle">10 ms</text>
+              <text x="820" y="236" font-size="11" fill="#64748b" text-anchor="middle">15 ms</text>
+              <text x="1010" y="236" font-size="11" fill="#64748b" text-anchor="middle">20 ms</text>
+
+              <!-- 波形 1：標準 OS スリープ (17.74 ms → 250 + 674.1 = 924.1) -->
+              <g data-node="rl-os" tabindex="0" role="button">
+                <rect class="node-box" x="26" y="60" width="1186" height="44" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+                <text x="40" y="79" font-size="12.5" font-weight="700" fill="#334155">1. 標準 OS スリープ</text>
+                <text x="40" y="95" font-size="10.5" fill="#64748b">既定（Busy=F, Prec=F）</text>
+                <!-- 処理区間 7.0 ms (266px) -->
+                <rect x="250" y="68" width="266" height="28" rx="4" fill="#0284c7" />
+                <text x="383" y="86" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">フレーム処理 (~7 ms)</text>
+                <!-- OS Sleep 区間 (516..883) -->
+                <rect x="518" y="68" width="365" height="28" rx="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+                <text x="700" y="86" font-size="11" font-weight="600" fill="#334155" text-anchor="middle">sleep_until()（CPU 譲渡）</text>
+                <!-- 起床ジッターはみ出し (883..924) -->
+                <rect x="883" y="68" width="41" height="28" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.2" />
+                <text x="932" y="86" font-size="11.5" font-weight="700" fill="#b45309">17.74 ms</text>
+                <!-- CPU バッジ -->
+                <rect x="1032" y="69" width="166" height="26" rx="13" fill="#f1f5f9" stroke="#cbd5e1" />
+                <text x="1115" y="86" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle">CPU 127.3%（基準）</text>
+              </g>
+
+              <!-- 波形 2：高精度スリープ (16.96 ms → 250 + 644.5 = 894.5) -->
+              <g data-node="rl-prec" tabindex="0" role="button">
+                <rect class="node-box" x="26" y="114" width="1186" height="44" rx="7" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.4" />
+                <text x="40" y="133" font-size="12.5" font-weight="700" fill="#059669">2. 高精度スリープ（推奨）</text>
+                <text x="40" y="149" font-size="10.5" fill="#047857">Busy=F, Prec=T</text>
+                <rect x="250" y="122" width="266" height="28" rx="4" fill="#0284c7" />
+                <text x="383" y="140" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">フレーム処理 (~7 ms)</text>
+                <!-- WaitableTimer Sleep (518..846) -->
+                <rect x="518" y="122" width="328" height="28" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1" />
+                <text x="682" y="140" font-size="11" font-weight="600" fill="#065f46" text-anchor="middle">WaitableTimer（Welford 補正）</text>
+                <!-- 極短 Spin (848..894.5) -->
+                <rect x="848" y="122" width="46.5" height="28" rx="3" fill="#059669" />
+                <text x="871" y="140" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Spin</text>
+                <text x="903" y="140" font-size="11.5" font-weight="700" fill="#059669">16.96 ms</text>
+                <!-- CPU バッジ -->
+                <rect x="1032" y="123" width="166" height="26" rx="13" fill="#d1fae5" stroke="#6ee7b7" />
+                <text x="1115" y="140" font-size="11.5" font-weight="700" fill="#059669" text-anchor="middle">CPU 172.9% (+45.6 pt)</text>
+              </g>
+
+              <!-- 波形 3：ビジーループ (18.41 ms → 250 + 699.7 = 949.7) -->
+              <g data-node="rl-busy" tabindex="0" role="button">
+                <rect class="node-box" x="26" y="168" width="1186" height="44" rx="7" fill="#ffffff" stroke="#fda4af" stroke-width="1.4" />
+                <text x="40" y="187" font-size="12.5" font-weight="700" fill="#e11d48">3. ビジーループ（非推奨）</text>
+                <text x="40" y="203" font-size="10.5" fill="#be123c">Busy=T（最優先・SD 11.01 ms）</text>
+                <rect x="250" y="176" width="266" height="28" rx="4" fill="#0284c7" />
+                <text x="383" y="194" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">フレーム処理 (~7 ms)</text>
+                <!-- 100% 空回し帯 (518..949.7) -->
+                <rect x="518" y="176" width="431.7" height="28" rx="4" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.4" />
+                <text x="734" y="194" font-size="11" font-weight="700" fill="#be123c" text-anchor="middle">while (now() &lt; waitUntil) 空回し 100%（他スレッド競合）</text>
+                <text x="957" y="194" font-size="11.5" font-weight="700" fill="#e11d48">18.41 ms</text>
+                <!-- CPU バッジ -->
+                <rect x="1032" y="177" width="166" height="26" rx="13" fill="#ffe4e6" stroke="#fda4af" />
+                <text x="1115" y="194" font-size="11.5" font-weight="700" fill="#e11d48" text-anchor="middle">CPU 212.4% (+85.1 pt)</text>
+              </g>
+
+              <!-- ===== 下段エリア枠（y=264..508）：USD → Fabric → Hydra 同期経路 ===== -->
+              <rect x="12" y="264" width="1216" height="244" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+              <text x="28" y="288" font-size="14" font-weight="700" fill="#0f172a">軸 2：PhysX GPU・USD Stage・Fabric・Hydra 同期経路と主要スイッチ位置（V-05 / V-06 確定）</text>
+
+              <!-- PhysX GPU ボックス (上段中央寄り) -->
+              <g data-node="pipe-physx" tabindex="0" role="button">
+                <rect class="node-box" x="348" y="302" width="214" height="58" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6" />
+                <text x="455" y="326" font-size="13.5" font-weight="700" fill="#5b21b6" text-anchor="middle">PhysX GPU ソルバー</text>
+                <text x="455" y="346" font-size="11" fill="#6d28d9" text-anchor="middle">suppressReadback (Play 時)</text>
+              </g>
+
+              <!-- USD Stage ボックス -->
+              <g data-node="pipe-usd" tabindex="0" role="button">
+                <rect class="node-box" x="36" y="394" width="192" height="82" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6" />
+                <text x="132" y="424" font-size="14" font-weight="700" fill="#0369a1" text-anchor="middle">USD Stage</text>
+                <text x="132" y="445" font-size="11" fill="#0c4a6e" text-anchor="middle">CPU 側シーン正本</text>
+                <text x="132" y="462" font-size="10.5" fill="#475569" text-anchor="middle">OpenUSD 25.11</text>
+              </g>
+
+              <!-- 展開フィルタゲート：population/utils/* -->
+              <g data-node="gate-pop" tabindex="0" role="button">
+                <rect class="node-box" x="284" y="394" width="224" height="82" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.6" />
+                <text x="396" y="418" font-size="12.5" font-weight="700" fill="#92400e" text-anchor="middle">展開フィルタ (ステージ展開時)</text>
+                <text x="396" y="438" font-size="11" font-family="Consolas, monospace" fill="#78350f" text-anchor="middle">population/utils/*</text>
+                <text x="396" y="456" font-size="10.5" fill="#92400e" text-anchor="middle">readLights / Materials / Primvars</text>
+                <text x="396" y="470" font-size="10" fill="#475569" text-anchor="middle">singleThreaded (非公開バイナリ)</text>
+              </g>
+
+              <!-- Fabric ボックス -->
+              <g data-node="pipe-fabric" tabindex="0" role="button">
+                <rect class="node-box" x="564" y="394" width="196" height="82" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6" />
+                <text x="662" y="424" font-size="14" font-weight="700" fill="#5b21b6" text-anchor="middle">Fabric キャッシュ</text>
+                <text x="662" y="445" font-size="11" fill="#6d28d9" text-anchor="middle">高速 SoA メモリ層</text>
+                <text x="662" y="462" font-size="10.5" fill="#475569" text-anchor="middle">USDRT 経由で個別追加可</text>
+              </g>
+
+              <!-- 切替スイッチ：useFabricSceneDelegate -->
+              <g data-node="sw-fsd" tabindex="0" role="button">
+                <rect class="node-box" x="812" y="394" width="194" height="82" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.6" />
+                <text x="909" y="418" font-size="12.5" font-weight="700" fill="#065f46" text-anchor="middle">Scene Delegate 切替</text>
+                <text x="909" y="438" font-size="11" font-family="Consolas, monospace" fill="#047857" text-anchor="middle">useFabricSceneDelegate</text>
+                <text x="909" y="456" font-size="10.5" fill="#065f46" text-anchor="middle">既定 True (FSD 経路)</text>
+                <text x="909" y="470" font-size="10" fill="#be123c" text-anchor="middle">起動時 False は後変更不可</text>
+              </g>
+
+              <!-- Hydra / RTX ボックス -->
+              <g data-node="pipe-hydra" tabindex="0" role="button">
+                <rect class="node-box" x="1054" y="394" width="156" height="82" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6" />
+                <text x="1132" y="426" font-size="14" font-weight="700" fill="#0369a1" text-anchor="middle">Hydra / RTX</text>
+                <text x="1132" y="448" font-size="11" fill="#0c4a6e" text-anchor="middle">最終描画・Viewport</text>
+              </g>
+
+              <!-- 矢印：USD → Gate → Fabric → FSD Switch → Hydra -->
+              <line x1="228" y1="435" x2="280" y2="435" stroke="#0284c7" stroke-width="2.4" marker-end="url(#arr-blue)" />
+              <line x1="508" y1="435" x2="560" y2="435" stroke="#d97706" stroke-width="2.4" marker-end="url(#arr-purple)" />
+              <line x1="760" y1="435" x2="808" y2="435" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arr-green)" />
+              <line x1="1006" y1="435" x2="1050" y2="435" stroke="#059669" stroke-width="2.4" marker-end="url(#arr-blue)" />
+
+              <!-- 矢印：PhysX GPU → USD Stage（赤破線：/physics/updateToUsd） -->
+              <g data-node="sw-update-usd" tabindex="0" role="button">
+                <path d="M 348 331 L 132 331 L 132 390" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-dasharray="6,4" marker-end="url(#arr-rose)" />
+                <rect class="node-box" x="136" y="303" width="184" height="44" rx="6" fill="#ffe4e6" stroke="#fda4af" stroke-width="1.2" />
+                <text x="228" y="321" font-size="11" font-family="Consolas, monospace" font-weight="700" fill="#be123c" text-anchor="middle">/physics/updateToUsd</text>
+                <text x="228" y="338" font-size="10.5" fill="#9f1239" text-anchor="middle">False で CPU / PCIe 負荷削減</text>
+              </g>
+
+              <!-- 矢印：PhysX GPU → Fabric（緑実線：omni.physx.fabric） -->
+              <g data-node="pipe-physx-fabric" tabindex="0" role="button">
+                <path d="M 562 331 L 662 331 L 662 390" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arr-green)" />
+                <rect class="node-box" x="676" y="303" width="204" height="44" rx="6" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1.2" />
+                <text x="778" y="321" font-size="11" font-family="Consolas, monospace" font-weight="700" fill="#065f46" text-anchor="middle">omni.physx.fabric</text>
+                <text x="778" y="338" font-size="10.5" fill="#047857" text-anchor="middle">高速直接同期（Isaac Lab 標準）</text>
+              </g>
+
+              <!-- バイパス経路注記（FSD=False 時 UsdImaging） -->
+              <path d="M 132 476 L 132 496 L 909 496 L 909 478" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arr-slate)" />
+              <text x="520" y="492" font-size="10.5" fill="#64748b" text-anchor="middle">useFabricSceneDelegate = False 時のみ：UsdImaging 経由の旧経路</text>
+            </svg>
+          </div>
+          <div id="fig4-inspector" class="inspector-panel" data-accent="green" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           セクション 3：レンダリング設定の二層同期（V-10）と図 5
+           ================================================================= -->
+      <section class="content-section">
+        <h2 id="render-settings-sync">
+          <span class="badge badge-exp">解説</span>
+          <span class="status-badge status-confirmed">V-10 確定</span>
+          3. レンダリング設定の二層同期（<code>customLayerData</code> vs <code>RenderProduct</code>）
+        </h2>
+
+        <h3 id="render-settings-why">3-1. なぜレンダリング設定が Kit だけでなく USD にも保存されるのか</h3>
+
+        <div class="prose">
+          <p>
+            露出・トーンマッピング・Path Tracing サンプル数などの設定は、アプリ全体に共通する環境設定ではなく、<strong>3D シーン（USD ファイル）に紐づけて別のマシンでも同じ画質を再現したい情報</strong>だからです。さらに歴史的な移行経緯により、USD ファイル側には次の 2 系統の保存形式が並存しています。
+          </p>
+          <ul>
+            <li><strong>旧形式</strong>：USD ルートレイヤーのメタデータ（<code>customLayerData.renderSettings</code>）に書き込む形式。</li>
+            <li><strong>新形式</strong>：OpenUSD 標準の <code>RenderSettings</code> プリムおよび <code>RenderProduct</code> プリムの属性としてオーサリングする形式。</li>
+          </ul>
+        </div>
+
+        <h3 id="render-settings-v10">
+          3-2. V-10 実測で確定した 4 スイッチの正確な挙動と競合優先順
+          <span class="status-badge status-confirmed">V-10 実測確定</span>
+          <span class="status-badge status-unverified">未確認:非公開バイナリ（ネイティブ読込内部）</span>
+        </h3>
+
+        <div class="cond-box">
+          <strong>V-10 競合検証シーン（<code>v10_conflict.usda</code>：明るい壁＋<code>SphereLight</code>）の 2 系統定義</strong>
+          <ul>
+            <li><strong>旧形式の設定値群（<code>customLayerData.renderSettings</code>＝値 A）</strong>：<code>rtx:pathtracing:spp = 7</code>、<code>rtx:post:tvNoise:grainAmount = 0.25</code>、<code>rtx:post:colorgrad:gain = (2.0, 0.2, 0.2)</code>（赤ゲイン）。</li>
+            <li><strong>新形式の設定値群（<code>RenderProduct</code> プリム属性＝値 B）</strong>：<code>omni:rtx:pt:samplesPerIteration = 3</code>、<code>omni:rtx:post:tvNoise:filmGrain:amount = 0.85</code>、<code>omni:rtx:post:colorGrading:gain = (0.2, 0.2, 2.0)</code>（青ゲイン）。</li>
+            <li><strong>ソースコード根拠と非公開境界</strong>：4 スイッチの既定値と <code>exts."omni.usd.schema.render_settings.rtx".carbSettings.restoreFromMetadata = false</code> は <code>omni.usd.schema.render_settings.rtx-1.0.3/config/extension.toml:54-70</code> で定義されています。Python 側スキーマ適用（<code>__init__.py:37, 69-70</code> の <code>apply_rtx_schemas</code>）は <code>saveUsdAttributes = False</code> なら即リターンし、<code>usd_attr.IsAuthored()</code> の属性は上書きをスキップします。また <code>tests/test_render_settings.py:291-294</code> と V-10 実測のとおり、同期は <code>carb.settings</code> → USD <code>RenderProduct</code> への一方向であり、USD 編集はグローバル <code>carb.settings</code> へ書き戻されません。なお <code>useUsdAttributes</code>・<code>useFabricAttributes</code>・ネイティブ書き戻し処理の C++ 呼び出し本体は非公開バイナリ内にあるため内部フック方式は未確認ですが、5 構成の入出力挙動は V-10 実測で確定しています。</li>
+          </ul>
+        </div>
+
+        <!-- 図 5：レンダリング設定の二層同期図（インタラクティブ切替 ＋ インスペクタ） -->
+        <div class="diagram-card" id="fig5-card">
+          <div class="diagram-header">
+            <h3 class="diagram-title" style="margin: 0;">図 5：レンダリング設定の二層同期図（4 スイッチ切替・V-10 実測 RGB 連動）</h3>
+            <span class="diagram-hint">プリセットまたは個別スイッチで経路を通電／遮断し、ノードクリックで詳細を確認できます</span>
+          </div>
+          <div class="diagram-controls" role="group" aria-label="図 5 レンダリング設定スイッチ操作パネル">
+            <div class="control-row">
+              <span class="control-row-label">V-10 実測プリセット：</span>
+              <button type="button" class="mode-btn is-active" data-preset="default">1. 既定（すべて True）</button>
+              <button type="button" class="mode-btn" data-preset="no-load">2. loadRenderSettings=False</button>
+              <button type="button" class="mode-btn" data-preset="no-usd">3. useUsd=False のみ</button>
+              <button type="button" class="mode-btn" data-preset="no-fabric">4. useFabric=False のみ</button>
+              <button type="button" class="mode-btn" data-preset="both-false">5. 両方 False（フォールバック）</button>
+            </div>
+            <div class="control-row">
+              <span class="control-row-label">個別 4 スイッチ切替：</span>
+              <button type="button" class="toggle-btn is-on" data-switch="load">
+                loadRenderSettingsFromUsdStage <span class="toggle-state-pill">ON</span>
+              </button>
+              <button type="button" class="toggle-btn is-on" data-switch="save">
+                saveUsdAttributes <span class="toggle-state-pill">ON</span>
+              </button>
+              <button type="button" class="toggle-btn is-on" data-switch="usd">
+                useUsdAttributes <span class="toggle-state-pill">ON</span>
+              </button>
+              <button type="button" class="toggle-btn is-on" data-switch="fabric">
+                useFabricAttributes <span class="toggle-state-pill">ON</span>
+              </button>
+            </div>
+          </div>
+          <div class="diagram-stage">
+            <svg id="fig5-svg" viewBox="0 0 1240 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="図 5：レンダリング設定の二層同期と 4 スイッチの経路図">
+              <defs>
+                <marker id="f5-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7" />
+                </marker>
+                <marker id="f5-arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669" />
+                </marker>
+                <marker id="f5-arr-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed" />
+                </marker>
+                <marker id="f5-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+                </marker>
+                <marker id="f5-arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94a3b8" />
+                </marker>
+              </defs>
+
+              <!-- 層背景ガイド -->
+              <rect x="14" y="14" width="1212" height="392" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+              <text x="30" y="38" font-size="12.5" font-weight="700" fill="#64748b">USD ファイル（2 系統並存）</text>
+              <text x="458" y="38" font-size="12.5" font-weight="700" fill="#64748b">Kit ランタイムメモリ（2 層）</text>
+              <text x="896" y="38" font-size="12.5" font-weight="700" fill="#64748b">最終描画と採用ソース判定</text>
+
+              <!-- 1. 旧形式 customLayerData -->
+              <g data-node="rs-custom" tabindex="0" role="button">
+                <rect class="node-box" x="30" y="58" width="260" height="104" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.6" />
+                <text x="160" y="84" font-size="13.5" font-weight="700" fill="#92400e" text-anchor="middle">USD customLayerData</text>
+                <text x="160" y="103" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="middle">旧形式・値 A（赤ゲイン）</text>
+                <text x="160" y="124" font-size="11" font-family="Consolas, monospace" fill="#78350f" text-anchor="middle">spp = 7 / grain = 0.25</text>
+                <text x="160" y="142" font-size="11" font-family="Consolas, monospace" fill="#78350f" text-anchor="middle">gain = (2.0, 0.2, 0.2)</text>
+              </g>
+
+              <!-- 2. 新形式 USD RenderProduct プリム属性 -->
+              <g data-node="rs-usd-rp" tabindex="0" role="button">
+                <rect class="node-box" x="30" y="246" width="260" height="114" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6" />
+                <text x="160" y="272" font-size="13.5" font-weight="700" fill="#5b21b6" text-anchor="middle">USD RenderProduct 属性</text>
+                <text x="160" y="291" font-size="11.5" font-weight="700" fill="#6d28d9" text-anchor="middle">新形式・値 B（青ゲイン）</text>
+                <text x="160" y="312" font-size="11" font-family="Consolas, monospace" fill="#4c1d95" text-anchor="middle">samplesPerIteration = 3</text>
+                <text x="160" y="330" font-size="11" font-family="Consolas, monospace" fill="#4c1d95" text-anchor="middle">filmGrain = 0.85 / gain=(0.2,0.2,2.0)</text>
+                <text x="160" y="348" font-size="10.5" fill="#64748b" text-anchor="middle">IsAuthored()=True で上書き保護</text>
+              </g>
+
+              <!-- 3. carb.settings (/rtx/...) -->
+              <g data-node="rs-carb" tabindex="0" role="button">
+                <rect class="node-box" x="458" y="58" width="266" height="104" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6" />
+                <text x="591" y="84" font-size="13.5" font-weight="700" fill="#0369a1" text-anchor="middle">carb.settings（/rtx/...）</text>
+                <text id="f5-carb-val" x="591" y="108" font-size="12" font-weight="700" fill="#0c4a6e" text-anchor="middle">現在値：値 A（spp = 7, grain = 0.25）</text>
+                <text id="f5-carb-sub" x="591" y="128" font-size="11" fill="#475569" text-anchor="middle">customLayerData からステージ読込時に反映</text>
+                <text x="591" y="147" font-size="10.5" fill="#be123c" text-anchor="middle">USD RenderProduct 編集は書き戻されない</text>
+              </g>
+
+              <!-- 4. Fabric (RenderProduct 属性) -->
+              <g data-node="rs-fabric-rp" tabindex="0" role="button">
+                <rect class="node-box" x="458" y="246" width="266" height="114" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6" />
+                <text x="591" y="274" font-size="13.5" font-weight="700" fill="#5b21b6" text-anchor="middle">Fabric（RenderProduct 属性）</text>
+                <text x="591" y="298" font-size="12" font-weight="700" fill="#6d28d9" text-anchor="middle">現在値：値 B（spp = 3, grain = 0.85）</text>
+                <text x="591" y="319" font-size="11" fill="#475569" text-anchor="middle">FSD 有効時に USD 属性と自動同期</text>
+                <text x="591" y="340" font-size="10.5" fill="#059669" text-anchor="middle">実行中の USD 変更にも追従（一方向）</text>
+              </g>
+
+              <!-- 5. Hydra / RTX レンダラ（最終描画）＋ 採用バナー -->
+              <g data-node="rs-rtx" tabindex="0" role="button">
+                <rect id="f5-rtx-box" class="node-box" x="896" y="58" width="314" height="302" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2.2" />
+                <text x="1053" y="88" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Hydra / RTX レンダラ</text>
+                <text x="1053" y="108" font-size="11.5" fill="#475569" text-anchor="middle">最終描画・Viewport 出力</text>
+
+                <!-- 最終採用ソース判定バナー -->
+                <rect id="f5-banner-bg" x="914" y="124" width="278" height="72" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.4" />
+                <text x="1053" y="146" font-size="11" font-weight="700" fill="#065f46" text-anchor="middle">最終採用ソース（優先判定）</text>
+                <text id="f5-banner-src" x="1053" y="168" font-size="13.5" font-weight="700" fill="#059669" text-anchor="middle">RenderProduct 属性（値 B）</text>
+                <text id="f5-banner-via" x="1053" y="186" font-size="11" fill="#047857" text-anchor="middle">活性経路：Fabric ＋ USD 両方</text>
+
+                <!-- V-10 実測 RGB 結果ボックス -->
+                <rect x="914" y="212" width="278" height="130" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+                <text x="1053" y="234" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle">V-10 実測描画結果（平均 RGB）</text>
+                <rect id="f5-rgb-swatch" x="932" y="248" width="38" height="38" rx="6" fill="rgb(158, 163, 163)" stroke="#64748b" stroke-width="1.2" />
+                <text id="f5-rgb-val" x="982" y="264" font-size="13" font-family="Consolas, monospace" font-weight="700" fill="#0f172a">[157.63, 162.90, 163.03]</text>
+                <text id="f5-rgb-note" x="982" y="282" font-size="11" fill="#475569">値 B 採用（carb.settings とズレ発生）</text>
+                <text id="f5-rgb-detail" x="1053" y="310" font-size="10.5" fill="#475569" text-anchor="middle">carb.settings は値 A (spp=7) だが</text>
+                <text id="f5-rgb-detail2" x="1053" y="327" font-size="10.5" fill="#475569" text-anchor="middle">実描画は RenderProduct 値 B が勝利</text>
+              </g>
+
+              <!-- 経路 1：customLayerData → carb.settings (loadRenderSettingsFromUsdStage) -->
+              <g data-node="rs-sw-load" tabindex="0" role="button">
+                <line id="f5-path-load" x1="290" y1="110" x2="452" y2="110" stroke="#d97706" stroke-width="2.6" marker-end="url(#f5-arr-amber)" />
+                <rect id="f5-pill-load" class="node-box" x="304" y="74" width="140" height="28" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.2" />
+                <text id="f5-txt-load" x="374" y="92" font-size="10.5" font-family="Consolas, monospace" font-weight="700" fill="#92400e" text-anchor="middle">loadRender...=ON</text>
+                <text id="f5-x-load" x="374" y="128" font-size="13" font-weight="700" fill="#e11d48" text-anchor="middle" opacity="0">✕ 遮断</text>
+              </g>
+
+              <!-- 経路 2：carb.settings → USD RenderProduct (saveUsdAttributes、一方向・未オーサリング属性のみ) -->
+              <g data-node="rs-sw-save" tabindex="0" role="button">
+                <path id="f5-path-save" d="M 458 142 L 374 142 L 374 268 L 296 268" fill="none" stroke="#0284c7" stroke-width="2.2" marker-end="url(#f5-arr-blue)" />
+                <rect id="f5-pill-save" class="node-box" x="304" y="182" width="140" height="38" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2" />
+                <text id="f5-txt-save" x="374" y="198" font-size="10.5" font-family="Consolas, monospace" font-weight="700" fill="#0369a1" text-anchor="middle">saveUsdAttr=ON</text>
+                <text x="374" y="213" font-size="9.5" fill="#475569" text-anchor="middle">既存オーサリングはスキップ</text>
+                <text id="f5-x-save" x="374" y="236" font-size="12" font-weight="700" fill="#e11d48" text-anchor="middle" opacity="0">✕ 書込停止</text>
+              </g>
+
+              <!-- 経路 3：USD RenderProduct → Fabric RenderProduct (FSD 自動同期) -->
+              <line x1="290" y1="304" x2="452" y2="304" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#f5-arr-purple)" />
+              <text x="374" y="322" font-size="10.5" font-weight="600" fill="#5b21b6" text-anchor="middle">FSD 同期（一方向）</text>
+
+              <!-- 経路 4：carb.settings → Hydra / RTX（フォールバック経路） -->
+              <line id="f5-path-fallback" x1="724" y1="110" x2="890" y2="110" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#f5-arr-muted)" />
+              <rect id="f5-pill-fallback" x="738" y="80" width="144" height="24" rx="5" fill="#f1f5f9" stroke="#cbd5e1" />
+              <text id="f5-txt-fallback" x="810" y="96" font-size="10.5" font-weight="700" fill="#64748b" text-anchor="middle">フォールバック（待機）</text>
+
+              <!-- 経路 5：Fabric RenderProduct → Hydra / RTX (useFabricAttributes) -->
+              <g data-node="rs-sw-fabric" tabindex="0" role="button">
+                <line id="f5-path-fabric" x1="724" y1="292" x2="890" y2="292" stroke="#059669" stroke-width="2.8" marker-end="url(#f5-arr-green)" />
+                <rect id="f5-pill-fabric" class="node-box" x="736" y="256" width="148" height="28" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.3" />
+                <text id="f5-txt-fabric" x="810" y="274" font-size="10.5" font-family="Consolas, monospace" font-weight="700" fill="#065f46" text-anchor="middle">useFabricAttr=ON</text>
+                <text id="f5-x-fabric" x="810" y="311" font-size="12.5" font-weight="700" fill="#e11d48" text-anchor="middle" opacity="0">✕ 遮断</text>
+              </g>
+
+              <!-- 経路 6：USD RenderProduct → Hydra / RTX (useUsdAttributes、迂回ライン) -->
+              <g data-node="rs-sw-usd" tabindex="0" role="button">
+                <path id="f5-path-usd" d="M 160 360 L 160 390 L 810 390 L 810 342 L 890 342" fill="none" stroke="#7c3aed" stroke-width="2.6" marker-end="url(#f5-arr-purple)" />
+                <rect id="f5-pill-usd" class="node-box" x="458" y="374" width="266" height="26" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.3" />
+                <text id="f5-txt-usd" x="591" y="391" font-size="10.5" font-family="Consolas, monospace" font-weight="700" fill="#5b21b6" text-anchor="middle">useUsdAttributes=ON（USD 直接経路）</text>
+                <text id="f5-x-usd" x="780" y="380" font-size="12.5" font-weight="700" fill="#e11d48" text-anchor="middle" opacity="0">✕ 遮断</text>
+              </g>
+            </svg>
+          </div>
+          <div id="fig5-inspector" class="inspector-panel" data-accent="green" aria-live="polite"></div>
+        </div>
+
+        <!-- V-10 5 構成（2×2 マトリクス含む）実測比較表 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>検証構成</th>
+                <th><code>carb.settings</code> の値</th>
+                <th>USD / Fabric <code>RenderProduct</code></th>
+                <th>描画結果（平均 RGB）</th>
+                <th>確定した仕様</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 既定</strong><br />（全スイッチ <code>True</code>・<code>restoreFromMetadata = False</code>）</td>
+                <td>値 A（<code>spp = 7</code>・<code>grain = 0.25</code>）</td>
+                <td>値 B（<code>spp = 3</code>・<code>grain = 0.85</code>・<code>gain = [0.2, 0.2, 2.0]</code>）</td>
+                <td class="num"><span class="rgb-swatch" style="background: rgb(158, 163, 163);"></span><strong><code>[157.63, 162.90, 163.03]</code></strong><br />（値 B 採用）</td>
+                <td><code>carb.settings</code> には旧形式の値 A が入りますが、<strong>実描画は新形式 <code>RenderProduct</code> の値 B が勝ちます</strong>（二重状態のズレに注意）。実行中に USD を <code>[0.2, 2.0, 0.2]</code> へ変えると Fabric は追従しますが、<code>carb.settings</code> へは書き戻されません。</td>
+              </tr>
+              <tr>
+                <td><strong>2. <code>loadRenderSettingsFromUsdStage = False</code></strong></td>
+                <td>既定値（<code>spp = 1</code>・<code>grain = 0.05</code>・<code>colorgrad:enabled = False</code>）</td>
+                <td>値 B のまま維持</td>
+                <td class="num">値 B 採用</td>
+                <td>旧形式 <code>customLayerData</code> → <code>carb.settings</code> の読み込みだけを止めます。<code>RenderProduct</code> 属性の読み取りは止まりません。</td>
+              </tr>
+              <tr>
+                <td><strong>3. <code>useUsdAttributes = False</code> のみ</strong><br />（<code>useFabricAttributes = True</code>・FSD = <code>True</code>）</td>
+                <td>値 A</td>
+                <td>値 B</td>
+                <td class="num"><span class="rgb-swatch" style="background: rgb(158, 163, 163);"></span><strong><code>[157.66, 162.93, 163.05]</code></strong><br />（値 B のまま）</td>
+                <td>FSD 有効時は Fabric 経路が生き残るため、<strong><code>useUsdAttributes = False</code> だけでは止まりません</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>4. <code>useFabricAttributes = False</code> のみ</strong><br />（<code>useUsdAttributes = True</code>・FSD = <code>True</code>）</td>
+                <td>値 A</td>
+                <td>値 B</td>
+                <td class="num"><span class="rgb-swatch" style="background: rgb(158, 163, 163);"></span><strong><code>[157.68, 162.91, 163.08]</code></strong><br />（値 B のまま）</td>
+                <td>USD 経路が生き残るため、<strong><code>useFabricAttributes = False</code> だけでも止まりません</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>5. 両方 <code>False</code></strong><br />（<code>useUsdAttributes = False</code> かつ <code>useFabricAttributes = False</code>）</td>
+                <td>値 A</td>
+                <td>値 B（描画では無視）</td>
+                <td class="num"><span class="rgb-swatch" style="background: rgb(169, 169, 169);"></span><strong><code>[169.07, 169.14, 169.11]</code></strong><br />（既定比 R+11.4, G+6.2, B+6.1）</td>
+                <td><strong>両方 <code>False</code> にしたとき初めて <code>RenderProduct</code> 属性が完全に無効化</strong>され、グローバル <code>carb.settings</code> へフォールバックします（<code>omni.replicator.core/config/extension.toml:147-148</code> でも両方セットで無効化しています）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-block" data-lang="python">
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-comment"># carb.settings インターフェースを取得する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 1. FSD 有効環境で USD / Fabric の RenderProduct 属性を完全に無効化し、</span>
+<span class="tok-comment">#    グローバル carb.settings（/rtx/...）へ強制フォールバックさせる（両方セットで False が必須）</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/hydra/renderSettings/useUsdAttributes&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/hydra/renderSettings/useFabricAttributes&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. ステージを開いたときに旧形式 customLayerData.renderSettings で</span>
+<span class="tok-comment">#    carb.settings が上書きされるのも防ぎたい場合は、ステージ Open 前に以下も False にする</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/omni.usd/loadRenderSettingsFromUsdStage&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span></code></pre>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           セクション 4：グラフィックス API（Vulkan vs Direct3D 12）の実測評価（V-11）
+           ================================================================= -->
+      <section class="content-section">
+        <h2 id="vulkan-vs-d3d12">
+          <span class="badge badge-exp">解説</span>
+          <span class="status-badge status-confirmed">V-11 確定</span>
+          4. グラフィックス API（Vulkan vs Direct3D 12）の実測評価
+        </h2>
+
+        <div class="prose">
+          <p>
+            Isaac Sim 6.2.0 の Windows 環境では、既定で <strong>Vulkan</strong> が有効になっています（<code>apps/isaacsim.exp.base.kit:214</code> および <code>apps/isaacsim.exp.full.kit:164</code> で <code>vulkan = true</code>）。起動引数 <code>--/app/vulkan=false</code> を渡すと Direct3D 12 バックエンド（<code>carb.graphics-direct3d.plugin</code>）へ切り替えられます。
+          </p>
+          <p>
+            この切り替えは <strong>起動時 1 回固定</strong> です。<code>omni.gpu_foundation-0.0.0/config/extension.toml:9-12, 25-26</code> が <code>order = -100000</code>・<code>reloadable = false</code> で起動直後に <code>filter:setting</code> を使って Vulkan 用／D3D12 用のシェーダキャッシュ拡張とグラフィックスバックエンドをロックするため、起動後に <code>settings.set("/app/vulkan", False)</code> を実行してもバックエンドは切り替わりません。
+          </p>
+        </div>
+
+        <h3 id="vulkan-perf-factors">4-1. Vulkan が重く感じられる 3 つの主な原因</h3>
+
+        <div class="prose">
+          <p>
+            Vulkan 自体は CPU 側の命令発行コストが低い高速なグラフィックス API です。実行環境で重く感じられる主な原因は、API 自体の遅さではなく次の 3 点にあります。
+          </p>
+          <ol>
+            <li><strong>初回起動・初見マテリアル時のシェーダー／PSO コンパイル待ち</strong>：キャッシュ未生成の初回起動や新しいマテリアル読み込み時にコンパイル処理が集中します。</li>
+            <li><strong>リアルタイム・パストレーシング（<code>RealTimePathTracing</code>）自体の計算負荷</strong>：レイトレーシングとデノイズの GPU 計算量がフレーム時間の大部分を占めます。</li>
+            <li><strong>GPU ドライバとの相性差</strong>：特定のドライバ版でフレームタイムのばらつきや描画不具合が発生する場合があります。</li>
+          </ol>
+        </div>
+
+        <h3 id="vulkan-v11-data">
+          4-2. V-11 実測比較（RTX 3060 / Windows 11 Pro / Driver 610.88）
+          <span class="status-badge status-confirmed">実測確定</span>
+        </h3>
+
+        <div class="cond-box">
+          <strong>V-11 計測条件（固定条件・変化条件・測定スコープ）</strong>
+          <ul>
+            <li><strong>固定条件</strong>：シーン <code>v05_scene.usda</code>、カメラ <code>/World/MainCam</code>、解像度 <code>1280×720</code>、<code>--no-window</code>、レンダリングモード <code>RealTimePathTracing</code>、VSync <code>False</code>、<code>rateLimitEnabled = False</code>、<code>/rtx/ecoMode/enabled = False</code>。</li>
+            <li><strong>キャッシュとウォームアップ条件</strong>：各バックエンドで 1 回目起動（シェーダキャッシュ生成・計測破棄）を実施したうえで、<strong>2 回目起動で 60 フレームウォームアップ後に連続 <code>10.0 秒間</code></strong> のフレームタイム（<code>time.perf_counter()</code>）と出力 PNG の平均 RGB を計測。</li>
+            <li><strong>実行環境</strong>：NVIDIA GeForce RTX 3060（VRAM <code>12,113 MB</code>）、Driver <code>610.88</code>、Windows 11 Pro（Build 26300）。</li>
+            <li><strong>変化させた条件</strong>：起動引数 <code>--/app/vulkan=true</code>（Vulkan）と <code>--/app/vulkan=false</code>（D3D12）のみ。</li>
+          </ul>
+        </div>
+
+        <!-- V-11 ゼロ基準線 横棒 SVG グラフ -->
+        <div class="chart-card" role="figure" aria-label="V-11 Vulkan と D3D12 の平均 FPS およびフレームタイム比較グラフ">
+          <div class="chart-head">
+            <p class="chart-action-title">
+              シェーダキャッシュ生成済みの同一条件では Vulkan が D3D12 より +5.3% 高速（142.98 FPS vs 135.81 FPS）
+            </p>
+            <p class="chart-subtitle">
+              V-11 実測（v05_scene.usda・1280×720・RealTimePathTracing・2 回目起動・60 フレームウォームアップ後 10.0 秒計測・RTX 3060 / Driver 610.88）。両パネルとも 0 基準線から描画。
+            </p>
+          </div>
+          <div class="chart-body">
+            <svg viewBox="0 0 1120 315" xmlns="http://www.w3.org/2000/svg" aria-labelledby="v11-chart-title">
+              <title id="v11-chart-title">V-11 Vulkan vs D3D12 の平均 FPS とフレームタイム比較</title>
+
+              <!-- パネル A：平均 FPS (x=165..405, 0〜160 FPS → 1 FPS = 1.50 px) -->
+              <text x="16" y="24" font-size="13.5" font-weight="700" fill="#0f172a">A. 平均 FPS（大きいほど高速・0 FPS 基準）</text>
+              <line x1="165" y1="48" x2="165" y2="184" stroke="#94a3b8" stroke-width="1.5" />
+              <line x1="225" y1="48" x2="225" y2="184" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="285" y1="48" x2="285" y2="184" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="345" y1="48" x2="345" y2="184" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="405" y1="48" x2="405" y2="184" stroke="#e2e8f0" stroke-width="1" />
+              <text x="165" y="202" font-size="11" fill="#64748b" text-anchor="middle">0</text>
+              <text x="225" y="202" font-size="11" fill="#64748b" text-anchor="middle">40</text>
+              <text x="285" y="202" font-size="11" fill="#64748b" text-anchor="middle">80</text>
+              <text x="345" y="202" font-size="11" fill="#64748b" text-anchor="middle">120</text>
+              <text x="405" y="202" font-size="11" fill="#64748b" text-anchor="middle">160 FPS</text>
+
+              <!-- Vulkan 142.98 FPS (w=214.5) -->
+              <text x="155" y="82" font-size="12" font-weight="700" fill="#059669" text-anchor="end">Vulkan (既定)</text>
+              <text x="155" y="98" font-size="10.5" fill="#64748b" text-anchor="end">--/app/vulkan=true</text>
+              <rect x="165" y="66" width="214.5" height="34" rx="4" fill="#059669" />
+              <text x="387" y="81" font-size="12" font-weight="700" fill="#059669">142.98 FPS (+5.3%)</text>
+              <text x="387" y="97" font-size="10.5" fill="#475569">1,430 フレーム / 10.001 s</text>
+
+              <!-- D3D12 135.81 FPS (w=203.7) -->
+              <text x="155" y="144" font-size="12" font-weight="700" fill="#334155" text-anchor="end">D3D12 (フォールバック)</text>
+              <text x="155" y="160" font-size="10.5" fill="#64748b" text-anchor="end">--/app/vulkan=false</text>
+              <rect x="165" y="128" width="203.7" height="34" rx="4" fill="#64748b" />
+              <text x="376" y="143" font-size="12" font-weight="700" fill="#334155">135.81 FPS（基準）</text>
+              <text x="376" y="159" font-size="10.5" fill="#475569">1,359 フレーム / 10.006 s</text>
+
+              <!-- 描画整合性バッジ枠 -->
+              <rect x="16" y="226" width="538" height="70" rx="6" fill="#f8fafc" stroke="#cbd5e1" />
+              <text x="28" y="248" font-size="11.5" font-weight="700" fill="#0f172a">描画整合性と使い分けの結論</text>
+              <text x="28" y="266" font-size="11" fill="#475569">出力平均 RGB は Vulkan [13.62, 54.19, 25.83] と D3D12 [13.61, 54.16, 25.82] で一致。</text>
+              <text x="28" y="283" font-size="11" fill="#475569">通常運用は高速な Vulkan を使い、ドライバ不具合の切り分け時のみ D3D12 を選択する。</text>
+
+              <!-- パネル B：フレームタイム内訳 [ms] (x=685..985, 0〜10 ms → 1 ms = 30 px) -->
+              <line x1="575" y1="14" x2="575" y2="300" stroke="#e2e8f0" stroke-width="1" />
+              <text x="595" y="24" font-size="13.5" font-weight="700" fill="#0f172a">B. フレームタイム指標比較 [ms]（小さいほど高速・0 ms 基準）</text>
+              <!-- 専用凡例行（タイトルと重ならない独立行） -->
+              <rect x="595" y="34" width="12" height="12" rx="2" fill="#059669" />
+              <text x="612" y="44" font-size="11" font-weight="700" fill="#059669">Vulkan（既定）</text>
+              <rect x="708" y="34" width="12" height="12" rx="2" fill="#64748b" />
+              <text x="725" y="44" font-size="11" font-weight="700" fill="#334155">D3D12（フォールバック）</text>
+
+              <line x1="685" y1="58" x2="685" y2="274" stroke="#94a3b8" stroke-width="1.5" />
+              <line x1="745" y1="58" x2="745" y2="274" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="805" y1="58" x2="805" y2="274" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="865" y1="58" x2="865" y2="274" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="925" y1="58" x2="925" y2="274" stroke="#e2e8f0" stroke-width="1" />
+              <line x1="985" y1="58" x2="985" y2="274" stroke="#e2e8f0" stroke-width="1" />
+              <text x="685" y="292" font-size="11" fill="#64748b" text-anchor="middle">0</text>
+              <text x="745" y="292" font-size="11" fill="#64748b" text-anchor="middle">2</text>
+              <text x="805" y="292" font-size="11" fill="#64748b" text-anchor="middle">4</text>
+              <text x="865" y="292" font-size="11" fill="#64748b" text-anchor="middle">6</text>
+              <text x="925" y="292" font-size="11" fill="#64748b" text-anchor="middle">8</text>
+              <text x="985" y="292" font-size="11" fill="#64748b" text-anchor="middle">10 ms</text>
+
+              <!-- 1. 平均: Vulkan 6.994 (209.8) vs D3D12 7.363 (220.9) -->
+              <text x="675" y="88" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">平均</text>
+              <rect x="685" y="66" width="209.8" height="17" rx="3" fill="#059669" />
+              <text x="901" y="79" font-size="11" font-weight="700" fill="#059669">6.994 ms (-0.369)</text>
+              <rect x="685" y="86" width="220.9" height="17" rx="3" fill="#64748b" />
+              <text x="912" y="99" font-size="11" fill="#334155">7.363 ms</text>
+
+              <!-- 2. 中央値: Vulkan 6.589 (197.7) vs D3D12 7.422 (222.7) -->
+              <text x="675" y="142" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">中央値</text>
+              <rect x="685" y="120" width="197.7" height="17" rx="3" fill="#059669" />
+              <text x="889" y="133" font-size="11" font-weight="700" fill="#059669">6.589 ms (-0.833)</text>
+              <rect x="685" y="140" width="222.7" height="17" rx="3" fill="#64748b" />
+              <text x="914" y="153" font-size="11" fill="#334155">7.422 ms</text>
+
+              <!-- 3. p95: Vulkan 7.689 (230.7) vs D3D12 8.471 (254.1) -->
+              <text x="675" y="196" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">p95</text>
+              <rect x="685" y="174" width="230.7" height="17" rx="3" fill="#059669" />
+              <text x="922" y="187" font-size="11" font-weight="700" fill="#059669">7.689 ms (-0.782)</text>
+              <rect x="685" y="194" width="254.1" height="17" rx="3" fill="#64748b" />
+              <text x="945" y="207" font-size="11" fill="#334155">8.471 ms</text>
+
+              <!-- 4. 標準偏差: Vulkan 3.581 (107.4) vs D3D12 0.746 (22.4) -->
+              <text x="675" y="250" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">標準偏差</text>
+              <rect x="685" y="228" width="107.4" height="17" rx="3" fill="#d97706" />
+              <text x="799" y="241" font-size="11" font-weight="700" fill="#b45309">3.581 ms（Vulkan）</text>
+              <rect x="685" y="248" width="22.4" height="17" rx="3" fill="#0284c7" />
+              <text x="714" y="261" font-size="11" font-weight="700" fill="#0284c7">0.746 ms（D3D12 の方が安定）</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- V-11 正確値比較表 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Graphics API（起動引数）</th>
+                <th class="num">総フレーム数 (10 s)</th>
+                <th class="num">平均 FPS</th>
+                <th class="num">平均フレームタイム [ms]</th>
+                <th class="num">中央値 [ms]</th>
+                <th class="num">p95 [ms]</th>
+                <th class="num">標準偏差 [ms]</th>
+                <th>描画整合・安定性</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Vulkan</strong><br /><code>--/app/vulkan=true</code>（既定）</td>
+                <td class="num"><strong>1,430</strong></td>
+                <td class="num"><strong>142.98 FPS (+5.3%)</strong></td>
+                <td class="num"><strong>6.994</strong></td>
+                <td class="num"><strong>6.589</strong></td>
+                <td class="num"><strong>7.689</strong></td>
+                <td class="num">3.581</td>
+                <td>正常（平均 RGB <code>[13.62, 54.19, 25.83]</code>）</td>
+              </tr>
+              <tr>
+                <td><strong>Direct3D 12</strong><br /><code>--/app/vulkan=false</code></td>
+                <td class="num">1,359</td>
+                <td class="num">135.81 FPS</td>
+                <td class="num">7.363</td>
+                <td class="num">7.422</td>
+                <td class="num">8.471</td>
+                <td class="num"><strong>0.746</strong></td>
+                <td>正常（平均 RGB <code>[13.61, 54.16, 25.82]</code>）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="prose">
+          <p>
+            通常運用では高速な既定の Vulkan（<code>--/app/vulkan=true</code>）を使うのが最適です。Vulkan 固有のドライバ不具合を切り分けたい場合や、フレームタイムの標準偏差を極力抑えたい検証を行う場合のみ、以下の起動引数で Direct3D 12 へフォールバックします。
+          </p>
+        </div>
+
+        <div class="code-block" data-lang="powershell">
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># /app/vulkan は起動時 1 回固定のため、kit.exe の起動引数として渡す</span>
+<span class="tok-comment"># Vulkan 固有のドライバ不具合を切り分けるときのみ D3D12（--/app/vulkan=false）で起動する</span>
+C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
+  --/app/vulkan=false</code></pre>
+        </div>
+      </section>
+
+      <!-- ページ送り -->
+      <nav class="page-pager" aria-label="ページ送り">
+        <a class="pager-link" href="02_runtime_lifecycle.html">← 前へ：02 反映タイミング 5 類型・UI の罠・API・CLI 構文</a>
+        <a class="pager-link" href="04_handson_howto.html">次へ：04 ハンズオン演習 ＆ 目的別ハウツーレシピ →</a>
+      </nav>
+    </main>
+
+    <aside id="page-toc" class="page-toc" aria-label="ページ内目次"></aside>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================================================================
+         図 4 インスペクタ定義（RunLoop 3 待機方式 ＋ USD/Fabric/Hydra 経路）
+         ====================================================================== */
+      var FIG4_ITEMS = {
+        "rl-os": {
+          accent: "slate",
+          badge: "待機方式 1（既定）",
+          badgeClass: "badge-exp",
+          status: "V-09 確定",
+          statusClass: "status-confirmed",
+          title: "標準 OS スリープ（sleep_until）",
+          summary: "フレーム処理終了後の残り時間を OS の標準スリープへ完全に譲り渡す既定の待機方式です。CPU 消費を最も低く抑えられる反面、Windows のタイマー解像度による起床遅延が乗るため平均フレーム間隔が目標 16.67 ms より約 1.07 ms 長くなります。",
+          keys: [
+            "/app/runLoops/main/rateLimitUseBusyLoop = False",
+            "/app/runLoops/main/rateLimitUsePrecisionSleep = False"
+          ],
+          source: "RunLoopRunner.cpp:449-452（carb::cpp::this_thread::sleep_until(waitUntil)）",
+          measurement: "60 Hz 制限 10.0 s 実測：564 フレーム（56.38 FPS）、平均 17.736 ms、標準偏差 4.420 ms、p95 18.521 ms、プロセス CPU 127.30%（24T 全体 5.30%）。",
+          pitfall: "省電力・アイドル時の発熱抑制には最適ですが、厳密な 60 Hz 周期が必要な用途では高精度スリープへの切り替えを検討してください。"
+        },
+        "rl-prec": {
+          accent: "green",
+          badge: "待機方式 2（推奨）",
+          badgeClass: "badge-handson",
+          status: "V-09 確定",
+          statusClass: "status-confirmed",
+          title: "高精度スリープ（PrecisionSleep：WaitableTimer + Welford + 極短 Spin）",
+          summary: "Windows の CreateWaitableTimer と SetWaitableTimerEx で大部分の残り時間を眠り、Welford のオンラインアルゴリズムで学習した OS 起床遅延（m_mean + stddev）を差し引いた最後の端数だけを CARB_HARDWARE_PAUSE() でスピン待機するハイブリッド方式です。",
+          keys: [
+            "/app/runLoops/main/rateLimitUseBusyLoop = False",
+            "/app/runLoops/main/rateLimitUsePrecisionSleep = True"
+          ],
+          source: "RunLoopRunner.cpp:99-199（PrecisionSleep 実装）, 445-448（分岐）, 490（既定 false） / kit/apps/omni.app.editor.base.kit:95（true 上書き）",
+          measurement: "60 Hz 制限 10.0 s 実測：590 フレーム（58.97 FPS）、平均 16.958 ms、標準偏差 4.310 ms、p95 17.552 ms、プロセス CPU 172.88%（基準比 +45.58 pt / 全体 7.20%）。",
+          pitfall: "rateLimitUseBusyLoop が True だとそちらが優先されるため必ず False に保ってください。また初回は Welford 推定が収束するまで数フレームかかります。"
+        },
+        "rl-busy": {
+          accent: "rose",
+          badge: "待機方式 3（非推奨）",
+          badgeClass: "badge-howto",
+          status: "V-09 確定",
+          statusClass: "status-confirmed",
+          title: "ビジーループ（純粋空回し・最優先分岐）",
+          summary: "while (high_resolution_clock::now() < waitUntil) { ; } という CARB_HARDWARE_PAUSE すら含まない空回しループで残り時間を潰します。排他 if 分岐の先頭にあるため、PrecisionSleep と同時に True にするとビジーループが勝ちます。",
+          keys: [
+            "/app/runLoops/main/rateLimitUseBusyLoop = True"
+          ],
+          source: "RunLoopRunner.cpp:438-444（排他 if 分岐の最優先） / omni.kit.loop-isaac/config/extension.toml:30-34（既定 false）",
+          measurement: "60 Hz 制限 10.0 s 実測：547 フレーム（54.31 FPS）、平均 18.414 ms、標準偏差 11.011 ms、プロセス CPU 212.37%（基準比 +85.07 pt / 全体 8.85%）。両方 True 時は 3.0 s 実測で CPU 229.45%。",
+          pitfall: "約 1 論理コアを常時 100% 占有して他スレッドと競合するため、Windows 環境では周期精度がかえって悪化（SD 11.011 ms）します。"
+        },
+        "rl-manual": {
+          accent: "blue",
+          badge: "時間刻み制御",
+          badgeClass: "badge-exp",
+          status: "V-06 確定",
+          statusClass: "status-confirmed",
+          title: "manualModeEnabled（固定 dt モード・1 フレーム遅れ）",
+          summary: "1 回のループ更新で進めるシミュレーション時間幅 dt を実時間経過ではなく呼び出し側指定の固定刻みにする設定です。GUI 起動状態で True にしてもメインループ自体は回り続け、Stage 編集と Viewport 描画は止まりません。",
+          keys: [
+            "/app/runLoops/main/manualModeEnabled",
+            "/app/runLoops/*/update/enabled"
+          ],
+          source: "RunLoopRunner.cpp:308-311（dt 判定）, 325（updateSettings）, 516（設定読取）",
+          measurement: "V-06 実測：True → False へ切り替えた直後の dt 列は [0.016667, 0.008341, 0.008686, ...] となり、1 フレーム遅れて実時間計測へ移行。",
+          pitfall: "描画更新自体を止めたい場合は /app/runLoops/*/update/enabled = False またはスタンドアロンで simulation_app.update() を呼ばない設計が必要です。"
+        },
+        "pipe-physx": {
+          accent: "purple",
+          badge: "物理演算層",
+          badgeClass: "badge-exp",
+          status: "V-06 確定",
+          statusClass: "status-confirmed",
+          title: "PhysX GPU ソルバーと suppressReadback",
+          summary: "GPU 上で剛体・関節シミュレーションを実行します。/physics/suppressReadback = True にすると GPU 物理から CPU への読み戻しを抑止できます。",
+          keys: [
+            "/physics/suppressReadback",
+            "/physics/enableSynchronousKernelLaunches"
+          ],
+          source: "PhysXScene.cpp:1394, 1455-1468（createPhysicsScene でのみ参照、変更購読なし）",
+          measurement: "V-06 実測：Play 中に suppressReadback = True へ変えても既存 PxScene では Z = 7.5393 へ更新継続。Stop → 再 Play で Z = 10.0 のまま読み戻し抑止。",
+          pitfall: "既存 PxScene の稼働中に変更しても反映されないため、必ず Stop 状態で切り替えてから Play へ遷移させてください。"
+        },
+        "sw-update-usd": {
+          accent: "rose",
+          badge: "即時リアクティブ",
+          badgeClass: "badge-howto",
+          status: "V-06 確定",
+          statusClass: "status-confirmed",
+          title: "/physics/updateToUsd（USD への毎ステップ書き戻し制御）",
+          summary: "毎物理ステップの計算結果を CPU 側の OpenUSD ステージへ書き戻すかどうかを制御します。強化学習や大量剛体の高速シミュレーションでは False にして CPU と PCIe の往復負荷を削減します。",
+          keys: [
+            "/physics/updateToUsd",
+            "/physics/updateVelocitiesToUsd"
+          ],
+          source: "OmniPhysX.cpp:451-460（subscribeToNodeChangeEvents で mCachedSettings.updateToUsd を即時更新）",
+          measurement: "V-06 実測：落下中の剛体球に対して Play 中に False へ切り替えると Z = 9.7875・Vz = -1.962 で USD 反映が即停止し、True で Z = 8.5612・Vz = -5.232 へ即再開。",
+          pitfall: "False の間は Stage タブの USD 属性値が更新されません。描画だけ更新したい場合は omni.physx.fabric 経由の Fabric 同期を使います。"
+        },
+        "pipe-physx-fabric": {
+          accent: "green",
+          badge: "推奨高速経路",
+          badgeClass: "badge-handson",
+          status: "確定",
+          statusClass: "status-confirmed",
+          title: "omni.physx.fabric（PhysX → Fabric 直接同期）",
+          summary: "OpenUSD を経由せず PhysX の計算結果を Fabric キャッシュへ直接同期する経路です。/physics/updateToUsd = False と組み合わせる構成が Isaac Lab における標準的な高速パターンです。",
+          keys: [
+            "/physics/updateToUsd = False",
+            "/app/useFabricSceneDelegate = True"
+          ],
+          source: "omni.physx.fabric 拡張機能および FSD 連携パイプライン",
+          measurement: "USD 書き戻しを切った状態でも Viewport 描画へ剛体姿勢を高速反映可能。",
+          pitfall: "USD Stage 上の属性値を読む外部ツールや USD エクスポートが必要なときだけ、明示的に書き戻すか updateToUsd = True を選んでください。"
+        },
+        "pipe-usd": {
+          accent: "blue",
+          badge: "シーン正本",
+          badgeClass: "badge-exp",
+          status: "V-05 確定",
+          statusClass: "status-confirmed",
+          title: "USD Stage（OpenUSD 25.11）",
+          summary: "ステージ上の全プリム・レイヤー・マテリアル・ライト定義を保持する CPU 側の正本データです。FSD 有効時はステージを開く際に population 処理によって Fabric へ展開されます。",
+          keys: [
+            "/app/useFabricSceneDelegate"
+          ],
+          source: "kit/dev/include/omni/usd/UsdContext.h:242-247",
+          measurement: "V-05 実測：展開フィルタを False にしてステージを開くと、Stage タブで USD 側を編集しても Fabric と Viewport には反映されない。",
+          pitfall: "USD 上で属性が存在していても、展開フィルタで除外された要素は Fabric へ載らず描画されません。"
+        },
+        "gate-pop": {
+          accent: "amber",
+          badge: "展開フィルタ",
+          badgeClass: "badge-howto",
+          status: "V-05 確定 / 一部非公開バイナリ",
+          statusClass: "status-conditional",
+          title: "/app/usdrt/population/utils/*（ステージ展開フィルタ群）",
+          summary: "USD Stage から Fabric へ展開する対象（ライト・マテリアル・Primvars・カーブ・ボリューム・全属性・スレッド数）を制御します。すべてステージ開閉・展開時に評価されます（singleThreaded のみ読み込み時期が非公開バイナリ内のため未確認）。",
+          keys: [
+            "/app/usdrt/population/utils/readLights",
+            "/app/usdrt/population/utils/readMaterials",
+            "/app/usdrt/population/utils/readPrimvars",
+            "/app/usdrt/population/utils/readCurves",
+            "/app/usdrt/population/utils/readVolumes",
+            "/app/usdrt/population/utils/populateAllAuthoredAttributes",
+            "/app/usdrt/population/utils/singleThreaded"
+          ],
+          source: "kit/dev/fabric/include/usdrt/population/UtilsSettings.h:14-44 / rendering_page.py:91-101, 140-159 / 非公開 usdrt.population.plugin.dll",
+          measurement: "V-05 実測：readLights=False で再オープンすると /World/TestLight 属性数が 26 → 5 へ減少し平均 RGB が [13.60, 54.15, 25.81] → [1.32, 1.27, 1.26] へ暗転。",
+          pitfall: "開いているステージ上で変更しても再展開されず、Preferences UI にも通知や再読み込みラベルがありません。また singleThreaded は非公開バイナリ内のため CLI 指定を推奨します。"
+        },
+        "pipe-fabric": {
+          accent: "purple",
+          badge: "高速キャッシュ層",
+          badgeClass: "badge-cheat",
+          status: "確定",
+          statusClass: "status-confirmed",
+          title: "Fabric キャッシュとピンポイント属性追加",
+          summary: "大量プリムの変換行列やジオメトリ属性を配列指向メモリレイアウトで保持するランタイムキャッシュです。独自属性だけを追加したい場合は populateAllAuthoredAttributes = True を使わず、USDRT の CreateAttribute または C++ の prefetchPrimFromUsdStage を使います。",
+          keys: [
+            "/app/usdrt/population/utils/populateAllAuthoredAttributes = False"
+          ],
+          source: "usdrt.Usd.Stage.Attach(stage_id) / StageReaderWriter::prefetchPrimFromUsdStage",
+          measurement: "V-05 実測：readPrimvars=False 再オープン時に箱プリムから primvars:displayColor:interpolation が除外されることを usdrt.Usd.Stage で確認。",
+          pitfall: "populateAllAuthoredAttributes = True を大規模シーンで有効化すると、描画に不要な全 USD 属性が展開されメモリとロード時間が悪化します。"
+        },
+        "sw-fsd": {
+          accent: "green",
+          badge: "Scene Delegate 切替",
+          badgeClass: "badge-handson",
+          status: "V-06 確定",
+          statusClass: "status-confirmed",
+          title: "/app/useFabricSceneDelegate（FSD vs UsdImaging）",
+          summary: "Hydra へのシーン供給元を高速な Fabric Scene Delegate（FSD）にするか、従来の UsdImaging にするかを切り替えます。Isaac Sim 6.2.0 の既定値は True です。",
+          keys: [
+            "/app/useFabricSceneDelegate"
+          ],
+          source: "kit/dev/include/omni/usd/UsdContext.h:242-247 / omni.hydra.rtx/config/extension.toml:26（filter:setting）",
+          measurement: "V-06 検証：UsdContext はステージロード時に値を保持するが、起動時に False だと omni.hydra.usdrt_delegate 自体が未ロードになる。",
+          pitfall: "起動時に False の場合、実行中に True へ変えてステージを読み直しても FSD は有効化できません。必ず起動前の設定または CLI で True にしてください。"
+        },
+        "pipe-hydra": {
+          accent: "blue",
+          badge: "描画エンジン層",
+          badgeClass: "badge-exp",
+          status: "V-10 / V-11 確定",
+          statusClass: "status-confirmed",
+          title: "Hydra / RTX レンダラ",
+          summary: "Fabric（または UsdImaging）から受け取ったシーンデータと、RenderSettings 二層同期で決定された描画パラメータを用いて最終フレームをレンダリングします。",
+          keys: [
+            "/app/vulkan",
+            "/app/hydra/renderSettings/useUsdAttributes",
+            "/app/hydra/renderSettings/useFabricAttributes"
+          ],
+          source: "omni.gpu_foundation/config/extension.toml:9-12, 25-26 / omni.usd.schema.render_settings.rtx/config/extension.toml:54-70",
+          measurement: "V-11 実測（RTX 3060・1280×720）：Vulkan 平均 142.98 FPS（6.994 ms）vs D3D12 平均 135.81 FPS（7.363 ms）。",
+          pitfall: "RenderProduct 属性の読み取り経路は USD と Fabric の 2 本あるため、グローバル carb.settings へ落とすには両方 False が必要です（図 5 参照）。"
+        }
+      };
+
+      /* ======================================================================
+         図 5 インスペクタ定義 ＋ インタラクティブ 4 スイッチ ＆ 5 プリセット制御
+         ====================================================================== */
+      var FIG5_ITEMS = {
+        "rs-custom": {
+          accent: "amber",
+          badge: "USD 旧形式",
+          badgeClass: "badge-howto",
+          status: "V-10 確定",
+          statusClass: "status-confirmed",
+          title: "USD customLayerData.renderSettings（旧形式・値 A）",
+          summary: "USD ルートレイヤーのメタデータに記録される旧形式のレンダリング設定です。ステージを開いたとき loadRenderSettingsFromUsdStage = True であればグローバル carb.settings（/rtx/...）へ読み込まれます。",
+          keys: [
+            "/app/omni.usd/loadRenderSettingsFromUsdStage"
+          ],
+          source: "omni.rtx.settings.core-0.7.2/.../tests/test_settings.py:438-455",
+          measurement: "V-10 テスト値 A：rtx:pathtracing:spp = 7、rtx:post:tvNoise:grainAmount = 0.25、rtx:post:colorgrad:gain = (2.0, 0.2, 0.2)。",
+          pitfall: "同じファイルに新形式 RenderProduct 属性（値 B）が存在すると、carb.settings は値 A に書き換わるのに実描画は値 B が採用される二重状態のズレが起きます。"
+        },
+        "rs-usd-rp": {
+          accent: "purple",
+          badge: "USD 新形式",
+          badgeClass: "badge-cheat",
+          status: "V-10 確定",
+          statusClass: "status-confirmed",
+          title: "USD RenderProduct プリム属性（新形式・値 B）",
+          summary: "OpenUSD 標準の RenderSettings / RenderProduct プリム上にオーサリングされる新形式のレンダリング設定です。既定（restoreFromMetadata = False）では、すでにオーサリング済みの属性は carb.settings から上書きされません。",
+          keys: [
+            "/app/hydra/renderSettings/useUsdAttributes",
+            "/app/hydra/renderSettings/saveUsdAttributes",
+            "/exts/omni.usd.schema.render_settings.rtx/carbSettings/restoreFromMetadata"
+          ],
+          source: "omni.usd.schema.render_settings.rtx-1.0.3/usd/schema/render_settings/rtx/__init__.py:37, 69-70",
+          measurement: "V-10 テスト値 B：omni:rtx:pt:samplesPerIteration = 3、filmGrain:amount = 0.85、colorGrading:gain = (0.2, 0.2, 2.0)。",
+          pitfall: "実行中に USD 側の RenderProduct 属性を書き換えても Fabric へは追従しますが、グローバル carb.settings へは一切書き戻されません（一方向同期）。"
+        },
+        "rs-carb": {
+          accent: "blue",
+          badge: "グローバル設定層",
+          badgeClass: "badge-exp",
+          status: "V-10 確定",
+          statusClass: "status-confirmed",
+          title: "carb.settings（/rtx/...）",
+          summary: "Kit プロセス全体で共有されるグローバル設定ツリーです。RenderProduct 属性による読み取り経路（USD と Fabric）の両方が無効化されたときに初めて、最終描画のフォールバックソースとして採用されます。",
+          keys: [
+            "/rtx/pathtracing/spp",
+            "/rtx/post/tvNoise/grainAmount",
+            "/rtx/post/colorgrad/gain"
+          ],
+          source: "omni.usd.schema.render_settings.rtx-1.0.3/.../tests/test_render_settings.py:291-294",
+          measurement: "V-10 実測：useUsd=False かつ useFabric=False のときのみ描画平均 RGB が [169.07, 169.14, 169.11] へ変化し、carb.settings 側へフォールバック。",
+          pitfall: "Script Editor で /rtx/... を書き換えたのに画面が変わらない場合は、USD / Fabric の RenderProduct 属性が優先されていないか確認してください。"
+        },
+        "rs-fabric-rp": {
+          accent: "purple",
+          badge: "FSD 高速読取層",
+          badgeClass: "badge-cheat",
+          status: "V-10 確定",
+          statusClass: "status-confirmed",
+          title: "Fabric（RenderProduct 属性）",
+          summary: "FSD 有効時に USD の RenderProduct 属性を同期保持する Fabric 側キャッシュです。実行中に USD 側の属性を変更すると即座に追従し、useFabricAttributes = True なら Hydra へ供給されます。",
+          keys: [
+            "/app/hydra/renderSettings/useFabricAttributes",
+            "/app/useFabricSceneDelegate"
+          ],
+          source: "omni.usd.schema.render_settings.rtx-1.0.3/config/extension.toml:70 / V-10 実測",
+          measurement: "V-10 実測：USD の colorGrading:gain を [0.2, 2.0, 0.2] へ変更すると Fabric 側も [0.2, 2.0, 0.2] へ追従（carb.settings は不変）。",
+          pitfall: "useUsdAttributes = False にしても Fabric 経路が生き残るため、FSD 環境では useFabricAttributes も同時に False にする必要があります。"
+        },
+        "rs-rtx": {
+          accent: "green",
+          badge: "最終出力・判定",
+          badgeClass: "badge-handson",
+          status: "V-10 確定",
+          statusClass: "status-confirmed",
+          title: "Hydra / RTX レンダラの最終採用ソース判定",
+          summary: "useUsdAttributes と useFabricAttributes のどちらか一方でも True であれば RenderProduct 属性（値 B）が描画へ採用されます。両方を False にしたときだけグローバル carb.settings へフォールバックします。",
+          keys: [
+            "/app/hydra/renderSettings/useUsdAttributes",
+            "/app/hydra/renderSettings/useFabricAttributes",
+            "/app/omni.usd/loadRenderSettingsFromUsdStage"
+          ],
+          source: "omni.replicator.core/config/extension.toml:147-148（両方セットで無効化）/ annotators_default.py:114-115",
+          measurement: "既定 [157.63, 162.90, 163.03]・useUsd のみ False [157.66, 162.93, 163.05]・useFabric のみ False [157.68, 162.91, 163.08]・両方 False [169.07, 169.14, 169.11]。",
+          pitfall: "既定構成で customLayerData と RenderProduct が競合すると、Settings UI や settings.get() の表示（値 A）と実際の描画結果（値 B）が食い違います。"
+        },
+        "rs-sw-load": {
+          accent: "amber",
+          badge: "ステージ開閉時",
+          badgeClass: "badge-howto",
+          status: "V-10 確定",
+          statusClass: "status-confirmed",
+          title: "/app/omni.usd/loadRenderSettingsFromUsdStage",
+          summary: "ステージ Open 時に旧形式の customLayerData.renderSettings をグローバル carb.settings へ読み込むかどうかを制御します。新形式 RenderProduct 属性の読み込みには影響しません。",
+          keys: [
+            "/app/omni.usd/loadRenderSettingsFromUsdStage"
+          ],
+          source: "omni.rtx.settings.core-0.7.2/.../tests/test_settings.py:438-455（Open 前にランタイム設定可能）",
+          measurement: "V-10 構成 2（False）：carb.settings は既定値（spp=1, grainAmount=0.05, colorgrad:enabled=False）のまま維持され、RenderProduct の値 B は引き続き採用。",
+          pitfall: "これを False にしても RenderProduct プリム属性による描画上書きは止まりません。"
+        },
+        "rs-sw-save": {
+          accent: "blue",
+          badge: "毎フレーム・操作時",
+          badgeClass: "badge-exp",
+          status: "V-06 / V-10 確定（ネイティブ内部は非公開）",
+          statusClass: "status-conditional",
+          title: "/app/hydra/renderSettings/saveUsdAttributes",
+          summary: "carb.settings から USD の RenderProduct 属性へ書き出すかどうかを制御します。Python 側の apply_rtx_schemas は False なら即リターンし、True でも usd_attr.IsAuthored() の属性は上書きをスキップします（restoreFromMetadata = True の例外時を除く）。",
+          keys: [
+            "/app/hydra/renderSettings/saveUsdAttributes",
+            "/exts/omni.usd.schema.render_settings.rtx/carbSettings/restoreFromMetadata"
+          ],
+          source: "omni.usd.schema.render_settings.rtx/__init__.py:37, 69-70 / omni.kit.viewport.utility/__init__.py:301 / actions.py:84",
+          measurement: "Python 経路は操作時に都度 get() で参照。ネイティブ書き戻し経路の内部実装は非公開バイナリ内。",
+          pitfall: "saveUsdAttributes = False にしても、すでに USD に保存されている RenderProduct 属性の読み取り自体は止まりません。"
+        },
+        "rs-sw-usd": {
+          accent: "purple",
+          badge: "USD 読取経路",
+          badgeClass: "badge-cheat",
+          status: "V-10 確定（ネイティブ内部は非公開）",
+          statusClass: "status-conditional",
+          title: "/app/hydra/renderSettings/useUsdAttributes",
+          summary: "Hydra が USD ステージ上の RenderProduct / RenderSettings 属性を直接読むかどうかを制御します（既定 True）。",
+          keys: [
+            "/app/hydra/renderSettings/useUsdAttributes"
+          ],
+          source: "omni.usd.schema.render_settings.rtx/config/extension.toml:66 / omni.replicator.core/scripts/annotators_default.py:114",
+          measurement: "V-10 構成 3（useUsd=False のみ）：描画平均 RGB は [157.66, 162.93, 163.05] で既定構成と同一（Fabric 経路が生き残るため値 B のまま）。",
+          pitfall: "FSD 有効環境では単独で False にしても効果がなく、必ず useFabricAttributes = False とペアで切り替える必要があります。"
+        },
+        "rs-sw-fabric": {
+          accent: "green",
+          badge: "Fabric 読取経路",
+          badgeClass: "badge-handson",
+          status: "V-10 確定（ネイティブ内部は非公開）",
+          statusClass: "status-conditional",
+          title: "/app/hydra/renderSettings/useFabricAttributes",
+          summary: "Fabric 有効時に Hydra が Fabric 上の RenderProduct / RenderSettings 属性を読むかどうかを制御します（既定 True）。",
+          keys: [
+            "/app/hydra/renderSettings/useFabricAttributes"
+          ],
+          source: "omni.usd.schema.render_settings.rtx/config/extension.toml:70 / omni.replicator.core/scripts/annotators_default.py:115",
+          measurement: "V-10 構成 4（useFabric=False のみ）：描画平均 RGB は [157.68, 162.91, 163.08] で既定構成と同一（USD 経路が生き残るため値 B のまま）。",
+          pitfall: "useUsdAttributes = True のままでは USD 経路から値 B が供給され続けるため、両方 False にしたときのみフォールバックします。"
+        }
+      };
+
+      var PRESETS = {
+        "default":    { load: true,  save: true, usd: true,  fabric: true  },
+        "no-load":    { load: false, save: true, usd: true,  fabric: true  },
+        "no-usd":     { load: true,  save: true, usd: false, fabric: true  },
+        "no-fabric":  { load: true,  save: true, usd: true,  fabric: false },
+        "both-false": { load: true,  save: true, usd: false, fabric: false }
+      };
+
+      document.addEventListener("DOMContentLoaded", function () {
+        if (window.CarbDocs && window.CarbDocs.initInspector) {
+          window.CarbDocs.initInspector({
+            svgId: "fig4-svg",
+            inspectorId: "fig4-inspector",
+            defaultId: "rl-prec",
+            items: FIG4_ITEMS
+          });
+
+          window.CarbDocs.initInspector({
+            svgId: "fig5-svg",
+            inspectorId: "fig5-inspector",
+            defaultId: "rs-rtx",
+            items: FIG5_ITEMS
+          });
+        }
+
+        /* 図 5 の 4 スイッチ ＆ 5 プリセット状態管理 */
+        var state = { load: true, save: true, usd: true, fabric: true };
+        var card = document.getElementById("fig5-card");
+        if (!card) return;
+
+        var presetBtns = Array.from(card.querySelectorAll("[data-preset]"));
+        var toggleBtns = Array.from(card.querySelectorAll("[data-switch]"));
+
+        function setLineState(lineId, active, color, markerId, xId) {
+          var line = document.getElementById(lineId);
+          var xMark = xId ? document.getElementById(xId) : null;
+          if (!line) return;
+          if (active) {
+            line.setAttribute("stroke", color);
+            line.setAttribute("stroke-width", "2.6");
+            line.removeAttribute("stroke-dasharray");
+            line.setAttribute("marker-end", "url(#" + markerId + ")");
+            if (xMark) xMark.setAttribute("opacity", "0");
+          } else {
+            line.setAttribute("stroke", "#94a3b8");
+            line.setAttribute("stroke-width", "1.8");
+            line.setAttribute("stroke-dasharray", "5,4");
+            line.setAttribute("marker-end", "url(#f5-arr-muted)");
+            if (xMark) xMark.setAttribute("opacity", "1");
+          }
+        }
+
+        function setPillState(pillId, txtId, labelOn, labelOff, active, onFill, onStroke, onText) {
+          var pill = document.getElementById(pillId);
+          var txt = document.getElementById(txtId);
+          if (!pill || !txt) return;
+          if (active) {
+            pill.setAttribute("fill", onFill);
+            pill.setAttribute("stroke", onStroke);
+            txt.setAttribute("fill", onText);
+            txt.textContent = labelOn;
+          } else {
+            pill.setAttribute("fill", "#ffe4e6");
+            pill.setAttribute("stroke", "#fda4af");
+            txt.setAttribute("fill", "#be123c");
+            txt.textContent = labelOff;
+          }
+        }
+
+        function renderFig5() {
+          /* ボタン状態の同期 */
+          toggleBtns.forEach(function (btn) {
+            var key = btn.dataset.switch;
+            var on = !!state[key];
+            btn.classList.toggle("is-on", on);
+            btn.classList.toggle("is-off", !on);
+            var pill = btn.querySelector(".toggle-state-pill");
+            if (pill) pill.textContent = on ? "ON" : "OFF";
+          });
+
+          presetBtns.forEach(function (btn) {
+            var p = PRESETS[btn.dataset.preset];
+            var match = p &&
+              p.load === state.load &&
+              p.save === state.save &&
+              p.usd === state.usd &&
+              p.fabric === state.fabric;
+            btn.classList.toggle("is-active", !!match);
+          });
+
+          /* 各経路の通電・遮断描画 */
+          setLineState("f5-path-load", state.load, "#d97706", "f5-arr-amber", "f5-x-load");
+          setPillState("f5-pill-load", "f5-txt-load", "loadRender...=ON", "loadRender...=OFF", state.load, "#fef3c7", "#d97706", "#92400e");
+
+          setLineState("f5-path-save", state.save, "#0284c7", "f5-arr-blue", "f5-x-save");
+          setPillState("f5-pill-save", "f5-txt-save", "saveUsdAttr=ON", "saveUsdAttr=OFF", state.save, "#e0f2fe", "#0284c7", "#0369a1");
+
+          setLineState("f5-path-fabric", state.fabric, "#059669", "f5-arr-green", "f5-x-fabric");
+          setPillState("f5-pill-fabric", "f5-txt-fabric", "useFabricAttr=ON", "useFabricAttr=OFF", state.fabric, "#d1fae5", "#059669", "#065f46");
+
+          setLineState("f5-path-usd", state.usd, "#7c3aed", "f5-arr-purple", "f5-x-usd");
+          setPillState("f5-pill-usd", "f5-txt-usd", "useUsdAttributes=ON（USD 直接経路）", "useUsdAttributes=OFF（USD 直接経路遮断）", state.usd, "#ede9fe", "#7c3aed", "#5b21b6");
+
+          /* carb.settings 内の値表示 */
+          var carbVal = document.getElementById("f5-carb-val");
+          var carbSub = document.getElementById("f5-carb-sub");
+          if (state.load) {
+            carbVal.textContent = "現在値：値 A（spp = 7, grain = 0.25）";
+            carbSub.textContent = "customLayerData からステージ読込時に反映";
+          } else {
+            carbVal.textContent = "現在値：既定値（spp = 1, grain = 0.05）";
+            carbSub.textContent = "customLayerData の読込をスキップ";
+          }
+
+          /* 最終採用ソースとフォールバック経路の判定 */
+          var isFallback = !state.usd && !state.fabric;
+          var fbLine = document.getElementById("f5-path-fallback");
+          var fbPill = document.getElementById("f5-pill-fallback");
+          var fbTxt = document.getElementById("f5-txt-fallback");
+          var rtxBox = document.getElementById("f5-rtx-box");
+          var bannerBg = document.getElementById("f5-banner-bg");
+          var bannerSrc = document.getElementById("f5-banner-src");
+          var bannerVia = document.getElementById("f5-banner-via");
+          var rgbSwatch = document.getElementById("f5-rgb-swatch");
+          var rgbVal = document.getElementById("f5-rgb-val");
+          var rgbNote = document.getElementById("f5-rgb-note");
+          var rgbDetail = document.getElementById("f5-rgb-detail");
+          var rgbDetail2 = document.getElementById("f5-rgb-detail2");
+
+          if (isFallback) {
+            fbLine.setAttribute("stroke", "#0284c7");
+            fbLine.setAttribute("stroke-width", "3");
+            fbLine.removeAttribute("stroke-dasharray");
+            fbLine.setAttribute("marker-end", "url(#f5-arr-blue)");
+            fbPill.setAttribute("fill", "#e0f2fe");
+            fbPill.setAttribute("stroke", "#0284c7");
+            fbTxt.setAttribute("fill", "#0369a1");
+            fbTxt.textContent = "フォールバック活性";
+
+            rtxBox.setAttribute("stroke", "#0284c7");
+            bannerBg.setAttribute("fill", "#e0f2fe");
+            bannerBg.setAttribute("stroke", "#0284c7");
+            bannerSrc.setAttribute("fill", "#0369a1");
+            bannerVia.setAttribute("fill", "#0c4a6e");
+
+            if (state.load) {
+              bannerSrc.textContent = "グローバル carb.settings（値 A）";
+              bannerVia.textContent = "RenderProduct 両経路を遮断済み";
+              rgbSwatch.setAttribute("fill", "rgb(169, 169, 169)");
+              rgbVal.textContent = "[169.07, 169.14, 169.11]";
+              rgbNote.textContent = "既定比 R+11.4, G+6.2, B+6.1 変化";
+              rgbDetail.textContent = "USD・Fabric 両経路が無効のため";
+              rgbDetail2.textContent = "グローバル carb.settings へフォールバック";
+            } else {
+              bannerSrc.textContent = "グローバル carb.settings（既定値）";
+              bannerVia.textContent = "RenderProduct 両遮断 ＋ load=OFF";
+              rgbSwatch.setAttribute("fill", "rgb(176, 176, 176)");
+              rgbVal.textContent = "carb.settings 既定値採用";
+              rgbNote.textContent = "customLayerData も RenderProduct も非使用";
+              rgbDetail.textContent = "USD 側の両形式を完全に遮断し";
+              rgbDetail2.textContent = "Kit 既定の /rtx/... 設定のみで描画";
+            }
+          } else {
+            fbLine.setAttribute("stroke", "#94a3b8");
+            fbLine.setAttribute("stroke-width", "2");
+            fbLine.setAttribute("stroke-dasharray", "6,4");
+            fbLine.setAttribute("marker-end", "url(#f5-arr-muted)");
+            fbPill.setAttribute("fill", "#f1f5f9");
+            fbPill.setAttribute("stroke", "#cbd5e1");
+            fbTxt.setAttribute("fill", "#64748b");
+            fbTxt.textContent = "フォールバック（待機）";
+
+            rtxBox.setAttribute("stroke", "#059669");
+            bannerBg.setAttribute("fill", "#d1fae5");
+            bannerBg.setAttribute("stroke", "#059669");
+            bannerSrc.setAttribute("fill", "#059669");
+            bannerVia.setAttribute("fill", "#047857");
+            bannerSrc.textContent = "RenderProduct 属性（値 B）";
+            rgbSwatch.setAttribute("fill", "rgb(158, 163, 163)");
+
+            if (state.usd && state.fabric) {
+              bannerVia.textContent = "活性経路：Fabric ＋ USD 両方";
+              if (state.load) {
+                rgbVal.textContent = "[157.63, 162.90, 163.03]";
+                rgbNote.textContent = "値 B 採用（carb.settings とズレ発生）";
+                rgbDetail.textContent = "carb.settings は値 A (spp=7) だが";
+                rgbDetail2.textContent = "実描画は RenderProduct 値 B が勝利";
+              } else {
+                rgbVal.textContent = "値 B 採用（変化なし）";
+                rgbNote.textContent = "load=False は RP 属性を止めない";
+                rgbDetail.textContent = "carb.settings は既定 (spp=1) だが";
+                rgbDetail2.textContent = "描画は RenderProduct 値 B (spp=3)";
+              }
+            } else if (!state.usd && state.fabric) {
+              bannerVia.textContent = "活性経路：Fabric 経路のみ残存";
+              rgbVal.textContent = "[157.66, 162.93, 163.05]";
+              rgbNote.textContent = "既定と同一（useUsd 単独 OFF 無効）";
+              rgbDetail.textContent = "FSD 有効時は Fabric 経路が生き残り";
+              rgbDetail2.textContent = "RenderProduct 値 B のまま描画される";
+            } else {
+              bannerVia.textContent = "活性経路：USD 経路のみ残存";
+              rgbVal.textContent = "[157.68, 162.91, 163.08]";
+              rgbNote.textContent = "既定と同一（useFabric 単独 OFF 無効）";
+              rgbDetail.textContent = "USD 直接経路が生き残るため";
+              rgbDetail2.textContent = "RenderProduct 値 B のまま描画される";
+            }
+          }
+        }
+
+        presetBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var p = PRESETS[btn.dataset.preset];
+            if (!p) return;
+            state.load = p.load;
+            state.save = p.save;
+            state.usd = p.usd;
+            state.fabric = p.fabric;
+            renderFig5();
+          });
+        });
+
+        toggleBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var key = btn.dataset.switch;
+            state[key] = !state[key];
+            renderFig5();
+          });
+        });
+
+        renderFig5();
+      });
+    })();
+  </script>
+</body>
+</html>

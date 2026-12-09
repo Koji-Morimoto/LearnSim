@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>04 ハンズオン演習・目的別ハウツーレシピ | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <link rel="stylesheet" href="assets/theme.css" />
+<style>
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+  <header id="site-nav" data-current="04"></header>
+
+  <div class="page-shell">
+    <main class="page-main">
+      <!-- ページヘッダー -->
+      <section class="page-hero">
+        <div class="hero-badges">
+          <span class="badge badge-handson">ハンズオン</span>
+          <span class="badge badge-howto">ハウツー</span>
+          <span class="status-badge status-confirmed">実機・ソースコード検証済み（V-01 / V-02 / V-04 / V-05 / V-06 / V-13 / V-14）</span>
+        </div>
+        <h1>ハンズオン演習 ＆ 目的別ハウツーレシピ</h1>
+        <p class="hero-sub">
+          第 1 部では、Isaac Sim 6.2.0（Omniverse Kit 110.4.0）の実機上で <code>carb.settings</code> の階層探索・反映タイミングの違い・1 フレーム後永続化を体感する 3 本のミニ演習を行います。第 2 部では、全設定ダンプ出力・外部通信の完全遮断・テストや継続的インテグレーション（CI）での隔離実行・<code>user.toml</code> による個人環境上書きという 4 本の目的別レシピを収録しています。
+        </p>
+        <div class="env-strip" aria-label="検証済み基準環境">
+          <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
+          <span class="env-chip">Omniverse Kit 110.4.0</span>
+          <span class="env-chip">Python 3.12</span>
+          <span class="env-chip">標準アプリ: isaacsim.exp.full.kit</span>
+          <span class="env-chip">対象範囲: carb.settings 専用</span>
+        </div>
+      </section>
+
+      <!-- ページ内ショートカット -->
+      <section class="content-section" id="page-overview">
+        <h2>収録コンテンツ一覧</h2>
+        <div class="card-grid-2">
+          <a class="quick-card accent-green" href="#part-handson">
+            <span class="quick-card-q">第 1 部 [ハンズオン] 手を動かして理解する 3 本のミニ演習</span>
+            <span class="quick-card-a">演習 1：階層ダンプ探索 ／ 演習 2：反映タイミング 5 類型の体感 ／ 演習 3：1 フレーム後保存と /defaults の再起動復元</span>
+          </a>
+          <a class="quick-card accent-amber" href="#part-howto">
+            <span class="quick-card-q">第 2 部 [ハウツー] 目的別の設定・運用レシピ 4 本</span>
+            <span class="quick-card-a">ハウツー 1：JSON・フラット全ダンプ ／ ハウツー 2：外部通信完全遮断 ／ ハウツー 3：CI 隔離実行 ／ ハウツー 4：user.toml 運用</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- 第 1 部 [ハンズオン]                                                -->
+      <!-- ================================================================== -->
+      <section class="content-section" id="part-handson">
+        <h2 id="handson-section">
+          <span class="badge badge-handson">ハンズオン</span>
+          第 1 部：手を動かして理解する 3 本のミニ演習
+        </h2>
+        <p class="prose">
+          第 1 部の 3 本の演習は、Isaac Sim のメニューバーから <span class="ui-chip">Window</span> → <span class="ui-chip">Script Editor</span> を開いて実行するか、スタンドアロン起動で <code>SimulationApp</code> を初期化した後の Python 実行環境からそのまま実行できます。すべてのコードブロックに <code>import</code> 文・インターフェース取得行・各行の役割を説明する日本語コメントを揃えています。
+        </p>
+
+        <!-- 演習 1 -->
+        <h3 id="handson-1">
+          <span class="badge badge-handson">ハンズオン</span>
+          演習 1：階層ダンプで自分の環境を段階的に探索する
+        </h3>
+        <p class="prose">
+          <strong>目的：</strong><code>carb.settings</code> のルート直下に並ぶ 62 階層の全体像から出発し、関心のあるカテゴリだけを最深部まで掘り下げる探索手順を体感します。
+        </p>
+        <ol class="prose">
+          <li><strong>Step 1（全体像の確認）：</strong><code>max_depth=1</code> を指定して <code>dump_carb_settings(root="/", max_depth=1)</code> を実行し、ルート直下のトップレベルカテゴリ名と各カテゴリが持つ子キー数だけを確認します。</li>
+          <li><strong>Step 2（対象カテゴリの全展開）：</strong>興味のあるカテゴリ（例：<code>root="/physics"</code> や <code>root="/app/runLoops"</code>）を指定し、<code>max_depth=None</code> で最深部のキーと現在値をすべて表示します。</li>
+        </ol>
+
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor / SimulationApp 起動後）— dump_carb_settings 完全版</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">dump_carb_settings</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/&quot;</span><span class="tok-op">,</span> <span class="tok-var">max_depth</span><span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-num">2</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;carb.settings の指定パス以下を、指定階層まで Key=Value 形式で 1 行ずつ出力する。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 現在起動中の Kit プロセスが保持している設定レジストリのインターフェースを取得する</span>
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-comment"># 先頭と末尾のスラッシュを取り除き、ルート(&quot;/&quot;)指定時は空文字へ正規化する</span>
+    <span class="tok-var">normalized_root</span> <span class="tok-op">=</span> <span class="tok-var">root</span><span class="tok-op">.</span><span class="tok-func">strip</span><span class="tok-op">(</span><span class="tok-str">&quot;/&quot;</span><span class="tok-op">)</span>
+    <span class="tok-comment"># 指定パスに対応する設定辞書ノードを取得する（存在しないパスの場合は None が返る）</span>
+    <span class="tok-var">item</span> <span class="tok-op">=</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings_dictionary</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">/</span><span class="tok-kw-decl">{</span><span class="tok-var">normalized_root</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span> <span class="tok-kw-ctrl">if</span> <span class="tok-var">normalized_root</span> <span class="tok-kw-ctrl">else</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">item</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">Setting path not found: </span><span class="tok-kw-decl">{</span><span class="tok-var">root</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">return</span>
+
+    <span class="tok-kw-decl">def</span> <span class="tok-func">_walk</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">:</span> <span class="tok-type">object</span><span class="tok-op">,</span> <span class="tok-var">path</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">depth</span><span class="tok-op">:</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-comment"># 辞書ノードであれば指定階層で折りたたむか、キーを昇順にたどって再帰展開する</span>
+        <span class="tok-kw-ctrl">if</span> <span class="tok-func">isinstance</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">,</span> <span class="tok-type">dict</span><span class="tok-op">)</span><span class="tok-op">:</span>
+            <span class="tok-kw-ctrl">if</span> <span class="tok-var">max_depth</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span> <span class="tok-kw-decl">and</span> <span class="tok-var">depth</span> <span class="tok-op">&gt;=</span> <span class="tok-var">max_depth</span><span class="tok-op">:</span>
+                <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">path</span> <span class="tok-kw-decl">or</span> <span class="tok-str">&#x27;/&#x27;</span><span class="tok-kw-decl">}</span><span class="tok-str">=&lt;dict (</span><span class="tok-kw-decl">{</span><span class="tok-func">len</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">)</span><span class="tok-kw-decl">}</span><span class="tok-str"> keys)&gt;</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+                <span class="tok-kw-ctrl">return</span>
+            <span class="tok-kw-ctrl">if</span> <span class="tok-kw-decl">not</span> <span class="tok-var">node</span><span class="tok-op">:</span>
+                <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">path</span> <span class="tok-kw-decl">or</span> <span class="tok-str">&#x27;/&#x27;</span><span class="tok-kw-decl">}</span><span class="tok-str">={</span>{<span class="tok-str">}</span>}<span class="tok-str">&quot;</span><span class="tok-op">)</span>
+                <span class="tok-kw-ctrl">return</span>
+            <span class="tok-kw-ctrl">for</span> <span class="tok-var">key</span> <span class="tok-kw-ctrl">in</span> <span class="tok-func">sorted</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">.</span><span class="tok-func">keys</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                <span class="tok-func">_walk</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">[</span><span class="tok-var">key</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">path</span><span class="tok-kw-decl">}</span><span class="tok-str">/</span><span class="tok-kw-decl">{</span><span class="tok-var">key</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">,</span> <span class="tok-var">depth</span> <span class="tok-op">+</span> <span class="tok-num">1</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">else</span><span class="tok-op">:</span>
+            <span class="tok-comment"># 末端の値（bool / int / float / str / list など）を repr 形式で出力する</span>
+            <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">path</span> <span class="tok-kw-decl">or</span> <span class="tok-str">&#x27;/&#x27;</span><span class="tok-kw-decl">}</span><span class="tok-str">=</span><span class="tok-kw-decl">{</span><span class="tok-var">node</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-var">prefix</span> <span class="tok-op">=</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">/</span><span class="tok-kw-decl">{</span><span class="tok-var">normalized_root</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span> <span class="tok-kw-ctrl">if</span> <span class="tok-var">normalized_root</span> <span class="tok-kw-ctrl">else</span> <span class="tok-str">&quot;&quot;</span>
+    <span class="tok-comment"># 取得した carb.dictionary.Item を Python の dict へ変換してから走査を開始する</span>
+    <span class="tok-func">_walk</span><span class="tok-op">(</span><span class="tok-var">item</span><span class="tok-op">.</span><span class="tok-func">get_dict</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">prefix</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span>
+
+
+<span class="tok-comment"># Step 1: ルート直下のカテゴリ名と子キー数だけを確認する</span>
+<span class="tok-func">dump_carb_settings</span><span class="tok-op">(</span><span class="tok-var">root</span><span class="tok-op">=</span><span class="tok-str">&quot;/&quot;</span><span class="tok-op">,</span> <span class="tok-var">max_depth</span><span class="tok-op">=</span><span class="tok-num">1</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># Step 2: 気になるカテゴリだけ最深部まで全展開して確認する（実行時は先頭の # を外す）</span>
+<span class="tok-comment"># dump_carb_settings(root=&quot;/app/runLoops&quot;, max_depth=None)</span>
+<span class="tok-comment"># dump_carb_settings(root=&quot;/physics&quot;, max_depth=None)</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>期待出力サンプル（Step 1 と Step 2 の抜粋）</span></div>
+          <pre data-plain-code="true"><code class="language-text"># Step 1: dump_carb_settings(root="/", max_depth=1) の出力例（全 62 階層の一部抜粋）
+/app=&lt;dict (97 keys)&gt;
+/crashreporter=&lt;dict (28 keys)&gt;
+/defaults=&lt;dict (3 keys)&gt;
+/exts=&lt;dict (214 keys)&gt;
+/log=&lt;dict (27 keys)&gt;
+/persistent=&lt;dict (18 keys)&gt;
+/physics=&lt;dict (54 keys)&gt;
+/rtx=&lt;dict (86 keys)&gt;
+/rtx-defaults=&lt;dict (86 keys)&gt;
+
+# Step 2: dump_carb_settings(root="/app/runLoops", max_depth=None) の出力例
+/app/runLoops/main/manualModeEnabled=False
+/app/runLoops/main/rateLimitEnabled=True
+/app/runLoops/main/rateLimitFrequency=120
+/app/runLoops/main/rateLimitUseBusyLoop=False
+/app/runLoops/main/rateLimitUsePrecisionSleep=True</code></pre>
+        </div>
+
+        <!-- 演習 2 -->
+        <h3 id="handson-2">
+          <span class="badge badge-handson">ハンズオン</span>
+          演習 2：反映タイミング 5 類型の違いを 1 分で体感する
+          <span class="status-badge status-confirmed">V-05・V-06 実測済み</span>
+        </h3>
+        <p class="prose">
+          <strong>目的：</strong>「Script Editor で <code>settings.set()</code> を実行したのに挙動が変わらない」という現象がなぜ起きるのかを、性質の異なる 4 個の代表的な設定キーで比較体験します。毎フレーム・操作時参照型（例：<code>/physics/resetOnStop</code> や <code>/app/runLoops/main/rateLimitFrequency</code>）を含めた 5 類型の全体構造は、<a href="02_runtime_lifecycle.html">02 反映タイミング 5 類型・UI の罠・API・CLI 構文</a>で詳しく解説しています。
+        </p>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>手順</th>
+                <th>体験する設定キー</th>
+                <th>反映類型</th>
+                <th>実行中の <code>set()</code> 直後に効くか</th>
+                <th>反映させる操作</th>
+                <th>V-05・V-06 実測結果の要約</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num">2-1</td>
+                <td><code>/log/outputStreamLevel</code></td>
+                <td><span class="badge timing-startup">起動時 1 回</span></td>
+                <td>効かない</td>
+                <td>CLI 引数で起動時に渡す（実行中は <code>carb.logging</code> API を使う）</td>
+                <td>実行中に <code>"info"</code> へ変更しても <code>carb.log_info()</code> は出力されない（<code>LoggingSettingsUtils.h:351-352</code>）。</td>
+              </tr>
+              <tr>
+                <td class="num">2-2</td>
+                <td><code>/app/usdrt/population/utils/readLights</code></td>
+                <td><span class="badge timing-stage">ステージ開閉・展開時</span></td>
+                <td>既存ステージ上では効かない</td>
+                <td>設定変更後に同じステージを開き直す</td>
+                <td>既存ステージ上はライト移動差分平均 <code>31.33</code> のまま変化せず、再オープン後は平均 RGB <code>[1.32, 1.27, 1.26]</code> へ暗転し差分平均 <code>0.003</code> となる。</td>
+              </tr>
+              <tr>
+                <td class="num">2-3A</td>
+                <td><code>/physics/updateToUsd</code></td>
+                <td><span class="badge timing-reactive">即時リアクティブ</span></td>
+                <td>Play 中に即座に効く</td>
+                <td><code>set()</code> するだけで次物理ステップから反映</td>
+                <td>落下中の剛体球に対して Play 中に <code>False</code> へ切り替えると <code>Z=9.7875</code> で即停止し、<code>True</code> で <code>Z=8.5612</code> へ即再開する（<code>OmniPhysX.cpp:451-460</code>）。</td>
+              </tr>
+              <tr>
+                <td class="num">2-3B</td>
+                <td><code>/physics/suppressReadback</code></td>
+                <td><span class="badge timing-play">Play 遷移時</span></td>
+                <td>Play 中に変えても効かない</td>
+                <td><span class="ui-chip">Stop</span> してから再 <span class="ui-chip">Play</span> する</td>
+                <td>Play 中の変更は既存 <code>PxScene</code> へ反映されず落下継続（<code>Z=7.5393</code>）するが、Stop → 再 Play 後は <code>Z=10.0</code> のまま USD 読み戻しが止まる（<code>PhysXScene.cpp:1455-1468</code>）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>手順 2-1：起動時 1 回型（無効になることを確認する）</h4>
+        <p class="prose">
+          既定ログレベル（<code>"warning"</code>）のまま起動した Isaac Sim 上で、<code>/log/outputStreamLevel</code> を <code>"info"</code> へ書き換えてから <code>carb.log_info("TEST")</code> を呼び出します。設定ツリーの値自体は <code>"info"</code> へ変わりますが、ロガーは起動時の <code>configureDefaultLogger</code> で 1 回だけ設定値を読み取り、変更通知を購読していないため、コンソールへ <code>TEST</code> は出力されません（V-06 実測確認済み）。
+        </p>
+
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor）— 手順 2-1：起動時 1 回型の確認</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-comment"># 設定レジストリのインターフェースを取得する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 変更前の設定値を確認する（標準起動時は &quot;warning&quot;）</span>
+<span class="tok-var">before</span> <span class="tok-op">=</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/log/outputStreamLevel&quot;</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">変更前 /log/outputStreamLevel = </span><span class="tok-kw-decl">{</span><span class="tok-var">before</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 実行中に &quot;info&quot; へ書き換えても、起動時に初期化済みのロガーには反映されない</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/log/outputStreamLevel&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;info&quot;</span><span class="tok-op">)</span>
+<span class="tok-var">after</span> <span class="tok-op">=</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/log/outputStreamLevel&quot;</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">変更後 /log/outputStreamLevel = </span><span class="tok-kw-decl">{</span><span class="tok-var">after</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 期待挙動: コンソール（標準出力）にはこの INFO ログが表示されない</span>
+<span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-func">log_info</span><span class="tok-op">(</span><span class="tok-str">&quot;TEST: 実行中に /log/outputStreamLevel を info に変えてもコンソールへ出力されない&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 演習が終わったら値を元へ戻しておく</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/log/outputStreamLevel&quot;</span><span class="tok-op">,</span> <span class="tok-var">before</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>期待出力（手順 2-1）</span></div>
+          <pre data-plain-code="true"><code class="language-text">変更前 /log/outputStreamLevel = 'warning'
+変更後 /log/outputStreamLevel = 'info'
+# ※ carb.log_info("TEST: ...") の行は標準出力コンソールには表示されない</code></pre>
+        </div>
+
+        <h4>手順 2-2：ステージ開閉・展開型（ステージ再オープンで初めて効くことを確認する）</h4>
+        <p class="prose">
+          ビューポートの照明モードを Stage Lighting（<code>/rtx/useViewLightingMode = False</code>、<code>Fabric Scene Delegate</code> 有効 <code>/app/useFabricSceneDelegate = True</code>）にし、床と <code>SphereLight</code> などのライトを配置してステージを保存します。その後、<code>/app/usdrt/population/utils/readLights</code> を <code>False</code> へ変更し、既存ステージのままライトを動かした場合と、同じステージを開き直した場合を比較します（V-05 実測確認済み）。
+        </p>
+        <ol class="prose">
+          <li>ライトを配置したステージを開いた状態で <code>readLights</code> を <code>False</code> に設定します。この時点ではビューポート上でライトを動かすと床の明るさが変化し続けます（V-05 実測では Fabric の <code>/World/TestLight</code> 属性数が 26 個のまま維持され、ライト移動前後の画素差分平均が <code>31.33</code> となりました）。</li>
+          <li>そのまま同じステージファイルを保存して開き直します（<span class="ui-chip">File</span> → <span class="ui-chip">Open</span>、または <code>open_stage_async()</code>）。開き直すと、USD から Fabric へライトを展開する処理がスキップされるため、ステージが真っ暗になりライトを移動しても光が一切反映されなくなります（V-05 実測では <code>/World/TestLight</code> の Fabric 属性数が 26 個から 5 個へ激減し、平均 RGB が <code>[13.60, 54.15, 25.81]</code> から <code>[1.32, 1.27, 1.26]</code> へ変化、ライト移動差分平均は <code>0.003</code> となりました）。</li>
+          <li>確認が終わったら、<code>readLights</code> を <code>True</code> へ戻してからステージを再度開き直し、照明が元へ戻ることを確認します。</li>
+        </ol>
+
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor）— 手順 2-2：readLights の切り替えとステージ再オープン確認</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-comment"># 設定レジストリのインターフェースを取得する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># Stage Lighting モードへ切り替え、シーン内のライトだけで照らされる状態にする</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/rtx/useViewLightingMode&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># ライト展開フラグを False に変更する（既存ステージ上ではまだ効かない）</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/usdrt/population/utils/readLights&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;readLights =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/usdrt/population/utils/readLights&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;1. 今のステージ上でライトを動かし、光がまだ追従することを確認してください。&quot;</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;2. 同じステージを保存して開き直すと、真っ暗になりライト移動も効かなくなります。&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 確認が終わったら、下の 1 行のコメントを外して True へ戻し、ステージを開き直す</span>
+<span class="tok-comment"># settings.set(&quot;/app/usdrt/population/utils/readLights&quot;, True)</span></code></pre>
+        </div>
+
+        <h4>手順 2-3：即時リアクティブ型 vs Play 遷移型（落下中の剛体球で比較する）</h4>
+        <p class="prose">
+          物理シーンと地面、および初期高さ <code>Z = 10.0 m</code> に配置した剛体球（<code>RigidBodyAPI</code> 付き）を用意し、<span class="ui-chip">Play</span> を押して落下させながら 2 個の PhysX 設定を切り替えます（V-06 実測確認済み）。
+        </p>
+        <ol class="prose">
+          <li><strong>即時リアクティブ型（<code>/physics/updateToUsd</code>）：</strong>Play 中に <code>False</code> へ変更すると、<code>OmniPhysX.cpp:451-460</code> の変更イベント購読コールバックが即座に動作し、USD 側への座標書き出しが即停止します。<code>True</code> へ戻すと即座に座標更新が再開します。</li>
+          <li><strong>Play 遷移型（<code>/physics/suppressReadback</code>）：</strong><code>/physics/updateToUsd</code> を <code>True</code> へ戻した状態で、Play 中に <code>/physics/suppressReadback</code> を <code>True</code> へ変更しても、すでに生成済みの <code>PxScene</code> には効かず剛体球の座標は更新され続けます。一度 <span class="ui-chip">Stop</span> して再度 <span class="ui-chip">Play</span> した時点で、<code>createPhysicsScene</code>（<code>PhysXScene.cpp:1394, 1455-1468</code>）が新しい値を読み込み、初めて USD 側への読み戻しが抑止されます。</li>
+        </ol>
+
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor）— 手順 2-3：即時リアクティブ型と Play 遷移型の比較</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-comment"># 設定レジストリのインターフェースを取得する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># --- 実験 A: 即時リアクティブ型（Play 中に実行する） ---</span>
+<span class="tok-comment"># Play 中に False にすると、その瞬間から USD 側の剛体球の座標更新が止まる</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;実験 A: /physics/updateToUsd =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># --- 実験 B: Play 遷移型（実験 A を戻した後、Play 中に実行する） ---</span>
+<span class="tok-comment"># 1. まず updateToUsd を True に戻し、座標更新が再開することを確認する</span>
+<span class="tok-comment"># settings.set(&quot;/physics/updateToUsd&quot;, True)</span>
+<span class="tok-comment"># 2. Play 中に suppressReadback を True に変えても、その Play セッション中は更新が止まらない</span>
+<span class="tok-comment"># settings.set(&quot;/physics/suppressReadback&quot;, True)</span>
+<span class="tok-comment"># 3. 一度 Stop してから再 Play すると、初めて USD への読み戻しが抑止される</span>
+
+<span class="tok-comment"># --- 原状復帰（演習終了後に実行する） ---</span>
+<span class="tok-comment"># settings.set(&quot;/physics/updateToUsd&quot;, True)</span>
+<span class="tok-comment"># settings.set(&quot;/physics/suppressReadback&quot;, False)</span></code></pre>
+        </div>
+
+        <!-- 演習 3 -->
+        <h3 id="handson-3">
+          <span class="badge badge-handson">ハンズオン</span>
+          演習 3：永続化（1 フレーム後保存）と <code>/defaults</code> の再起動復元を確かめる
+          <span class="status-badge status-confirmed">V-01・V-02 実測済み</span>
+        </h3>
+        <p class="prose">
+          <strong>目的：</strong><code>/persistent</code> 配下の変更が「<code>set()</code> 同期実行中」でも「アプリ終了時の一括保存」でもなく、直後の <strong>1 フレーム目の更新（V-02 実測 <code>15.0 ms</code>）</strong> で <code>user.config.json</code> へ自動保存される動作と、<code>/defaults</code> 配下がディスクへ保存されず再起動で元の既定値へ自動復旧する動作を自分の環境で安全に確認します。
+        </p>
+
+        <div class="callout callout-warn">
+          <div class="callout-title">演習終了前の原状復帰を必ず実行してください</div>
+          <p style="margin-bottom: 0;">
+            本演習では実機確認のために <code>/persistent/test_verify/ping</code> を一時的に <code>user.config.json</code> へ書き込みます。確認を終えたら、手順 3-4 に掲載した掃除コードを必ず実行してテストキーを削除してください。
+          </p>
+        </div>
+
+        <h4>手順 3-1〜3-3：3 種類のキーを書き込み、同一フレーム内と 1 フレーム後のファイル変化を比較する</h4>
+        <ol class="prose">
+          <li><code>settings.get("/app/userConfigPath")</code> で <code>user.config.json</code> の実パスと変更前の更新日時・ファイルサイズを取得します。</li>
+          <li>非永続キー <code>/app/test_verify/temp_flag = True</code>、永続キー <code>/persistent/test_verify/ping = 123</code>、既定値退避領域 <code>/defaults/physics/updateToUsd = False</code> の 3 キーを同時に書き込みます。</li>
+          <li>書き込み直後の同一フレーム内（<code>frame = 0</code>）と、<code>await app.next_update_async()</code> で 1 フレーム進めた直後（<code>frame = 1</code>）の <code>user.config.json</code> を読み比べます。<code>frame = 0</code> では更新日時も中身も変わらず、<code>frame = 1</code>（約 15 ms 後）に更新日時が変わり、ファイル内には <code>test_verify.ping</code> だけが記録されます（<code>temp_flag</code> と <code>defaults</code> は記録されません）。</li>
+        </ol>
+
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor）— 手順 3-1〜3-3：1 フレーム後保存と /defaults 非保存の確認</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">asyncio</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">json</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">time</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pathlib</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Path</span>
+
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span>
+
+
+<span class="tok-kw-decl">async</span> <span class="tok-kw-decl">def</span> <span class="tok-func">verify_persistence_and_defaults</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;/persistent の 1 フレーム後書き出しと /defaults の非保存を実機で観測する。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 設定レジストリと Kit アプリ本体のインターフェースを取得する</span>
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">app</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">get_app</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># user.config.json の実ファイルパスを /app/userConfigPath から取得する</span>
+    <span class="tok-var">user_cfg_path</span> <span class="tok-op">=</span> <span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/userConfigPath&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-var">before_stat</span> <span class="tok-op">=</span> <span class="tok-var">user_cfg_path</span><span class="tok-op">.</span><span class="tok-func">stat</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">対象ファイル: </span><span class="tok-kw-decl">{</span><span class="tok-var">user_cfg_path</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">書込前: mtime=</span><span class="tok-kw-decl">{</span><span class="tok-var">before_stat</span><span class="tok-op">.</span><span class="tok-var">st_mtime</span><span class="tok-op">:</span><span class="tok-str">.3f</span><span class="tok-kw-decl">}</span><span class="tok-str">, size=</span><span class="tok-kw-decl">{</span><span class="tok-var">before_stat</span><span class="tok-op">.</span><span class="tok-var">st_size</span><span class="tok-kw-decl">}</span><span class="tok-str"> bytes</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 3 種類の領域（非永続・永続・既定値退避領域）へ同時に値を書き込む</span>
+    <span class="tok-var">t0</span> <span class="tok-op">=</span> <span class="tok-type">time</span><span class="tok-op">.</span><span class="tok-func">perf_counter</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/test_verify/temp_flag&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/persistent/test_verify/ping&quot;</span><span class="tok-op">,</span> <span class="tok-num">123</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/defaults/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+    <span class="tok-kw-decl">def</span> <span class="tok-func">_inspect_disk</span><span class="tok-op">(</span><span class="tok-var">label</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-comment"># ディスク上の user.config.json を読み込み、各キーの書き出し有無を確認する</span>
+        <span class="tok-var">st</span> <span class="tok-op">=</span> <span class="tok-var">user_cfg_path</span><span class="tok-op">.</span><span class="tok-func">stat</span><span class="tok-op">(</span><span class="tok-op">)</span>
+        <span class="tok-var">elapsed_ms</span> <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-type">time</span><span class="tok-op">.</span><span class="tok-func">perf_counter</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-</span> <span class="tok-var">t0</span><span class="tok-op">)</span> <span class="tok-op">*</span> <span class="tok-num">1000.0</span>
+        <span class="tok-var">data</span> <span class="tok-op">=</span> <span class="tok-type">json</span><span class="tok-op">.</span><span class="tok-func">loads</span><span class="tok-op">(</span><span class="tok-var">user_cfg_path</span><span class="tok-op">.</span><span class="tok-func">read_text</span><span class="tok-op">(</span><span class="tok-var">encoding</span><span class="tok-op">=</span><span class="tok-str">&quot;utf-8&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+        <span class="tok-var">ping_val</span> <span class="tok-op">=</span> <span class="tok-var">data</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;persistent&quot;</span><span class="tok-op">,</span> <span class="tok-op">{</span><span class="tok-op">}</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;test_verify&quot;</span><span class="tok-op">,</span> <span class="tok-op">{</span><span class="tok-op">}</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;ping&quot;</span><span class="tok-op">)</span>
+        <span class="tok-var">has_temp</span> <span class="tok-op">=</span> <span class="tok-str">&quot;test_verify&quot;</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">data</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;app&quot;</span><span class="tok-op">,</span> <span class="tok-op">{</span><span class="tok-op">}</span><span class="tok-op">)</span>
+        <span class="tok-var">has_defaults</span> <span class="tok-op">=</span> <span class="tok-str">&quot;defaults&quot;</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">data</span>
+        <span class="tok-func">print</span><span class="tok-op">(</span>
+            <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">label</span><span class="tok-kw-decl">}</span><span class="tok-str"> (</span><span class="tok-kw-decl">{</span><span class="tok-var">elapsed_ms</span><span class="tok-op">:</span><span class="tok-str">.1f</span><span class="tok-kw-decl">}</span><span class="tok-str"> ms): </span><span class="tok-str">&quot;</span>
+            <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">mtime_changed=</span><span class="tok-kw-decl">{</span><span class="tok-var">st</span><span class="tok-op">.</span><span class="tok-var">st_mtime</span> <span class="tok-op">!=</span> <span class="tok-var">before_stat</span><span class="tok-op">.</span><span class="tok-var">st_mtime</span><span class="tok-kw-decl">}</span><span class="tok-str">, </span><span class="tok-str">&quot;</span>
+            <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">size=</span><span class="tok-kw-decl">{</span><span class="tok-var">st</span><span class="tok-op">.</span><span class="tok-var">st_size</span><span class="tok-kw-decl">}</span><span class="tok-str"> bytes, ping=</span><span class="tok-kw-decl">{</span><span class="tok-var">ping_val</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str">, </span><span class="tok-str">&quot;</span>
+            <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">has_temp=</span><span class="tok-kw-decl">{</span><span class="tok-var">has_temp</span><span class="tok-kw-decl">}</span><span class="tok-str">, has_defaults=</span><span class="tok-kw-decl">{</span><span class="tok-var">has_defaults</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span>
+        <span class="tok-op">)</span>
+
+    <span class="tok-comment"># frame = 0: set() 直後の同一フレーム内ではまだディスクへ書き出されていない</span>
+    <span class="tok-func">_inspect_disk</span><span class="tok-op">(</span><span class="tok-str">&quot;frame=0 (set 直後)&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># メインループを 1 フレームだけ進める（ここで /persistent の差分がディスクへ自動保存される）</span>
+    <span class="tok-kw-decl">await</span> <span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">next_update_async</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># frame = 1: 更新日時が変化し、ping だけが user.config.json へ書き出されている</span>
+    <span class="tok-func">_inspect_disk</span><span class="tok-op">(</span><span class="tok-str">&quot;frame=1 (1フレーム後)&quot;</span><span class="tok-op">)</span>
+
+
+<span class="tok-comment"># Script Editor の既存イベントループ上で非同期検証関数を実行する</span>
+<span class="tok-type">asyncio</span><span class="tok-op">.</span><span class="tok-func">ensure_future</span><span class="tok-op">(</span><span class="tok-func">verify_persistence_and_defaults</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>期待出力（手順 3-1〜3-3：V-02 実測挙動に基づく出力例）</span></div>
+          <pre data-plain-code="true"><code class="language-text">対象ファイル: C:\Users\TaskM\AppData\Local\ov\data\Kit\Isaac-Sim Full\6.2\user.config.json
+書込前: mtime=1796394120.367, size=125730 bytes
+frame=0 (set 直後) (0.0 ms): mtime_changed=False, size=125730 bytes, ping=None, has_temp=False, has_defaults=False
+frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, ping=123, has_temp=False, has_defaults=False</code></pre>
+        </div>
+
+        <h4>手順 3-4：アプリ再起動後の確認とテストキーの原状復帰</h4>
+        <p class="prose">
+          Isaac Sim を一度終了して再起動した後に、再起動後確認とテストキー削除のコードを実行します。<code>/persistent/test_verify/ping</code> だけが <code>123</code> として維持され、非永続の <code>/app/test_verify/temp_flag</code> は <code>None</code> へ消え、上書きした <code>/defaults/physics/updateToUsd</code> は元の <code>True</code> へ自動復旧していることを確認したうえで、<code>settings.destroy_item("/persistent/test_verify")</code> でテストキーを掃除します。
+        </p>
+
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（再起動後の Script Editor）— 手順 3-4：再起動結果の確認とテストキー削除</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">asyncio</span>
+
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span>
+
+
+<span class="tok-kw-decl">async</span> <span class="tok-kw-decl">def</span> <span class="tok-func">verify_after_restart_and_cleanup</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;再起動後の残存・復元結果を確認したうえでテストキーを完全削除する。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 設定レジストリと Kit アプリ本体のインターフェースを取得する</span>
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">app</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">get_app</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 1. 再起動後の値を確認する（ping=123 のみ残り、temp_flag=None、/defaults は True へ復旧）</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;再起動後 /persistent/test_verify/ping =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/persistent/test_verify/ping&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;再起動後 /app/test_verify/temp_flag =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/test_verify/temp_flag&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;再起動後 /defaults/physics/updateToUsd =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/defaults/physics/updateToUsd&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 2. 演習で追加した永続テストキーを削除する</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">destroy_item</span><span class="tok-op">(</span><span class="tok-str">&quot;/persistent/test_verify&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 3. 1 フレーム進めて user.config.json からの削除もディスクへ反映させる</span>
+    <span class="tok-kw-decl">await</span> <span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">next_update_async</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;掃除後 /persistent/test_verify =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/persistent/test_verify&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+
+
+<span class="tok-comment"># 非同期関数をイベントループへ投入して実行する</span>
+<span class="tok-type">asyncio</span><span class="tok-op">.</span><span class="tok-func">ensure_future</span><span class="tok-op">(</span><span class="tok-func">verify_after_restart_and_cleanup</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>期待出力（手順 3-4）</span></div>
+          <pre data-plain-code="true"><code class="language-text">再起動後 /persistent/test_verify/ping = 123
+再起動後 /app/test_verify/temp_flag = None
+再起動後 /defaults/physics/updateToUsd = True
+掃除後 /persistent/test_verify = None</code></pre>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-01 確定</span>
+            <code>/defaults</code> および <code>/rtx-defaults</code> には書き込みロックがない
+          </div>
+          <p style="margin-bottom: 0;">
+            V-01 実機検証で確認したとおり、<code>/defaults/...</code>（PhysX 系）や <code>/rtx-defaults/...</code>（RTX 系）は読み取り専用領域ではなくメモリ上の通常ノードです。スクリプトから誤って <code>set()</code> で書き換えると、再起動するまでの間は UI やコマンドのリセット操作（<code>reset_settings_in_stage()</code>・<code>RestoreDefaultRenderSetting</code> など）が書き換え後の値を既定値として復元してしまうため、本番スクリプトでは <code>/defaults</code> や <code>*-defaults</code> へ書き込まないでください。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- 第 2 部 [ハウツー]                                                  -->
+      <!-- ================================================================== -->
+      <section class="content-section" id="part-howto">
+        <h2 id="howto-section">
+          <span class="badge badge-howto">ハウツー</span>
+          第 2 部：目的別の設定・運用レシピ（4 本）
+        </h2>
+        <p class="prose">
+          第 2 部では、現場でそのままコピーして使える 4 本の設定・運用レシピをまとめています。いずれも Isaac Sim 6.2.0 の実機およびインストール先ソースコードで裏付けを取った構成です。
+        </p>
+
+        <!-- ハウツー 1 -->
+        <h3 id="howto-dump">
+          <span class="badge badge-howto">ハウツー</span>
+          ハウツー 1：全設定を「眺める用（整形 JSON）」と「検索用（スラッシュ・フラット）」で書き出す
+        </h3>
+        <p class="prose">
+          設定ツリーの構造や親子関係を俯瞰して眺めたいときは <strong>整形済み JSON 版（レシピ 1-A）</strong> を使い、<code>grep</code> やテキストエディタの 1 行部分一致検索でキー名を素早く探したいときは <strong>スラッシュ・フラット 1 行形式版（レシピ 1-B）</strong> を使います。
+        </p>
+
+        <div class="callout callout-info">
+          <div class="callout-title">
+            <span class="badge badge-tool">ツール連携</span>
+            書き出したダンプをブラウザ上でツリー切替・正規表現検索する
+          </div>
+          <p style="margin-bottom: 0;">
+            レシピ 1-A（JSON）またはレシピ 1-B（フラットテキスト）で書き出したファイルは、<a href="06_dump_viewer.html"><strong>06_dump_viewer.html（設定一覧インタラクティブビューア）</strong></a> へ読み込むことで、折りたたみ可能な JSON ツリー表示とスラッシュ・フラット 1 行検索をワンクリックで切り替えられます。標準環境の実機 6,384 キーもあらかじめ内蔵しているため、ダンプを取らずにすぐ調べる用途にも利用できます。
+          </p>
+        </div>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-14 プライバシー注意</span>
+            外部へ共有する前にダンプ内の機微情報を必ずマスクしてください
+          </div>
+          <p style="margin-bottom: 0;">
+            全設定ダンプのうち <code>/crashreporter/data/nvidia-smi</code>・<code>/crashreporter/data/systemInfo</code>・<code>/app/tokens/*</code> には、Windows のローカルユーザー名・PC のハードウェア環境・実行中プロセス一覧が含まれます。<code>--/crashreporter/enabled=false</code> を付けて起動した場合でもメモリ上の設定ツリーには格納されるため（V-14 確認済み）、ダンプファイルを外部へ共有する前には該当する枝を除外するか、環境固有の文字列を必ずマスクしてください。
+          </p>
+        </div>
+
+        <h4>レシピ 1-A：整形済み JSON 出力コード（<code>export_carb_settings_json</code>）</h4>
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor / SimulationApp 起動後）— export_carb_settings_json 完全版</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">json</span>
+<span class="tok-kw-ctrl">from</span> <span class="tok-type">pathlib</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Path</span>
+
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">_truncate_depth</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">:</span> <span class="tok-type">object</span><span class="tok-op">,</span> <span class="tok-var">max_depth</span><span class="tok-op">:</span> <span class="tok-type">int</span><span class="tok-op">,</span> <span class="tok-var">depth</span><span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">=</span> <span class="tok-num">0</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">object</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;指定した深さに達した辞書ノードを要素数サマリー文字列へ折りたたむ。&quot;&quot;&quot;</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-func">isinstance</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">,</span> <span class="tok-type">dict</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">if</span> <span class="tok-var">depth</span> <span class="tok-op">&gt;=</span> <span class="tok-var">max_depth</span><span class="tok-op">:</span>
+            <span class="tok-kw-ctrl">return</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">&lt;dict (</span><span class="tok-kw-decl">{</span><span class="tok-func">len</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">)</span><span class="tok-kw-decl">}</span><span class="tok-str"> keys)&gt;</span><span class="tok-str">&quot;</span>
+        <span class="tok-kw-ctrl">return</span> <span class="tok-op">{</span>
+            <span class="tok-var">key</span><span class="tok-op">:</span> <span class="tok-func">_truncate_depth</span><span class="tok-op">(</span><span class="tok-var">val</span><span class="tok-op">,</span> <span class="tok-var">max_depth</span><span class="tok-op">,</span> <span class="tok-var">depth</span> <span class="tok-op">+</span> <span class="tok-num">1</span><span class="tok-op">)</span>
+            <span class="tok-kw-ctrl">for</span> <span class="tok-var">key</span><span class="tok-op">,</span> <span class="tok-var">val</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">node</span><span class="tok-op">.</span><span class="tok-func">items</span><span class="tok-op">(</span><span class="tok-op">)</span>
+        <span class="tok-op">}</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-var">node</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">export_carb_settings_json</span><span class="tok-op">(</span>
+    <span class="tok-var">output_path</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-type">Path</span> <span class="tok-op">=</span> <span class="tok-type">Path</span><span class="tok-op">.</span><span class="tok-func">home</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-str">&quot;carb_settings_dump.json&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">root</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">max_depth</span><span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+<span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Path</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;carb.settings の指定パス以下を整形済み JSON ファイルへ書き出す。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 設定レジストリのインターフェースを取得する</span>
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-comment"># 先頭・末尾のスラッシュを取り除き、ルート指定時は空文字へ正規化する</span>
+    <span class="tok-var">normalized_root</span> <span class="tok-op">=</span> <span class="tok-var">root</span><span class="tok-op">.</span><span class="tok-func">strip</span><span class="tok-op">(</span><span class="tok-str">&quot;/&quot;</span><span class="tok-op">)</span>
+    <span class="tok-var">item</span> <span class="tok-op">=</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings_dictionary</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">/</span><span class="tok-kw-decl">{</span><span class="tok-var">normalized_root</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span> <span class="tok-kw-ctrl">if</span> <span class="tok-var">normalized_root</span> <span class="tok-kw-ctrl">else</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">item</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">raise</span> <span class="tok-type">KeyError</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">Setting path not found: </span><span class="tok-kw-decl">{</span><span class="tok-var">root</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># carb.dictionary.Item を Python の dict へ変換し、必要なら深さを制限する</span>
+    <span class="tok-var">data</span> <span class="tok-op">=</span> <span class="tok-var">item</span><span class="tok-op">.</span><span class="tok-func">get_dict</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">max_depth</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-var">data</span> <span class="tok-op">=</span> <span class="tok-func">_truncate_depth</span><span class="tok-op">(</span><span class="tok-var">data</span><span class="tok-op">,</span> <span class="tok-var">max_depth</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 親フォルダを自動作成し、キー昇順・インデント 2・UTF-8 で JSON 書き出しを行う</span>
+    <span class="tok-var">out</span> <span class="tok-op">=</span> <span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-var">output_path</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-var">parent</span><span class="tok-op">.</span><span class="tok-func">mkdir</span><span class="tok-op">(</span><span class="tok-var">parents</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">,</span> <span class="tok-var">exist_ok</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-func">write_text</span><span class="tok-op">(</span>
+        <span class="tok-type">json</span><span class="tok-op">.</span><span class="tok-func">dumps</span><span class="tok-op">(</span><span class="tok-var">data</span><span class="tok-op">,</span> <span class="tok-var">indent</span><span class="tok-op">=</span><span class="tok-num">2</span><span class="tok-op">,</span> <span class="tok-var">ensure_ascii</span><span class="tok-op">=</span><span class="tok-kw-decl">False</span><span class="tok-op">,</span> <span class="tok-var">sort_keys</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">,</span> <span class="tok-var">default</span><span class="tok-op">=</span><span class="tok-func">repr</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-str">&quot;\n&quot;</span><span class="tok-op">,</span>
+        <span class="tok-var">encoding</span><span class="tok-op">=</span><span class="tok-str">&quot;utf-8&quot;</span><span class="tok-op">,</span>
+    <span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">Exported JSON (</span><span class="tok-kw-decl">{</span><span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-func">stat</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">st_size</span> <span class="tok-op">/</span> <span class="tok-num">1024</span><span class="tok-op">:</span><span class="tok-str">.1f</span><span class="tok-kw-decl">}</span><span class="tok-str"> KB) to: </span><span class="tok-kw-decl">{</span><span class="tok-var">out</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-var">out</span>
+
+
+<span class="tok-comment"># 既定ではホームディレクトリ直下へ全階層を JSON 書き出しする</span>
+<span class="tok-func">export_carb_settings_json</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>期待出力（レシピ 1-A）</span></div>
+          <pre data-plain-code="true"><code class="language-text">Exported JSON (482.6 KB) to: C:\Users\TaskM\carb_settings_dump.json</code></pre>
+        </div>
+
+        <h4>レシピ 1-B：スラッシュ・フラット 1 行形式出力コード（<code>export_carb_settings_flat</code>）</h4>
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor / SimulationApp 起動後）— export_carb_settings_flat 完全版</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">from</span> <span class="tok-type">pathlib</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Path</span>
+
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">export_carb_settings_flat</span><span class="tok-op">(</span>
+    <span class="tok-var">output_path</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">|</span> <span class="tok-type">Path</span> <span class="tok-op">=</span> <span class="tok-type">Path</span><span class="tok-op">.</span><span class="tok-func">home</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-str">&quot;carb_settings_dump.txt&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">root</span><span class="tok-op">:</span> <span class="tok-type">str</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/&quot;</span><span class="tok-op">,</span>
+    <span class="tok-var">max_depth</span><span class="tok-op">:</span> <span class="tok-type">int</span> <span class="tok-op">|</span> <span class="tok-kw-decl">None</span> <span class="tok-op">=</span> <span class="tok-kw-decl">None</span><span class="tok-op">,</span>
+<span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-type">Path</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;carb.settings の指定パス以下を Key=Value の 1 行形式で書き出す。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 設定レジストリのインターフェースを取得する</span>
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-comment"># 先頭・末尾のスラッシュを取り除き、ルート指定時は空文字へ正規化する</span>
+    <span class="tok-var">normalized_root</span> <span class="tok-op">=</span> <span class="tok-var">root</span><span class="tok-op">.</span><span class="tok-func">strip</span><span class="tok-op">(</span><span class="tok-str">&quot;/&quot;</span><span class="tok-op">)</span>
+    <span class="tok-var">item</span> <span class="tok-op">=</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings_dictionary</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">/</span><span class="tok-kw-decl">{</span><span class="tok-var">normalized_root</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span> <span class="tok-kw-ctrl">if</span> <span class="tok-var">normalized_root</span> <span class="tok-kw-ctrl">else</span> <span class="tok-str">&quot;&quot;</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">item</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-kw-ctrl">raise</span> <span class="tok-type">KeyError</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">Setting path not found: </span><span class="tok-kw-decl">{</span><span class="tok-var">root</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-var">lines</span><span class="tok-op">:</span> <span class="tok-type">list</span><span class="tok-op">[</span><span class="tok-type">str</span><span class="tok-op">]</span> <span class="tok-op">=</span> <span class="tok-op">[</span><span class="tok-op">]</span>
+
+    <span class="tok-kw-decl">def</span> <span class="tok-func">_walk</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">:</span> <span class="tok-type">object</span><span class="tok-op">,</span> <span class="tok-var">path</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">,</span> <span class="tok-var">depth</span><span class="tok-op">:</span> <span class="tok-type">int</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-comment"># 辞書ノードであれば深さ制限チェック後にキー昇順で再帰走査する</span>
+        <span class="tok-kw-ctrl">if</span> <span class="tok-func">isinstance</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">,</span> <span class="tok-type">dict</span><span class="tok-op">)</span><span class="tok-op">:</span>
+            <span class="tok-kw-ctrl">if</span> <span class="tok-var">max_depth</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span> <span class="tok-kw-decl">and</span> <span class="tok-var">depth</span> <span class="tok-op">&gt;=</span> <span class="tok-var">max_depth</span><span class="tok-op">:</span>
+                <span class="tok-var">lines</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">path</span> <span class="tok-kw-decl">or</span> <span class="tok-str">&#x27;/&#x27;</span><span class="tok-kw-decl">}</span><span class="tok-str">=&lt;dict (</span><span class="tok-kw-decl">{</span><span class="tok-func">len</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">)</span><span class="tok-kw-decl">}</span><span class="tok-str"> keys)&gt;</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+                <span class="tok-kw-ctrl">return</span>
+            <span class="tok-kw-ctrl">if</span> <span class="tok-kw-decl">not</span> <span class="tok-var">node</span><span class="tok-op">:</span>
+                <span class="tok-var">lines</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">path</span> <span class="tok-kw-decl">or</span> <span class="tok-str">&#x27;/&#x27;</span><span class="tok-kw-decl">}</span><span class="tok-str">={</span>{<span class="tok-str">}</span>}<span class="tok-str">&quot;</span><span class="tok-op">)</span>
+                <span class="tok-kw-ctrl">return</span>
+            <span class="tok-kw-ctrl">for</span> <span class="tok-var">key</span> <span class="tok-kw-ctrl">in</span> <span class="tok-func">sorted</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">.</span><span class="tok-func">keys</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span><span class="tok-op">:</span>
+                <span class="tok-func">_walk</span><span class="tok-op">(</span><span class="tok-var">node</span><span class="tok-op">[</span><span class="tok-var">key</span><span class="tok-op">]</span><span class="tok-op">,</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">path</span><span class="tok-kw-decl">}</span><span class="tok-str">/</span><span class="tok-kw-decl">{</span><span class="tok-var">key</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">,</span> <span class="tok-var">depth</span> <span class="tok-op">+</span> <span class="tok-num">1</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">else</span><span class="tok-op">:</span>
+            <span class="tok-comment"># 末端の値を /path/to/key=repr 形式の 1 行へ変換して蓄積する</span>
+            <span class="tok-var">lines</span><span class="tok-op">.</span><span class="tok-func">append</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">path</span> <span class="tok-kw-decl">or</span> <span class="tok-str">&#x27;/&#x27;</span><span class="tok-kw-decl">}</span><span class="tok-str">=</span><span class="tok-kw-decl">{</span><span class="tok-var">node</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-var">prefix</span> <span class="tok-op">=</span> <span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">/</span><span class="tok-kw-decl">{</span><span class="tok-var">normalized_root</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span> <span class="tok-kw-ctrl">if</span> <span class="tok-var">normalized_root</span> <span class="tok-kw-ctrl">else</span> <span class="tok-str">&quot;&quot;</span>
+    <span class="tok-func">_walk</span><span class="tok-op">(</span><span class="tok-var">item</span><span class="tok-op">.</span><span class="tok-func">get_dict</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">,</span> <span class="tok-var">prefix</span><span class="tok-op">,</span> <span class="tok-num">0</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 親フォルダを自動作成し、UTF-8 テキストとして書き出す</span>
+    <span class="tok-var">out</span> <span class="tok-op">=</span> <span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-var">output_path</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-var">parent</span><span class="tok-op">.</span><span class="tok-func">mkdir</span><span class="tok-op">(</span><span class="tok-var">parents</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">,</span> <span class="tok-var">exist_ok</span><span class="tok-op">=</span><span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-func">write_text</span><span class="tok-op">(</span><span class="tok-str">&quot;\n&quot;</span><span class="tok-op">.</span><span class="tok-func">join</span><span class="tok-op">(</span><span class="tok-var">lines</span><span class="tok-op">)</span> <span class="tok-op">+</span> <span class="tok-str">&quot;\n&quot;</span><span class="tok-op">,</span> <span class="tok-var">encoding</span><span class="tok-op">=</span><span class="tok-str">&quot;utf-8&quot;</span><span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">Exported </span><span class="tok-kw-decl">{</span><span class="tok-func">len</span><span class="tok-op">(</span><span class="tok-var">lines</span><span class="tok-op">)</span><span class="tok-kw-decl">}</span><span class="tok-str"> lines (</span><span class="tok-kw-decl">{</span><span class="tok-var">out</span><span class="tok-op">.</span><span class="tok-func">stat</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-var">st_size</span> <span class="tok-op">/</span> <span class="tok-num">1024</span><span class="tok-op">:</span><span class="tok-str">.1f</span><span class="tok-kw-decl">}</span><span class="tok-str"> KB) to: </span><span class="tok-kw-decl">{</span><span class="tok-var">out</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">return</span> <span class="tok-var">out</span>
+
+
+<span class="tok-comment"># 既定ではホームディレクトリ直下へ全階層をスラッシュ・フラット形式で書き出す</span>
+<span class="tok-func">export_carb_settings_flat</span><span class="tok-op">(</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>期待出力（レシピ 1-B）</span></div>
+          <pre data-plain-code="true"><code class="language-text">Exported 6384 lines (418.2 KB) to: C:\Users\TaskM\carb_settings_dump.txt</code></pre>
+        </div>
+
+        <!-- ハウツー 2（index.html からの必須直リンクアンカー id="howto-privacy"） -->
+        <h3 id="howto-privacy">
+          <span class="badge badge-howto">ハウツー</span>
+          ハウツー 2：クラッシュレポート・プライバシー・テレメトリ・外部チェックを完全遮断する
+          <span class="status-badge status-conditional">V-14 確定＋見落とし対策版</span>
+        </h3>
+        <p class="prose">
+          <strong>V-14 実機検証の結果：</strong>基本の 19 引数をすべて渡して起動し、全 6,231 キーと起動ログを検査した結果、19 引数は起動後に拡張機能によって書き戻されることなく 19 個すべてが指定値のまま維持され、Sentry 初期化・<code>omni.telemetry.transmitter</code> プロセス起動・OpenTelemetry 送信はいずれも <strong>0 件</strong> に抑止されました。
+        </p>
+
+        <div class="callout callout-warn">
+          <div class="callout-title">
+            <span class="status-badge status-conditional">V-14 見落とし発見</span>
+            基本 19 引数だけでは NGC API への外部更新確認通信が残ります
+          </div>
+          <p style="margin-bottom: 0;">
+            実機検証で <code>/exts/omni.kit.widget.cache_indicator/check_updates</code> が <code>true</code> のまま残り、<code>https://api.ngc.nvidia.com/v2</code> へ実際にバージョン確認通信（<code>check_new_version: 2.4.0</code>）が飛ぶことが確認されました。外部への更新チェックやレジストリ同期も含めて完全に遮断したい場合は、基本 19 引数に <strong>V-14 見落とし対策の 5 引数</strong> と <strong>公開ヘッダ確認済みの環境変数</strong> を併せて指定してください。
+          </p>
+        </div>
+
+        <h4>推奨起動引数（基本 19 引数 ＋ V-14 見落とし対策 5 引数 ＝ 計 24 引数）</h4>
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>起動引数一覧（基本 19 引数 ＋ V-14 見落とし対策 5 引数）</span></div>
+          <pre data-plain-code="true"><code class="language-text">--/crashreporter/enabled=false
+--/crashreporter/gatherUserStory=false
+--/crashreporter/skipOldDumpUpload=true
+--/crashreporter/url=""
+--/app/uploadDumpsOnStartup=false
+--/privacy/usage=false
+--/privacy/performance=false
+--/privacy/personalization=false
+--/telemetry/enableAnonymousData=false
+--/telemetry/enableAnonymousAppName=false
+--/telemetry/enableSentry=false
+--/telemetry/enableNVDF=false
+--/telemetry/useOpenEndpoint=false
+--/structuredLog/enable=false
+--/structuredLog/fileExportEnabled=false
+--/structuredLog/emitCloudHeartbeat=false
+--/structuredLog/otelEnabled=false
+--/exts/omni.kit.actions.core/extensionUsageTelemetry/enabled=false
+--/exts/omni.ui/extensionUsageTelemetry/enabled=false
+--/exts/omni.kit.widget.cache_indicator/check_updates=false
+--/observability/disabled=true
+--/structuredLog/outputLevel=none
+--/app/extensions/registryEnabled=false
+--/exts/omni.kit.window.extensions/sync_registry=false</code></pre>
+        </div>
+
+        <h4>V-14 見落とし対策 5 引数の役割とソースコード根拠</h4>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>追加引数（V-14 見落とし対策）</th>
+                <th>既定値</th>
+                <th>役割と確認済み根拠</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--/exts/omni.kit.widget.cache_indicator/check_updates=false</code></td>
+                <td><code>true</code></td>
+                <td><code>omni.kit.widget.cache_indicator-3.0.13/config/extension.toml:64-76</code> による <code>https://api.ngc.nvidia.com/v2</code> への外部更新チェックを停止します。</td>
+              </tr>
+              <tr>
+                <td><code>--/observability/disabled=true</code></td>
+                <td>未定義（<code>false</code> 扱い）</td>
+                <td><code>kit/dev/include/omni/observability/OTelSettings.h:129-132</code> に基づき、OpenTelemetry SDK の機能全体を無効化します。</td>
+              </tr>
+              <tr>
+                <td><code>--/structuredLog/outputLevel=none</code></td>
+                <td><code>"all"</code></td>
+                <td><code>kit/dev/include/omni/structuredlog/Telemetry.h:690-705</code> に基づき、<code>"none"</code> を指定することでレガシー送信機 <code>omni.telemetry.transmitter</code> の起動を明示的にスキップします。</td>
+              </tr>
+              <tr>
+                <td><code>--/app/extensions/registryEnabled=false</code></td>
+                <td><code>true</code></td>
+                <td>拡張機能レジストリに対するオンライン検索とカタログ参照を無効化します。</td>
+              </tr>
+              <tr>
+                <td><code>--/exts/omni.kit.window.extensions/sync_registry=false</code></td>
+                <td><code>true</code></td>
+                <td>Extensions ウィンドウ起動時に実行されるオンラインレジストリ同期を無効化します。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul class="prose">
+          <li><strong>任意拡張を有効化している場合の追加引数：</strong><code>isaacsim.replicator.agent</code> または <code>omni.metropolis.utils</code> を有効化している環境では、<code>--/exts/isaacsim.replicator.agent/telemetry_enabled=false</code>（<code>isaacsim.replicator.agent.core-1.7.10/config/extension.toml:46</code>）および <code>--/exts/omni.metropolis.utils/telemetry_enabled=false</code>（<code>omni.metropolis.utils-1.2.1/config/extension.toml:38</code>）も追加してください。</li>
+          <li><strong>ローカルのクラッシュダンプだけを自分の調査用に残したい場合：</strong>外部への送信を止めつつローカル PC 上にクラッシュダンプファイルを残したい場合は、<code>--/crashreporter/enabled=false</code> を外し、<code>--/crashreporter/url=""</code>・<code>--/crashreporter/gatherUserStory=false</code>・<code>--/crashreporter/skipOldDumpUpload=true</code> のみを残します。</li>
+        </ul>
+
+        <h4>併用するとさらに確実な環境変数（V-14 公開ヘッダ確認済み）</h4>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>環境変数と推奨値</th>
+                <th>ソースコード根拠</th>
+                <th>作用と使い分け</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>OTEL_SDK_DISABLED=true</code></td>
+                <td><code>kit/dev/include/omni/observability/OTelSettings.h:126-132</code></td>
+                <td>設定値より優先して OpenTelemetry SDK 全体をグローバルに無効化します（大文字・小文字は区別されません）。</td>
+              </tr>
+              <tr>
+                <td><code>OMNI_TELEMETRY_DISABLE_ANONYMOUS_DATA=1</code></td>
+                <td><code>kit/dev/include/omni/structuredlog/Telemetry.h:139-146</code></td>
+                <td><code>/telemetry/enableAnonymousData</code> を上書きして匿名データの送信を止めます。テレメトリ全体を止めるには <code>--/structuredLog/enable=false</code> と併用してください。</td>
+              </tr>
+              <tr>
+                <td><code>CARB_DISABLE_ABORT_HANDLER=1</code></td>
+                <td><code>kit/dev/include/carb/crashreporter/CrashReporterUtils.h:83-97</code></td>
+                <td>値が厳密に <code>"1"</code> のとき、アボートシグナルハンドラの登録自体を抑止します。クラッシュハンドラ無効化が必要な場合のみ設定してください。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-block" data-lang="powershell">
+          <div class="code-block-head"><span>PowerShell — 環境変数＋24 引数で Isaac Sim を外部通信遮断起動する例</span></div>
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 公開ヘッダで確認済みの環境変数をプロセス内へ設定する</span>
+<span class="tok-var">$env:OTEL_SDK_DISABLED</span> = <span class="tok-str">&quot;</span><span class="tok-str">true</span><span class="tok-str">&quot;</span>
+<span class="tok-var">$env:OMNI_TELEMETRY_DISABLE_ANONYMOUS_DATA</span> = <span class="tok-str">&quot;</span><span class="tok-str">1</span><span class="tok-str">&quot;</span>
+<span class="tok-comment"># クラッシュハンドラ自体の無効化が必要な場合のみ下の 1 行を有効化する</span>
+<span class="tok-comment"># $env:CARB_DISABLE_ABORT_HANDLER = &quot;1&quot;</span>
+
+<span class="tok-comment"># 基本 19 引数＋V-14 見落とし対策 5 引数を配列にまとめて起動する</span>
+<span class="tok-var">$privacyArgs</span> = @(
+    <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/crashreporter/enabled=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/crashreporter/gatherUserStory=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/crashreporter/skipOldDumpUpload=true</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/crashreporter/url=</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/app/uploadDumpsOnStartup=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/privacy/usage=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/privacy/performance=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/privacy/personalization=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/telemetry/enableAnonymousData=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/telemetry/enableAnonymousAppName=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/telemetry/enableSentry=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/telemetry/enableNVDF=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/telemetry/useOpenEndpoint=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/structuredLog/enable=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/structuredLog/fileExportEnabled=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/structuredLog/emitCloudHeartbeat=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/structuredLog/otelEnabled=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/exts/omni.kit.actions.core/extensionUsageTelemetry/enabled=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/exts/omni.ui/extensionUsageTelemetry/enabled=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/exts/omni.kit.widget.cache_indicator/check_updates=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/observability/disabled=true</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/structuredLog/outputLevel=none</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/app/extensions/registryEnabled=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/exts/omni.kit.window.extensions/sync_registry=false</span><span class="tok-str">&quot;</span>
+)
+
+&amp; <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\kit\kit.exe</span><span class="tok-str">&quot;</span> <span class="tok-var">@privacyArgs</span></code></pre>
+        </div>
+
+        <!-- ハウツー 3 -->
+        <h3 id="howto-ci">
+          <span class="badge badge-howto">ハウツー</span>
+          ハウツー 3：ユーザー環境を一切汚さずテスト・CI 自動実行する
+          <span class="status-badge status-confirmed">V-13 実測済み</span>
+        </h3>
+        <p class="prose">
+          <strong>背景：</strong>標準アプリ定義 <code>apps/isaacsim.exp.full.kit:162</code> では <code>file.ignoreUnsavedStage = false</code> が設定されているため、テストスクリプト内でステージへ未保存の編集を加えた状態で通常の <code>app.post_quit(0)</code> を呼び出すと、未保存確認によって終了処理がハングします（V-01 Run 1 で実際に終了ブロックを確認済み）。また <code>omni.kit.test</code> のテストランナー自体は <code>--/app/settings/persistent=false</code> や <code>--/app/settings/loadUserConfig=false</code> を全テストへ一律自動付与しないため、隔離したい場合は明示的に指定する必要があります（<code>omni.kit.test</code> が自動付与する引数一覧は <a href="05_cheatsheet.html">05 現場で即引くチートシート集</a>を参照してください）。
+        </p>
+
+        <div class="callout callout-success">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-13 実測結果</span>
+            未保存ステージ＋<code>/persistent</code> 書込後も 18.16 秒で正常終了・<code>user.config.json</code> 変化 0 バイト
+          </div>
+          <p style="margin-bottom: 0;">
+            V-13 実機検証では、9 フラグすべてを付与して起動したスクリプト内で <code>/World/DirtyUnsavedCube</code> を生成してステージを未保存状態（<code>has_pending_edit = True</code>）にし、さらに <code>/persistent/test_verify/v13_should_not_persist = 999</code> を書き込んだうえで通常の <code>app.post_quit(0)</code> を呼び出しました。結果として終了確認ダイアログで止まらず総所要時間 <strong>18.16 秒</strong> で正常終了し、<code>user.config.json</code>（サイズ <code>125,730 bytes</code>）は 1 バイトも変更されませんでした。
+          </p>
+        </div>
+
+        <h4>V-13 実機で動作確認済みの 9 フラグ構成（コマンドプロンプト形式）</h4>
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>コマンドプロンプト（cmd.exe）— V-13 実測済み 9 フラグ隔離起動</span></div>
+          <pre data-plain-code="true"><code class="language-text">kit.exe apps/isaacsim.exp.full.kit ^
+  --/app/settings/persistent=false ^
+  --/app/settings/loadUserConfig=false ^
+  --/app/file/ignoreUnsavedOnExit=true ^
+  --/app/file/ignoreUnsavedStage=true ^
+  --/app/content/emptyStageOnStart=true ^
+  --/app/window/enabled=false ^
+  --/crashreporter/enabled=false ^
+  --/telemetry/enableAnonymousData=false ^
+  --no-window ^
+  --exec your_test_script.py</code></pre>
+        </div>
+
+        <h4>PowerShell 形式（配列スプラッティングによる同等の 9 フラグ起動）</h4>
+        <div class="code-block" data-lang="powershell">
+          <div class="code-block-head"><span>PowerShell — V-13 実測済み 9 フラグ隔離起動</span></div>
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># ユーザー設定の読み書きと未保存ダイアログ停止を完全に遮断する 9 フラグを定義する</span>
+<span class="tok-var">$ciArgs</span> = @(
+    <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/app/settings/persistent=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/app/settings/loadUserConfig=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/app/file/ignoreUnsavedOnExit=true</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/app/file/ignoreUnsavedStage=true</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/app/content/emptyStageOnStart=true</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/app/window/enabled=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/crashreporter/enabled=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--/telemetry/enableAnonymousData=false</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--no-window</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">--exec</span><span class="tok-str">&quot;</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">your_test_script.py</span><span class="tok-str">&quot;</span>
+)
+
+&amp; <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\kit\kit.exe</span><span class="tok-str">&quot;</span> <span class="tok-var">@ciArgs</span></code></pre>
+        </div>
+
+        <h4>9 フラグそれぞれの役割一覧</h4>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>フラグ</th>
+                <th>隔離対象・役割</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>--/app/settings/persistent=false</code></td>
+                <td>実行中の <code>/persistent</code> 変更が <code>user.config.json</code> へ書き出されるのを停止します（V-02・V-13 確定）。</td>
+              </tr>
+              <tr>
+                <td><code>--/app/settings/loadUserConfig=false</code></td>
+                <td>起動時に既存の <code>user.config.json</code> を読み込まないようにし、個人設定によるテスト結果のブレを防ぎます（V-02・V-13 確定）。</td>
+              </tr>
+              <tr>
+                <td><code>--/app/file/ignoreUnsavedOnExit=true</code></td>
+                <td>アプリ終了時（<code>post_quit(0)</code>）の未保存ステージ確認ダイアログによる停止を防ぎます。</td>
+              </tr>
+              <tr>
+                <td><code>--/app/file/ignoreUnsavedStage=true</code></td>
+                <td><code>isaacsim.exp.full.kit:162</code> の <code>false</code> 既定値を上書きし、未保存編集があるステージの破棄確認を抑止します。</td>
+              </tr>
+              <tr>
+                <td><code>--/app/content/emptyStageOnStart=true</code></td>
+                <td>前回のステージやテンプレートに依存しない空のステージからテストを開始します。</td>
+              </tr>
+              <tr>
+                <td><code>--/app/window/enabled=false</code></td>
+                <td>アプリウィンドウの生成を抑止します。</td>
+              </tr>
+              <tr>
+                <td><code>--/crashreporter/enabled=false</code></td>
+                <td>異常終了時のクラッシュレポート送信と確認処理を抑止します。</td>
+              </tr>
+              <tr>
+                <td><code>--/telemetry/enableAnonymousData=false</code></td>
+                <td>テスト実行による匿名テレメトリデータの送信を抑止します。</td>
+              </tr>
+              <tr>
+                <td><code>--no-window</code></td>
+                <td>OS ウィンドウを作成しないヘッドレスモードで Kit を起動します。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ハウツー 4 -->
+        <h3 id="howto-user-toml">
+          <span class="badge badge-howto">ハウツー</span>
+          ハウツー 4：<code>user.toml</code> で個人環境用の恒久上書きを管理する
+          <span class="status-badge status-refuted">V-04 罠回避版</span>
+        </h3>
+        <p class="prose">
+          インストール先の <code>.kit</code> ファイル（例：<code>C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</code>）を直接編集すると、Isaac Sim のアップグレード時に変更が消えたり、配布元との差分管理が煩雑になったりします。<code>/physics/*</code>・<code>/crashreporter/*</code>・<code>/app/runLoops/*</code> のような非 <code>/persistent</code> キーも含めて自分の開発環境で恒久上書きしたい場合は、<code>${app_documents}/user.toml</code> を利用します。
+        </p>
+
+        <h4>手順 1：配置先フォルダ（<code>${app_documents}</code>）を実機で確認する</h4>
+        <p class="prose">
+          Windows 環境で OneDrive のフォルダバックアップが有効になっている場合、<code>${app_documents}</code> は <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</code> へ解決されます（V-04 確認済み）。ファイルを作成する前に、必ず実機で解決先パスを確認してください。
+        </p>
+
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor / SimulationApp 起動後）— ${app_documents} 配置先の確認</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">from</span> <span class="tok-type">pathlib</span> <span class="tok-kw-ctrl">import</span> <span class="tok-type">Path</span>
+
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-comment"># 設定レジストリからアプリ別ドキュメントフォルダの解決済みパスを取得する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">app_documents</span> <span class="tok-op">=</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/tokens/app_documents&quot;</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 確認結果として user.toml の正確な配置パスを表示する</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;app_documents =&quot;</span><span class="tok-op">,</span> <span class="tok-var">app_documents</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">if</span> <span class="tok-var">app_documents</span><span class="tok-op">:</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;user.toml 配置先 =&quot;</span><span class="tok-op">,</span> <span class="tok-type">Path</span><span class="tok-op">(</span><span class="tok-var">app_documents</span><span class="tok-op">)</span> <span class="tok-op">/</span> <span class="tok-str">&quot;user.toml&quot;</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>期待出力（OneDrive 連携時の基準環境例）</span></div>
+          <pre data-plain-code="true"><code class="language-text">app_documents = C:/Users/TaskM/OneDrive/ドキュメント/Kit/apps/Isaac-Sim Full
+user.toml 配置先 = C:\Users\TaskM\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full\user.toml</code></pre>
+        </div>
+
+        <h4>手順 2：<code>user.toml</code> を BOM なし UTF-8 で記述して保存する</h4>
+        <p class="prose">
+          <code>user.toml</code> を記述するときは、<strong>2 つの必須ルール</strong>を守ってください。第 1 に、<code>.kit</code> ファイルや <code>extension.toml</code> と異なり、セクション名に <code>[settings.*]</code> ラッパーを付けずにルート直下のキー名（例：<code>[crashreporter]</code> や <code>[app.runLoops.main]</code>）をそのまま記述します（<code>[settings.crashreporter]</code> と書くと <code>/settings/crashreporter/...</code> という別キーになって効きません）。第 2 に、ファイルは必ず <strong>バイト順マーク（BOM）なしの UTF-8</strong> で保存します（Windows PowerShell 5.1 の <code>Set-Content -Encoding UTF8</code> などで BOM が付くと、Kit が <code>[Error] [omni.kit.app.plugin] Can't read .../user.toml</code> を出して読み込みに失敗します）。
+        </p>
+
+        <div class="code-block" data-lang="toml">
+          <div class="code-block-head"><span>TOML（${app_documents}/user.toml — BOM なし UTF-8 で保存）</span></div>
+          <pre class="pg-code" data-lang="toml"><code class="language-toml"><span class="tok-comment"># [settings.*] ラッパーは付けず、carb.settings ルート直下のセクション名をそのまま記述する</span>
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">crashreporter</span><span class="tok-kw-decl">]</span>
+enabled <span class="tok-op">=</span> <span class="tok-kw-decl">false</span>
+gatherUserStory <span class="tok-op">=</span> <span class="tok-kw-decl">false</span>
+skipOldDumpUpload <span class="tok-op">=</span> <span class="tok-kw-decl">true</span>
+url <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">&quot;</span>
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">privacy</span><span class="tok-kw-decl">]</span>
+usage <span class="tok-op">=</span> <span class="tok-kw-decl">false</span>
+performance <span class="tok-op">=</span> <span class="tok-kw-decl">false</span>
+personalization <span class="tok-op">=</span> <span class="tok-kw-decl">false</span>
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">app</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">runLoops</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">main</span><span class="tok-kw-decl">]</span>
+rateLimitUsePrecisionSleep <span class="tok-op">=</span> <span class="tok-kw-decl">true</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="powershell">
+          <div class="code-block-head"><span>PowerShell 5.1 — BOM なし UTF-8 で安全に user.toml を書き出す例</span></div>
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 手順 1 で確認した ${app_documents} のパスに合わせて書き換え先を指定する</span>
+<span class="tok-var">$targetDir</span> = <span class="tok-str">&quot;</span><span class="tok-str">C:\Users\TaskM\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</span><span class="tok-str">&quot;</span>
+<span class="tok-var">$targetPath</span> = <span class="tok-func">Join-Path</span> <span class="tok-var">$targetDir</span> <span class="tok-str">&quot;</span><span class="tok-str">user.toml</span><span class="tok-str">&quot;</span>
+
+<span class="tok-var">$tomlBody</span> = <span class="tok-str">@&quot;
+</span><span class="tok-str">[</span><span class="tok-str">c</span><span class="tok-str">r</span><span class="tok-str">a</span><span class="tok-str">s</span><span class="tok-str">h</span><span class="tok-str">r</span><span class="tok-str">e</span><span class="tok-str">p</span><span class="tok-str">o</span><span class="tok-str">r</span><span class="tok-str">t</span><span class="tok-str">e</span><span class="tok-str">r</span><span class="tok-str">]</span>
+<span class="tok-str">e</span><span class="tok-str">n</span><span class="tok-str">a</span><span class="tok-str">b</span><span class="tok-str">l</span><span class="tok-str">e</span><span class="tok-str">d</span> <span class="tok-str">=</span> <span class="tok-str">f</span><span class="tok-str">a</span><span class="tok-str">l</span><span class="tok-str">s</span><span class="tok-str">e</span>
+<span class="tok-str">g</span><span class="tok-str">a</span><span class="tok-str">t</span><span class="tok-str">h</span><span class="tok-str">e</span><span class="tok-str">r</span><span class="tok-str">U</span><span class="tok-str">s</span><span class="tok-str">e</span><span class="tok-str">r</span><span class="tok-str">S</span><span class="tok-str">t</span><span class="tok-str">o</span><span class="tok-str">r</span><span class="tok-str">y</span> <span class="tok-str">=</span> <span class="tok-str">f</span><span class="tok-str">a</span><span class="tok-str">l</span><span class="tok-str">s</span><span class="tok-str">e</span>
+<span class="tok-str">s</span><span class="tok-str">k</span><span class="tok-str">i</span><span class="tok-str">p</span><span class="tok-str">O</span><span class="tok-str">l</span><span class="tok-str">d</span><span class="tok-str">D</span><span class="tok-str">u</span><span class="tok-str">m</span><span class="tok-str">p</span><span class="tok-str">U</span><span class="tok-str">p</span><span class="tok-str">l</span><span class="tok-str">o</span><span class="tok-str">a</span><span class="tok-str">d</span> <span class="tok-str">=</span> <span class="tok-str">t</span><span class="tok-str">r</span><span class="tok-str">u</span><span class="tok-str">e</span>
+<span class="tok-str">u</span><span class="tok-str">r</span><span class="tok-str">l</span> <span class="tok-str">=</span> <span class="tok-str">&quot;</span><span class="tok-str">&quot;</span>
+
+<span class="tok-str">[</span><span class="tok-str">p</span><span class="tok-str">r</span><span class="tok-str">i</span><span class="tok-str">v</span><span class="tok-str">a</span><span class="tok-str">c</span><span class="tok-str">y</span><span class="tok-str">]</span>
+<span class="tok-str">u</span><span class="tok-str">s</span><span class="tok-str">a</span><span class="tok-str">g</span><span class="tok-str">e</span> <span class="tok-str">=</span> <span class="tok-str">f</span><span class="tok-str">a</span><span class="tok-str">l</span><span class="tok-str">s</span><span class="tok-str">e</span>
+<span class="tok-str">p</span><span class="tok-str">e</span><span class="tok-str">r</span><span class="tok-str">f</span><span class="tok-str">o</span><span class="tok-str">r</span><span class="tok-str">m</span><span class="tok-str">a</span><span class="tok-str">n</span><span class="tok-str">c</span><span class="tok-str">e</span> <span class="tok-str">=</span> <span class="tok-str">f</span><span class="tok-str">a</span><span class="tok-str">l</span><span class="tok-str">s</span><span class="tok-str">e</span>
+<span class="tok-str">p</span><span class="tok-str">e</span><span class="tok-str">r</span><span class="tok-str">s</span><span class="tok-str">o</span><span class="tok-str">n</span><span class="tok-str">a</span><span class="tok-str">l</span><span class="tok-str">i</span><span class="tok-str">z</span><span class="tok-str">a</span><span class="tok-str">t</span><span class="tok-str">i</span><span class="tok-str">o</span><span class="tok-str">n</span> <span class="tok-str">=</span> <span class="tok-str">f</span><span class="tok-str">a</span><span class="tok-str">l</span><span class="tok-str">s</span><span class="tok-str">e</span>
+
+<span class="tok-str">[</span><span class="tok-str">a</span><span class="tok-str">p</span><span class="tok-str">p</span><span class="tok-str">.</span><span class="tok-str">r</span><span class="tok-str">u</span><span class="tok-str">n</span><span class="tok-str">L</span><span class="tok-str">o</span><span class="tok-str">o</span><span class="tok-str">p</span><span class="tok-str">s</span><span class="tok-str">.</span><span class="tok-str">m</span><span class="tok-str">a</span><span class="tok-str">i</span><span class="tok-str">n</span><span class="tok-str">]</span>
+<span class="tok-str">r</span><span class="tok-str">a</span><span class="tok-str">t</span><span class="tok-str">e</span><span class="tok-str">L</span><span class="tok-str">i</span><span class="tok-str">m</span><span class="tok-str">i</span><span class="tok-str">t</span><span class="tok-str">U</span><span class="tok-str">s</span><span class="tok-str">e</span><span class="tok-str">P</span><span class="tok-str">r</span><span class="tok-str">e</span><span class="tok-str">c</span><span class="tok-str">i</span><span class="tok-str">s</span><span class="tok-str">i</span><span class="tok-str">o</span><span class="tok-str">n</span><span class="tok-str">S</span><span class="tok-str">l</span><span class="tok-str">e</span><span class="tok-str">e</span><span class="tok-str">p</span> <span class="tok-str">=</span> <span class="tok-str">t</span><span class="tok-str">r</span><span class="tok-str">u</span><span class="tok-str">e</span><span class="tok-str">
+&quot;@</span>
+
+<span class="tok-comment"># 親ディレクトリが無ければ作成し、UTF8Encoding($false) で BOM なし UTF-8 として保存する</span>
+<span class="tok-func">New-Item</span> -ItemType Directory -Path <span class="tok-var">$targetDir</span> -Force | <span class="tok-func">Out-Null</span>
+<span class="tok-var">$utf8NoBom</span> = <span class="tok-func">New-Object</span> System.Text.UTF8Encoding(<span class="tok-var">$false</span>)
+[System.IO.File]::WriteAllText(<span class="tok-var">$targetPath</span>, <span class="tok-var">$tomlBody</span> + <span class="tok-str">&quot;</span><span class="tok-str">`n</span><span class="tok-str">&quot;</span>, <span class="tok-var">$utf8NoBom</span>)</code></pre>
+        </div>
+
+        <h4>手順 3：GUI で変えたい <code>/persistent</code> キーを <code>user.toml</code> に書かない（V-04 確定の罠）</h4>
+        <div class="callout callout-danger">
+          <div class="callout-title">
+            <span class="status-badge status-refuted">V-04 反証確定</span>
+            <code>user.toml</code> は <code>user.config.json</code> より後に読み込まれて優先される
+          </div>
+          <p style="margin-bottom: 0;">
+            V-04 の実機検証（<code>Applied configs</code> ログおよび衝突テスト）により、実際の読み込み順序は <strong><code>user.config.json</code>（3 番目）→ <code>${app_documents}/user.toml</code>（4 番目）</strong> であることが確定しています。そのため <code>user.toml</code> に <code>[persistent.*]</code> キーを記述すると、GUI の <span class="ui-chip">Preferences</span> から値を変更して <code>user.config.json</code> へ保存しても、次回起動時に <code>user.toml</code> の値で毎回再上書きされてしまいます。GUI から柔軟に変更したい <code>/persistent</code> 項目は <code>user.toml</code> へ書かず、非 <code>/persistent</code> キーや常に固定したい設定だけを <code>user.toml</code> で管理してください（6 段階の読み込み優先順位全体は <a href="01_architecture.html">01 構造・優先順位・永続化・既定値・リセット</a> を参照してください）。
+          </p>
+        </div>
+      </section>
+
+      <!-- 前後ページナビゲーション -->
+      <nav class="page-pager" aria-label="前後ページナビゲーション">
+        <a class="pager-link" href="03_performance_sync.html">← 03 性能設定総まとめ（RunLoop・Fabric・RenderSettings・Vulkan）</a>
+        <a class="pager-link" href="05_cheatsheet.html">05 現場で即引くチートシート集（全 5 表） →</a>
+      </nav>
+    </main>
+
+    <aside id="page-toc" class="page-toc" aria-label="ページ内目次"></aside>
+  </div>
+
+  <script src="assets/common.js"></script>
+</body>
+</html>

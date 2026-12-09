@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>01 構造・優先順位・永続化・既定値・リセット | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    /* 図解内のエッジ選択・ホバー強調とモード説明バー（常時アニメーションなし） */
+    .svg-edge {
+      cursor: pointer;
+      transition: opacity 180ms ease;
+    }
+    .svg-edge:hover path.edge-line,
+    .svg-edge.is-selected path.edge-line {
+      stroke-width: 3.5px;
+      filter: drop-shadow(0 1px 4px rgba(2, 132, 199, 0.35));
+    }
+    .svg-edge.is-selected rect.edge-pill {
+      stroke: var(--blue);
+      stroke-width: 2px;
+    }
+    .mode-summary-bar {
+      padding: 8px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--bg-hover);
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .mode-summary-bar strong {
+      color: var(--text-main);
+    }
+    .svg-text-title {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      fill: #0f172a;
+    }
+    .svg-text-sub {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      fill: #475569;
+    }
+    .svg-text-mono {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      fill: #0c4a6e;
+    }
+    .svg-text-pill {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+  
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
+.pg-code {
+  background: #1f1f1f;
+  color: #d4d4d4;
+  border: 1px solid #333333;
+}
+.pg-code .tok-kw-ctrl  { color: #c586c0; }
+.pg-code .tok-kw-decl  { color: #569cd6; }
+.pg-code .tok-type     { color: #4ec9b0; }
+.pg-code .tok-func     { color: #dcdcaa; }
+.pg-code .tok-var      { color: #9cdcfe; }
+.pg-code .tok-str      { color: #ce9178; }
+.pg-code .tok-num      { color: #b5cea8; }
+.pg-code .tok-comment  { color: #6a9955; }
+.pg-code .tok-op       { color: #d4d4d4; }
+/* === VSCODE_DARK_MODERN_HIGHLIGHT_END === */
+</style>
+</head>
+<body>
+  <header id="site-nav" data-current="01"></header>
+
+  <div class="page-shell">
+    <main class="page-main">
+      <!-- ページヘッダー -->
+      <section class="page-hero">
+        <div class="hero-badges">
+          <span class="badge badge-exp">解説</span>
+          <span class="status-badge status-confirmed">V-01〜V-04 検証済み</span>
+          <span class="status-badge status-refuted">V-04 優先順位反証修正済み</span>
+        </div>
+        <h1>01 <code>carb.settings</code> の構造・優先順位・永続化・既定値・リセット</h1>
+        <p class="hero-sub">
+          Omniverse Kit 110.4.0 における 4 層アプリケーション構成と <code>carb.settings</code> のデータ構造を整理したうえで、実機検証（V-01〜V-04）で確定した 6 段階の読み込み優先順位、<code>/persistent</code> の自動保存タイミング、既定値退避領域の正体、および 3 系統のリセット操作が書き換える対象を解説します。
+        </p>
+        <div class="env-strip" aria-label="検証済み基準環境">
+          <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
+          <span class="env-chip">Omniverse Kit 110.4.0</span>
+          <span class="env-chip">Python 3.12</span>
+          <span class="env-chip">OpenUSD 25.11</span>
+          <span class="env-chip">標準アプリ: isaacsim.exp.full.kit</span>
+          <span class="env-chip">図 1・図 2 収録</span>
+        </div>
+      </section>
+
+      <!-- セクション 1：Omniverse Kit の 4 層構成 -->
+      <section class="content-section" data-ref-group="kit-4layers">
+        <h2 id="kit-4-layers"><span class="badge badge-exp">解説</span>1. Omniverse Kit の 4 層構成（「アプリ＝拡張機能の集合」）</h2>
+        <div class="prose">
+          <p>
+            Omniverse Kit の実行ファイル本体である <code>kit.exe</code> は、Carbonite 基盤・設定辞書・拡張機能マネージャー・Python ランタイムなどの最小限の核（カーネル）だけを提供します。単体では Isaac Sim の GUI や物理シミュレーション機能を持ちません。
+          </p>
+          <p>
+            この <code>kit.exe</code> に対し、アプリの設計図である <code>.kit</code> ファイルを渡すことで、はじめて 1 つのアプリケーション（Isaac Sim Full、Python ヘッドレス版、USD Composer など）が組み上がります。<code>.kit</code> ファイルの実体は単一ファイル形式の拡張機能定義であり、中身は各拡張機能の <code>extension.toml</code> と同じ TOML 形式です。<code>.kit</code> ファイルの中で「どの拡張機能を有効化するか（<code>[dependencies]</code>）」と「各設定項目の初期値を何で上書きするか（<code>[settings]</code>）」を宣言します。
+          </p>
+          <p>
+            結果として、各部品となる拡張機能の <code>extension.toml</code> が基本の初期値を持ち、それをアプリの設計図である <code>.kit</code> ファイルが上書きし、さらに Windows 環境では <code>.bat</code> ファイルが環境変数と起動引数を渡して <code>kit.exe</code> を呼び出す 4 層構成になります。
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>層</th>
+                <th>ファイル種別</th>
+                <th>役割</th>
+                <th>具体例（Isaac Sim 6.2.0）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="ref-badge" data-ref="kit-layer-1" data-color="1">❶</span> 第 1 層（核）</td>
+                <td><code>kit.exe</code></td>
+                <td>Carbonite 基盤・設定辞書（<code>carb.dictionary</code> / <code>carb.settings</code>）・拡張機能マネージャー・Python ランタイムを提供する実行本体です。</td>
+                <td><code>C:\isaacsim-6.2.0\kit\kit.exe</code>（および <code>kit\kernel\config\kit-core.json</code>）</td>
+              </tr>
+              <tr>
+                <td><span class="ref-badge" data-ref="kit-layer-2" data-color="2">❷</span> 第 2 層（部品）</td>
+                <td><code>extension.toml</code></td>
+                <td>拡張機能ごとの依存関係（<code>[dependencies]</code>）と、部品単位の <code>carb.settings</code> 基本既定値（<code>[settings]</code>）を宣言します。</td>
+                <td><code>exts\omni.kit.loop-isaac\config\extension.toml</code></td>
+              </tr>
+              <tr>
+                <td><span class="ref-badge" data-ref="kit-layer-3" data-color="4">❸</span> 第 3 層（設計図）</td>
+                <td><code>.kit</code> ファイル</td>
+                <td>有効化する拡張機能群とアプリ用途別の初期設定上書き値を束ねる設計図です。依存元の <code>.kit</code> ファイルを派生先の <code>.kit</code> ファイルが継承して上書きします。</td>
+                <td><code>apps\isaacsim.exp.base.kit</code> → <code>apps\isaacsim.exp.full.kit</code></td>
+              </tr>
+              <tr>
+                <td><span class="ref-badge" data-ref="kit-layer-4" data-color="3">❹</span> 第 4 層（起動窓口）</td>
+                <td><code>.bat</code> ファイル・CLI 引数</td>
+                <td>実行環境の準備と <code>.kit</code> ファイルの指定、および <code>--/path/key=value</code> による起動時上書き引数を渡して <code>kit.exe</code> を起動します。</td>
+                <td><code>isaac-sim.bat</code>、<code>python.bat</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 図 1：Omniverse Kit の 4 層構成図 -->
+        <div class="diagram-card" id="fig-1-card">
+          <div class="diagram-header">
+            <h3 class="diagram-title" id="fig-1">図 1：Omniverse Kit の 4 層構成図（クリックで詳細インスペクタを表示）</h3>
+            <span class="diagram-hint">各層ボックスをクリックすると詳細インスペクタへ実ファイルパスと役割が表示されます</span>
+          </div>
+          <div class="diagram-stage">
+            <svg id="fig1-svg" viewBox="0 0 1120 340" role="img" aria-label="Omniverse Kit の 4 層構成図">
+              <defs>
+                <marker id="fig1-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+                </marker>
+                <marker id="fig1-arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed" />
+                </marker>
+              </defs>
+
+              <!-- 全体の流れ見出し -->
+              <text x="24" y="28" class="svg-text-sub" font-weight="700">起動・組み立ての流れ：1 つの実行本体 kit.exe に、部品（extension.toml）・設計図（.kit）・起動窓口（.bat / CLI）を重ねてアプリを構成する</text>
+
+              <!-- Box 1: kit.exe -->
+              <g class="svg-node" data-node="layer-kernel" data-ref="kit-layer-1" data-color="1">
+                <rect class="node-box" x="24" y="50" width="210" height="210" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="2" />
+                <rect x="36" y="62" width="186" height="28" rx="6" fill="#0284c7" />
+                <text x="129" y="81" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">❶ kit.exe（カーネル核）</text>
+                <text x="129" y="108" text-anchor="middle" class="svg-text-sub">最小限の実行基盤</text>
+
+                <rect x="38" y="118" width="182" height="26" rx="5" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.2" />
+                <text x="129" y="135" text-anchor="middle" class="svg-text-mono">carb.dictionary</text>
+
+                <rect x="38" y="150" width="182" height="26" rx="5" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.2" />
+                <text x="129" y="167" text-anchor="middle" class="svg-text-mono">carb.settings</text>
+
+                <rect x="38" y="182" width="182" height="26" rx="5" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.2" />
+                <text x="129" y="199" text-anchor="middle" class="svg-text-mono">Extension Manager</text>
+
+                <rect x="38" y="214" width="182" height="26" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2" />
+                <text x="129" y="231" text-anchor="middle" class="svg-text-mono">kit-core.json</text>
+              </g>
+
+              <!-- 矢印 1 -> 2 -->
+              <line x1="238" y1="155" x2="278" y2="155" stroke="#64748b" stroke-width="2.5" marker-end="url(#fig1-arrow)" />
+              <text x="259" y="143" text-anchor="middle" class="svg-text-pill" fill="#475569">読込</text>
+
+              <!-- Box 2: extension.toml -->
+              <g class="svg-node" data-node="layer-ext" data-ref="kit-layer-2" data-color="2">
+                <rect class="node-box" x="284" y="50" width="230" height="210" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+                <rect x="296" y="62" width="206" height="28" rx="6" fill="#059669" />
+                <text x="399" y="81" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">❷ extension.toml（部品群）</text>
+
+                <!-- 3 枚重ねカード表現 -->
+                <rect x="320" y="102" width="178" height="36" rx="6" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1.2" />
+                <text x="409" y="121" text-anchor="middle" class="svg-text-mono">myext.*</text>
+
+                <rect x="310" y="126" width="178" height="36" rx="6" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2" />
+                <text x="399" y="145" text-anchor="middle" class="svg-text-mono">omni.hydra.rtx</text>
+
+                <rect x="300" y="150" width="178" height="44" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.5" />
+                <text x="389" y="169" text-anchor="middle" class="svg-text-mono" font-weight="700">omni.physx</text>
+                <text x="389" y="185" text-anchor="middle" class="svg-text-sub" font-size="10.5">omni.kit.loop-isaac 等</text>
+
+                <!-- 下部ミニラベル -->
+                <rect x="300" y="208" width="96" height="30" rx="5" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.2" />
+                <text x="348" y="227" text-anchor="middle" class="svg-text-mono">[dependencies]</text>
+
+                <text x="400" y="227" text-anchor="middle" class="svg-text-sub" font-weight="700">＋</text>
+
+                <rect x="406" y="208" width="92" height="30" rx="5" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.2" />
+                <text x="452" y="227" text-anchor="middle" class="svg-text-mono">[settings]</text>
+              </g>
+
+              <!-- 矢印 2 -> 3 -->
+              <line x1="518" y1="155" x2="558" y2="155" stroke="#64748b" stroke-width="2.5" marker-end="url(#fig1-arrow)" />
+              <text x="539" y="143" text-anchor="middle" class="svg-text-pill" fill="#475569">束ねる</text>
+
+              <!-- Box 3: .kit ファイル -->
+              <g class="svg-node" data-node="layer-kit" data-ref="kit-layer-3" data-color="4">
+                <rect class="node-box" x="564" y="50" width="240" height="210" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+                <rect x="576" y="62" width="216" height="28" rx="6" fill="#7c3aed" />
+                <text x="684" y="81" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">❸ .kit ファイル（アプリ設計図）</text>
+
+                <rect x="582" y="104" width="204" height="34" rx="6" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.4" />
+                <text x="684" y="125" text-anchor="middle" class="svg-text-mono">isaacsim.exp.base.kit</text>
+
+                <line x1="684" y1="138" x2="684" y2="157" stroke="#7c3aed" stroke-width="2" marker-end="url(#fig1-arrow-purple)" />
+                <text x="738" y="152" text-anchor="middle" class="svg-text-pill" fill="#7c3aed">継承・上書き</text>
+
+                <rect x="582" y="162" width="204" height="34" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5" />
+                <text x="684" y="183" text-anchor="middle" class="svg-text-mono" font-weight="700">isaacsim.exp.full.kit</text>
+
+                <rect x="582" y="208" width="204" height="34" rx="6" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.2" />
+                <text x="684" y="229" text-anchor="middle" class="svg-text-sub" font-weight="700">部品の選定 ＋ 設定の上書き</text>
+              </g>
+
+              <!-- 矢印 3 -> 4 -->
+              <line x1="808" y1="155" x2="848" y2="155" stroke="#64748b" stroke-width="2.5" marker-end="url(#fig1-arrow)" />
+              <text x="829" y="143" text-anchor="middle" class="svg-text-pill" fill="#475569">起動</text>
+
+              <!-- Box 4: .bat / CLI 引数 -->
+              <g class="svg-node" data-node="layer-cli" data-ref="kit-layer-4" data-color="3">
+                <rect class="node-box" x="854" y="50" width="240" height="210" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2" />
+                <rect x="866" y="62" width="216" height="28" rx="6" fill="#d97706" />
+                <text x="974" y="81" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">❹ .bat / CLI 引数（起動窓口）</text>
+
+                <rect x="870" y="106" width="208" height="40" rx="6" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3" />
+                <text x="974" y="123" text-anchor="middle" class="svg-text-mono">isaac-sim.bat / python.bat</text>
+                <text x="974" y="139" text-anchor="middle" class="svg-text-sub" font-size="10.5">環境準備と起動引数の中継</text>
+
+                <rect x="870" y="156" width="208" height="34" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.3" />
+                <text x="974" y="177" text-anchor="middle" class="svg-text-mono">kit.exe apps/...kit</text>
+
+                <rect x="870" y="200" width="208" height="40" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.4" />
+                <text x="974" y="218" text-anchor="middle" class="svg-text-mono" font-weight="700">--/path/key=val</text>
+                <text x="974" y="233" text-anchor="middle" class="svg-text-sub" font-size="10.5">起動時の最優先上書き</text>
+              </g>
+
+              <!-- 補足帯 -->
+              <rect x="24" y="282" width="1070" height="40" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+              <text x="559" y="307" text-anchor="middle" class="svg-text-sub">
+                同じ kit.exe に対してどの .kit ファイルを渡すかで、Isaac Sim Full（persistent=true）と Python ヘッドレス版（persistent=false）を切り替える
+              </text>
+            </svg>
+          </div>
+          <div id="fig1-inspector" class="inspector-panel" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- セクション 2：carb.settings 自体の性質 -->
+      <section class="content-section">
+        <h2 id="settings-nature"><span class="badge badge-exp">解説</span>2. <code>carb.settings</code> 自体の性質</h2>
+
+        <h3 id="data-structure">2-1. データ構造とパスの自由度</h3>
+        <div class="prose">
+          <p>
+            Carbonite の設定基盤である <code>carb.dictionary</code> は、INI ファイルのような平坦なテキスト一覧ではなく、JSON や TOML と同じ「ネストされた階層型の辞書（木構造）」としてメモリ上に保持されます。<code>/app/runLoops/main/rateLimitFrequency</code> のようなスラッシュ区切りの文字列は、その木構造のノードへ到達するためのパス表記です。
+          </p>
+          <p>
+            Omniverse の公式ガイドラインでは、拡張機能同士のキー衝突を防いで発見性を高めるため、拡張機能固有の設定は <code>/exts/&lt;拡張機能名&gt;/...</code> の配下に配置し、<code>extension.toml</code> の <code>[settings]</code> セクションへ列挙することが推奨されています。ただし、Carbonite の設定基盤側には書き込み先パスを制限する強制機構が存在しないため、技術的にはどの拡張機能もルート直下の任意のパスへ自由に読み書きできます。
+          </p>
+        </div>
+
+        <h3 id="exposure-patterns">2-2. 設定が露出する 3 パターン</h3>
+        <div class="prose">
+          <p>
+            Isaac Sim 内で動作する各種パラメーターは、<code>carb.settings</code> へ露出しているかどうかに応じて次の 3 パターンに分かれます。
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>パターン</th>
+                <th>仕組みと特徴</th>
+                <th>評価と実務上の注意点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. <code>extension.toml</code> で宣言している設定</strong></td>
+                <td><code>extension.toml</code> の <code>[settings]</code> セクションへキー名と初期値を書いておき、起動時に <code>carb.settings</code> へ自動登録する公式推奨方式です。</td>
+                <td>外部から設定名を発見しやすく、<code>.kit</code> ファイルや CLI 引数で安全に上書きできます。</td>
+              </tr>
+              <tr>
+                <td><strong>2. コード内からのみ <code>carb.settings</code> を参照する設定</strong></td>
+                <td><code>extension.toml</code> へ記載せず、C++ や Python コード内で直接 <code>settings.get("/...")</code> や <code>settings.set_default(...)</code> を呼ぶ項目です。</td>
+                <td>外部利用者に変更を想定する設定であれば発見性が低く、保守性の悪い実装です。実態は「意図的な隠しデバッグフラグ（例：<code>/rtx-transient/hashed/0ef719bc...</code>）」か「記載漏れおよび歴史的経緯」の 2 通りに分かれます。</td>
+              </tr>
+              <tr>
+                <td><strong>3. <code>carb.settings</code> へ露出していない設定</strong></td>
+                <td>ソースコード内の定数や、Python クラスのコンストラクタ引数・設定オブジェクトの中だけに閉じている項目です。</td>
+                <td><code>carb.settings</code> の全ダンプには一切現れないため、API 側の引数または設定クラスで制御する必要があります。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="why-none">2-3. Value が <code>None</code> になっている項目が多い理由</h3>
+        <div class="prose">
+          <p>
+            実機から <code>carb.settings</code> ツリー全体をダンプすると、値が <code>None</code> になっている項目が多数見つかります。その大半は「キー枠だけ用意してスカラー値を未設定のままにしている項目」であり、次の 3 パターンに分類されます。
+          </p>
+          <ol>
+            <li><strong>「未指定＝自動判定または無効」を表す任意オプション</strong>：コード側で <code>settings.get()</code> の戻り値が <code>None</code> なら自動計算やフォールバックを実行し、値が入っている場合だけ明示的な上書きとして採用する設計です（例：任意のパス指定項目や <code>/persistent/renderer/multiGpu/enabled</code>）。</li>
+            <li><strong>変更購読や枠確保のために先に作られた空ノード</strong>：拡張機能が起動時に特定パスの変更イベントを購読したり、階層ノードだけを作成したりすると、スカラー値が未設定のままキーがツリー上に出現します。</li>
+            <li><strong>JSON の <code>null</code> または未初期化エントリ</strong>：<code>user.config.json</code> に <code>null</code> が書かれている項目や、<code>carb.dictionary</code> 内部で値が未設定のノードは、Python から <code>.get_dict()</code> 経由で読み出すと <code>None</code> になります。</li>
+          </ol>
+        </div>
+
+        <h3 id="special-namespaces">2-4. 特殊な組み込み名前空間（<code>/app/tokens</code> と <code>/filter:platform</code>）</h3>
+        <div class="prose">
+          <p>
+            <code>carb.settings</code> のツリーには、通常のパラメーターに加えて環境依存の解決を担う 2 つの特殊な名前空間が存在します。
+          </p>
+          <ul>
+            <li>
+              <strong><code>/app/tokens/*</code>（パストークン）</strong>：<code>${kit}</code>・<code>${app_documents}</code>・<code>${data}</code>・<code>${logs}</code> のように、設定値の文字列内で展開される環境依存パス変数群です。Windows 環境で OneDrive のフォルダバックアップが有効な場合、<code>${app_documents}</code> は <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</code> へ展開されます（V-04 実測で確認済み）。
+            </li>
+            <li>
+              <strong><code>/filter:platform/*</code>（OS プラットフォーム条件分岐）</strong>：実行環境のプラットフォーム（<code>windows-x86_64</code>・<code>linux-x86_64</code>・<code>linux-aarch64</code>）に応じて設定値を切り替える名前空間です。たとえば <code>apps\isaacsim.exp.full.kit</code>（L172-177）では、Windows 向けに <code>/isaac/startup/ros_bridge_extension = ""</code>、Linux 向けに <code>"isaacsim.ros2.bridge"</code> を切り替えています。
+            </li>
+          </ul>
+        </div>
+
+        <div class="code-block" data-lang="Python（パストークンと設定ファイルパスの確認）">
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-comment"># 1. Omniverse Kit 全体で共有されている carb.settings インターフェースを取得する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. OneDrive 連携時などに変わりやすいパストークンの実展開先を取得する</span>
+<span class="tok-var">tokens</span> <span class="tok-op">=</span> <span class="tok-op">[</span>
+    <span class="tok-str">&quot;/app/tokens/kit&quot;</span><span class="tok-op">,</span>
+    <span class="tok-str">&quot;/app/tokens/data&quot;</span><span class="tok-op">,</span>
+    <span class="tok-str">&quot;/app/tokens/app_documents&quot;</span><span class="tok-op">,</span>
+    <span class="tok-str">&quot;/app/tokens/shared_documents&quot;</span><span class="tok-op">,</span>
+    <span class="tok-str">&quot;/app/tokens/logs&quot;</span><span class="tok-op">,</span>
+    <span class="tok-str">&quot;/app/userConfigPath&quot;</span><span class="tok-op">,</span>
+<span class="tok-op">]</span>
+<span class="tok-kw-ctrl">for</span> <span class="tok-var">key</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">tokens</span><span class="tok-op">:</span>
+    <span class="tok-comment"># settings.get() は未定義キーに対して例外を出さず None を返す</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">key</span><span class="tok-kw-decl">}</span><span class="tok-str"> = </span><span class="tok-kw-decl">{</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-var">key</span><span class="tok-op">)</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span></code></pre>
+        </div>
+      </section>
+
+      <!-- セクション 3：設定の読み込み優先順位 -->
+      <section class="content-section">
+        <h2 id="priority-order">
+          <span class="badge badge-exp">解説</span>
+          3. 設定の読み込み優先順位（6 段階）
+          <span class="status-badge status-refuted">V-04 反証修正済み</span>
+        </h2>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">
+            <span class="status-badge status-refuted">V-04 重要反証ポイント</span>
+            <code>user.config.json</code> より <code>${app_documents}/user.toml</code> の方が後からマージされ優先される
+          </div>
+          <p style="margin-bottom: 0;">
+            一般的な推測では「ユーザー TOML（<code>user.toml</code>）の後に <code>user.config.json</code> が読み込まれる」と考えられがちですが、Isaac Sim 6.2.0（Kit 110.4.0）の実機起動ログ（<code>Applied configs</code>）および同一キー衝突テスト（V-04）により、<strong>実際の順序は逆である</strong>ことが確定しました。<code>user.config.json</code> が 3 番目に読み込まれた<strong>後</strong>、4 番目に <code>${app_documents}/user.toml</code> が <code>UpdateAction::eOverwrite</code> でマージされるため、同じ <code>/persistent/...</code> キーが両方に存在すると <strong><code>user.toml</code> が <code>user.config.json</code> に勝ちます</strong>。
+          </p>
+        </div>
+
+        <div class="prose">
+          <p>
+            Kit の設定ローダー（<code>kit\dev\include\carb\extras\AppConfig.h:139-199, 252-272, 331-406</code> の <code>ConfigLoadHelper</code>）は、各設定ソースを順番に読み込み、既存のキーへ上書きマージ（<code>UpdateAction::eOverwrite</code>）します。したがって、1 番目から 6 番目へ進むほど後から適用されるため優先順位が強くなります。
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>優先順（弱→強）</th>
+                <th>読み込み元</th>
+                <th>実ファイルおよび対象範囲</th>
+                <th>一次実測根拠（V-04）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num"><strong>1（最弱）</strong></td>
+                <td><code>kit-core.json</code> と各拡張機能の <code>extension.toml</code></td>
+                <td><code>kit\kernel\config\kit-core.json</code> および有効化された全拡張機能の <code>[settings]</code> セクション。</td>
+                <td><code>--/log/outputStreamLevel=info</code> の <code>Applied configs</code> 先頭が <code>kit-core.json</code> であることを確認。</td>
+              </tr>
+              <tr>
+                <td class="num"><strong>2</strong></td>
+                <td>アプリの <code>.kit</code> ファイル</td>
+                <td>依存元の <code>isaacsim.exp.base.kit</code> を土台に、派生先の <code>isaacsim.exp.full.kit</code> が初期設定を上書きする（例：<code>rateLimitEnabled</code> は <code>base.kit:209</code> で <code>false</code>、<code>full.kit:166</code> で <code>true</code>）。</td>
+                <td><code>Applied configs</code> の 2 番目に <code>C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</code> が記録されることを確認。</td>
+              </tr>
+              <tr>
+                <td class="num"><strong>3</strong></td>
+                <td><code>user.config.json</code>（<code>/persistent</code> 名前空間のみ）</td>
+                <td><code>${data}/user.config.json</code>（基準環境：<code>C:\Users\TaskM\AppData\Local\ov\data\Kit\Isaac-Sim Full\6.2\user.config.json</code>）。<code>/app/settings/loadUserConfig=True</code> のときのみ読み込む。</td>
+                <td><code>Applied configs</code> の 3 番目に記録されることを確認。</td>
+              </tr>
+              <tr>
+                <td class="num"><strong>4</strong></td>
+                <td>ユーザー・システム TOML オーバーライド</td>
+                <td><code>${app_documents}/user.toml</code>・<code>${shared_documents}/user.toml</code>・<code>C:\ProgramData\NVIDIA Corporation\kit\kit.config.toml</code>・同アプリ別 <code>kit.config.toml</code>（存在する場合のみ順次マージ）。</td>
+                <td><code>Applied configs</code> の 4 番目に <code>user.toml</code> が記録された。<code>/persistent/test_verify/prio_conflict_top</code> 衝突テストで <code>user.toml</code>（<code>"from_user_toml_top"</code>）が <code>user.config.json</code>（<code>"from_user_config_json"</code>）に勝利。</td>
+              </tr>
+              <tr>
+                <td class="num"><strong>5</strong></td>
+                <td>コマンドライン引数</td>
+                <td><code>--/path/to/key=value</code> および <code>--merge-config</code>（短縮形 <code>-m</code>）。<code>applyCmdLineOverrides</code> が適用する。</td>
+                <td><code>--/persistent/test_verify/prio_cli=from_cli</code> が <code>user.toml</code> と <code>user.config.json</code> の両方に勝利。</td>
+              </tr>
+              <tr>
+                <td class="num"><strong>6（最強・例外）</strong></td>
+                <td>起動後コードの <code>settings.set()</code> および一部環境変数</td>
+                <td>拡張機能の初期化コードが <code>set_default()</code> ではなく <code>set()</code> を無条件に呼ぶ場合や、環境変数（<code>ISAACSIM_ASSET_ROOT</code> 等）を優先採用する場合。</td>
+                <td><code>/app/test_verify/cli_vs_user_toml</code> が起動時の <code>"from_cli"</code> から実行中 <code>settings.set()</code> で <code>"from_runtime_set"</code> へ上書きされることを確認。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="user-toml-pitfalls">3-1. <code>user.toml</code> を書くときの 3 つの実測罠（V-04 確定）</h3>
+        <div class="callout callout-warn">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-04 確定</span>
+            実機テストで踏み抜きやすい <code>user.toml</code> 作成時の 3 要点
+          </div>
+          <ol style="margin-bottom: 0;">
+            <li>
+              <strong><code>[settings.*]</code> ラッパーを付けてはならない</strong>：<code>.kit</code> ファイルや <code>extension.toml</code> と異なり、<code>user.toml</code> ではルート直下の名前空間（例：<code>[persistent.foo]</code> や <code>[app.foo]</code>）を直接記述します。誤って <code>[settings.persistent.foo]</code> と書くと、<code>/persistent/foo</code> ではなく <code>/settings/persistent/foo</code> という別のキーとして登録されてしまいます。
+            </li>
+            <li>
+              <strong>UTF-8 BOM を付けてはならない</strong>：Windows PowerShell 5.1 の <code>Set-Content -Encoding UTF8</code> 等で先頭に BOM（Byte Order Mark）が付くと、Kit が <code>[Error] [omni.kit.app.plugin] Can't read .../user.toml</code> を出力してファイル全体の読み込みに失敗します。必ず <strong>BOM なし UTF-8</strong> で保存してください。
+            </li>
+            <li>
+              <strong>OneDrive 連携時は <code>${app_documents}</code> の実展開先を確認する</strong>：OneDrive のドキュメントバックアップが有効な Windows 環境では、配置先は <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full\user.toml</code> へ解決されます。必ず <code>/app/tokens/app_documents</code> の値を確認してから配置してください。
+            </li>
+          </ol>
+        </div>
+
+        <div class="code-block" data-lang="TOML（正しい user.toml の記述例：BOM なし UTF-8 で保存）">
+          <pre class="pg-code" data-lang="toml"><code class="language-toml"><span class="tok-comment"># user.toml には [settings.*] を付けず、ルート直下の名前空間を直接書く。</span>
+<span class="tok-comment"># この例は /persistent/app/viewport/grid/enabled と /app/runLoops/main/rateLimitFrequency を上書きする。</span>
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">persistent</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">app</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">viewport</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">grid</span><span class="tok-kw-decl">]</span>
+enabled <span class="tok-op">=</span> <span class="tok-kw-decl">true</span>
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">app</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">runLoops</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">main</span><span class="tok-kw-decl">]</span>
+rateLimitEnabled <span class="tok-op">=</span> <span class="tok-kw-decl">true</span>
+rateLimitFrequency <span class="tok-op">=</span> <span class="tok-num">60</span></code></pre>
+        </div>
+      </section>
+
+      <!-- セクション 4：永続化と既定値退避領域 -->
+      <section class="content-section">
+        <h2 id="persistence">
+          <span class="badge badge-exp">解説</span>
+          4. 永続化（<code>/persistent</code>）と既定値退避領域（<code>/defaults</code>・<code>*-defaults</code>・<code>*-flags</code>）
+          <span class="status-badge status-confirmed">V-01・V-02 確定</span>
+        </h2>
+
+        <h3 id="persistent-timing">4-1. <code>/persistent</code> と <code>user.config.json</code> の書き出しタイミング（V-02 確定）</h3>
+        <div class="prose">
+          <p>
+            Kit がディスクへ自動保存する対象は <strong><code>/persistent</code> 名前空間の配下のみ</strong> です（公開ヘッダ <code>kit\dev\include\omni\kit\SettingsUtils.h:18</code> に <code>#define PERSISTENT_SETTINGS_PREFIX "/persistent"</code> と定義されています）。保存先ファイルパスは <code>/app/userConfigPath</code>（<code>kit-core.json:121</code> での既定値は <code>${data}/user.config.json</code>）で決まり、自動保存の有効化は <code>/app/settings/persistent</code>、起動時の読み込みは <code>/app/settings/loadUserConfig</code> で制御します。
+          </p>
+          <p>
+            標準 GUI アプリの土台である <code>apps\isaacsim.exp.base.kit:206</code> では <code>settings.persistent = true</code> が設定されており、<code>isaacsim.exp.full.kit</code> もこれを継承します。一方で Python サンプル向けの <code>apps\isaacsim.exp.base.python.kit:18</code> では <code>settings.persistent = false</code> が設定されており、実行ごとの設定がディスクへ残りません。
+          </p>
+        </div>
+
+        <div class="callout callout-purple">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-02 実測確定</span>
+            書き出しは「同期書き込み」でも「終了時一括保存」でもなく「次フレーム更新時（実測 15.0 ms）」
+          </div>
+          <p>
+            書き出しを実行する <code>omni.kit.app.plugin.dll</code> は非公開バイナリのため、実機で <code>settings.set()</code> 直後からフレーム単位のファイル更新日時・サイズ・JSON 内容変化を計測しました（基準環境：<code>isaacsim.exp.full.kit --no-window</code>）。
+          </p>
+          <ul>
+            <li><strong>粗粒度計測（<code>/persistent/test_verify/ping = 123</code>）</strong>：<code>set()</code> 前は <code>125,730 bytes</code>、<code>set()</code> 直後の同一フレーム内（<code>0 秒</code>）も <code>125,730 bytes</code>（未反映）。<code>next_update_async()</code> でフレームを進めた <code>1 秒後</code> には <code>125,790 bytes</code>（+60 bytes）へ更新され、再起動後に <code>123</code> が復元されました。</li>
+            <li><strong>細粒度フレーム計測（<code>/persistent/test_verify/fine_ping = 789</code>）</strong>：<code>frame = 0</code>（<code>0.0 ms</code>、<code>set()</code> 同期直後）では <code>mtime_changed = False</code>・<code>has_key = False</code> のままであり、<strong>直後の 1 回目の <code>next_update_async()</code> 完了時点（<code>frame = 1</code>、実測 <code>15.0 ms</code>）</strong> で <code>mtime_changed = True</code>・<code>has_key = True</code> となりました。</li>
+            <li><strong>実務上の意味</strong>：アプリが途中でクラッシュや強制終了を起こした場合でも、直前フレーム以前に行った <code>/persistent</code> 配下の変更はすでに <code>user.config.json</code> へ保存されています。</li>
+          </ul>
+          <p style="margin-bottom: 0;">
+            <strong>既存 <code>user.config.json</code> の完全隔離条件（V-02 Run 3 実測）</strong>：既存のユーザー設定を読み込ませず、かつ実行中の変更も 1 バイトも書き出させないためには、<code>--/app/settings/persistent=false</code> と <code>--/app/settings/loadUserConfig=false</code> の <strong>両方</strong> を同時に指定する必要があります。両方指定した起動テストでは、既存の <code>/persistent/test_verify/ping</code> が <code>None</code>、<code>/persistent/app/exts/enabled</code> が空辞書 <code>{}</code> となり、実行中に <code>/persistent/test_verify/ping2 = 456</code> を書いて 10 フレーム更新しても <code>user.config.json</code>（<code>125,820 bytes</code>）は更新日時・サイズともに変化しませんでした。
+          </p>
+        </div>
+
+        <div class="code-block" data-lang="PowerShell（user.config.json を完全に読み書き遮断して起動する例）">
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># persistent=false だけでは既存 user.config.json の読み込みは止まらない。</span>
+<span class="tok-comment"># 読み込みと書き出しの両方を完全に遮断するには、loadUserConfig=false を必ず併用する。</span>
+C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
+  --/app/settings/persistent=false `
+  --/app/settings/loadUserConfig=false</code></pre>
+        </div>
+
+        <h3 id="defaults-area">4-2. <code>/defaults</code>・<code>*-defaults</code>・<code>*-flags</code> の正体と「真の最後の砦」（V-01 確定）</h3>
+        <div class="prose">
+          <p>
+            ツリー内に <code>/defaults/persistent/...</code> や <code>/rtx-defaults/...</code> が存在する理由は、ユーザーの変更で本体キー（<code>/persistent/...</code> や <code>/rtx/...</code>）が上書きされた後も、UI のリセットボタンが「元の初期値」を参照できるように退避コピーを保持するためです。
+          </p>
+          <p>
+            退避領域の命名規則が拡張機能チームごとに異なる理由は、Carbonite の設定インターフェースである <code>carb::settings::ISettings</code> 自体に既定値を取得する <code>getDefault()</code> 機能が存在しないためです。<code>kit\dev\include\carb\settings\detail\ISettings2.h:1075-1255</code> の <code>setDefault*</code> 関数群は「キーが未存在（<code>getItemType(path) == dictionary::ItemType::eCount</code>）のときだけ値を書き込む」処理しか持たず、<code>PhysXSettings.cpp:89</code> にも <code>// Same as in KitSDK, there's no getDefault for settings</code> と明記されています。そのため、各拡張機能が独自規約でメモリ上に既定値のコピーを作っています。
+          </p>
+          <ul>
+            <li><strong>PhysX 系（<code>PhysXSettings.cpp:89, 129-134, 156-200</code>）</strong>：元のパスの先頭に <code>/defaults</code> を付けた領域（例：<code>/defaults/physics/updateToUsd</code>、<code>/defaults/persistent/physics/...</code>）へ既定値を退避します。</li>
+            <li><strong>RTX・UJITSO・SyntheticData 系（<code>kit\dev\include\omni\extras\RtxSettings.h:58-70, 153-173, 287-315, 444-532</code>、<code>kit-core.json:225-250</code>）</strong>：先頭セグメントの末尾に <code>-defaults</code> と <code>-flags</code> を付けた領域（例：<code>/rtx-defaults/...</code>、<code>/rtx-flags/...</code>）へ既定値とメタフラグを退避します。</li>
+          </ul>
+        </div>
+
+        <div class="callout callout-warn">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-01 実測確定</span>
+            <code>/defaults</code> と <code>*-defaults</code> には書き込みロックがないが、再起動でディスク原本から完全復旧する
+          </div>
+          <p>
+            メモリ上の <code>/defaults/...</code> と <code>/rtx-defaults/...</code> は読み取り専用領域ではなく、通常の辞書ノードです。V-01 実機検証（Run 1）で初期値 <code>True</code> であった <code>/defaults/physics/updateToUsd</code> と <code>/rtx-defaults/ecoMode/enabled</code> に対して <code>settings.set(..., False)</code> を実行したところ、例外は一切出ずに <code>False</code> へ書き換わりました。その状態で <code>reset_settings_in_stage()</code>・<code>reset_settings_in_preferences()</code>・<code>RestoreDefaultRenderSetting</code> を呼ぶと、元の <code>True</code> ではなく <strong>上書き後の <code>False</code> が「既定値」として本体キーへ復元されました</strong>。
+          </p>
+          <p style="margin-bottom: 0;">
+            ただし、<strong>真の「最後の砦」はメモリ上の退避コピーではなく、ディスク上の原本（<code>kit-core.json</code>・<code>extension.toml</code>・<code>.kit</code> ファイル・ソースコード内のフォールバック値）</strong>です。さらに、<code>/defaults</code> 配下および <code>*-defaults</code> 配下は <code>/persistent</code> の外にあるため、<strong><code>user.config.json</code> には一切保存されません</strong>（V-01 実測で <code>has_defaults_top = False</code>・<code>has_rtx_defaults_top = False</code> を確認）。そのため、実行中に誤ってメモリ上の退避コピーを書き換えてしまっても、<strong>アプリを再起動すればディスク原本から完全に初期値へ復旧します</strong>（V-01 Run 2 で 3 キーすべて <code>True</code> へ復元を確認）。
+          </p>
+        </div>
+
+        <div class="code-block" data-lang="Python（本体キーと既定値退避コピーを安全に読み比べる例）">
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+
+<span class="tok-comment"># 1. carb.settings インターフェースを取得する</span>
+<span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+<span class="tok-comment"># 2. PhysX 系（/defaults/&lt;path&gt;）と RTX 系（/&lt;root&gt;-defaults/&lt;subpath&gt;）の退避コピーを読み取る</span>
+<span class="tok-comment"># 注意: /defaults や /rtx-defaults へ settings.set() すると、そのセッション中の UI リセット基準が壊れるため読み取り専用で扱う</span>
+<span class="tok-var">pairs</span> <span class="tok-op">=</span> <span class="tok-op">[</span>
+    <span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/defaults/physics/updateToUsd&quot;</span><span class="tok-op">)</span><span class="tok-op">,</span>
+    <span class="tok-op">(</span><span class="tok-str">&quot;/physics/resetOnStop&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/defaults/physics/resetOnStop&quot;</span><span class="tok-op">)</span><span class="tok-op">,</span>
+    <span class="tok-op">(</span><span class="tok-str">&quot;/rtx/ecoMode/enabled&quot;</span><span class="tok-op">,</span> <span class="tok-str">&quot;/rtx-defaults/ecoMode/enabled&quot;</span><span class="tok-op">)</span><span class="tok-op">,</span>
+<span class="tok-op">]</span>
+<span class="tok-kw-ctrl">for</span> <span class="tok-var">body_key</span><span class="tok-op">,</span> <span class="tok-var">default_key</span> <span class="tok-kw-ctrl">in</span> <span class="tok-var">pairs</span><span class="tok-op">:</span>
+    <span class="tok-var">current_val</span> <span class="tok-op">=</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-var">body_key</span><span class="tok-op">)</span>
+    <span class="tok-var">default_val</span> <span class="tok-op">=</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-var">default_key</span><span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">body_key</span><span class="tok-kw-decl">}</span><span class="tok-str">: 現在値=</span><span class="tok-kw-decl">{</span><span class="tok-var">current_val</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str"> / 退避既定値(</span><span class="tok-kw-decl">{</span><span class="tok-var">default_key</span><span class="tok-kw-decl">}</span><span class="tok-str">)=</span><span class="tok-kw-decl">{</span><span class="tok-var">default_val</span><span class="tok-op">!</span><span class="tok-var">r</span><span class="tok-kw-decl">}</span><span class="tok-str">&quot;</span><span class="tok-op">)</span></code></pre>
+        </div>
+      </section>
+
+      <!-- セクション 5：リセット 3 操作と図 2 -->
+      <section class="content-section">
+        <h2 id="reset-ops">
+          <span class="badge badge-exp">解説</span>
+          5. 「carb 設定のリセット」3 操作の正確な作用先
+          <span class="status-badge status-confirmed">V-03 確定</span>
+        </h2>
+
+        <div class="prose">
+          <p>
+            Isaac Sim で「設定をリセットする」と呼ぶ操作には、読み取り元も書き込み先も異なる <strong>3 系統の操作（操作 A：UI 個別リセット、操作 B：ユーザー設定全体リセット <code>--reset-user</code>、操作 C：アプリの通常再起動）</strong> が混在しています。なお、Preferences ウィンドウの一般ページ（<code>omni.kit.window.preferences-1.8.5\omni\kit\window\preferences\scripts\preference_builder.py:56-130</code>）は個別設定行ごとのリセットボタンを生成しないため、個別リセットは Render Settings ウィンドウおよび Physics UI 側の独自実装に分かれています。
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>リセット操作</th>
+                <th>トリガ（UI または CLI）</th>
+                <th>読み取り元</th>
+                <th>書き込み先（何が変わるか）</th>
+                <th>破壊範囲と注意点（V-03 実測）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>操作 A-1：Render Settings UI リセット</strong></td>
+                <td>Render Settings ウィンドウの青い四角（個別リセット：<code>RestoreDefaultRenderSetting</code>）または全体・セクションリセット（<code>RestoreDefaultRenderSettingSection(path="/rtx")</code>）。</td>
+                <td>メモリ上の <code>/&lt;root&gt;-defaults/...</code>（例：<code>/rtx-defaults/...</code>。<code>rendersettingsdefaults.py:52-74</code>）。</td>
+                <td>メモリ上の本体キー（例：<code>/rtx/...</code>）へ上書きします。</td>
+                <td>メモリ上の <code>/rtx-defaults/...</code> がスクリプト等で書き換えられていた場合、元の初期値ではなく書き換え後の値が復元されます（V-01 実測）。</td>
+              </tr>
+              <tr>
+                <td><strong>操作 A-2：Physics UI リセット</strong></td>
+                <td>Preferences の Physics ページ内 <span class="ui-chip">Reset Physics Preferences</span> ボタン（<code>reset_settings_in_preferences()</code>）、および Physics Stage Settings ウィンドウの個別リセットボタン（<code>reset_settings_in_stage()</code>）。</td>
+                <td>メモリ上の <code>/defaults/&lt;path&gt;</code>（Preferences リセットは <code>PhysXSettings.cpp:213-236, 267-293</code> の固定 14 パス）。</td>
+                <td>本体キー（<code>/physics/...</code>・<code>/persistent/physics/...</code>）へ上書きします。Stage Settings リセットでは、USD ルートレイヤの <code>customLayerData["physicsSettings"]</code> から該当キーも削除します（<code>omni\physxui\scripts\settings.py:161-283</code>）。</td>
+                <td><code>/persistent/physics/...</code> へ書き戻された値は、次フレームの自動保存で <code>user.config.json</code> へも反映されます。</td>
+              </tr>
+              <tr>
+                <td><strong>操作 B：ユーザー設定全体リセット（<code>--reset-user</code>）</strong></td>
+                <td>Preferences ウィンドウの <span class="ui-chip">Reset to Default</span> ボタン（確認後に <code>restart_kit(sys.argv + ["--reset-user"])</code> と <code>post_quit()</code> を実行、<code>globals.py:13-66</code>）、または CLI 引数 <code>--reset-user</code>。</td>
+                <td>既存の <code>user.config.json</code> を読み込まず、ディスク上の原本から初期設定を構築します。</td>
+                <td><code>/app/settings/persistent</code> が <code>True</code> のまま起動するため、起動完了時点で <strong>既存の <code>user.config.json</code> を既定の <code>/persistent</code> ツリーで上書き</strong> します（空ファイル化ではありません。実測：<code>125,820 bytes</code> → <code>121,261 bytes</code>）。</td>
+                <td><strong>自動バックアップは一切作られません</strong>。Extension Manager で有効化した拡張機能一覧（<code>/persistent/app/exts/enabled</code>、V-03 実測 23 件）とカスタム拡張フォルダ設定（<code>/persistent/app/exts/userFolders</code>）もすべて消失します。一方、<code>exts\</code>・<code>myext.*</code>・<code>nodegraphs\</code>・<code>pip3-envs\</code>・<code>usd_convert_asset_cache\</code>・<code>crash_*.txt</code> は削除されません。</td>
+              </tr>
+              <tr>
+                <td><strong>操作 C：アプリの通常再起動</strong></td>
+                <td>アプリを終了して通常どおり再起動します。</td>
+                <td>ディスク上の原本（<code>kit-core.json</code>・<code>extension.toml</code>・<code>.kit</code>・TOML）と、<code>user.config.json</code>（<code>/persistent</code> のみ）。</td>
+                <td>メモリ上の <code>carb.settings</code> ツリー全体を再構築します。</td>
+                <td>非 <code>/persistent</code> キーの変更と、メモリ上の <code>/defaults</code>・<code>*-defaults</code> の破損は完全に消去されて元へ戻ります。<code>/persistent</code> 配下の変更だけは <code>user.config.json</code> から引き継がれます。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-danger">
+          <div class="callout-title">
+            <span class="status-badge status-confirmed">V-03 安全運用ルール</span>
+            <code>--reset-user</code> や <span class="ui-chip">Reset to Default</span> を実行する前に必ず <code>user.config.json</code> を手動バックアップする
+          </div>
+          <p style="margin-bottom: 0;">
+            Preferences の <span class="ui-chip">Reset to Default</span> を押すと、事前バックアップなしで <code>user.config.json</code> が上書きされ、有効化済みのカスタム拡張機能リスト（<code>/persistent/app/exts/enabled</code>）や拡張検索フォルダ（<code>/persistent/app/exts/userFolders</code>）も失われます。初期化を行う前に次の PowerShell コマンドで退避コピーを作成してください。
+          </p>
+        </div>
+
+        <div class="code-block" data-lang="PowerShell（--reset-user 実行前の user.config.json 手動バックアップ）">
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 1. 基準環境における Isaac Sim 6.2.0 のユーザー永続設定ファイルパスを指定する</span>
+<span class="tok-var">$src</span> = <span class="tok-str">&quot;</span><span class="tok-str">$</span><span class="tok-str">env:LOCALAPPDATA\ov\data\Kit\Isaac-Sim Full\6.2\user.config.json</span><span class="tok-str">&quot;</span>
+<span class="tok-var">$dst</span> = <span class="tok-str">&quot;</span><span class="tok-str">$</span><span class="tok-str">env:LOCALAPPDATA\ov\data\Kit\Isaac-Sim Full\6.2\user.config.backup.json</span><span class="tok-str">&quot;</span>
+
+<span class="tok-comment"># 2. ファイルが存在する場合にのみバックアップを作成する</span>
+<span class="tok-kw-decl">if</span> (<span class="tok-func">Test-Path</span> <span class="tok-var">$src</span>) {
+    <span class="tok-func">Copy-Item</span> -Path <span class="tok-var">$src</span> -Destination <span class="tok-var">$dst</span> -Force
+    <span class="tok-func">Write-Host</span> <span class="tok-str">&quot;</span><span class="tok-str">バックアップ完了: </span><span class="tok-str">$</span><span class="tok-str">dst</span><span class="tok-str">&quot;</span>
+}</code></pre>
+        </div>
+
+        <!-- 図 2：設定の読み込み優先順位・永続化・リセット 3 操作の作用図 -->
+        <div class="diagram-card" id="fig-2-card">
+          <div class="diagram-header">
+            <h3 class="diagram-title" id="fig-2">図 2：設定の読み込み優先順位・永続化・リセット 3 操作の作用図（モード切替＆クリック連動）</h3>
+            <span class="diagram-hint">4 つのモード切替ボタンで注目経路を切り替え、全 11 ノードと主要矢印をクリックして詳細を確認できます</span>
+          </div>
+
+          <div class="diagram-controls" role="tablist" aria-label="図 2 の表示モード切替">
+            <button type="button" class="mode-btn is-active" data-fig2-mode="boot" role="tab" aria-selected="true">通常起動・読み込み順</button>
+            <button type="button" class="mode-btn" data-fig2-mode="persist" role="tab" aria-selected="false">/persistent 永続化</button>
+            <button type="button" class="mode-btn" data-fig2-mode="ui-reset" role="tab" aria-selected="false">UI 個別リセット</button>
+            <button type="button" class="mode-btn" data-fig2-mode="reset-user" role="tab" aria-selected="false">--reset-user 起動</button>
+          </div>
+          <div id="fig2-mode-summary" class="mode-summary-bar" aria-live="polite">
+            <strong>通常起動・読み込み順（および操作 C：通常再起動）：</strong>ディスク層の ①→②→③→④→⑤ の順で上書きマージしてメモリ層を構築します（V-04 実測で ④ <code>user.toml</code> は ③ <code>user.config.json</code> より後にマージ）。通常再起動時は非永続キーと <code>/defaults</code> の破損がすべて消去され、原本から再構築されます。
+          </div>
+
+          <div class="diagram-stage">
+            <svg id="fig2-svg" viewBox="0 0 1240 560" role="img" aria-label="設定の読み込み優先順位・永続化・リセット 3 操作の作用図">
+              <defs>
+                <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7" />
+                </marker>
+                <marker id="m-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed" />
+                </marker>
+                <marker id="m-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669" />
+                </marker>
+                <marker id="m-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#e11d48" />
+                </marker>
+                <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+                </marker>
+              </defs>
+
+              <!-- 3 カラム背景枠（ディスク層 / メモリ層 / 実行時アクター層） -->
+              <rect x="14" y="12" width="340" height="536" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+              <text x="184" y="35" text-anchor="middle" class="svg-text-title" fill="#334155">ディスク層（不揮発・真の最後の砦）</text>
+
+              <rect x="438" y="12" width="364" height="536" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+              <text x="620" y="35" text-anchor="middle" class="svg-text-title" fill="#0f172a">メモリ層（carb.settings ツリー）</text>
+
+              <rect x="886" y="12" width="340" height="536" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+              <text x="1056" y="35" text-anchor="middle" class="svg-text-title" fill="#334155">実行時アクター層</text>
+
+              <!-- ==================== 11 ノード ==================== -->
+              <!-- ディスク層 5 ノード -->
+              <g class="svg-node" data-node="disk-core">
+                <rect class="node-box" x="28" y="50" width="312" height="80" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+                <text x="42" y="72" class="svg-text-title">① kit-core.json / extension.toml</text>
+                <text x="42" y="91" class="svg-text-sub">全拡張機能の [settings] 基本既定値</text>
+                <rect x="42" y="100" width="166" height="20" rx="10" fill="#d1fae5" stroke="#6ee7b7" />
+                <text x="125" y="114" text-anchor="middle" class="svg-text-pill" fill="#059669">優先順 1（最弱）・真の最後の砦</text>
+              </g>
+
+              <g class="svg-node" data-node="disk-kit">
+                <rect class="node-box" x="28" y="144" width="312" height="80" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+                <text x="42" y="166" class="svg-text-title">② .kit ファイル（base → full）</text>
+                <text x="42" y="185" class="svg-text-sub">アプリ用途別の初期設定上書き定義</text>
+                <rect x="42" y="194" width="144" height="20" rx="10" fill="#d1fae5" stroke="#6ee7b7" />
+                <text x="114" y="208" text-anchor="middle" class="svg-text-pill" fill="#059669">優先順 2・真の最後の砦</text>
+              </g>
+
+              <g class="svg-node" data-node="disk-userjson">
+                <rect class="node-box" x="28" y="238" width="312" height="86" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+                <text x="42" y="260" class="svg-text-title">③ user.config.json</text>
+                <text x="42" y="279" class="svg-text-mono">${data}/user.config.json</text>
+                <rect x="42" y="292" width="176" height="20" rx="10" fill="#ede9fe" stroke="#c4b5fd" />
+                <text x="130" y="306" text-anchor="middle" class="svg-text-pill" fill="#7c3aed">優先順 3・/persistent のみ保存</text>
+              </g>
+
+              <g class="svg-node" data-node="disk-usertoml">
+                <rect class="node-box" x="28" y="338" width="312" height="90" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="2" />
+                <text x="42" y="360" class="svg-text-title">④ user.toml / kit.config.toml</text>
+                <text x="42" y="379" class="svg-text-mono">${app_documents}/user.toml 等</text>
+                <rect x="42" y="393" width="234" height="22" rx="11" fill="#ffe4e6" stroke="#fda4af" />
+                <text x="159" y="408" text-anchor="middle" class="svg-text-pill" fill="#e11d48">優先順 4・user.config.json より後（V-04）</text>
+              </g>
+
+              <g class="svg-node" data-node="disk-cli">
+                <rect class="node-box" x="28" y="442" width="312" height="88" rx="9" fill="#fff1f2" stroke="#e11d48" stroke-width="2" />
+                <text x="42" y="464" class="svg-text-title">⑤ CLI 引数（--/path/key=val）</text>
+                <text x="42" y="483" class="svg-text-sub">--merge-config / -m / --reset-user</text>
+                <rect x="42" y="496" width="144" height="20" rx="10" fill="#ffe4e6" stroke="#fda4af" />
+                <text x="114" y="510" text-anchor="middle" class="svg-text-pill" fill="#e11d48">優先順 5・起動時最優先</text>
+              </g>
+
+              <!-- メモリ層 3 ノード -->
+              <g class="svg-node" data-node="mem-normal">
+                <rect class="node-box" x="456" y="56" width="328" height="122" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="2" />
+                <text x="472" y="80" class="svg-text-title">通常キー領域</text>
+                <text x="472" y="100" class="svg-text-mono">/app   /physics   /rtx   /exts 等</text>
+                <text x="472" y="121" class="svg-text-sub">セッション中のみメモリ上に保持</text>
+                <rect x="472" y="138" width="176" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
+                <text x="560" y="153" text-anchor="middle" class="svg-text-pill" fill="#0284c7">非永続・通常再起動で初期化</text>
+              </g>
+
+              <g class="svg-node" data-node="mem-persistent">
+                <rect class="node-box" x="456" y="210" width="328" height="124" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+                <text x="472" y="234" class="svg-text-title">永続名前空間（/persistent/...）</text>
+                <text x="472" y="254" class="svg-text-mono">/persistent/app/exts/enabled 等</text>
+                <text x="472" y="275" class="svg-text-sub">次フレーム更新（実測 15.0 ms）で自動書出</text>
+                <rect x="472" y="293" width="174" height="22" rx="11" fill="#ede9fe" stroke="#c4b5fd" />
+                <text x="559" y="308" text-anchor="middle" class="svg-text-pill" fill="#7c3aed">V-02 自動保存の唯一の対象</text>
+              </g>
+
+              <g class="svg-node" data-node="mem-defaults">
+                <rect class="node-box" x="456" y="368" width="328" height="140" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="6 4" />
+                <text x="472" y="392" class="svg-text-title">既定値退避コピー（作業用）</text>
+                <text x="472" y="412" class="svg-text-mono">/defaults/... ・ /rtx-defaults/...</text>
+                <text x="472" y="433" class="svg-text-sub">UI 個別リセットが参照するメモリ上の控え</text>
+                <rect x="472" y="449" width="142" height="22" rx="11" fill="#ffe4e6" stroke="#fda4af" />
+                <text x="543" y="464" text-anchor="middle" class="svg-text-pill" fill="#e11d48">書込ロックなし（V-01）</text>
+                <rect x="620" y="449" width="150" height="22" rx="11" fill="#d1fae5" stroke="#6ee7b7" />
+                <text x="695" y="464" text-anchor="middle" class="svg-text-pill" fill="#059669">JSON 非保存・再起動復旧</text>
+                <text x="472" y="492" class="svg-text-sub" font-size="10.5">※ 誤って set() で上書きしても再起動で原本から復旧</text>
+              </g>
+
+              <!-- メモリ層フッタ注記 -->
+              <text x="620" y="532" text-anchor="middle" class="svg-text-pill" fill="#475569">操作 C（通常再起動）：メモリ層全体を再構築し、/defaults 破損を復旧</text>
+
+              <!-- 実行時アクター層 3 ノード -->
+              <g class="svg-node" data-node="actor-ui">
+                <rect class="node-box" x="900" y="64" width="312" height="122" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2" />
+                <text x="916" y="88" class="svg-text-title">UI（設定ウィンドウ群）</text>
+                <text x="916" y="109" class="svg-text-sub">Preferences / Render Settings</text>
+                <text x="916" y="128" class="svg-text-sub">Physics Preferences / Stage Settings</text>
+                <rect x="916" y="146" width="186" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
+                <text x="1009" y="161" text-anchor="middle" class="svg-text-pill" fill="#0284c7">操作 A・操作 B のトリガ起点</text>
+              </g>
+
+              <g class="svg-node" data-node="actor-code">
+                <rect class="node-box" x="900" y="216" width="312" height="122" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2" />
+                <text x="916" y="240" class="svg-text-title">⑥ Python / C++ 拡張機能</text>
+                <text x="916" y="261" class="svg-text-mono">settings.set() / set_default()</text>
+                <text x="916" y="281" class="svg-text-sub">一部環境変数（ISAACSIM_ASSET_ROOT 等）</text>
+                <rect x="916" y="298" width="166" height="22" rx="11" fill="#ffe4e6" stroke="#fda4af" />
+                <text x="999" y="313" text-anchor="middle" class="svg-text-pill" fill="#e11d48">優先順 6（実行時最強）</text>
+              </g>
+
+              <g class="svg-node" data-node="actor-usd">
+                <rect class="node-box" x="900" y="368" width="312" height="122" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+                <text x="916" y="392" class="svg-text-title">USD Stage（ステージメタデータ）</text>
+                <text x="916" y="413" class="svg-text-mono">customLayerData["physicsSettings"]</text>
+                <text x="916" y="433" class="svg-text-sub">Physics Stage Settings が参照・削除する領域</text>
+                <rect x="916" y="450" width="194" height="22" rx="11" fill="#d1fae5" stroke="#6ee7b7" />
+                <text x="1013" y="465" text-anchor="middle" class="svg-text-pill" fill="#059669">操作 A-2 で該当キーを削除</text>
+              </g>
+
+              <!-- ==================== 主要 6 矢印（クリック可能） ==================== -->
+
+              <!-- 矢印 1: 読み込み優先順位 1→5 マージ -->
+              <g class="svg-node svg-edge" data-node="edge-load-order">
+                <!-- クリック用透明ヒット領域 -->
+                <path d="M 340 90 L 394 90 L 394 494 L 340 494 M 394 114 L 454 114 M 394 244 L 454 244 M 394 402 L 454 402" fill="none" stroke="transparent" stroke-width="14" />
+                <!-- 実線：①②③④⑤ から背骨 x=394 へ合流 -->
+                <path class="edge-line" d="M 340 90 L 394 90 M 340 184 L 394 184 M 340 264 L 394 264 M 340 382 L 394 382 M 340 494 L 394 494 M 394 90 L 394 494" fill="none" stroke="#0284c7" stroke-width="2.2" />
+                <!-- 背骨からメモリ 3 領域へ出力 -->
+                <path class="edge-line" d="M 394 114 L 452 114" fill="none" stroke="#0284c7" stroke-width="2.4" marker-end="url(#m-blue)" />
+                <path class="edge-line" d="M 394 244 L 452 244" fill="none" stroke="#0284c7" stroke-width="2.4" marker-end="url(#m-blue)" />
+                <path class="edge-line" d="M 394 402 L 452 402" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#m-blue)" />
+                <!-- 番号ドット -->
+                <circle cx="366" cy="90" r="9" fill="#0284c7" /><text x="366" y="94" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">1</text>
+                <circle cx="366" cy="184" r="9" fill="#0284c7" /><text x="366" y="188" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">2</text>
+                <circle cx="366" cy="264" r="9" fill="#7c3aed" /><text x="366" y="268" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">3</text>
+                <circle cx="366" cy="382" r="9" fill="#d97706" /><text x="366" y="386" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">4</text>
+                <circle cx="366" cy="494" r="9" fill="#e11d48" /><text x="366" y="498" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">5</text>
+                <!-- ピルラベル -->
+                <rect class="edge-pill" x="356" y="132" width="76" height="22" rx="11" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2" />
+                <text x="394" y="147" text-anchor="middle" class="svg-text-pill" fill="#0284c7">1→5 マージ</text>
+              </g>
+
+              <!-- 矢印 2: ⑥ 実行時 settings.set() 上書き -->
+              <g class="svg-node svg-edge" data-node="edge-runtime-set">
+                <path d="M 900 274 L 788 274 M 846 274 L 846 146 L 788 146 M 846 274 L 846 398 L 788 398" fill="none" stroke="transparent" stroke-width="14" />
+                <path class="edge-line" d="M 900 274 L 788 274" fill="none" stroke="#e11d48" stroke-width="2.4" marker-end="url(#m-rose)" />
+                <path class="edge-line" d="M 846 274 L 846 146 L 788 146" fill="none" stroke="#e11d48" stroke-width="2.2" marker-end="url(#m-rose)" />
+                <path class="edge-line" d="M 846 274 L 846 398 L 788 398" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#m-rose)" />
+                <rect class="edge-pill" x="802" y="242" width="88" height="22" rx="11" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.2" />
+                <text x="846" y="257" text-anchor="middle" class="svg-text-pill" fill="#e11d48">⑥ 実行時 set()</text>
+              </g>
+
+              <!-- 矢印 3: /persistent 次フレーム自動書出 -->
+              <g class="svg-node svg-edge" data-node="edge-persist-save">
+                <path d="M 456 286 L 344 286" fill="none" stroke="transparent" stroke-width="14" />
+                <path class="edge-line" d="M 456 286 L 344 286" fill="none" stroke="#7c3aed" stroke-width="2.8" marker-end="url(#m-purple)" />
+                <rect class="edge-pill" x="348" y="294" width="104" height="22" rx="11" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.3" />
+                <text x="400" y="309" text-anchor="middle" class="svg-text-pill" fill="#7c3aed">次フレーム 15ms</text>
+              </g>
+
+              <!-- 矢印 4: /defaults 非保存遮断 (✕) -->
+              <g class="svg-node svg-edge" data-node="edge-defaults-block">
+                <path d="M 456 446 L 398 446" fill="none" stroke="transparent" stroke-width="16" />
+                <path class="edge-line" d="M 456 446 L 406 446" fill="none" stroke="#d97706" stroke-width="2.2" stroke-dasharray="5 3" />
+                <circle cx="394" cy="446" r="11" fill="#ffe4e6" stroke="#e11d48" stroke-width="2" />
+                <text x="394" y="450" text-anchor="middle" fill="#e11d48" font-size="12" font-weight="700">✕</text>
+                <rect class="edge-pill" x="356" y="462" width="84" height="20" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.2" />
+                <text x="398" y="476" text-anchor="middle" class="svg-text-pill" fill="#d97706">JSON 非保存</text>
+              </g>
+
+              <!-- 矢印 5: 操作 A（UI 個別リセット書き戻し + USD 削除） -->
+              <g class="svg-node svg-edge" data-node="edge-ui-reset">
+                <path d="M 900 104 L 826 104 L 826 446 L 788 446 M 620 368 L 620 338 M 764 368 L 764 182 M 826 168 L 870 168 L 870 436 L 896 436" fill="none" stroke="transparent" stroke-width="14" />
+                <!-- UI -> /defaults 参照 -->
+                <path class="edge-line" d="M 900 104 L 826 104 L 826 446 L 788 446" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#m-green)" />
+                <!-- /defaults -> /persistent および 通常キーへ書き戻し -->
+                <path class="edge-line" d="M 620 368 L 620 338" fill="none" stroke="#059669" stroke-width="2.8" marker-end="url(#m-green)" />
+                <path class="edge-line" d="M 764 368 L 764 182" fill="none" stroke="#059669" stroke-width="2.8" marker-end="url(#m-green)" />
+                <!-- UI (Physics Stage Settings) -> USD customLayerData 削除 -->
+                <path class="edge-line" d="M 900 168 L 866 168 L 866 436 L 896 436" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#m-green)" />
+                <rect class="edge-pill" x="534" y="340" width="172" height="22" rx="11" fill="#d1fae5" stroke="#059669" stroke-width="1.3" />
+                <text x="620" y="355" text-anchor="middle" class="svg-text-pill" fill="#059669">操作 A：退避既定値を書き戻し</text>
+                <rect class="edge-pill" x="794" y="314" width="98" height="32" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.2" />
+                <text x="843" y="328" text-anchor="middle" class="svg-text-pill" fill="#059669">Physics Stage:</text>
+                <text x="843" y="341" text-anchor="middle" class="svg-text-pill" fill="#059669">USD キー削除</text>
+              </g>
+
+              <!-- 矢印 6: 操作 B（--reset-user 読込遮断 & バックアップなし上書き） -->
+              <g class="svg-node svg-edge" data-node="edge-reset-user">
+                <path d="M 456 324 L 344 324 M 366 264 L 394 264" fill="none" stroke="transparent" stroke-width="14" />
+                <!-- ③ 読込遮断 ✕ -->
+                <circle cx="378" cy="264" r="11" fill="#ffe4e6" stroke="#e11d48" stroke-width="2" />
+                <text x="378" y="268" text-anchor="middle" fill="#e11d48" font-size="12" font-weight="700">✕</text>
+                <!-- バックアップなし上書き矢印 -->
+                <path class="edge-line" d="M 456 324 L 344 324" fill="none" stroke="#e11d48" stroke-width="2.8" marker-end="url(#m-rose)" />
+                <rect class="edge-pill" x="344" y="330" width="112" height="32" rx="8" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.3" />
+                <text x="400" y="344" text-anchor="middle" class="svg-text-pill" fill="#e11d48">バックアップなし上書き</text>
+                <text x="400" y="357" text-anchor="middle" class="svg-text-pill" fill="#e11d48">拡張 23 件消失</text>
+              </g>
+            </svg>
+          </div>
+
+          <div id="fig2-inspector" class="inspector-panel" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 前後ページャ -->
+      <nav class="page-pager" aria-label="前後ページ移動">
+        <a class="pager-link" href="index.html">← トップ：全体マップへ戻る</a>
+        <a class="pager-link" href="02_runtime_lifecycle.html">次へ：02 反映タイミング 5 類型・UI の罠・API →</a>
+      </nav>
+    </main>
+
+    <aside id="page-toc" class="page-toc" aria-label="ページ内目次"></aside>
+  </div>
+
+  <script src="assets/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* 図 1：Omniverse Kit 4 層構成インスペクタ定義 */
+      const FIG1_ITEMS = {
+        "layer-kernel": {
+          accent: "blue",
+          badge: "第 1 層（核）",
+          badgeClass: "badge-exp",
+          status: "確定",
+          statusClass: "status-confirmed",
+          title: "❶ kit.exe（Omniverse Kit カーネル核）",
+          summary: "Carbonite 基盤・階層型辞書（carb.dictionary）・設定インターフェース（carb.settings）・拡張機能マネージャー・Python 3.12 ランタイムを提供する実行本体です。単体では GUI や物理機能を持たず、外部から渡される .kit ファイルに従って拡張機能を組み立てます。",
+          keys: ["/app/tokens/kit", "/app/userConfigPath", "/app/settings/persistent"],
+          source: "C:\\isaacsim-6.2.0\\kit\\kit.exe、C:\\isaacsim-6.2.0\\kit\\kernel\\config\\kit-core.json",
+          measurement: "Applied configs ログの先頭（1 番目）として kit-core.json が最初に読み込まれることを確認（V-04）。",
+          pitfall: "kit-core.json は配布物側の基礎定義であるため直接編集せず、上書きは .kit ファイル・user.toml・CLI 引数で行います。"
+        },
+        "layer-ext": {
+          accent: "green",
+          badge: "第 2 層（部品）",
+          badgeClass: "badge-handson",
+          status: "確定",
+          statusClass: "status-confirmed",
+          title: "❷ extension.toml（各拡張機能の部品定義）",
+          summary: "機能単位の部品（omni.physx、omni.hydra.rtx、omni.kit.loop-isaac、自作の myext.* など）が持つマニフェストです。[dependencies] で依存拡張機能を、[settings] で部品固有の carb.settings 基本既定値を宣言します。",
+          keys: ["/exts/<拡張機能名>/...", "/app/runLoops/main/rateLimitFrequency"],
+          source: "C:\\isaacsim-6.2.0\\exts\\omni.kit.loop-isaac\\config\\extension.toml:30-34 など各拡張の config/extension.toml",
+          measurement: "omni.kit.loop-isaac の extension.toml では rateLimitEnabled=true・rateLimitFrequency=120 が基本既定値として定義されています。",
+          pitfall: "extension.toml の [settings] に書かずコード内から直接 settings.get() を呼ぶ設定も存在するため、全設定を把握するには実機ダンプ（06 ダンプビューア）の確認が有効です。"
+        },
+        "layer-kit": {
+          accent: "purple",
+          badge: "第 3 層（設計図）",
+          badgeClass: "badge-cheat",
+          status: "確定",
+          statusClass: "status-confirmed",
+          title: "❸ .kit ファイル（アプリケーション設計図）",
+          summary: "有効化する拡張機能群とアプリ用途別の初期設定上書き値を束ねる単一ファイル形式の設計図です。isaacsim.exp.full.kit は [dependencies] で isaacsim.exp.base.kit を継承し、レート制限やウィンドウタイトル等をアプリ用途に合わせて上書きします。",
+          keys: ["/app/settings/persistent", "/app/runLoops/main/rateLimitEnabled", "/isaac/startup/ros_bridge_extension"],
+          source: "C:\\isaacsim-6.2.0\\apps\\isaacsim.exp.base.kit:206-210、isaacsim.exp.full.kit:10, 159-177、isaacsim.exp.base.python.kit:18",
+          measurement: "isaacsim.exp.base.kit は settings.persistent=true（full.kit が継承）、isaacsim.exp.base.python.kit は settings.persistent=false と設計が分かれています（V-02）。",
+          pitfall: ".kit ファイル内では [settings.app] のように [settings.*] の下に設定を記述します。user.toml と構文が異なる点に注意してください。"
+        },
+        "layer-cli": {
+          accent: "amber",
+          badge: "第 4 層（起動窓口）",
+          badgeClass: "badge-howto",
+          status: "確定",
+          statusClass: "status-confirmed",
+          title: "❹ .bat ラッパー / CLI 引数（起動窓口）",
+          summary: "Windows 環境でパスや環境変数を整えたうえで kit.exe と対象の .kit ファイルを呼び出す起動窓口です。--/path/key=value、--merge-config（-m）、--reset-user などのコマンドライン引数を渡して起動時の設定を最優先で上書きします。",
+          keys: ["--/path/to/key=value", "--merge-config", "--reset-user"],
+          source: "C:\\isaacsim-6.2.0\\isaac-sim.bat、python.bat、kit\\dev\\include\\carb\\extras\\AppConfig.h:331-406",
+          measurement: "CLI 引数は user.config.json および user.toml の両方より後から適用され、起動時設定の中で最強であることを V-04 で確認済みです。",
+          pitfall: "CLI で --/k=null や --/k=None を渡してもキー削除や None 化にはならず文字列 'null'・'None' になります（V-04 実測）。"
+        }
+      };
+
+      /* 図 2：全 11 ノード + 主要 6 矢印インスペクタ定義 */
+      const FIG2_ITEMS = {
+        "disk-core": {
+          accent: "green",
+          badge: "ディスク層・優先順 1（最弱）",
+          badgeClass: "badge-handson",
+          status: "V-01・V-04 確定",
+          statusClass: "status-confirmed",
+          title: "① kit-core.json / extension.toml（真の最後の砦）",
+          summary: "カーネル基本設定（kit-core.json）と有効化済み各拡張機能の extension.toml [settings] が最初に読み込まれます。メモリ上の /defaults が破損しても、ディスク上のこれら原本が残っているため再起動で初期状態へ戻せます。",
+          keys: ["/app/userConfigPath", "/exts/<拡張機能名>/..."],
+          source: "C:\\isaacsim-6.2.0\\kit\\kernel\\config\\kit-core.json:121, 225-250、各拡張の config/extension.toml",
+          measurement: "Applied configs ログの先頭（1 番目）に kit-core.json が記録されることを確認（V-04）。",
+          pitfall: "配布パッケージ内の原本を直接書き換えると再起動時の復旧基準自体が変わってしまうため、個別変更は上位層で行います。"
+        },
+        "disk-kit": {
+          accent: "green",
+          badge: "ディスク層・優先順 2",
+          badgeClass: "badge-handson",
+          status: "V-02・V-04 確定",
+          statusClass: "status-confirmed",
+          title: "② .kit ファイル（isaacsim.exp.base.kit → full.kit）",
+          summary: "アプリの設計図として、拡張機能の既定値をアプリ用途別に上書きします。isaacsim.exp.full.kit は isaacsim.exp.base.kit を依存元として継承し、rateLimitEnabled や固定タイムステップ等を上書きします。",
+          keys: ["/app/settings/persistent", "/app/runLoops/main/rateLimitEnabled", "/app/useFabricSceneDelegate"],
+          source: "C:\\isaacsim-6.2.0\\apps\\isaacsim.exp.base.kit:206-210、apps\\isaacsim.exp.full.kit:10, 159-177",
+          measurement: "Applied configs の 2 番目として isaacsim.exp.full.kit が適用されることを確認（V-04）。",
+          pitfall: "Python 用アプリの isaacsim.exp.base.python.kit:18 では settings.persistent = false になっており、GUI 版と永続化挙動が異なります。"
+        },
+        "disk-userjson": {
+          accent: "purple",
+          badge: "ディスク層・優先順 3",
+          badgeClass: "badge-cheat",
+          status: "V-02・V-03・V-04 確定",
+          statusClass: "status-confirmed",
+          title: "③ user.config.json（/persistent 永続ファイル）",
+          summary: "前回セッションの /persistent 配下のみを JSON 形式で保存しているユーザー永続設定ファイルです。/app/settings/loadUserConfig=True のときに 3 番目として読み込まれます。",
+          keys: ["/app/userConfigPath", "/app/settings/loadUserConfig", "/app/settings/persistent"],
+          source: "kit-core.json:121（${data}/user.config.json）、基準環境実パス C:\\Users\\TaskM\\AppData\\Local\\ov\\data\\Kit\\Isaac-Sim Full\\6.2\\user.config.json",
+          measurement: "V-04 の Applied configs で 3 番目に読まれ、4 番目の user.toml より優先順位が低いことが確定。V-03 では --reset-user によりバックアップなしで 125,820 bytes → 121,261 bytes へ上書きされました。",
+          pitfall: "/persistent 配下には Extension Manager で有効化した拡張機能一覧（/persistent/app/exts/enabled）も含まれるため、不用意に上書きすると環境構築が消えます。"
+        },
+        "disk-usertoml": {
+          accent: "amber",
+          badge: "ディスク層・優先順 4",
+          badgeClass: "badge-howto",
+          status: "V-04 反証修正",
+          statusClass: "status-refuted",
+          title: "④ user.toml / kit.config.toml（ユーザー・システム TOML）",
+          summary: "${app_documents}/user.toml・${shared_documents}/user.toml・C:\\ProgramData\\NVIDIA Corporation\\kit\\kit.config.toml 等が存在する場合に順次マージされます。実機検証により user.config.json より後に読み込まれ優先されることが確定しました。",
+          keys: ["/app/tokens/app_documents", "/app/tokens/shared_documents"],
+          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h:139-199、V-04 実測ログ run5_v04.log:35-36",
+          measurement: "衝突テストで /persistent/test_verify/prio_conflict_top が user.config.json ではなく user.toml 側の値 \"from_user_toml_top\" になりました。",
+          pitfall: "① [settings.*] ラッパーを付けない、② BOM なし UTF-8 で保存する、③ OneDrive 連携時は OneDrive\\ドキュメント配下へ解決される点に注意が必要です。"
+        },
+        "disk-cli": {
+          accent: "rose",
+          badge: "ディスク層・優先順 5（起動時最強）",
+          badgeClass: "badge-howto",
+          status: "V-04 確定",
+          statusClass: "status-confirmed",
+          title: "⑤ CLI 引数（--/path/key=value・--merge-config・--reset-user）",
+          summary: "起動コマンドで渡す上書き指定です。kit-core.json・.kit・user.config.json・user.toml のすべてに勝利します。--merge-config（-m）で外部設定ファイルを追加マージすることもできます。",
+          keys: ["--/path/to/key=value", "--/app/settings/persistent=false", "--/app/settings/loadUserConfig=false", "--reset-user"],
+          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h:331-406（applyCmdLineOverrides）",
+          measurement: "prio_cli=from_cli が user.toml と user.config.json の両方に勝利。--/k=1 は bool ではなく int 型、--/k=null は文字列 'null' になることを確認（V-04）。",
+          pitfall: "CLI 構文だけで既存キーを削除または None 化する方法は存在しません。PowerShell から JSON オブジェクトを渡す場合はクォート剥がれにも注意が必要です。"
+        },
+        "mem-normal": {
+          accent: "blue",
+          badge: "メモリ層・非永続",
+          badgeClass: "badge-exp",
+          status: "V-01・V-02 確定",
+          statusClass: "status-confirmed",
+          title: "通常キー領域（/app・/physics・/rtx・/exts 等）",
+          summary: "/persistent 以外の全設定キーを保持するメモリ上の辞書領域です。実行中の変更は即座にメモリへ反映されますが、user.config.json へは保存されず、通常再起動でディスク原本の値へ戻ります。",
+          keys: ["/app/runLoops/main/rateLimitFrequency", "/physics/updateToUsd", "/rtx/ecoMode/enabled"],
+          source: "SettingsUtils.h:18（自動保存対象は /persistent のみに限定）",
+          measurement: "再起動（V-01 Run 2・V-02）により、非 /persistent キーの変更は完全に消去されて初期状態へ戻ることを確認。",
+          pitfall: "メモリ上の値を書き換えても、設定側の参照タイミング（起動時 1 回固定・ステージ開閉時等）によっては実行中の挙動が即座に変わらない場合があります（詳細は 02 ページ）。"
+        },
+        "mem-persistent": {
+          accent: "purple",
+          badge: "メモリ層・自動保存対象",
+          badgeClass: "badge-cheat",
+          status: "V-02 確定",
+          statusClass: "status-confirmed",
+          title: "永続名前空間（/persistent/...）",
+          summary: "Kit が自動的に user.config.json へ保存する唯一の名前空間です。UI の設定変更や有効化済み拡張機能リスト、カスタム拡張フォルダ設定などが格納されます。",
+          keys: ["/persistent/app/exts/enabled", "/persistent/app/exts/userFolders", "/persistent/physics/resetOnStop"],
+          source: "kit\\dev\\include\\omni\\kit\\SettingsUtils.h:18（#define PERSISTENT_SETTINGS_PREFIX \"/persistent\"）",
+          measurement: "settings.set() 直後（frame=0, 0.0 ms）はまだ未書き出しで、1 回目の next_update_async() 完了時（frame=1, 15.0 ms）に user.config.json へ書き出されます（V-02）。",
+          pitfall: "テストやバッチ実行で /persistent を触る場合は、--/app/settings/persistent=false と --/app/settings/loadUserConfig=false の両方を付けて環境汚染を防ぎます。"
+        },
+        "mem-defaults": {
+          accent: "amber",
+          badge: "メモリ層・退避コピー",
+          badgeClass: "badge-howto",
+          status: "V-01 確定",
+          statusClass: "status-confirmed",
+          title: "既定値退避コピー（/defaults/...・/rtx-defaults/...）",
+          summary: "ISettings に getDefault() が存在しないため、各拡張機能が UI リセット用にメモリ上へ確保している作業用コピーです。PhysX 系は先頭に /defaults、RTX 系は先頭セグメント末尾に -defaults を付けます。",
+          keys: ["/defaults/physics/updateToUsd", "/defaults/persistent/physics/...", "/rtx-defaults/ecoMode/enabled", "/rtx-flags/..."],
+          source: "ISettings2.h:1075-1255、PhysXSettings.cpp:89, 129-134, 156-200、RtxSettings.h:58-70",
+          measurement: "書き込みロックはなく settings.set() で False へ上書きでき、直後の UI リセットは上書き後の False を復元しました。ただし user.config.json には非保存（has_defaults_top=False, has_rtx_defaults_top=False）であり、再起動で True へ完全復旧しました（V-01）。",
+          pitfall: "デバッグスクリプトで誤って /defaults や /rtx-defaults へ set() すると、そのセッション中のリセット基準が狂います。"
+        },
+        "actor-ui": {
+          accent: "blue",
+          badge: "実行時アクター",
+          badgeClass: "badge-exp",
+          status: "V-03 確定",
+          statusClass: "status-confirmed",
+          title: "UI（Preferences / Render Settings / Physics UI）",
+          summary: "利用者が設定を変更・リセットする画面群です。Preferences の一般ページには個別行リセットボタンがなく、Preferences ウィンドウの「Reset to Default」ボタンは --reset-user 付き再起動を実行します。個別リセットは Render Settings と Physics UI が個別に実装しています。",
+          keys: ["RestoreDefaultRenderSetting", "RestoreDefaultRenderSettingSection", "Reset to Default", "Reset Physics Preferences"],
+          source: "preferences/scripts/pages/globals.py:13-66、settings_widget_builder.py:80-103、physxui/scripts/settings.py:103-106, 161-283",
+          measurement: "Preferences の Reset to Default は確認ダイアログ後に restart_kit(sys.argv + [\"--reset-user\"]) と post_quit() を呼び出します（V-03）。",
+          pitfall: "UI 画面によって「個別メモリ書き戻し」か「user.config.json 全体の初期化」かがまったく異なるため、押下前に作用先を意識する必要があります。"
+        },
+        "actor-code": {
+          accent: "rose",
+          badge: "実行時アクター・優先順 6（最強）",
+          badgeClass: "badge-howto",
+          status: "V-01・V-04 確定",
+          statusClass: "status-confirmed",
+          title: "⑥ Python / C++ 拡張機能（settings.set()）",
+          summary: "アプリ起動後に動作する拡張機能やスクリプトが settings.set() を呼ぶと、CLI 引数で指定した値を含めてメモリ上の任意のキーを上書きできます。一部拡張機能は環境変数（ISAACSIM_ASSET_ROOT 等）を優先採用します。",
+          keys: ["carb.settings.get_settings().set()", "carb.settings.get_settings().set_default()"],
+          source: "ISettings2.h:1075-1255（set_default はキー未存在時のみ書込、set は無条件上書き）",
+          measurement: "起動時に CLI から \"from_cli\" を設定したキーが、実行中の settings.set() で \"from_runtime_set\" へ上書きされることを確認（V-04）。",
+          pitfall: "初期化コードが set_default() ではなく set() を無条件に呼ぶと、利用者が CLI や user.toml で指定した設定を握りつぶす原因になります。"
+        },
+        "actor-usd": {
+          accent: "green",
+          badge: "実行時アクター・ステージ層",
+          badgeClass: "badge-handson",
+          status: "V-03 確定",
+          statusClass: "status-confirmed",
+          title: "USD Stage（customLayerData[\"physicsSettings\"]）",
+          summary: "Physics Stage Settings の値は USD ルートレイヤの customLayerData[\"physicsSettings\"] にも保存されます。Physics Stage Settings ウィンドウの個別リセットを押すと、該当キーがここから削除されます。",
+          keys: ["/physics/updateToUsd", "/physics/resetOnStop"],
+          source: "C:\\isaacsim-6.2.0\\extscache\\omni.physx.ui-110.4.4+110.4.0.wx64.r.cp312.u7f4\\omni\\physxui\\scripts\\settings.py:161-283",
+          measurement: "Physics Stage Settings の個別リセットは、USD 側の該当キー削除と reset_settings_in_stage() による /defaults からの書き戻しを両方実行します（V-03）。",
+          pitfall: "Render Settings の個別リセットや --reset-user では開いている USD ファイル内の customLayerData は削除されません。"
+        },
+        "edge-load-order": {
+          accent: "blue",
+          badge: "矢印・読み込み順（1 → 5）",
+          badgeClass: "badge-exp",
+          status: "V-04 反証修正",
+          statusClass: "status-refuted",
+          title: "起動時マージ順序：1 → 2 → 3 → 4 → 5（後勝ち上書き）",
+          summary: "ConfigLoadHelper が ① kit-core.json / extension.toml → ② .kit → ③ user.config.json → ④ user.toml / kit.config.toml → ⑤ CLI 引数の順に UpdateAction::eOverwrite で上書きマージし、メモリ層を構築します。通常再起動（操作 C）でもこの経路でメモリ全体を再構築します。",
+          keys: ["/app/settings/loadUserConfig", "--merge-config"],
+          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h:139-199, 252-272, 331-406、run5_v04.log:35-36",
+          measurement: "実機 Applied configs ログにより ③ user.config.json の後に ④ user.toml がマージされることが確定しました（V-04）。",
+          pitfall: "user.toml に /persistent キーを書くと、GUI 上で変更して user.config.json に保存した値が次回起動時に user.toml で再び上書きされます。"
+        },
+        "edge-runtime-set": {
+          accent: "rose",
+          badge: "矢印・実行時上書き（優先順 6）",
+          badgeClass: "badge-howto",
+          status: "V-01・V-04 確定",
+          statusClass: "status-confirmed",
+          title: "⑥ 実行時 settings.set() によるメモリ層への直接書き込み",
+          summary: "Python スクリプトや C++ 拡張機能の settings.set() は、通常キー領域・/persistent 領域だけでなく、書き込みロックがない /defaults・/rtx-defaults 領域にも直接書き込めます。",
+          keys: ["settings.set(path, value)"],
+          source: "ISettings2.h:1075-1255",
+          measurement: "V-01 で /defaults/physics/updateToUsd と /rtx-defaults/ecoMode/enabled への上書きが例外なく通ること、V-04 で CLI 指定値への上書きが通ることを確認。",
+          pitfall: "/defaults や /rtx-defaults を誤って上書きしないよう、コード側でパス接頭辞を確認してください。"
+        },
+        "edge-persist-save": {
+          accent: "purple",
+          badge: "矢印・自動永続化",
+          badgeClass: "badge-cheat",
+          status: "V-02 確定",
+          statusClass: "status-confirmed",
+          title: "/persistent → user.config.json 次フレーム自動書出（15.0 ms）",
+          summary: "/app/settings/persistent=True の環境では、メモリ上の /persistent 配下を変更すると、同一フレーム内（0.0 ms）では書き出されず、直後の 1 フレーム目のメインループ更新完了時（実測 15.0 ms）に user.config.json へ自動保存されます。",
+          keys: ["/app/settings/persistent", "/app/userConfigPath"],
+          source: "SettingsUtils.h:18、kit-core.json:121、isaacsim.exp.base.kit:206（書き出し実行本体は非公開バイナリ omni.kit.app.plugin.dll のため実機計測で確定）",
+          measurement: "frame=0 (0.0 ms): mtime_changed=False, has_key=False → frame=1 (15.0 ms): mtime_changed=True, has_key=True（V-02）。",
+          pitfall: "終了時一括保存ではないため、クラッシュしても直前フレーム以前の変更はディスクへ残ります。"
+        },
+        "edge-defaults-block": {
+          accent: "amber",
+          badge: "遮断・非保存保護",
+          badgeClass: "badge-handson",
+          status: "V-01 確定",
+          statusClass: "status-confirmed",
+          title: "/defaults・*-defaults は user.config.json へ一切保存されない",
+          summary: "自動保存の対象は /persistent 名前空間のみであるため、/defaults/... や /rtx-defaults/... を実行中に誤って書き換えても user.config.json へは一切書き出されません。その結果、アプリを再起動すればディスク原本から確実に復旧します。",
+          keys: ["/defaults/...", "/rtx-defaults/..."],
+          source: "SettingsUtils.h:18、V-01 実測ログ",
+          measurement: "V-01 Run 1 で /defaults と /rtx-defaults を上書きした後の user.config.json を検査した結果、has_defaults_top=False・has_rtx_defaults_top=False を確認。",
+          pitfall: "同じセッションが継続している間だけは書き換え後の値が UI リセットで使われるため、破損に気づいたらアプリを再起動してください。"
+        },
+        "edge-ui-reset": {
+          accent: "green",
+          badge: "矢印・操作 A（UI 個別リセット）",
+          badgeClass: "badge-handson",
+          status: "V-01・V-03 確定",
+          statusClass: "status-confirmed",
+          title: "操作 A：退避コピーからの書き戻し（Render / Physics）",
+          summary: "Render Settings の個別・セクションリセットは /rtx-defaults/... から /rtx/... へ、Physics のリセットは /defaults/<path> から本体キーへ値を書き戻します。さらに Physics Stage Settings では USD ルートレイヤの customLayerData[\"physicsSettings\"] から該当キーも削除します。",
+          keys: ["RestoreDefaultRenderSetting", "RestoreDefaultRenderSettingSection", "reset_settings_in_preferences", "reset_settings_in_stage"],
+          source: "rendersettingsdefaults.py:52-74、rtx_settings_widget.py:304-305、PhysXSettings.cpp:213-293、physxui/scripts/settings.py:103-106, 161-283",
+          measurement: "V-01 で書き戻し元がメモリ上の /defaults・/rtx-defaults であることを実証。/persistent/physics/... への書き戻しは次フレームで user.config.json にも反映されます。",
+          pitfall: "ディスク原本から直接読み直すのではなくメモリ上の退避コピーからコピーするため、退避コピー自体が書き換えられていると正しい初期値には戻りません。"
+        },
+        "edge-reset-user": {
+          accent: "rose",
+          badge: "矢印・操作 B（--reset-user）",
+          badgeClass: "badge-howto",
+          status: "V-03 確定",
+          statusClass: "status-confirmed",
+          title: "操作 B：既存 user.config.json の読込遮断とバックアップなし上書き",
+          summary: "Preferences の「Reset to Default」または CLI の --reset-user で起動すると、既存の user.config.json を読み込まずにディスク原本から起動し、起動完了時点で既存の user.config.json を既定の /persistent ツリーで上書きします。",
+          keys: ["--reset-user", "/persistent/app/exts/enabled", "/persistent/app/exts/userFolders"],
+          source: "omni/kit/window/preferences/scripts/pages/globals.py:13-66（L24 restart_kit(sys.argv + [\"--reset-user\"])）",
+          measurement: "V-03 実測で自動バックアップが作られないこと、125,820 bytes → 121,261 bytes へ上書きされ有効化済み拡張 23 件と userFolders が消失することを確認。exts/ や pip3-envs/ は残存。",
+          pitfall: "取り消し手段がないため、実行前に必ず user.config.json を手動コピーして退避してください。"
+        }
+      };
+
+      /* 図 2 モード定義（表示ノード・表示エッジ・説明文・既定選択） */
+      const FIG2_MODES = {
+        "boot": {
+          nodes: ["disk-core", "disk-kit", "disk-userjson", "disk-usertoml", "disk-cli", "mem-normal", "mem-persistent", "mem-defaults", "actor-code"],
+          edges: ["edge-load-order", "edge-runtime-set"],
+          focusId: "edge-load-order",
+          summaryHtml: "<strong>通常起動・読み込み順（および操作 C：通常再起動）：</strong>ディスク層の ①→②→③→④→⑤ の順で上書きマージしてメモリ層を構築します（V-04 実測で ④ <code>user.toml</code> は ③ <code>user.config.json</code> より後にマージ）。通常再起動時は非永続キーと <code>/defaults</code> の破損がすべて消去され、原本から再構築されます。"
+        },
+        "persist": {
+          nodes: ["disk-userjson", "mem-persistent", "mem-defaults", "actor-code"],
+          edges: ["edge-persist-save", "edge-defaults-block"],
+          focusId: "edge-persist-save",
+          summaryHtml: "<strong><code>/persistent</code> 永続化（V-01・V-02 確定）：</strong>自動保存の対象は <code>/persistent</code> 配下のみで、変更後の次フレーム更新完了時（実測 <code>15.0 ms</code>）に <code>user.config.json</code> へ書き出されます。一方、<code>/defaults</code>・<code>/rtx-defaults</code> は非保存で保護されています。"
+        },
+        "ui-reset": {
+          nodes: ["mem-normal", "mem-persistent", "mem-defaults", "actor-ui", "actor-usd"],
+          edges: ["edge-ui-reset"],
+          focusId: "edge-ui-reset",
+          summaryHtml: "<strong>操作 A：UI 個別リセット（Render / Physics）：</strong>メモリ上の <code>/defaults</code>・<code>/rtx-defaults</code> から本体キーへ値を書き戻します。Physics Stage Settings の個別リセットでは、あわせて USD ルートレイヤの <code>customLayerData[\"physicsSettings\"]</code> から該当キーも削除します。"
+        },
+        "reset-user": {
+          nodes: ["disk-core", "disk-kit", "disk-userjson", "disk-cli", "mem-persistent", "actor-ui"],
+          edges: ["edge-reset-user"],
+          focusId: "edge-reset-user",
+          summaryHtml: "<strong>操作 B：<code>--reset-user</code> 起動（Preferences の Reset to Default）：</strong>既存の <code>user.config.json</code> の読み込みを遮断してディスク原本から起動し、起動完了時に <strong>バックアップなしで既定の <code>/persistent</code> ツリーを上書き</strong> します（有効化済み拡張 23 件も消失）。"
+        }
+      };
+
+      document.addEventListener("DOMContentLoaded", function () {
+        if (!window.CarbDocs) return;
+
+        /* 図 1 インスペクタ初期化 */
+        window.CarbDocs.initInspector({
+          svgId: "fig1-svg",
+          inspectorId: "fig1-inspector",
+          items: FIG1_ITEMS,
+          defaultId: "layer-kernel"
+        });
+
+        /* 図 2 インスペクタ初期化 */
+        const fig2Inspector = window.CarbDocs.initInspector({
+          svgId: "fig2-svg",
+          inspectorId: "fig2-inspector",
+          items: FIG2_ITEMS,
+          defaultId: "edge-load-order"
+        });
+
+        /* 図 2 モード切替制御 */
+        const fig2Svg = document.getElementById("fig2-svg");
+        const modeBtns = Array.from(document.querySelectorAll("[data-fig2-mode]"));
+        const modeSummary = document.getElementById("fig2-mode-summary");
+        const allFig2Nodes = fig2Svg ? Array.from(fig2Svg.querySelectorAll("[data-node]")) : [];
+
+        function applyFig2Mode(modeKey, selectFocus) {
+          const cfg = FIG2_MODES[modeKey];
+          if (!cfg) return;
+          const activeSet = new Set(cfg.nodes.concat(cfg.edges));
+
+          allFig2Nodes.forEach(function (el) {
+            const isHit = activeSet.has(el.dataset.node);
+            el.classList.toggle("svg-dim", !isHit);
+          });
+
+          modeBtns.forEach(function (btn) {
+            const isAct = btn.dataset.fig2Mode === modeKey;
+            btn.classList.toggle("is-active", isAct);
+            btn.setAttribute("aria-selected", isAct ? "true" : "false");
+          });
+
+          if (modeSummary) {
+            modeSummary.innerHTML = cfg.summaryHtml;
+          }
+          if (selectFocus && fig2Inspector && cfg.focusId) {
+            fig2Inspector.select(cfg.focusId);
+          }
+        }
+
+        modeBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            applyFig2Mode(btn.dataset.fig2Mode, true);
+          });
+        });
+
+        applyFig2Mode("boot", false);
+      });
+    })();
+  </script>
+</body>
+</html>

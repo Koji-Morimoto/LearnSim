@@ -1,0 +1,2777 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>06 設定一覧インタラクティブビューア | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <link rel="stylesheet" href="assets/theme.css" />
+  <style>
+    /* ==========================================================================
+       06_dump_viewer.html 専用スタイル（ライトテーマ統一・常時アニメーション禁止）
+       ========================================================================== */
+
+    /* 1. データ読み込み＆プライバシーパネル */
+    .loader-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .loader-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .drop-zone {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px 18px;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .drop-zone.is-dragover {
+      border-color: var(--blue);
+      background: var(--blue-bg);
+    }
+
+    .drop-zone-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drop-zone-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .drop-zone-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .drop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .action-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .action-btn.is-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .action-btn.is-primary:hover {
+      background: #0369a1;
+      border-color: #0369a1;
+      color: #ffffff;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .dataset-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .dataset-meta-strip strong {
+      color: var(--text-main);
+    }
+
+    .privacy-box {
+      margin: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .privacy-box ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .privacy-box li {
+      margin-bottom: 4px;
+    }
+
+    /* 2. 検索・フィルタコントロール群 */
+    .filter-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-input-wrap {
+      flex: 1 1 320px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .search-input-wrap .filter-input {
+      width: 100%;
+    }
+
+    .regex-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .regex-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .regex-error {
+      display: none;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--rose-bg);
+      border: 1px solid var(--rose-border);
+      color: var(--rose);
+      font-size: 12.5px;
+      font-family: var(--font-mono);
+    }
+
+    .regex-error.is-visible {
+      display: block;
+    }
+
+    .filter-group-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-group-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dim);
+      min-width: 94px;
+      white-space: nowrap;
+    }
+
+    .prefix-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .diff-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--amber-border);
+      background: var(--amber-bg);
+      color: #92400e;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .diff-toggle-btn:hover {
+      border-color: var(--amber);
+    }
+
+    .diff-toggle-btn.is-active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    .filter-summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--bg-hover);
+    }
+
+    .match-counter {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .match-counter .match-num {
+      color: var(--blue);
+      font-family: var(--font-mono);
+    }
+
+    /* 3. メイン作業領域（ビューア＋クリック連動インスペクタの 2 列） */
+    .viewer-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 430px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .viewer-workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .viewer-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    /* タブバー */
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px 0;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      padding: 9px 16px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      bottom: -1px;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .tab-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .tab-btn.is-active {
+      background: var(--bg-surface);
+      color: var(--blue);
+      border-color: var(--border);
+      border-bottom: 1px solid var(--bg-surface);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.is-active {
+      display: block;
+    }
+
+    /* タブ A：フラット検索テーブル＆ページング */
+    .flat-toolbar,
+    .tree-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .paging-info {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+    }
+
+    .flat-table-scroll {
+      max-height: 680px;
+      overflow: auto;
+    }
+
+    .flat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .flat-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .flat-table tbody tr {
+      cursor: pointer;
+      border-bottom: 1px solid var(--bg-hover);
+      transition: background-color 120ms ease;
+    }
+
+    .flat-table tbody tr:hover {
+      background: #f0f9ff;
+    }
+
+    .flat-table tbody tr.is-selected {
+      background: var(--blue-bg);
+      outline: 2px solid var(--blue);
+      outline-offset: -2px;
+    }
+
+    .flat-table td {
+      padding: 6px 10px;
+      vertical-align: top;
+    }
+
+    .col-key {
+      color: var(--text-main);
+      word-break: break-all;
+      min-width: 240px;
+    }
+
+    .col-val {
+      max-width: 340px;
+      word-break: break-all;
+    }
+
+    .col-type {
+      width: 72px;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .eq-sep {
+      color: var(--text-dim);
+      margin-right: 6px;
+      user-select: none;
+    }
+
+    /* 値の型別カラーコーディング（仕様 1-1 厳守） */
+    .val-bool-true  { color: #059669; font-weight: 700; } /* True = 緑 */
+    .val-bool-false { color: #e11d48; font-weight: 700; } /* False = 赤 */
+    .val-number     { color: #0284c7; font-weight: 600; } /* 数値 = 青 */
+    .val-str        { color: #92400e; }                   /* 文字列 = 茶 */
+    .val-none       { color: #64748b; font-style: italic; } /* None = 灰 */
+    .val-list       { color: #6d28d9; }                   /* list/tuple = 紫 */
+    .val-dict       { color: #0f766e; }                   /* dict = 青緑 */
+
+    /* 推定型バッジ */
+    .type-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      line-height: 1.45;
+    }
+
+    .type-bool  { background: var(--green-bg);  color: #065f46; border-color: var(--green-border); }
+    .type-int   { background: var(--blue-bg);   color: #075985; border-color: var(--blue-border); }
+    .type-float { background: #e0e7ff;          color: #3730a3; border-color: #a5b4fc; }
+    .type-str   { background: #fef3c7;          color: #92400e; border-color: #fcd34d; }
+    .type-list  { background: var(--purple-bg); color: #5b21b6; border-color: var(--purple-border); }
+    .type-dict  { background: #ccfbf1;          color: #115e59; border-color: #5eead4; }
+    .type-None  { background: var(--slate-tag-bg); color: var(--slate-tag); border-color: var(--border-strong); }
+
+    .diff-mini-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: #92400e;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .match-hl {
+      background: #fef08a;
+      color: #0f172a;
+      border-radius: 2px;
+      padding: 0 1px;
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* タブ B：JSON ツリー表示＆整形 JSON テキスト */
+    .tree-status-note {
+      padding: 7px 14px;
+      background: #f0f9ff;
+      border-bottom: 1px solid var(--blue-border);
+      color: #075985;
+      font-size: 12.5px;
+      display: none;
+    }
+
+    .tree-status-note.is-visible {
+      display: block;
+    }
+
+    .tree-container {
+      max-height: 680px;
+      overflow: auto;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      background: var(--bg-surface);
+    }
+
+    .tree-children {
+      padding-left: 18px;
+      border-left: 1px solid var(--bg-hover);
+      margin-left: 6px;
+    }
+
+    .tree-branch-head {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text-main);
+    }
+
+    .tree-branch-head:hover {
+      background: var(--bg-subtle);
+    }
+
+    .tree-caret {
+      display: inline-block;
+      width: 14px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    .tree-branch-name {
+      font-weight: 700;
+      color: #0c4a6e;
+    }
+
+    .tree-key-count {
+      color: var(--text-dim);
+      font-size: 11.5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0 5px;
+    }
+
+    .tree-brace {
+      color: var(--text-dim);
+    }
+
+    .tree-leaf-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .tree-leaf-row:hover {
+      background: #f0f9ff;
+    }
+
+    .tree-leaf-row.is-selected {
+      background: var(--blue-bg);
+      outline: 2px solid var(--blue);
+      outline-offset: -1px;
+    }
+
+    .tree-leaf-key {
+      color: #0f172a;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tree-leaf-colon {
+      color: var(--text-dim);
+    }
+
+    .tree-leaf-val {
+      word-break: break-all;
+    }
+
+    .json-text-panel {
+      display: none;
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+    }
+
+    .json-text-panel.is-visible {
+      display: block;
+    }
+
+    .json-text-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .json-text-area {
+      width: 100%;
+      height: 600px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    /* 4. クリック連動インスペクタパネル */
+    .key-inspector {
+      position: sticky;
+      top: calc(var(--nav-height) + 16px);
+      max-height: calc(100vh - var(--nav-height) - 32px);
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--purple);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 16px 18px;
+    }
+
+    @media (max-width: 1120px) {
+      .key-inspector {
+        position: static;
+        max-height: none;
+      }
+    }
+
+    .key-inspector-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--bg-hover);
+    }
+
+    .key-inspector-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .insp-block {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .insp-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .insp-block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .insp-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-dim);
+      letter-spacing: 0.02em;
+    }
+
+    .insp-pre {
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .insp-value-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .insp-default-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .insp-link-btn {
+      align-self: flex-start;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--blue-border);
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      word-break: break-all;
+      text-align: left;
+    }
+
+    .insp-link-btn:hover {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .insp-note {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .insp-note.is-warn {
+      color: #92400e;
+    }
+
+    .insp-fallback-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: #92400e;
+      font-size: 11px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header id="site-nav" data-current="06"></header>
+
+  <div class="page-shell wide-tool">
+    <main class="page-main">
+      <!-- 1. ヘッダー -->
+      <section class="page-hero">
+        <div class="hero-badges">
+          <span class="badge badge-tool">ツール</span>
+          <span class="status-badge status-confirmed">実機 6,384 キー内蔵・オフライン完結</span>
+        </div>
+        <h1>設定一覧インタラクティブビューア（JSON ツリー ⇄ スラッシュ・フラット検索）</h1>
+        <p class="hero-sub">
+          Isaac Sim 6.2.0（<code>isaacsim.exp.full.kit</code>）の実機ダンプ全 6,384 キーをあらかじめ内蔵した、スタンドアロンの設定検索・閲覧ツールです。1 行 1 キーの高速なスラッシュ検索と折りたたみ可能な整形 JSON ツリーを即座に切り替え、本体と既定値の差分抽出や Python・CLI スニペットの 1 クリックコピーを行えます。
+        </p>
+        <div class="env-strip" aria-label="ツール仕様と内蔵データの前提条件">
+          <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
+          <span class="env-chip">Kit 110.4.0</span>
+          <span class="env-chip">入力対応: .json / .txt 自動判別</span>
+          <span class="env-chip">処理場所: ブラウザ内メモリ完結</span>
+          <span class="env-chip">CLI 生成: V-04 検証ルール準拠</span>
+        </div>
+      </section>
+
+      <!-- 2. データ読み込み＆プライバシー方針 -->
+      <section class="content-section" aria-label="データ読み込みとプライバシー方針">
+        <div class="loader-grid">
+          <div class="drop-zone" id="drop-zone">
+            <div class="drop-zone-head">
+              <span class="drop-zone-title">ローカルダンプファイルの読み込み（ドラッグ＆ドロップ対応）</span>
+              <div class="drop-actions">
+                <input type="file" id="file-input" accept=".json,.txt,application/json,text/plain" hidden />
+                <button type="button" class="action-btn is-primary" id="btn-choose-file">ファイルを選択</button>
+                <button type="button" class="action-btn" id="btn-reset-initial">初期内蔵データへ戻す</button>
+              </div>
+            </div>
+            <p class="drop-zone-desc">
+              <a href="04_handson_howto.html">04 ハンズオン・ハウツー</a> の <code>export_carb_settings_json()</code> が出力した整形 JSON（<code>.json</code>）と、<code>export_carb_settings_flat()</code> が出力したスラッシュ・フラット形式（<code>/a/b/c=Value</code> の <code>.txt</code>）の両方を自動で判別して読み込みます。
+            </p>
+            <div class="dataset-meta-strip" id="dataset-status" aria-live="polite">
+              読み込み中...
+            </div>
+          </div>
+
+          <div class="callout callout-info privacy-box">
+            <div class="callout-title">
+              <span class="status-badge status-confirmed">プライバシー保護</span>
+              内蔵データのマスク処理とローカル完結動作
+            </div>
+            <ul>
+              <li>初期内蔵データでは、ローカル環境のプロセス一覧・GPU 固有 ID・ファイル操作履歴を含む 3 キー（<code>/crashreporter/data/nvidia-smi</code>・<code>/crashreporter/data/systemInfo</code>・<code>/persistent/app/omniverse/fileEventHistory</code>）をプレースホルダー文字列へ置換済みです。</li>
+              <li>利用者がドロップまたは選択したローカルファイルはブラウザ内のメモリ上だけで解析・表示され、外部サーバーへは一切送信されません。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 検索・フィルタバー（両表示モード連動） -->
+      <section class="filter-panel" aria-label="設定キーの検索と絞り込み">
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <input
+              type="search"
+              id="search-input"
+              class="filter-input"
+              placeholder="キーワードでキー名・現在値を検索（例: readLights, rateLimit, True, vulkan）"
+              aria-label="キー名および現在値の検索キーワード"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="action-btn" id="btn-clear-search">検索クリア</button>
+          </div>
+          <label class="regex-label" for="regex-toggle">
+            <input type="checkbox" id="regex-toggle" />
+            <span>正規表現モード</span>
+          </label>
+          <button type="button" class="diff-toggle-btn" id="btn-diff-only" aria-pressed="false">
+            <span>本体 vs デフォルト変更済みのみ抽出</span>
+            <span id="diff-count-badge">(0 件)</span>
+          </button>
+        </div>
+
+        <div class="regex-error" id="regex-error" role="alert"></div>
+
+        <div class="filter-group-row" id="prefix-chip-bar" role="group" aria-label="ルートプレフィックス絞り込み">
+          <span class="filter-group-label">ルート絞り込み</span>
+          <button type="button" class="filter-pill is-active" data-prefix="ALL">すべて</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/app">/app</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/physics">/physics</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/rtx">/rtx</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/rtx-defaults">/rtx-defaults</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/persistent">/persistent</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/defaults">/defaults</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/exts">/exts</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/log">/log</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/crashreporter">/crashreporter</button>
+          <button type="button" class="filter-pill prefix-chip" data-prefix="/telemetry">/telemetry</button>
+        </div>
+
+        <div class="filter-group-row" id="type-filter-bar" role="group" aria-label="推定型フィルタ">
+          <span class="filter-group-label">値の種類</span>
+          <button type="button" class="filter-pill is-active" data-type="all">すべて</button>
+          <button type="button" class="filter-pill" data-type="bool">bool</button>
+          <button type="button" class="filter-pill" data-type="number">number</button>
+          <button type="button" class="filter-pill" data-type="str">str</button>
+          <button type="button" class="filter-pill" data-type="list">list/tuple</button>
+          <button type="button" class="filter-pill" data-type="none">None</button>
+          <button type="button" class="filter-pill" data-type="empty_dict">空dict</button>
+        </div>
+
+        <div class="filter-summary-row">
+          <div class="match-counter" id="match-counter" aria-live="polite">
+            全 0 キー中 0 件一致
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="action-btn" id="btn-reset-filters">絞り込みをすべて解除</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. デュアル表示ビューア ＋ クリック連動インスペクタ -->
+      <section class="viewer-workspace" aria-label="設定一覧表示とキー詳細インスペクタ">
+        <!-- デュアルモードビューア本体 -->
+        <div class="viewer-card">
+          <div class="mode-tabs" role="tablist" aria-label="表示モード切替">
+            <button
+              type="button"
+              role="tab"
+              id="tab-btn-flat"
+              class="tab-btn is-active"
+              aria-selected="true"
+              aria-controls="panel-flat"
+              data-tab="flat"
+            >
+              スラッシュ・フラット検索（1 行 1 キー）
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-btn-tree"
+              class="tab-btn"
+              aria-selected="false"
+              aria-controls="panel-tree"
+              data-tab="tree"
+            >
+              整形 JSON ツリー表示（階層を眺める用）
+            </button>
+          </div>
+
+          <!-- タブ A：スラッシュ・フラット検索 -->
+          <div id="panel-flat" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-flat">
+            <div class="flat-toolbar">
+              <div class="toolbar-group">
+                <button type="button" class="mode-btn" id="btn-prev-page">前へ</button>
+                <span class="paging-info" id="paging-info">1 / 1 ページ</span>
+                <button type="button" class="mode-btn" id="btn-next-page">次へ</button>
+              </div>
+              <div class="toolbar-group">
+                <button type="button" class="mode-btn" id="btn-toggle-show-all" aria-pressed="false">全件表示に切替（現在: 200 件／ページ）</button>
+              </div>
+            </div>
+
+            <div class="flat-table-scroll" id="flat-table-scroll">
+              <table class="flat-table">
+                <thead>
+                  <tr>
+                    <th>キーパス（クリックで詳細を表示）</th>
+                    <th>現在値（= Value）</th>
+                    <th class="col-type">推定型</th>
+                  </tr>
+                </thead>
+                <tbody id="flat-tbody"></tbody>
+              </table>
+              <div class="empty-state" id="flat-empty" hidden>
+                現在の検索条件および絞り込み条件に一致するキーはありません。条件を変更するか「絞り込みをすべて解除」ボタンを押してください。
+              </div>
+            </div>
+
+            <div class="flat-toolbar" id="flat-footer-bar">
+              <div class="toolbar-group">
+                <button type="button" class="mode-btn" id="btn-prev-page-bottom">前へ</button>
+                <span class="paging-info" id="paging-info-bottom">1 / 1 ページ</span>
+                <button type="button" class="mode-btn" id="btn-next-page-bottom">次へ</button>
+              </div>
+              <span class="paging-info">行をクリックするとキー詳細インスペクタパネルへ反映されます</span>
+            </div>
+          </div>
+
+          <!-- タブ B：整形 JSON ツリー表示 -->
+          <div id="panel-tree" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-tree">
+            <div class="tree-toolbar">
+              <div class="toolbar-group">
+                <button type="button" class="mode-btn" id="btn-tree-collapse-all">すべて折りたたむ</button>
+                <button type="button" class="mode-btn is-active" id="btn-tree-depth-1">深さ 1 まで展開</button>
+                <button type="button" class="mode-btn" id="btn-tree-depth-2">深さ 2 まで展開</button>
+                <button type="button" class="mode-btn" id="btn-tree-expand-matched">検索一致ノードのみ展開</button>
+              </div>
+              <div class="toolbar-group">
+                <button type="button" class="mode-btn" id="btn-toggle-json-text" aria-pressed="false">整形済み JSON テキスト表示</button>
+                <button type="button" class="action-btn" id="btn-download-json">JSON ダウンロード</button>
+              </div>
+            </div>
+
+            <div class="tree-status-note" id="tree-status-note" aria-live="polite"></div>
+
+            <div class="tree-container" id="tree-container"></div>
+
+            <div class="json-text-panel" id="json-text-panel">
+              <div class="json-text-head">
+                <span id="json-text-meta">現在絞り込まれているキーを整形済み JSON 形式で表示しています。</span>
+                <button type="button" class="copy-btn" id="btn-copy-json-text">JSON 全文をコピー</button>
+              </div>
+              <textarea class="json-text-area" id="json-text-area" readonly spellcheck="false" aria-label="整形済み JSON テキスト出力"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- クリック連動インスペクタパネル -->
+        <aside class="key-inspector" id="key-inspector" aria-label="キー詳細インスペクタパネル">
+          <div class="key-inspector-head">
+            <h2 class="key-inspector-title" style="border: none; padding: 0; margin: 0;">キー詳細インスペクタパネル</h2>
+            <span class="badge badge-tool">クリック連動</span>
+          </div>
+
+          <!-- 1. フルパス -->
+          <div class="insp-block">
+            <div class="insp-block-head">
+              <span class="insp-label">1. フルパス</span>
+              <button type="button" class="copy-btn" id="insp-copy-path">コピー</button>
+            </div>
+            <pre class="insp-pre" id="insp-path" data-plain-code="true">-</pre>
+          </div>
+
+          <!-- 2. 現在値と型 -->
+          <div class="insp-block">
+            <div class="insp-block-head">
+              <span class="insp-label">2. 現在値と推定型</span>
+              <button type="button" class="copy-btn" id="insp-copy-val">コピー</button>
+            </div>
+            <div class="insp-value-row" id="insp-type-row"></div>
+            <pre class="insp-pre" id="insp-value" data-plain-code="true">-</pre>
+          </div>
+
+          <!-- 3. 対応するデフォルト値 -->
+          <div class="insp-block">
+            <div class="insp-block-head">
+              <span class="insp-label">3. 対応するデフォルト値（自動検索）</span>
+              <span id="insp-default-badge"></span>
+            </div>
+            <div class="insp-default-box" id="insp-default-body">
+              <span style="color: var(--text-muted);">キーを選択すると対応する <code>/rtx-defaults/...</code> または <code>/defaults/...</code> を自動検索します。</span>
+            </div>
+          </div>
+
+          <!-- 4. Python 読み取りスニペット -->
+          <div class="insp-block">
+            <div class="insp-block-head">
+              <span class="insp-label">4. Python 読み取りスニペット</span>
+              <button type="button" class="copy-btn" id="insp-copy-py-get">コピー</button>
+            </div>
+            <pre class="insp-pre" id="insp-py-get" data-plain-code="true">-</pre>
+          </div>
+
+          <!-- 5. Python 書き込みスニペット -->
+          <div class="insp-block">
+            <div class="insp-block-head">
+              <span class="insp-label">5. Python 書き込みスニペット</span>
+              <button type="button" class="copy-btn" id="insp-copy-py-set">コピー</button>
+            </div>
+            <pre class="insp-pre" id="insp-py-set" data-plain-code="true">-</pre>
+          </div>
+
+          <!-- 6. CLI 起動引数スニペット -->
+          <div class="insp-block">
+            <div class="insp-block-head">
+              <span class="insp-label">6. CLI 起動引数スニペット（V-04 準拠）</span>
+              <button type="button" class="copy-btn" id="insp-copy-cli">コピー</button>
+            </div>
+            <pre class="insp-pre" id="insp-cli" data-plain-code="true">-</pre>
+            <p class="insp-note" id="insp-cli-note"></p>
+          </div>
+        </aside>
+      </section>
+
+      <!-- 5. ページャー -->
+      <nav class="page-pager" aria-label="前後ページ移動">
+        <a class="pager-link" href="05_cheatsheet.html">← 05 チートシート</a>
+        <a class="pager-link" href="index.html">トップへ戻る →</a>
+      </nav>
+    </main>
+  </div>
+
+  <script src="assets/dump_data.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const PAGE_SIZE = 200;
+      const DEFAULT_INITIAL_KEY = "/app/usdrt/population/utils/readLights";
+      const MAX_AUTO_EXPAND_NODES = 1200;
+
+      /* ======================================================================
+         1. Python リテラル安全な再帰下降パーサ（エッジケース対応）
+         ====================================================================== */
+      function parsePythonLiteral(raw) {
+        const s = raw.trim();
+        if (s === "") {
+          return { ok: true, value: "", type: "str", isFallback: false };
+        }
+        if (s === "True") return { ok: true, value: true, type: "bool", isFallback: false };
+        if (s === "False") return { ok: true, value: false, type: "bool", isFallback: false };
+        if (s === "None") return { ok: true, value: null, type: "None", isFallback: false };
+        if (s === "{}") return { ok: true, value: {}, type: "dict", isFallback: false };
+
+        let pos = 0;
+        const len = s.length;
+
+        function skipWs() {
+          while (pos < len) {
+            const ch = s.charCodeAt(pos);
+            if (ch === 32 || ch === 9 || ch === 10 || ch === 13) pos++;
+            else break;
+          }
+        }
+
+        function parseValue() {
+          skipWs();
+          if (pos >= len) throw new Error("unexpected end");
+          const ch = s[pos];
+
+          if (ch === "'" || ch === '"') {
+            return parseString();
+          }
+          if (ch === "(" || ch === "[") {
+            return parseSequence(ch === "(" ? ")" : "]");
+          }
+          if (ch === "{") {
+            return parseDict();
+          }
+          if (s.startsWith("True", pos) && isWordBoundary(pos + 4)) {
+            pos += 4;
+            return { value: true, type: "bool" };
+          }
+          if (s.startsWith("False", pos) && isWordBoundary(pos + 5)) {
+            pos += 5;
+            return { value: false, type: "bool" };
+          }
+          if (s.startsWith("None", pos) && isWordBoundary(pos + 4)) {
+            pos += 4;
+            return { value: null, type: "None" };
+          }
+          return parseNumber();
+        }
+
+        function isWordBoundary(idx) {
+          if (idx >= len) return true;
+          return !/[A-Za-z0-9_]/.test(s[idx]);
+        }
+
+        function parseString() {
+          const quote = s[pos++];
+          let out = "";
+          while (pos < len) {
+            const ch = s[pos++];
+            if (ch === quote) {
+              return { value: out, type: "str" };
+            }
+            if (ch === "\\") {
+              if (pos >= len) throw new Error("unterminated escape");
+              const esc = s[pos++];
+              switch (esc) {
+                case "n": out += "\n"; break;
+                case "r": out += "\r"; break;
+                case "t": out += "\t"; break;
+                case "b": out += "\b"; break;
+                case "f": out += "\f"; break;
+                case "\\": out += "\\"; break;
+                case "'": out += "'"; break;
+                case '"': out += '"'; break;
+                case "0": out += "\0"; break;
+                case "x": {
+                  const hex = s.slice(pos, pos + 2);
+                  if (/^[0-9a-fA-F]{2}$/.test(hex)) {
+                    out += String.fromCharCode(parseInt(hex, 16));
+                    pos += 2;
+                  } else {
+                    out += "\\x";
+                  }
+                  break;
+                }
+                case "u": {
+                  const hex = s.slice(pos, pos + 4);
+                  if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+                    out += String.fromCharCode(parseInt(hex, 16));
+                    pos += 4;
+                  } else {
+                    out += "\\u";
+                  }
+                  break;
+                }
+                case "U": {
+                  const hex = s.slice(pos, pos + 8);
+                  if (/^[0-9a-fA-F]{8}$/.test(hex)) {
+                    out += String.fromCodePoint(parseInt(hex, 16));
+                    pos += 8;
+                  } else {
+                    out += "\\U";
+                  }
+                  break;
+                }
+                default:
+                  out += "\\" + esc;
+              }
+            } else {
+              out += ch;
+            }
+          }
+          throw new Error("unterminated string");
+        }
+
+        function parseSequence(closeChar) {
+          pos++; // consume '(' or '['
+          const arr = [];
+          skipWs();
+          if (pos < len && s[pos] === closeChar) {
+            pos++;
+            return { value: arr, type: "list" };
+          }
+          while (pos < len) {
+            const item = parseValue();
+            arr.push(item.value);
+            skipWs();
+            if (pos < len && s[pos] === ",") {
+              pos++;
+              skipWs();
+              if (pos < len && s[pos] === closeChar) {
+                pos++;
+                return { value: arr, type: "list" };
+              }
+            } else if (pos < len && s[pos] === closeChar) {
+              pos++;
+              return { value: arr, type: "list" };
+            } else {
+              throw new Error("expected comma or " + closeChar);
+            }
+          }
+          throw new Error("unterminated sequence");
+        }
+
+        function parseDict() {
+          pos++; // consume '{'
+          const obj = {};
+          skipWs();
+          if (pos < len && s[pos] === "}") {
+            pos++;
+            return { value: obj, type: "dict" };
+          }
+          while (pos < len) {
+            const k = parseValue();
+            skipWs();
+            if (s[pos] !== ":") throw new Error("expected ':'");
+            pos++;
+            const v = parseValue();
+            obj[String(k.value)] = v.value;
+            skipWs();
+            if (s[pos] === ",") {
+              pos++;
+              skipWs();
+              if (s[pos] === "}") {
+                pos++;
+                return { value: obj, type: "dict" };
+              }
+            } else if (s[pos] === "}") {
+              pos++;
+              return { value: obj, type: "dict" };
+            } else {
+              throw new Error("expected ',' or '}'");
+            }
+          }
+          throw new Error("unterminated dict");
+        }
+
+        function parseNumber() {
+          const rest = s.slice(pos);
+          const specialMatch = rest.match(/^([+-]?(?:inf|nan))(?![A-Za-z0-9_])/i);
+          if (specialMatch) {
+            pos += specialMatch[1].length;
+            const low = specialMatch[1].toLowerCase();
+            const val = low.includes("nan") ? NaN : (low.startsWith("-") ? -Infinity : Infinity);
+            return { value: val, type: "float" };
+          }
+          const hexMatch = rest.match(/^[+-]?0[xX][0-9a-fA-F]+/);
+          if (hexMatch) {
+            pos += hexMatch[0].length;
+            return { value: parseInt(hexMatch[0], 16), type: "int" };
+          }
+          const numMatch = rest.match(/^[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?/);
+          if (!numMatch) {
+            throw new Error("not a number");
+          }
+          const token = numMatch[0];
+          pos += token.length;
+          const isFloat = token.includes(".") || token.includes("e") || token.includes("E");
+          const num = Number(token);
+          if (Number.isNaN(num)) throw new Error("NaN");
+          return { value: num, type: isFloat ? "float" : "int" };
+        }
+
+        try {
+          const res = parseValue();
+          skipWs();
+          if (pos !== len) {
+            throw new Error("trailing chars");
+          }
+          return { ok: true, value: res.value, type: res.type, isFallback: false };
+        } catch (err) {
+          // パース失敗時は例外を投げず安全に生文字列扱いへフォールバックする
+          return { ok: false, value: s, type: "str", isFallback: true };
+        }
+      }
+
+      /* ======================================================================
+         2. 値のフォーマット・等価判定・スニペット生成
+         ====================================================================== */
+      function inferJsType(val) {
+        if (val === null || val === undefined) return "None";
+        if (typeof val === "boolean") return "bool";
+        if (typeof val === "number") return Number.isInteger(val) ? "int" : "float";
+        if (typeof val === "string") return "str";
+        if (Array.isArray(val)) return "list";
+        if (typeof val === "object") return "dict";
+        return "str";
+      }
+
+      function formatPythonLiteral(val, typeHint) {
+        const t = typeHint || inferJsType(val);
+        if (t === "None" || val === null) return "None";
+        if (t === "bool") return val ? "True" : "False";
+        if (t === "int") return String(val);
+        if (t === "float") {
+          if (Number.isNaN(val)) return 'float("nan")';
+          if (val === Infinity) return 'float("inf")';
+          if (val === -Infinity) return 'float("-inf")';
+          const str = String(val);
+          return (str.includes(".") || str.includes("e") || str.includes("E")) ? str : str + ".0";
+        }
+        if (t === "str") return JSON.stringify(String(val));
+        if (t === "list") {
+          return "[" + val.map(function (item) {
+            return formatPythonLiteral(item, inferJsType(item));
+          }).join(", ") + "]";
+        }
+        if (t === "dict") {
+          const keys = Object.keys(val || {});
+          if (keys.length === 0) return "{}";
+          return "{" + keys.map(function (k) {
+            return JSON.stringify(k) + ": " + formatPythonLiteral(val[k], inferJsType(val[k]));
+          }).join(", ") + "}";
+        }
+        return JSON.stringify(String(val));
+      }
+
+      function formatDisplayValue(entry) {
+        if (entry.isFallback) return entry.rawValue;
+        switch (entry.type) {
+          case "bool": return entry.value ? "True" : "False";
+          case "None": return "None";
+          case "int": return String(entry.value);
+          case "float": {
+            const s = String(entry.value);
+            return (s.includes(".") || s.includes("e") || s.includes("E") || !Number.isFinite(entry.value)) ? s : s + ".0";
+          }
+          case "str": return JSON.stringify(entry.value);
+          case "list": return JSON.stringify(entry.value);
+          case "dict": return JSON.stringify(entry.value);
+          default: return String(entry.value);
+        }
+      }
+
+      function getValueColorClass(entry) {
+        if (entry.type === "bool") return entry.value ? "val-bool-true" : "val-bool-false";
+        if (entry.type === "int" || entry.type === "float") return "val-number";
+        if (entry.type === "str") return "val-str";
+        if (entry.type === "None") return "val-none";
+        if (entry.type === "list") return "val-list";
+        if (entry.type === "dict") return "val-dict";
+        return "val-str";
+      }
+
+      function valuesDeepEqual(aVal, aType, bVal, bType) {
+        if (aType === "bool" || bType === "bool") {
+          return aType === "bool" && bType === "bool" && aVal === bVal;
+        }
+        if ((aType === "int" || aType === "float") && (bType === "int" || bType === "float")) {
+          if (Number.isNaN(aVal) && Number.isNaN(bVal)) return true;
+          return aVal === bVal;
+        }
+        if (aType !== bType) return false;
+        if (aType === "None") return true;
+        if (aType === "str") return aVal === bVal;
+        if (aType === "list") {
+          if (aVal.length !== bVal.length) return false;
+          for (let i = 0; i < aVal.length; i++) {
+            if (!valuesDeepEqual(aVal[i], inferJsType(aVal[i]), bVal[i], inferJsType(bVal[i]))) {
+              return false;
+            }
+          }
+          return true;
+        }
+        if (aType === "dict") {
+          return JSON.stringify(aVal) === JSON.stringify(bVal);
+        }
+        return aVal === bVal;
+      }
+
+      function formatCliArg(entry) {
+        const key = entry.key;
+        const val = entry.value;
+        const t = entry.type;
+        let note = "";
+
+        if (t === "bool") {
+          return { snippet: "--" + key + "=" + (val ? "true" : "false"), note: "", isWarn: false };
+        }
+        if (t === "int" || t === "float") {
+          return { snippet: "--" + key + "=" + String(val), note: "", isWarn: false };
+        }
+        if (t === "str") {
+          if (val === "") {
+            return {
+              snippet: "--" + key + '=""',
+              note: 'V-04 検証ルールにより、空文字列は "" を明示しています。',
+              isWarn: false
+            };
+          }
+          const needsQuote = /[\s"'`;&|<>()[\]{}$]/.test(val);
+          return {
+            snippet: "--" + key + "=" + (needsQuote ? JSON.stringify(val) : val),
+            note: needsQuote ? "空白またはシェル記号を含むため二重引用符で囲んでいます。" : "",
+            isWarn: false
+          };
+        }
+        if (t === "list") {
+          const items = val.map(function (item) {
+            const it = inferJsType(item);
+            if (it === "bool") return item ? "true" : "false";
+            if (it === "int" || it === "float") return String(item);
+            if (it === "str") {
+              if (item === "") return '""';
+              return /[,\s[\]"]/.test(item) ? JSON.stringify(item) : item;
+            }
+            return JSON.stringify(item);
+          });
+          return {
+            snippet: "--" + key + "=[" + items.join(",") + "]",
+            note: "V-04 検証ルールにより、PowerShell でも引用符が剥がれにくい [a,b] 形式で出力しています。",
+            isWarn: false
+          };
+        }
+        if (t === "dict") {
+          return {
+            snippet: "--" + key + "={}",
+            note: "V-04 検証により空辞書 {} の指定は有効です。",
+            isWarn: false
+          };
+        }
+        // None
+        return {
+          snippet: "--" + key + "=null",
+          note: "注意（V-04 確定）: CLI 引数で null または None を渡すと文字列として格納されます。キーを未定義・None にする場合は Python API を使用してください。",
+          isWarn: true
+        };
+      }
+
+      /* ======================================================================
+         3. 入力テキスト自動判別（整形 JSON / スラッシュ・フラット）＆木構造変換
+         ====================================================================== */
+      function parseDataset(rawText, sourceName) {
+        const cleaned = String(rawText || "").replace(/^\uFEFF/, "");
+        const trimmed = cleaned.trim();
+        const entries = [];
+        let formatLabel = "";
+        let fallbackCount = 0;
+        let skippedLines = 0;
+
+        if (trimmed.startsWith("{")) {
+          // 整形 JSON として解析を試みる
+          let parsedJson = null;
+          try {
+            parsedJson = JSON.parse(trimmed);
+          } catch (e) {
+            throw new Error("JSON の構文解析に失敗しました: " + e.message);
+          }
+          if (parsedJson === null || typeof parsedJson !== "object" || Array.isArray(parsedJson)) {
+            throw new Error("JSON のルート要素はオブジェクト（{...}）である必要があります。");
+          }
+          formatLabel = "整形 JSON (.json)";
+          flattenJsonObject(parsedJson, "", entries);
+        } else {
+          // スラッシュ・フラット形式（/a/b/c=Value）として解析
+          formatLabel = "スラッシュ・フラット (.txt)";
+          const lines = cleaned.split(/\r?\n/);
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (!line || !line.trim()) continue;
+            if (!line.startsWith("/")) {
+              skippedLines++;
+              continue;
+            }
+            // 値に含まれる '='（URL クエリ等）を誤分割しないよう最初の '=' のみで 2 分割
+            const eqIdx = line.indexOf("=");
+            if (eqIdx <= 0) {
+              skippedLines++;
+              continue;
+            }
+            const key = line.slice(0, eqIdx).trim();
+            const rawVal = line.slice(eqIdx + 1).trim();
+            const parsed = parsePythonLiteral(rawVal);
+            if (parsed.isFallback) fallbackCount++;
+            entries.push(createEntry(key, parsed.value, parsed.type, rawVal, parsed.isFallback));
+          }
+          if (entries.length === 0) {
+            throw new Error("行頭が / で始まり = を含む設定行が見つかりませんでした。対応形式（.json または .txt）を確認してください。");
+          }
+        }
+
+        // キー名昇順で安定化（重複キーは後勝ちで 1 件へ集約）
+        const dedupMap = new Map();
+        for (let i = 0; i < entries.length; i++) {
+          dedupMap.set(entries[i].key, entries[i]);
+        }
+        const uniqueEntries = Array.from(dedupMap.values());
+        uniqueEntries.sort(function (a, b) {
+          return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
+        });
+
+        // デフォルト値との突合情報を事前計算
+        const entryMap = new Map();
+        for (let i = 0; i < uniqueEntries.length; i++) {
+          entryMap.set(uniqueEntries[i].key, uniqueEntries[i]);
+        }
+
+        let diffCount = 0;
+        for (let i = 0; i < uniqueEntries.length; i++) {
+          const entry = uniqueEntries[i];
+          const rel = resolveDefaultRelation(entry, entryMap);
+          entry.defaultInfo = rel;
+          entry.isChangedFromDefault = Boolean(rel && rel.role === "default" && rel.isDifferent);
+          if (entry.isChangedFromDefault) diffCount++;
+        }
+
+        // 木構造構築時の競合チェック（値＋子キー競合は _value へ退避）
+        const treeCheck = buildPlainJsonObject(uniqueEntries);
+
+        return {
+          sourceName: sourceName,
+          formatLabel: formatLabel,
+          entries: uniqueEntries,
+          entryMap: entryMap,
+          diffCount: diffCount,
+          fallbackCount: fallbackCount,
+          skippedLines: skippedLines,
+          conflictCount: treeCheck.conflictCount
+        };
+      }
+
+      function flattenJsonObject(obj, prefix, out) {
+        const keys = Object.keys(obj);
+        keys.sort();
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          const v = obj[k];
+          const path = prefix + "/" + k;
+          if (v !== null && typeof v === "object" && !Array.isArray(v)) {
+            const subKeys = Object.keys(v);
+            if (subKeys.length === 0) {
+              out.push(createEntry(path, {}, "dict", "{}", false));
+            } else {
+              flattenJsonObject(v, path, out);
+            }
+          } else {
+            const t = inferJsType(v);
+            const rawVal = formatPythonLiteral(v, t);
+            out.push(createEntry(path, v, t, rawVal, false));
+          }
+        }
+      }
+
+      function createEntry(key, value, type, rawValue, isFallback) {
+        const parts = key.split("/");
+        const rootPrefix = parts.length > 1 ? "/" + parts[1] : "/";
+        const entry = {
+          key: key,
+          value: value,
+          type: type,
+          rawValue: rawValue,
+          isFallback: Boolean(isFallback),
+          rootPrefix: rootPrefix,
+          displayValue: "",
+          searchKeyLower: key.toLowerCase(),
+          searchValLower: "",
+          defaultInfo: null,
+          isChangedFromDefault: false
+        };
+        entry.displayValue = formatDisplayValue(entry);
+        entry.searchValLower = entry.displayValue.toLowerCase();
+        return entry;
+      }
+
+      function resolveDefaultRelation(entry, entryMap) {
+        const parts = entry.key.split("/");
+        if (parts.length < 3) return null;
+        const root = parts[1];
+        const rest = parts.slice(2).join("/");
+
+        if (root !== "defaults" && !root.endsWith("-defaults") && !root.endsWith("-flags")) {
+          // 1. /{root}-defaults/{rest}（例: /rtx/... → /rtx-defaults/...）
+          const cand1 = "/" + root + "-defaults/" + rest;
+          if (entryMap.has(cand1)) {
+            const defEntry = entryMap.get(cand1);
+            return {
+              role: "default",
+              counterpart: defEntry,
+              isDifferent: !valuesDeepEqual(entry.value, entry.type, defEntry.value, defEntry.type)
+            };
+          }
+          // 2. /defaults/{root}/{rest}（例: /physics/... → /defaults/physics/...）
+          const cand2 = "/defaults/" + root + "/" + rest;
+          if (entryMap.has(cand2)) {
+            const defEntry = entryMap.get(cand2);
+            return {
+              role: "default",
+              counterpart: defEntry,
+              isDifferent: !valuesDeepEqual(entry.value, entry.type, defEntry.value, defEntry.type)
+            };
+          }
+          return null;
+        }
+
+        // 逆方向：デフォルト側キーを選択したとき、対応する本体キーへ誘導する
+        if (root.endsWith("-defaults")) {
+          const baseRoot = root.slice(0, -"-defaults".length);
+          const bodyKey = "/" + baseRoot + "/" + rest;
+          if (entryMap.has(bodyKey)) {
+            const bodyEntry = entryMap.get(bodyKey);
+            return {
+              role: "body",
+              counterpart: bodyEntry,
+              isDifferent: !valuesDeepEqual(bodyEntry.value, bodyEntry.type, entry.value, entry.type)
+            };
+          }
+        } else if (root === "defaults" && parts.length >= 4) {
+          const bodyKey = "/" + parts.slice(2).join("/");
+          if (entryMap.has(bodyKey)) {
+            const bodyEntry = entryMap.get(bodyKey);
+            return {
+              role: "body",
+              counterpart: bodyEntry,
+              isDifferent: !valuesDeepEqual(bodyEntry.value, bodyEntry.type, entry.value, entry.type)
+            };
+          }
+        }
+        return null;
+      }
+
+      /* 木構造（JSON オブジェクト）逆変換：競合時は _value キーへ退避 */
+      function buildPlainJsonObject(entries) {
+        const root = {};
+        const branchTag = new WeakSet();
+        branchTag.add(root);
+        let conflictCount = 0;
+
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i];
+          const segs = entry.key.split("/").filter(function (s, idx) {
+            return !(idx === 0 && s === "");
+          });
+          if (segs.length === 0) continue;
+
+          let cur = root;
+          for (let j = 0; j < segs.length - 1; j++) {
+            const seg = segs[j];
+            if (!Object.prototype.hasOwnProperty.call(cur, seg)) {
+              const nextObj = {};
+              branchTag.add(nextObj);
+              cur[seg] = nextObj;
+            } else if (!branchTag.has(cur[seg])) {
+              // 既存パスに葉の値がある状態で子キーが来た場合、_value へ退避する
+              const existingVal = cur[seg];
+              const wrapped = { _value: existingVal };
+              branchTag.add(wrapped);
+              cur[seg] = wrapped;
+              conflictCount++;
+            }
+            cur = cur[seg];
+          }
+
+          const last = segs[segs.length - 1];
+          if (Object.prototype.hasOwnProperty.call(cur, last) && branchTag.has(cur[last])) {
+            // 先に子キー群が存在する場合、自身の値を _value へ退避する
+            cur[last]._value = entry.value;
+            conflictCount++;
+          } else {
+            cur[last] = entry.value;
+          }
+        }
+        return { jsonObject: root, conflictCount: conflictCount };
+      }
+
+      /* UI 描画用ツリーノード構築（空 dict 葉と子持ちオブジェクトを正確に分離） */
+      function buildUiTree(entries) {
+        const root = {
+          name: "root",
+          path: "",
+          depth: 0,
+          isBranch: true,
+          childrenMap: new Map(),
+          children: [],
+          entry: null
+        };
+
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i];
+          const segs = entry.key.split("/").filter(function (s, idx) {
+            return !(idx === 0 && s === "");
+          });
+          if (segs.length === 0) continue;
+
+          let cur = root;
+          let accPath = "";
+          for (let j = 0; j < segs.length - 1; j++) {
+            const seg = segs[j];
+            accPath += "/" + seg;
+            let child = cur.childrenMap.get(seg);
+            if (!child) {
+              child = {
+                name: seg,
+                path: accPath,
+                depth: j + 1,
+                isBranch: true,
+                childrenMap: new Map(),
+                children: [],
+                entry: null
+              };
+              cur.childrenMap.set(seg, child);
+            } else if (!child.isBranch) {
+              // 葉だったノードに子キーが追加された場合、元の葉を _value 子ノードへ退避
+              const oldEntry = child.entry;
+              child.isBranch = true;
+              child.entry = null;
+              child.childrenMap = new Map();
+              child.childrenMap.set("_value", {
+                name: "_value",
+                path: accPath + "/_value",
+                depth: j + 2,
+                isBranch: false,
+                childrenMap: null,
+                children: [],
+                entry: oldEntry
+              });
+            }
+            cur = child;
+          }
+
+          const last = segs[segs.length - 1];
+          const leafPath = accPath + "/" + last;
+          const existing = cur.childrenMap.get(last);
+          if (existing && existing.isBranch) {
+            existing.childrenMap.set("_value", {
+              name: "_value",
+              path: leafPath + "/_value",
+              depth: segs.length + 1,
+              isBranch: false,
+              childrenMap: null,
+              children: [],
+              entry: entry
+            });
+          } else {
+            cur.childrenMap.set(last, {
+              name: last,
+              path: leafPath,
+              depth: segs.length,
+              isBranch: false,
+              childrenMap: null,
+              children: [],
+              entry: entry
+            });
+          }
+        }
+
+        function finalize(node) {
+          if (!node.isBranch) return;
+          node.children = Array.from(node.childrenMap.values());
+          node.children.sort(function (a, b) {
+            if (a.name === "_value") return -1;
+            if (b.name === "_value") return 1;
+            return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
+          });
+          for (let i = 0; i < node.children.length; i++) {
+            finalize(node.children[i]);
+          }
+        }
+        finalize(root);
+        return root;
+      }
+
+      /* ======================================================================
+         4. アプリケーション状態管理
+         ====================================================================== */
+      const state = {
+        dataset: null,
+        filtered: [],
+        activeTab: "flat", // "flat" | "tree"
+        searchQuery: "",
+        regexMode: false,
+        regexObj: null,
+        regexError: "",
+        selectedPrefixes: new Set(), // 空 = すべて
+        typeFilter: "all",
+        diffOnly: false,
+        page: 1,
+        showAll: false,
+        selectedKey: null,
+        // ツリー状態
+        treeRoot: null,
+        treeMode: "depth1", // "collapse" | "depth1" | "depth2" | "matched"
+        expandedPaths: new Set(),
+        showJsonText: false,
+        jsonTextCache: null
+      };
+
+      const dom = {
+        dropZone: document.getElementById("drop-zone"),
+        fileInput: document.getElementById("file-input"),
+        btnChooseFile: document.getElementById("btn-choose-file"),
+        btnResetInitial: document.getElementById("btn-reset-initial"),
+        datasetStatus: document.getElementById("dataset-status"),
+        searchInput: document.getElementById("search-input"),
+        btnClearSearch: document.getElementById("btn-clear-search"),
+        regexToggle: document.getElementById("regex-toggle"),
+        regexError: document.getElementById("regex-error"),
+        btnDiffOnly: document.getElementById("btn-diff-only"),
+        diffCountBadge: document.getElementById("diff-count-badge"),
+        prefixBar: document.getElementById("prefix-chip-bar"),
+        typeBar: document.getElementById("type-filter-bar"),
+        matchCounter: document.getElementById("match-counter"),
+        btnResetFilters: document.getElementById("btn-reset-filters"),
+        tabBtnFlat: document.getElementById("tab-btn-flat"),
+        tabBtnTree: document.getElementById("tab-btn-tree"),
+        panelFlat: document.getElementById("panel-flat"),
+        panelTree: document.getElementById("panel-tree"),
+        flatTbody: document.getElementById("flat-tbody"),
+        flatEmpty: document.getElementById("flat-empty"),
+        flatTableScroll: document.getElementById("flat-table-scroll"),
+        btnPrevPage: document.getElementById("btn-prev-page"),
+        btnNextPage: document.getElementById("btn-next-page"),
+        pagingInfo: document.getElementById("paging-info"),
+        btnPrevPageBottom: document.getElementById("btn-prev-page-bottom"),
+        btnNextPageBottom: document.getElementById("btn-next-page-bottom"),
+        pagingInfoBottom: document.getElementById("paging-info-bottom"),
+        btnToggleShowAll: document.getElementById("btn-toggle-show-all"),
+        btnTreeCollapseAll: document.getElementById("btn-tree-collapse-all"),
+        btnTreeDepth1: document.getElementById("btn-tree-depth-1"),
+        btnTreeDepth2: document.getElementById("btn-tree-depth-2"),
+        btnTreeExpandMatched: document.getElementById("btn-tree-expand-matched"),
+        btnToggleJsonText: document.getElementById("btn-toggle-json-text"),
+        btnDownloadJson: document.getElementById("btn-download-json"),
+        treeStatusNote: document.getElementById("tree-status-note"),
+        treeContainer: document.getElementById("tree-container"),
+        jsonTextPanel: document.getElementById("json-text-panel"),
+        jsonTextMeta: document.getElementById("json-text-meta"),
+        jsonTextArea: document.getElementById("json-text-area"),
+        btnCopyJsonText: document.getElementById("btn-copy-json-text"),
+        // インスペクタ
+        inspPath: document.getElementById("insp-path"),
+        inspCopyPath: document.getElementById("insp-copy-path"),
+        inspTypeRow: document.getElementById("insp-type-row"),
+        inspValue: document.getElementById("insp-value"),
+        inspCopyVal: document.getElementById("insp-copy-val"),
+        inspDefaultBadge: document.getElementById("insp-default-badge"),
+        inspDefaultBody: document.getElementById("insp-default-body"),
+        inspPyGet: document.getElementById("insp-py-get"),
+        inspCopyPyGet: document.getElementById("insp-copy-py-get"),
+        inspPySet: document.getElementById("insp-py-set"),
+        inspCopyPySet: document.getElementById("insp-copy-py-set"),
+        inspCli: document.getElementById("insp-cli"),
+        inspCopyCli: document.getElementById("insp-copy-cli"),
+        inspCliNote: document.getElementById("insp-cli-note")
+      };
+
+      const escHtml = function (str) {
+        if (window.CarbDocs && window.CarbDocs.escHtml) return window.CarbDocs.escHtml(str);
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      };
+
+      const copyText = function (text, btn) {
+        if (window.CarbDocs && window.CarbDocs.copyText) {
+          window.CarbDocs.copyText(text, btn);
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text);
+        }
+      };
+
+      /* ======================================================================
+         5. 検索ハイライト＆フィルタ適用
+         ====================================================================== */
+      function highlightMatches(text) {
+        const str = String(text);
+        const q = state.searchQuery;
+        if (!q || state.regexError) return escHtml(str);
+
+        if (state.regexMode && state.regexObj) {
+          try {
+            const flags = state.regexObj.flags.includes("g") ? state.regexObj.flags : state.regexObj.flags + "g";
+            const re = new RegExp(state.regexObj.source, flags);
+            let result = "";
+            let lastIdx = 0;
+            let match;
+            let guard = 0;
+            while ((match = re.exec(str)) !== null && guard < 100) {
+              guard++;
+              if (match[0].length === 0) {
+                re.lastIndex++;
+                continue;
+              }
+              result += escHtml(str.slice(lastIdx, match.index));
+              result += '<mark class="match-hl">' + escHtml(match[0]) + "</mark>";
+              lastIdx = match.index + match[0].length;
+            }
+            result += escHtml(str.slice(lastIdx));
+            return result;
+          } catch (e) {
+            return escHtml(str);
+          }
+        } else {
+          const lowStr = str.toLowerCase();
+          const lowQ = q.toLowerCase();
+          let result = "";
+          let idx = 0;
+          let hit = lowStr.indexOf(lowQ, idx);
+          if (hit === -1) return escHtml(str);
+          while (hit !== -1) {
+            result += escHtml(str.slice(idx, hit));
+            result += '<mark class="match-hl">' + escHtml(str.slice(hit, hit + q.length)) + "</mark>";
+            idx = hit + q.length;
+            hit = lowStr.indexOf(lowQ, idx);
+          }
+          result += escHtml(str.slice(idx));
+          return result;
+        }
+      }
+
+      function hasAnyFilterActive() {
+        return (
+          state.searchQuery.length > 0 ||
+          state.selectedPrefixes.size > 0 ||
+          state.typeFilter !== "all" ||
+          state.diffOnly
+        );
+      }
+
+      function applyFilters(resetPage) {
+        if (!state.dataset) return;
+
+        // 正規表現バリデーション
+        state.regexObj = null;
+        state.regexError = "";
+        if (state.regexMode && state.searchQuery.length > 0) {
+          try {
+            state.regexObj = new RegExp(state.searchQuery, "i");
+          } catch (err) {
+            state.regexError = "正規表現エラー: " + err.message;
+          }
+        }
+
+        if (state.regexError) {
+          dom.regexError.textContent = state.regexError;
+          dom.regexError.classList.add("is-visible");
+        } else {
+          dom.regexError.textContent = "";
+          dom.regexError.classList.remove("is-visible");
+        }
+
+        const qLower = state.searchQuery.toLowerCase();
+        const allEntries = state.dataset.entries;
+        const out = [];
+
+        if (!state.regexError) {
+          for (let i = 0; i < allEntries.length; i++) {
+            const e = allEntries[i];
+
+            // 1. ルートプレフィックス絞り込み
+            if (state.selectedPrefixes.size > 0 && !state.selectedPrefixes.has(e.rootPrefix)) {
+              continue;
+            }
+
+            // 2. 型フィルタ
+            if (state.typeFilter !== "all") {
+              if (state.typeFilter === "bool" && e.type !== "bool") continue;
+              if (state.typeFilter === "number" && e.type !== "int" && e.type !== "float") continue;
+              if (state.typeFilter === "str" && e.type !== "str") continue;
+              if (state.typeFilter === "list" && e.type !== "list") continue;
+              if (state.typeFilter === "none" && e.type !== "None") continue;
+              if (state.typeFilter === "empty_dict" && !(e.type === "dict" && Object.keys(e.value || {}).length === 0)) continue;
+            }
+
+            // 3. 本体 vs デフォルト差分モード
+            if (state.diffOnly && !e.isChangedFromDefault) {
+              continue;
+            }
+
+            // 4. キーワード検索（キー名・値の両方）
+            if (state.searchQuery.length > 0) {
+              if (state.regexMode && state.regexObj) {
+                if (!state.regexObj.test(e.key) && !state.regexObj.test(e.displayValue)) {
+                  continue;
+                }
+              } else {
+                if (!e.searchKeyLower.includes(qLower) && !e.searchValLower.includes(qLower)) {
+                  continue;
+                }
+              }
+            }
+
+            out.push(e);
+          }
+        }
+
+        state.filtered = out;
+        state.jsonTextCache = null;
+        if (resetPage) state.page = 1;
+
+        // 件数カウンター更新
+        const totalStr = state.dataset.entries.length.toLocaleString("ja-JP");
+        const matchStr = state.filtered.length.toLocaleString("ja-JP");
+        dom.matchCounter.innerHTML =
+          '全 <span class="match-num">' + totalStr + '</span> キー中 <span class="match-num">' + matchStr + "</span> 件一致";
+
+        // 両タブのデータ構造を更新し、現在のタブを描画
+        state.treeRoot = buildUiTree(state.filtered);
+        if (hasAnyFilterActive() && state.filtered.length > 0 && state.filtered.length <= 250) {
+          // 絞り込み結果が少数なら自動で検索一致ノード展開へ切り替えると見やすい
+          computeExpandedPaths("matched");
+        } else {
+          computeExpandedPaths(state.treeMode);
+        }
+
+        renderActiveTab();
+      }
+
+      /* ======================================================================
+         6. タブ A：スラッシュ・フラット検索テーブル描画（ページング対応）
+         ====================================================================== */
+      function renderFlatView() {
+        const list = state.filtered;
+        const total = list.length;
+
+        if (total === 0) {
+          dom.flatTbody.innerHTML = "";
+          dom.flatEmpty.hidden = false;
+          updatePagingUi(0, 0, 1, 1);
+          return;
+        }
+        dom.flatEmpty.hidden = true;
+
+        const totalPages = state.showAll ? 1 : Math.max(1, Math.ceil(total / PAGE_SIZE));
+        if (state.page > totalPages) state.page = totalPages;
+        if (state.page < 1) state.page = 1;
+
+        const startIdx = state.showAll ? 0 : (state.page - 1) * PAGE_SIZE;
+        const endIdx = state.showAll ? total : Math.min(total, startIdx + PAGE_SIZE);
+
+        const frag = document.createDocumentFragment();
+        for (let i = startIdx; i < endIdx; i++) {
+          const e = list[i];
+          const tr = document.createElement("tr");
+          tr.dataset.key = e.key;
+          tr.tabIndex = 0;
+          if (e.key === state.selectedKey) tr.classList.add("is-selected");
+
+          const tdKey = document.createElement("td");
+          tdKey.className = "col-key";
+          tdKey.innerHTML =
+            highlightMatches(e.key) +
+            (e.isChangedFromDefault ? '<span class="diff-mini-badge">変更済み</span>' : "");
+
+          const tdVal = document.createElement("td");
+          tdVal.className = "col-val";
+          const disp = e.displayValue.length > 220 ? e.displayValue.slice(0, 220) + "…" : e.displayValue;
+          tdVal.title = e.displayValue.length > 220 ? e.displayValue : "";
+          tdVal.innerHTML =
+            '<span class="eq-sep">=</span><span class="' + getValueColorClass(e) + '">' +
+            highlightMatches(disp) +
+            "</span>";
+
+          const tdType = document.createElement("td");
+          tdType.className = "col-type";
+          tdType.innerHTML = '<span class="type-badge type-' + escHtml(e.type) + '">' + escHtml(e.type) + "</span>";
+
+          tr.appendChild(tdKey);
+          tr.appendChild(tdVal);
+          tr.appendChild(tdType);
+          frag.appendChild(tr);
+        }
+
+        dom.flatTbody.innerHTML = "";
+        dom.flatTbody.appendChild(frag);
+        updatePagingUi(startIdx + 1, endIdx, state.page, totalPages);
+      }
+
+      function updatePagingUi(fromNum, toNum, page, totalPages) {
+        const text = state.filtered.length === 0
+          ? "0 件"
+          : (state.showAll
+              ? "全件表示（1〜" + state.filtered.length.toLocaleString("ja-JP") + " 件）"
+              : page + " / " + totalPages + " ページ（" + fromNum.toLocaleString("ja-JP") + "〜" + toNum.toLocaleString("ja-JP") + " 件目）");
+
+        dom.pagingInfo.textContent = text;
+        dom.pagingInfoBottom.textContent = text;
+
+        const prevDis = state.showAll || page <= 1;
+        const nextDis = state.showAll || page >= totalPages;
+        dom.btnPrevPage.disabled = prevDis;
+        dom.btnPrevPageBottom.disabled = prevDis;
+        dom.btnNextPage.disabled = nextDis;
+        dom.btnNextPageBottom.disabled = nextDis;
+
+        dom.btnToggleShowAll.classList.toggle("is-active", state.showAll);
+        dom.btnToggleShowAll.setAttribute("aria-pressed", state.showAll ? "true" : "false");
+        dom.btnToggleShowAll.textContent = state.showAll
+          ? "ページング（200 件／ページ）に戻す"
+          : "全件表示に切替（現在: 200 件／ページ）";
+      }
+
+      /* ======================================================================
+         7. タブ B：整形 JSON ツリー表示（遅延 DOM 生成で 6,384 キーでも高速）
+         ====================================================================== */
+      function computeExpandedPaths(mode) {
+        state.treeMode = mode;
+        const set = new Set();
+        let note = "";
+
+        if (state.treeRoot) {
+          if (mode === "collapse") {
+            // すべて折りたたむ（ルート直下をすべて閉じ状態で表示）
+          } else if (mode === "depth1") {
+            // 深さ 1（/app, /rtx 等）を展開し、その直下を見せる
+            const children = state.treeRoot.children;
+            for (let i = 0; i < children.length; i++) {
+              if (children[i].isBranch) set.add(children[i].path);
+            }
+          } else if (mode === "depth2") {
+            const c1 = state.treeRoot.children;
+            for (let i = 0; i < c1.length; i++) {
+              if (c1[i].isBranch) {
+                set.add(c1[i].path);
+                const c2 = c1[i].children;
+                for (let j = 0; j < c2.length; j++) {
+                  if (c2[j].isBranch) set.add(c2[j].path);
+                }
+              }
+            }
+          } else if (mode === "matched") {
+            if (!hasAnyFilterActive()) {
+              note = "検索キーワードまたはフィルタが未指定のため、深さ 1 まで展開しています。キーワードを入力するかルート・型で絞り込むと一致ノードのみ自動展開できます。";
+              const c1 = state.treeRoot.children;
+              for (let i = 0; i < c1.length; i++) {
+                if (c1[i].isBranch) set.add(c1[i].path);
+              }
+            } else {
+              // 絞り込み済みツリーの全ブランチを展開（極端に多い場合は上限で安全に停止）
+              let truncated = false;
+              const stack = [state.treeRoot];
+              while (stack.length > 0) {
+                const n = stack.pop();
+                if (!n.isBranch) continue;
+                if (n.path) {
+                  if (set.size >= MAX_AUTO_EXPAND_NODES) {
+                    truncated = true;
+                    break;
+                  }
+                  set.add(n.path);
+                }
+                for (let i = n.children.length - 1; i >= 0; i--) {
+                  if (n.children[i].isBranch) stack.push(n.children[i]);
+                }
+              }
+              if (truncated) {
+                note = "一致したブランチ数が " + MAX_AUTO_EXPAND_NODES + " 個を超えたため、描画速度を保つ目的で先頭 " + MAX_AUTO_EXPAND_NODES + " ノードのみ展開しています。残りのノードはクリックで個別に開閉できます。";
+              }
+            }
+          }
+        }
+
+        state.expandedPaths = set;
+        updateTreeToolbarButtons();
+        if (note) {
+          dom.treeStatusNote.textContent = note;
+          dom.treeStatusNote.classList.add("is-visible");
+        } else {
+          dom.treeStatusNote.textContent = "";
+          dom.treeStatusNote.classList.remove("is-visible");
+        }
+      }
+
+      function updateTreeToolbarButtons() {
+        dom.btnTreeCollapseAll.classList.toggle("is-active", state.treeMode === "collapse");
+        dom.btnTreeDepth1.classList.toggle("is-active", state.treeMode === "depth1");
+        dom.btnTreeDepth2.classList.toggle("is-active", state.treeMode === "depth2");
+        dom.btnTreeExpandMatched.classList.toggle("is-active", state.treeMode === "matched");
+      }
+
+      function renderTreeView() {
+        if (state.showJsonText) {
+          dom.treeContainer.style.display = "none";
+          dom.jsonTextPanel.classList.add("is-visible");
+          renderJsonTextView();
+          return;
+        }
+        dom.treeContainer.style.display = "block";
+        dom.jsonTextPanel.classList.remove("is-visible");
+
+        dom.treeContainer.innerHTML = "";
+        if (!state.treeRoot || state.treeRoot.children.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "現在の検索条件および絞り込み条件に一致するキーはありません。";
+          dom.treeContainer.appendChild(empty);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        const rootChildren = state.treeRoot.children;
+        for (let i = 0; i < rootChildren.length; i++) {
+          frag.appendChild(createTreeNodeEl(rootChildren[i]));
+        }
+        dom.treeContainer.appendChild(frag);
+      }
+
+      function createTreeNodeEl(node) {
+        if (!node.isBranch) {
+          return createTreeLeafEl(node);
+        }
+        const wrapper = document.createElement("div");
+        wrapper.className = "tree-branch";
+        wrapper.dataset.path = node.path;
+
+        const isOpen = state.expandedPaths.has(node.path);
+        const keyCount = node.children.length;
+
+        const head = document.createElement("div");
+        head.className = "tree-branch-head";
+        head.tabIndex = 0;
+        head.setAttribute("role", "button");
+        head.setAttribute("aria-expanded", isOpen ? "true" : "false");
+
+        const caret = document.createElement("span");
+        caret.className = "tree-caret";
+        caret.textContent = isOpen ? "▼" : "▶";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "tree-branch-name";
+        nameSpan.innerHTML = highlightMatches(node.name);
+
+        const summarySpan = document.createElement("span");
+        summarySpan.className = isOpen ? "tree-brace" : "tree-key-count";
+        summarySpan.textContent = isOpen ? "{" : "{" + keyCount + " keys}";
+
+        head.appendChild(caret);
+        head.appendChild(nameSpan);
+        head.appendChild(summarySpan);
+        wrapper.appendChild(head);
+
+        let childrenContainer = null;
+        let closingBrace = null;
+
+        function mountChildren() {
+          childrenContainer = document.createElement("div");
+          childrenContainer.className = "tree-children";
+          const frag = document.createDocumentFragment();
+          for (let i = 0; i < node.children.length; i++) {
+            frag.appendChild(createTreeNodeEl(node.children[i]));
+          }
+          childrenContainer.appendChild(frag);
+          wrapper.appendChild(childrenContainer);
+
+          closingBrace = document.createElement("div");
+          closingBrace.className = "tree-brace";
+          closingBrace.style.paddingLeft = "20px";
+          closingBrace.textContent = "}";
+          wrapper.appendChild(closingBrace);
+        }
+
+        if (isOpen) {
+          mountChildren();
+        }
+
+        function toggleBranch() {
+          const currentlyOpen = state.expandedPaths.has(node.path);
+          if (currentlyOpen) {
+            state.expandedPaths.delete(node.path);
+            head.setAttribute("aria-expanded", "false");
+            caret.textContent = "▶";
+            summarySpan.className = "tree-key-count";
+            summarySpan.textContent = "{" + keyCount + " keys}";
+            if (childrenContainer) childrenContainer.remove();
+            if (closingBrace) closingBrace.remove();
+            childrenContainer = null;
+            closingBrace = null;
+          } else {
+            state.expandedPaths.add(node.path);
+            head.setAttribute("aria-expanded", "true");
+            caret.textContent = "▼";
+            summarySpan.className = "tree-brace";
+            summarySpan.textContent = "{";
+            mountChildren();
+          }
+        }
+
+        head.addEventListener("click", toggleBranch);
+        head.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            toggleBranch();
+          }
+        });
+
+        return wrapper;
+      }
+
+      function createTreeLeafEl(node) {
+        const e = node.entry;
+        const row = document.createElement("div");
+        row.className = "tree-leaf-row";
+        row.dataset.key = e.key;
+        row.tabIndex = 0;
+        if (e.key === state.selectedKey) row.classList.add("is-selected");
+
+        const keySpan = document.createElement("span");
+        keySpan.className = "tree-leaf-key";
+        keySpan.innerHTML = '"' + highlightMatches(node.name) + '"';
+
+        const colon = document.createElement("span");
+        colon.className = "tree-leaf-colon";
+        colon.textContent = ":";
+
+        const valSpan = document.createElement("span");
+        valSpan.className = "tree-leaf-val " + getValueColorClass(e);
+        const disp = e.displayValue.length > 180 ? e.displayValue.slice(0, 180) + "…" : e.displayValue;
+        valSpan.innerHTML = highlightMatches(disp);
+
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "type-badge type-" + e.type;
+        typeBadge.textContent = e.type;
+
+        row.appendChild(keySpan);
+        row.appendChild(colon);
+        row.appendChild(valSpan);
+        row.appendChild(typeBadge);
+
+        if (e.isChangedFromDefault) {
+          const diffTag = document.createElement("span");
+          diffTag.className = "diff-mini-badge";
+          diffTag.textContent = "変更済み";
+          row.appendChild(diffTag);
+        }
+
+        row.addEventListener("click", function () {
+          selectKey(e.key);
+        });
+        row.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            selectKey(e.key);
+          }
+        });
+
+        return row;
+      }
+
+      function getFormattedJsonText() {
+        if (state.jsonTextCache === null) {
+          const built = buildPlainJsonObject(state.filtered);
+          state.jsonTextCache = JSON.stringify(built.jsonObject, null, 2);
+        }
+        return state.jsonTextCache;
+      }
+
+      function renderJsonTextView() {
+        const text = getFormattedJsonText();
+        dom.jsonTextArea.value = text;
+        const kb = (new Blob([text]).size / 1024).toFixed(1);
+        dom.jsonTextMeta.textContent =
+          "現在の一致キー " + state.filtered.length.toLocaleString("ja-JP") + " 件を整形済み JSON で表示しています（約 " + kb + " KB）。";
+      }
+
+      function renderActiveTab() {
+        if (state.activeTab === "flat") {
+          renderFlatView();
+        } else {
+          renderTreeView();
+        }
+      }
+
+      /* ======================================================================
+         8. クリック連動インスペクタ描画
+         ====================================================================== */
+      function selectKey(key) {
+        if (!state.dataset || !state.dataset.entryMap.has(key)) return;
+        state.selectedKey = key;
+        const entry = state.dataset.entryMap.get(key);
+
+        // フラット表およびツリー内の選択ハイライトを更新
+        dom.flatTbody.querySelectorAll("tr.is-selected").forEach(function (el) {
+          el.classList.remove("is-selected");
+        });
+        dom.flatTbody.querySelectorAll('tr[data-key="' + CSS.escape(key) + '"]').forEach(function (el) {
+          el.classList.add("is-selected");
+        });
+
+        dom.treeContainer.querySelectorAll(".tree-leaf-row.is-selected").forEach(function (el) {
+          el.classList.remove("is-selected");
+        });
+        dom.treeContainer.querySelectorAll('.tree-leaf-row[data-key="' + CSS.escape(key) + '"]').forEach(function (el) {
+          el.classList.add("is-selected");
+        });
+
+        // 1. フルパス
+        dom.inspPath.textContent = entry.key;
+
+        // 2. 現在値と型
+        dom.inspTypeRow.innerHTML =
+          '<span class="type-badge type-' + escHtml(entry.type) + '">' + escHtml(entry.type) + "</span>" +
+          (entry.isFallback ? '<span class="insp-fallback-tag">生文字列フォールバック</span>' : "");
+        dom.inspValue.className = "insp-pre " + getValueColorClass(entry);
+        dom.inspValue.textContent = entry.displayValue;
+
+        // 3. 対応デフォルト値
+        const rel = entry.defaultInfo;
+        if (!rel) {
+          dom.inspDefaultBadge.innerHTML = '<span class="status-badge status-unverified">対応キーなし</span>';
+          dom.inspDefaultBody.innerHTML =
+            '<span style="color: var(--text-muted);">このキーに対応する <code>/*-defaults/...</code> または <code>/defaults/...</code> エントリは現在のデータ内に存在しません。</span>';
+        } else {
+          const cp = rel.counterpart;
+          const badgeHtml = rel.isDifferent
+            ? '<span class="status-badge status-conditional">デフォルトから変更済み</span>'
+            : '<span class="status-badge status-confirmed">デフォルトと一致</span>';
+          dom.inspDefaultBadge.innerHTML = badgeHtml;
+
+          const roleLabel = rel.role === "default" ? "対応デフォルトキー" : "対応する本体キー";
+          dom.inspDefaultBody.innerHTML =
+            '<div><span style="color: var(--text-dim); font-size: 11.5px; font-weight: 700;">' + escHtml(roleLabel) + "（クリックで選択移動）</span></div>" +
+            '<button type="button" class="insp-link-btn" id="insp-jump-counterpart">' + escHtml(cp.key) + "</button>" +
+            '<pre class="insp-pre ' + getValueColorClass(cp) + '" data-plain-code="true">' + escHtml(cp.displayValue) + "</pre>";
+
+          const jumpBtn = document.getElementById("insp-jump-counterpart");
+          if (jumpBtn) {
+            jumpBtn.addEventListener("click", function () {
+              selectKey(cp.key);
+            });
+          }
+        }
+
+        // 4. Python 読み取りスニペット
+        dom.inspPyGet.textContent = "carb.settings.get_settings().get(" + JSON.stringify(entry.key) + ")";
+
+        // 5. Python 書き込みスニペット
+        dom.inspPySet.textContent =
+          "carb.settings.get_settings().set(" + JSON.stringify(entry.key) + ", " + formatPythonLiteral(entry.value, entry.type) + ")";
+
+        // 6. CLI 起動引数スニペット
+        const cli = formatCliArg(entry);
+        dom.inspCli.textContent = cli.snippet;
+        dom.inspCliNote.textContent = cli.note;
+        dom.inspCliNote.className = "insp-note" + (cli.isWarn ? " is-warn" : "");
+      }
+
+      /* ======================================================================
+         9. データセット読み込み・状態反映
+         ====================================================================== */
+      function loadDatasetFromText(rawText, sourceName) {
+        try {
+          const ds = parseDataset(rawText, sourceName);
+          state.dataset = ds;
+
+          // ステータスバー更新
+          const extraNotes = [];
+          if (ds.fallbackCount > 0) extraNotes.push("生文字列フォールバック: " + ds.fallbackCount + " 件");
+          if (ds.conflictCount > 0) extraNotes.push("_value 退避競合: " + ds.conflictCount + " 件");
+          if (ds.skippedLines > 0) extraNotes.push("対象外行スキップ: " + ds.skippedLines + " 件");
+
+          dom.datasetStatus.innerHTML =
+            "<span>読み込み中データ: <strong>" + escHtml(ds.sourceName) + "</strong></span>" +
+            "<span>形式: <strong>" + escHtml(ds.formatLabel) + "</strong></span>" +
+            "<span>総キー数: <strong>" + ds.entries.length.toLocaleString("ja-JP") + " 件</strong></span>" +
+            "<span>デフォルト差分: <strong>" + ds.diffCount.toLocaleString("ja-JP") + " 件</strong></span>" +
+            (extraNotes.length ? "<span>(" + escHtml(extraNotes.join(" / ")) + ")</span>" : "");
+
+          dom.diffCountBadge.textContent = "(" + ds.diffCount.toLocaleString("ja-JP") + " 件)";
+
+          applyFilters(true);
+
+          // 初期選択キーを設定（空箱を防止）
+          if (ds.entryMap.has(DEFAULT_INITIAL_KEY)) {
+            selectKey(DEFAULT_INITIAL_KEY);
+          } else if (ds.entries.length > 0) {
+            selectKey(ds.entries[0].key);
+          }
+        } catch (err) {
+          dom.datasetStatus.innerHTML =
+            '<span style="color: var(--rose); font-weight: 700;">読み込みエラー: ' + escHtml(err.message) + "</span>";
+        }
+      }
+
+      function loadInitialEmbeddedData() {
+        if (typeof window.CARB_SETTINGS_INITIAL_DUMP !== "string") {
+          dom.datasetStatus.innerHTML =
+            '<span style="color: var(--rose); font-weight: 700;">初期内蔵データ（assets/dump_data.js）が読み込めませんでした。ファイル選択またはドラッグ＆ドロップでダンプを読み込んでください。</span>';
+          return;
+        }
+        const meta = window.CARB_SETTINGS_INITIAL_META || {};
+        const name = meta.source || "Isaac Sim 6.2.0 実機ダンプ（機微情報マスク済み）";
+        loadDatasetFromText(window.CARB_SETTINGS_INITIAL_DUMP, name);
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          loadDatasetFromText(String(reader.result || ""), file.name + "（ローカル読込）");
+        };
+        reader.onerror = function () {
+          dom.datasetStatus.innerHTML =
+            '<span style="color: var(--rose); font-weight: 700;">ファイルの読み込みに失敗しました。</span>';
+        };
+        reader.readAsText(file, "utf-8");
+      }
+
+      /* ======================================================================
+         10. イベント結線
+         ====================================================================== */
+      function bindEvents() {
+        // ファイル選択＆初期データ復元
+        dom.btnChooseFile.addEventListener("click", function () {
+          dom.fileInput.value = "";
+          dom.fileInput.click();
+        });
+        dom.fileInput.addEventListener("change", function () {
+          if (dom.fileInput.files && dom.fileInput.files[0]) {
+            handleFile(dom.fileInput.files[0]);
+          }
+        });
+        dom.btnResetInitial.addEventListener("click", function () {
+          loadInitialEmbeddedData();
+        });
+
+        // ドラッグ＆ドロップ
+        ["dragenter", "dragover"].forEach(function (evName) {
+          dom.dropZone.addEventListener(evName, function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            dom.dropZone.classList.add("is-dragover");
+          });
+        });
+        ["dragleave", "drop"].forEach(function (evName) {
+          dom.dropZone.addEventListener(evName, function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            dom.dropZone.classList.remove("is-dragover");
+          });
+        });
+        dom.dropZone.addEventListener("drop", function (ev) {
+          const files = ev.dataTransfer && ev.dataTransfer.files;
+          if (files && files.length > 0) {
+            handleFile(files[0]);
+          }
+        });
+
+        // キーワード検索（デバウンス 110ms）
+        let searchTimer = null;
+        dom.searchInput.addEventListener("input", function () {
+          state.searchQuery = dom.searchInput.value;
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(function () {
+            applyFilters(true);
+          }, 110);
+        });
+        dom.btnClearSearch.addEventListener("click", function () {
+          dom.searchInput.value = "";
+          state.searchQuery = "";
+          applyFilters(true);
+          dom.searchInput.focus();
+        });
+        dom.regexToggle.addEventListener("change", function () {
+          state.regexMode = dom.regexToggle.checked;
+          applyFilters(true);
+        });
+
+        // 本体 vs デフォルト比較トグル
+        dom.btnDiffOnly.addEventListener("click", function () {
+          state.diffOnly = !state.diffOnly;
+          dom.btnDiffOnly.classList.toggle("is-active", state.diffOnly);
+          dom.btnDiffOnly.setAttribute("aria-pressed", state.diffOnly ? "true" : "false");
+          applyFilters(true);
+        });
+
+        // ルートプレフィックスチップ（複数トグル＋「すべて」解除）
+        dom.prefixBar.addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-prefix]");
+          if (!btn) return;
+          const prefix = btn.dataset.prefix;
+          if (prefix === "ALL") {
+            state.selectedPrefixes.clear();
+          } else {
+            if (state.selectedPrefixes.has(prefix)) {
+              state.selectedPrefixes.delete(prefix);
+            } else {
+              state.selectedPrefixes.add(prefix);
+            }
+          }
+          syncPrefixChipUi();
+          applyFilters(true);
+        });
+
+        // 型フィルタ
+        dom.typeBar.addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-type]");
+          if (!btn) return;
+          state.typeFilter = btn.dataset.type;
+          dom.typeBar.querySelectorAll("button[data-type]").forEach(function (b) {
+            b.classList.toggle("is-active", b.dataset.type === state.typeFilter);
+          });
+          applyFilters(true);
+        });
+
+        // 全フィルタ解除
+        dom.btnResetFilters.addEventListener("click", function () {
+          dom.searchInput.value = "";
+          state.searchQuery = "";
+          dom.regexToggle.checked = false;
+          state.regexMode = false;
+          state.selectedPrefixes.clear();
+          state.typeFilter = "all";
+          state.diffOnly = false;
+          dom.btnDiffOnly.classList.remove("is-active");
+          dom.btnDiffOnly.setAttribute("aria-pressed", "false");
+          syncPrefixChipUi();
+          dom.typeBar.querySelectorAll("button[data-type]").forEach(function (b) {
+            b.classList.toggle("is-active", b.dataset.type === "all");
+          });
+          applyFilters(true);
+        });
+
+        // タブ切替
+        [dom.tabBtnFlat, dom.tabBtnTree].forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const nextTab = btn.dataset.tab;
+            if (state.activeTab === nextTab) return;
+            state.activeTab = nextTab;
+            dom.tabBtnFlat.classList.toggle("is-active", nextTab === "flat");
+            dom.tabBtnFlat.setAttribute("aria-selected", nextTab === "flat" ? "true" : "false");
+            dom.tabBtnTree.classList.toggle("is-active", nextTab === "tree");
+            dom.tabBtnTree.setAttribute("aria-selected", nextTab === "tree" ? "true" : "false");
+            dom.panelFlat.classList.toggle("is-active", nextTab === "flat");
+            dom.panelTree.classList.toggle("is-active", nextTab === "tree");
+            renderActiveTab();
+          });
+        });
+
+        // フラット行クリック（イベント委譲）
+        dom.flatTbody.addEventListener("click", function (ev) {
+          const tr = ev.target.closest("tr[data-key]");
+          if (tr) selectKey(tr.dataset.key);
+        });
+        dom.flatTbody.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") {
+            const tr = ev.target.closest("tr[data-key]");
+            if (tr) {
+              ev.preventDefault();
+              selectKey(tr.dataset.key);
+            }
+          }
+        });
+
+        // ページング操作
+        function movePage(delta) {
+          state.page += delta;
+          renderFlatView();
+          dom.flatTableScroll.scrollTop = 0;
+        }
+        dom.btnPrevPage.addEventListener("click", function () { movePage(-1); });
+        dom.btnNextPage.addEventListener("click", function () { movePage(1); });
+        dom.btnPrevPageBottom.addEventListener("click", function () { movePage(-1); });
+        dom.btnNextPageBottom.addEventListener("click", function () { movePage(1); });
+        dom.btnToggleShowAll.addEventListener("click", function () {
+          state.showAll = !state.showAll;
+          state.page = 1;
+          renderFlatView();
+          dom.flatTableScroll.scrollTop = 0;
+        });
+
+        // ツリー展開 4 ボタン
+        dom.btnTreeCollapseAll.addEventListener("click", function () {
+          computeExpandedPaths("collapse");
+          renderTreeView();
+        });
+        dom.btnTreeDepth1.addEventListener("click", function () {
+          computeExpandedPaths("depth1");
+          renderTreeView();
+        });
+        dom.btnTreeDepth2.addEventListener("click", function () {
+          computeExpandedPaths("depth2");
+          renderTreeView();
+        });
+        dom.btnTreeExpandMatched.addEventListener("click", function () {
+          computeExpandedPaths("matched");
+          renderTreeView();
+        });
+
+        // 整形済み JSON テキスト表示トグル＆ダウンロード＆コピー
+        dom.btnToggleJsonText.addEventListener("click", function () {
+          state.showJsonText = !state.showJsonText;
+          dom.btnToggleJsonText.classList.toggle("is-active", state.showJsonText);
+          dom.btnToggleJsonText.setAttribute("aria-pressed", state.showJsonText ? "true" : "false");
+          dom.btnToggleJsonText.textContent = state.showJsonText
+            ? "JSON ツリー表示へ戻す"
+            : "整形済み JSON テキスト表示";
+          renderTreeView();
+        });
+
+        dom.btnCopyJsonText.addEventListener("click", function () {
+          copyText(getFormattedJsonText(), dom.btnCopyJsonText);
+        });
+
+        dom.btnDownloadJson.addEventListener("click", function () {
+          const text = getFormattedJsonText();
+          const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = hasAnyFilterActive() ? "carb_settings_filtered.json" : "carb_settings_dump.json";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        });
+
+        // インスペクタ各 1 クリックコピーボタン
+        dom.inspCopyPath.addEventListener("click", function () {
+          copyText(dom.inspPath.textContent || "", dom.inspCopyPath);
+        });
+        dom.inspCopyVal.addEventListener("click", function () {
+          copyText(dom.inspValue.textContent || "", dom.inspCopyVal);
+        });
+        dom.inspCopyPyGet.addEventListener("click", function () {
+          copyText(dom.inspPyGet.textContent || "", dom.inspCopyPyGet);
+        });
+        dom.inspCopyPySet.addEventListener("click", function () {
+          copyText(dom.inspPySet.textContent || "", dom.inspCopyPySet);
+        });
+        dom.inspCopyCli.addEventListener("click", function () {
+          copyText(dom.inspCli.textContent || "", dom.inspCopyCli);
+        });
+      }
+
+      function syncPrefixChipUi() {
+        const allBtn = dom.prefixBar.querySelector('button[data-prefix="ALL"]');
+        if (allBtn) {
+          allBtn.classList.toggle("is-active", state.selectedPrefixes.size === 0);
+        }
+        dom.prefixBar.querySelectorAll("button[data-prefix]:not([data-prefix='ALL'])").forEach(function (b) {
+          b.classList.toggle("is-active", state.selectedPrefixes.has(b.dataset.prefix));
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        bindEvents();
+        loadInitialEmbeddedData();
+      });
+    })();
+  </script>
+</body>
+</html>

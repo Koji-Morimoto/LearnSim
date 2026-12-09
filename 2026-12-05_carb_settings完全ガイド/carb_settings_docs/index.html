@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <link rel="stylesheet" href="assets/theme.css" />
+</head>
+<body>
+  <header id="site-nav" data-current="index"></header>
+
+  <div class="page-shell no-toc">
+    <main class="page-main">
+      <!-- 1. ヘッダー＆環境バッジ -->
+      <section class="page-hero">
+        <div class="hero-badges">
+          <span class="badge badge-exp">完全ガイド・ハブ</span>
+          <span class="status-badge status-confirmed">実機・ソースコード検証済み（V-01〜V-14）</span>
+        </div>
+        <h1>Isaac Sim 6.2.0 <code>carb.settings</code> 完全ガイド</h1>
+        <p class="hero-sub">
+          Omniverse Kit 110.4.0 の設定レジストリ <code>carb.settings</code> について、インストール先ソースコードと実機実行の両面で裏付けを取った技術解説・ハンズオン演習・ハウツーレシピ・チートシート・対話型ダンプビューアを 1 ページ 1 責務でまとめたドキュメント群です。
+        </p>
+        <div class="env-strip" aria-label="検証済み基準環境">
+          <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
+          <span class="env-chip">Omniverse Kit 110.4.0</span>
+          <span class="env-chip">Python 3.12</span>
+          <span class="env-chip">OpenUSD 25.11</span>
+          <span class="env-chip">Windows 11 Pro + RTX 3060 (Driver 610.88)</span>
+          <span class="env-chip">標準アプリ: isaacsim.exp.full.kit</span>
+        </div>
+      </section>
+
+      <!-- 2. 今やりたいこと別クイック導線（4カード） -->
+      <section class="content-section" id="quick-nav">
+        <h2>今やりたいこと別 クイック導線</h2>
+        <div class="card-grid-2">
+          <a class="quick-card" href="01_architecture.html">
+            <span class="quick-card-q">仕組みと優先順位・リセットを俯瞰したい</span>
+            <span class="quick-card-a">Kit 4 層構成・6 段階の読み込み優先順位・/persistent の保存タイミング・3 種のリセット作用先を図 1・図 2 で確認できます。</span>
+          </a>
+          <a class="quick-card accent-amber" href="02_runtime_lifecycle.html">
+            <span class="quick-card-q">Script Editor で変えたのに効かない理由を知りたい</span>
+            <span class="quick-card-a">設定値が参照される 5 類型タイムライン（図 3）・Settings UI の「縦長の ■」の正体・Python API と CLI 構文を確認できます。</span>
+          </a>
+          <a class="quick-card accent-green" href="03_performance_sync.html">
+            <span class="quick-card-q">FPS・CPU 負荷・Fabric 同期・描画設定を最適化したい</span>
+            <span class="quick-card-a">RunLoop 待機方式の 60 Hz 実測比較・USD→Fabric→Hydra 経路（図 4）・RenderSettings 二層同期（図 5）・Vulkan vs D3D12 を確認できます。</span>
+          </a>
+          <a class="quick-card accent-purple" href="05_cheatsheet.html">
+            <span class="quick-card-q">設定キー・デバッグ／テスト用フラグ・全ダンプを今すぐ引きたい</span>
+            <span class="quick-card-a">主要 27 キー反映マトリクス・デバッグ 12 設定・CI 隔離フラグは 05 へ、実機 6,384 キーの対話検索は 06 へ進めます。</span>
+          </a>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: var(--text-muted);">
+          実機全ダンプ（6,384 行）を JSON ツリーとスラッシュ検索で直接調べる場合は <a href="06_dump_viewer.html"><strong>06_dump_viewer.html（設定一覧インタラクティブビューア）</strong></a> を開いてください。
+        </p>
+      </section>
+
+      <!-- 3. 全6ページカード一覧 -->
+      <section class="content-section" id="all-pages">
+        <h2>全 6 ページ一覧（区分・収録図解・トピック）</h2>
+        <div class="card-grid">
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="doc-card-num">PAGE 01</span>
+              <span>
+                <span class="badge badge-exp">解説</span>
+                <span class="status-badge status-confirmed">図 1・図 2 収録</span>
+              </span>
+            </div>
+            <h3><a href="01_architecture.html">構造・優先順位・永続化・既定値・リセット</a></h3>
+            <p>Omniverse Kit の 4 層構造と <code>carb.settings</code> のメモリ／ディスク境界を整理します。</p>
+            <ul class="doc-card-list">
+              <li>Kit 4 層構成と名前空間の露出パターン（図 1）</li>
+              <li>V-04 反証修正済みの 6 段階優先順位と <code>user.toml</code> の 3 つの罠</li>
+              <li><code>/persistent</code> の 1 フレーム後保存と <code>/defaults</code>・<code>*-defaults</code></li>
+              <li>リセット 3 操作の分裂と <code>--reset-user</code> の影響範囲（図 2）</li>
+            </ul>
+            <div class="doc-card-foot">
+              <span style="color: var(--text-dim);">V-01 / V-02 / V-03 / V-04</span>
+              <a href="01_architecture.html">ページを開く →</a>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="doc-card-num">PAGE 02</span>
+              <span>
+                <span class="badge badge-exp">解説</span>
+                <span class="status-badge status-confirmed">図 3 収録</span>
+              </span>
+            </div>
+            <h3><a href="02_runtime_lifecycle.html">反映タイミング 5 類型・UI の罠・API・CLI 構文</a></h3>
+            <p>「<code>set()</code> したのに効かない」現象を 5 類型タイムラインで切り分けます。</p>
+            <ul class="doc-card-list">
+              <li><code>readLights=False</code> の V-05 実測 3 条件比較</li>
+              <li>設定値が参照される 5 類型タイムライン（図 3）</li>
+              <li>Settings UI の「縦長の ■」と通知仕様の 4 パターン</li>
+              <li>Python 購読 API の罠と CLI 配列／型変換ルール</li>
+            </ul>
+            <div class="doc-card-foot">
+              <span style="color: var(--text-dim);">V-04 / V-05 / V-06 / V-07 / V-08</span>
+              <a href="02_runtime_lifecycle.html">ページを開く →</a>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="doc-card-num">PAGE 03</span>
+              <span>
+                <span class="badge badge-exp">解説</span>
+                <span class="status-badge status-confirmed">図 4・図 5 収録</span>
+              </span>
+            </div>
+            <h3><a href="03_performance_sync.html">性能設定総まとめ（RunLoop・Fabric・RenderSettings・Vulkan）</a></h3>
+            <p>実機ベンチマークと 2 軸マップで性能スイッチの効き方を把握します。</p>
+            <ul class="doc-card-list">
+              <li>RunLoop 3 待機方式（OS スリープ／PrecisionSleep／BusyLoop）の 60 Hz 実測</li>
+              <li>USD → Fabric → Hydra 同期経路と展開フィルタ（図 4）</li>
+              <li>RenderSettings 二層同期と 4 スイッチ競合順（図 5）</li>
+              <li>RTX 3060 における Vulkan vs D3D12 実測比較</li>
+            </ul>
+            <div class="doc-card-foot">
+              <span style="color: var(--text-dim);">V-05 / V-09 / V-10 / V-11</span>
+              <a href="03_performance_sync.html">ページを開く →</a>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="doc-card-num">PAGE 04</span>
+              <span>
+                <span class="badge badge-handson">ハンズオン</span>
+                <span class="badge badge-howto">ハウツー</span>
+              </span>
+            </div>
+            <h3><a href="04_handson_howto.html">ハンズオン演習 3 本 ＆ 目的別ハウツーレシピ 4 本</a></h3>
+            <p>そのまま実行できる Python スニペットと起動引数レシピを収録しています。</p>
+            <ul class="doc-card-list">
+              <li>演習 1〜3：階層ダンプ・5 類型体感・1 フレーム後保存確認</li>
+              <li>レシピ 1：整形 JSON とスラッシュ・フラット全ダンプ出力</li>
+              <li>レシピ 2：プライバシー・テレメトリ完全遮断（19＋5 引数＋環境変数）</li>
+              <li>レシピ 3〜4：CI 隔離実行と <code>user.toml</code> 運用手順</li>
+            </ul>
+            <div class="doc-card-foot">
+              <span style="color: var(--text-dim);">V-01 / V-02 / V-04 / V-13 / V-14</span>
+              <a href="04_handson_howto.html">ページを開く →</a>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="doc-card-num">PAGE 05</span>
+              <span>
+                <span class="badge badge-cheat">チートシート</span>
+                <span class="status-badge status-conditional">フィルタ検索対応</span>
+              </span>
+            </div>
+            <h3><a href="05_cheatsheet.html">現場で即引くチートシート集（全 5 表）</a></h3>
+            <p>主要キー・デバッグ設定・CI フラグ・ルート 62 階層を 1 ページで逆引きできます。</p>
+            <ul class="doc-card-list">
+              <li>主要 27 キー「反映タイミング 5 類型」確定マトリクス</li>
+              <li>デバッグ 12 設定のリリースビルド実効性一覧</li>
+              <li>テスト・CI 隔離フラグ 9 個と <code>omni.kit.test</code> 自動付与引数</li>
+              <li>ルート直下 62 階層索引とデフォルト対照数比較</li>
+            </ul>
+            <div class="doc-card-foot">
+              <span style="color: var(--text-dim);">V-06 / V-12 / V-13</span>
+              <a href="05_cheatsheet.html">ページを開く →</a>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="doc-card-num">PAGE 06</span>
+              <span>
+                <span class="badge badge-tool">ツール</span>
+                <span class="status-badge status-confirmed">実機 6,384 キー内蔵</span>
+              </span>
+            </div>
+            <h3><a href="06_dump_viewer.html">設定一覧インタラクティブビューア</a></h3>
+            <p>JSON ツリー表示とスラッシュ・フラット 1 行検索を即座に切り替えられるローカル完結ツールです。</p>
+            <ul class="doc-card-list">
+              <li>スラッシュ・フラット検索（正規表現・ルート絞り込み・型フィルタ）</li>
+              <li>折りたたみ可能 JSON ツリー（深さ一括展開・整形 JSON 出力）</li>
+              <li>本体 vs デフォルト（<code>/rtx-defaults</code>・<code>/defaults</code>）差分抽出</li>
+              <li>クリック連動インスペクタと Python / CLI コピー＆ファイル読込</li>
+            </ul>
+            <div class="doc-card-foot">
+              <span style="color: var(--text-dim);">オフライン完結・機微情報マスク済み</span>
+              <a href="06_dump_viewer.html">ツールを開く →</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. 検証レポートに基づく重要発見・反証ハイライト -->
+      <section class="content-section" id="verification-highlights">
+        <h2>検証レポート（V-01〜V-14）で確定した特に重要な発見と反証</h2>
+        <div class="callout callout-danger">
+          <div class="callout-title">
+            <span class="status-badge status-refuted">V-04 反証修正</span>
+            <code>user.config.json</code> より <code>${app_documents}/user.toml</code> の方が後からマージされ優先される
+          </div>
+          <p style="margin-bottom: 0;">
+            <code>Applied configs</code> ログおよび衝突実測により、<code>user.config.json</code> が 3 番目、<code>${app_documents}/user.toml</code> が 4 番目に読み込まれることが確定しました。<code>/persistent</code> キーが両者で衝突すると <code>user.toml</code> の値が勝ちます（従来の「TOML → JSON」順という想定とは逆です）。詳細は <a href="01_architecture.html#priority-order">01 優先順位セクション</a> を参照してください。
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>検証 ID</th>
+                <th>判定</th>
+                <th>確定した技術的事実（ドキュメント反映の要）</th>
+                <th>詳細ページ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num">V-02</td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td><code>/persistent</code> の変更は <code>set()</code> 同期実行中でも終了時一括でもなく、直後の <strong>1 フレーム目の更新（実測 15.0 ms）</strong> で <code>user.config.json</code> へ自動保存されます。</td>
+                <td><a href="01_architecture.html#persistence">01 永続化</a></td>
+              </tr>
+              <tr>
+                <td class="num">V-03</td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>Preferences の <span class="ui-chip">Reset to Default</span>（<code>--reset-user</code>）は事前バックアップを作らずに <code>user.config.json</code> を既定値で上書きするため、有効化済み拡張機能リスト（<code>/persistent/app/exts/enabled</code>）も消失します。</td>
+                <td><a href="01_architecture.html#reset-ops">01 リセット 3 操作</a></td>
+              </tr>
+              <tr>
+                <td class="num">V-05 / V-06</td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td><code>/app/usdrt/population/utils/readLights</code> 等はステージ開閉・展開時の読み込みであり、開いているステージ上で変更しても効きません。一方 <code>/log/outputStreamLevel</code> と <code>/log/enableStandardStreamOutput</code> は起動時 1 回固定です。</td>
+                <td><a href="02_runtime_lifecycle.html#timing-types">02 反映 5 類型</a></td>
+              </tr>
+              <tr>
+                <td class="num">V-07</td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>Settings UI のチェックボックスが「縦長の ■」に見える現象は日本語フォント欠落ではなく、OFF 時の明灰塗りつぶし（<code>0xFF9E9E9E</code>）と親 <code>VStack(width=10)</code> に対する <code>14×14 px</code> チェックボックスの幅超過が原因です。</td>
+                <td><a href="02_runtime_lifecycle.html#ui-traps">02 UI の罠</a></td>
+              </tr>
+              <tr>
+                <td class="num">V-09</td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>60 Hz 制限下の実測では、<code>BusyLoop</code>（平均 18.41 ms・CPU 212.4%）より <code>PrecisionSleep</code>（平均 16.96 ms・CPU 172.9%）の方が目標周期 16.67 ms への追従精度と CPU 効率の両面で優れています。</td>
+                <td><a href="03_performance_sync.html#runloop-bench">03 RunLoop 計測</a></td>
+              </tr>
+              <tr>
+                <td class="num">V-10</td>
+                <td><span class="status-badge status-confirmed">確定</span></td>
+                <td>FSD 有効時に USD <code>RenderProduct</code> 属性の読み取りを止めるには、<code>useUsdAttributes=false</code> と <code>useFabricAttributes=false</code> の <strong>両方</strong> を同時に指定する必要があります。</td>
+                <td><a href="03_performance_sync.html#render-settings-sync">03 二層同期</a></td>
+              </tr>
+              <tr>
+                <td class="num">V-14</td>
+                <td><span class="status-badge status-conditional">条件付き</span></td>
+                <td>プライバシー・テレメトリ遮断の基本 19 引数はすべて書き戻されず有効ですが、<code>/exts/omni.kit.widget.cache_indicator/check_updates=false</code> 等を追加しない限り NGC API への外部更新確認通信が残ります。</td>
+                <td><a href="04_handson_howto.html#howto-privacy">04 完全遮断レシピ</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/common.js"></script>
+</body>
+</html>
