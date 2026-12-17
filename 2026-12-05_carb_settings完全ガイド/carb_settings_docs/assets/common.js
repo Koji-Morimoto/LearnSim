@@ -1,22 +1,25 @@
 /* ==========================================================================
-   Isaac Sim 6.2.0 carb.settings 完全ガイド 共通 JS（オフライン完結）
-   - 統一スティッキーナビ描画＆アクティブ表示
-   - ページ内目次（ScrollSpy）自動構築
+   Isaac Sim 6.2.0 carb.settings 完全ガイド 共通 JS（オフライン完結・v2）
+   - 統一スティッキーナビ描画＆アクティブ表示（07_verification.html 含む）
+   - 自然な日本語のページ内目次（ScrollSpy / data-toc 優先）自動構築
+   - 短いコードチップ（extension.toml 等）の途中改行禁止＆長いスラッシュパスの安全な区切り折り返し
+   - 注釈（[1] 等）のホバーツールチップ自動付与
    - コードブロック「コピー」ボタン（1.5秒「コピー済み」表示）
-   - SVG クリック連動インスペクタ共通エンジン
+   - SVG クリック連動インスペクタ共通エンジン（2×2 はみ出し防止・1キー1行・検証リンク対応）
    - 双方向 data-ref ホバースポットライト＆クリック移動＋元位置復帰ボタン
    ========================================================================== */
 (function () {
   "use strict";
 
   const NAV_PAGES = [
-    { id: "index", href: "index.html", label: "トップ", badge: "" },
-    { id: "01", href: "01_architecture.html", label: "01 構造・優先順位", badge: "解説" },
-    { id: "02", href: "02_runtime_lifecycle.html", label: "02 反映5類型・UI", badge: "解説" },
-    { id: "03", href: "03_performance_sync.html", label: "03 性能・二層同期", badge: "解説" },
-    { id: "04", href: "04_handson_howto.html", label: "04 演習・レシピ", badge: "演習" },
-    { id: "05", href: "05_cheatsheet.html", label: "05 チートシート", badge: "索引" },
-    { id: "06", href: "06_dump_viewer.html", label: "06 ダンプビューア", badge: "ツール" }
+    { id: "index", href: "index.html", label: "トップ" },
+    { id: "01", href: "01_architecture.html", label: "01 仕組みと優先順" },
+    { id: "02", href: "02_runtime_lifecycle.html", label: "02 効く時期とUI" },
+    { id: "03", href: "03_performance_sync.html", label: "03 性能と描画同期" },
+    { id: "04", href: "04_handson_howto.html", label: "04 演習とレシピ" },
+    { id: "05", href: "05_cheatsheet.html", label: "05 早見表" },
+    { id: "06", href: "06_dump_viewer.html", label: "06 設定ビューア" },
+    { id: "07", href: "07_verification.html", label: "07 検証と根拠" }
   ];
 
   function escHtml(str) {
@@ -26,6 +29,15 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function formatBreakableCodeHtml(str) {
+    const raw = String(str == null ? "" : str);
+    // スラッシュ・ドット・カンマ位置でのみ折り返し候補 <wbr> を入れ、単語途中の不自然な1文字落ちを防ぐ
+    return escHtml(raw)
+      .replace(/\//g, "/<wbr>")
+      .replace(/\./g, ".<wbr>")
+      .replace(/,/g, ",<wbr>");
   }
 
   function copyText(text, btn) {
@@ -99,20 +111,24 @@
     return "index";
   }
 
-  /* 2. ページ内目次（ScrollSpy） */
+  /* 2. ページ内目次（ScrollSpy / data-toc 属性を優先して自然な日本語を表示） */
   function initToc() {
     const toc = document.getElementById("page-toc");
     const main = document.querySelector("main.page-main");
     if (!toc || !main) return;
-    const headings = Array.from(main.querySelectorAll("h2[id], h3[id]"));
+    const headings = Array.from(main.querySelectorAll("h2[id], h3[id]")).filter(function (h) {
+      return h.dataset.tocSkip !== "true";
+    });
     if (headings.length === 0) return;
 
     const listHtml = headings.map(function (h) {
       const isSub = h.tagName === "H3";
-      // バッジ文字列を除いた純テキスト（なければ全体）
-      const clone = h.cloneNode(true);
-      clone.querySelectorAll(".badge, .status-badge, .ref-badge").forEach(function (b) { b.remove(); });
-      const text = (clone.textContent || h.textContent || "").trim();
+      let text = (h.dataset.toc || "").trim();
+      if (!text) {
+        const clone = h.cloneNode(true);
+        clone.querySelectorAll(".badge, .status-badge, .ref-badge, .exp-badge, sup.fn").forEach(function (b) { b.remove(); });
+        text = (clone.textContent || h.textContent || "").replace(/\s+/g, " ").trim();
+      }
       return '<li><a href="#' + escHtml(h.id) + '" class="' + (isSub ? "is-sub" : "") + '" data-toc-id="' + escHtml(h.id) + '">' + escHtml(text) + "</a></li>";
     }).join("");
 
@@ -120,7 +136,7 @@
 
     const links = Array.from(toc.querySelectorAll("a[data-toc-id]"));
     function updateActive() {
-      const offset = 110;
+      const offset = 115;
       let activeId = headings[0].id;
       for (let i = 0; i < headings.length; i++) {
         if (headings[i].getBoundingClientRect().top <= offset) {
@@ -136,7 +152,38 @@
     updateActive();
   }
 
-  /* 3. コードブロック自動コピーボタン */
+  /* 3. インライン code / .code-chip の改行最適化
+        - 短いファイル名・識別子（extension.toml, user.config.json 等）は nowrap 維持
+        - 長いスラッシュ区切りパスや長い呼び出し式のみ区切り文字位置で安全に折り返す */
+  function initCodeChipWrapping() {
+    document.querySelectorAll("code:not(pre code), .code-chip").forEach(function (el) {
+      if (el.dataset.wrapProcessed) return;
+      el.dataset.wrapProcessed = "1";
+      // data-exact-target を持つ要素は完全一致検証を壊さないようテキスト構造を維持しつつクラスのみ制御
+      const txt = el.textContent || "";
+      const isLongOrPath = txt.length > 26 || (txt.indexOf("/") !== -1 && txt.length > 16) || txt.indexOf(" ") !== -1;
+      if (isLongOrPath) {
+        el.classList.add("is-breakable-code");
+        if (!el.hasAttribute("data-exact-target") && el.children.length === 0) {
+          el.innerHTML = formatBreakableCodeHtml(txt);
+        }
+      }
+    });
+  }
+
+  /* 4. 注釈リンク（a.fn-ref）へ同一ページ脚注テキストのホバープレビューを自動付与 */
+  function initFootnoteTooltips() {
+    document.querySelectorAll("a.fn-ref[href^='#']").forEach(function (a) {
+      if (a.title) return;
+      const targetId = a.getAttribute("href").slice(1);
+      const li = document.getElementById(targetId);
+      if (li) {
+        a.title = (li.textContent || "").replace(/\s+/g, " ").replace(/↩.*$/, "").trim();
+      }
+    });
+  }
+
+  /* 5. コードブロック自動コピーボタン */
   function initCopyButtons() {
     document.querySelectorAll(".code-block").forEach(function (block) {
       const pre = block.querySelector("pre");
@@ -166,7 +213,7 @@
     });
   }
 
-  /* 4. クリック連動インスペクタ共通エンジン */
+  /* 6. クリック連動インスペクタ共通エンジン（1キー1行・2×2グリッド・検証リンク対応） */
   function initInspector(cfg) {
     const svg = document.getElementById(cfg.svgId);
     const panel = document.getElementById(cfg.inspectorId);
@@ -193,20 +240,26 @@
       const statusHtml = item.status
         ? '<span class="status-badge ' + escHtml(item.statusClass || "status-confirmed") + '">' + escHtml(item.status) + "</span>"
         : "";
+      const verifyHtml = item.verifyHref
+        ? '<a class="verify-ref" href="' + escHtml(item.verifyHref) + '">' + escHtml(item.verifyLabel || "検証と根拠 ↗") + "</a>"
+        : "";
 
       const metaCards = [];
       if (item.keys && item.keys.length) {
-        const keyChips = item.keys.map(function (k) { return '<span class="code-chip">' + escHtml(k) + "</span>"; }).join(" ");
-        metaCards.push('<div class="inspector-meta-item"><span class="inspector-meta-label">関連 carb.settings キー</span>' + keyChips + "</div>");
+        const keyLis = item.keys.map(function (k) {
+          const breakable = k.length > 18 || k.indexOf("/") !== -1;
+          return '<li><span class="code-chip' + (breakable ? " is-breakable-code" : "") + '">' + formatBreakableCodeHtml(k) + "</span></li>";
+        }).join("");
+        metaCards.push('<div class="inspector-meta-item"><span class="inspector-meta-label">関連する設定キー</span><ul class="key-list">' + keyLis + "</ul></div>");
       }
-      if (item.source) {
-        metaCards.push('<div class="inspector-meta-item"><span class="inspector-meta-label">ソースコード根拠</span>' + escHtml(item.source) + "</div>");
-      }
-      if (item.measurement) {
-        metaCards.push('<div class="inspector-meta-item"><span class="inspector-meta-label">実測結果・挙動</span>' + escHtml(item.measurement) + "</div>");
+      if (item.behavior || item.measurement) {
+        metaCards.push('<div class="inspector-meta-item"><span class="inspector-meta-label">実際の挙動</span>' + escHtml(item.behavior || item.measurement) + "</div>");
       }
       if (item.pitfall) {
-        metaCards.push('<div class="inspector-meta-item"><span class="inspector-meta-label">ハマりどころ・注意点</span>' + escHtml(item.pitfall) + "</div>");
+        metaCards.push('<div class="inspector-meta-item"><span class="inspector-meta-label">注意点・対処法</span>' + escHtml(item.pitfall) + "</div>");
+      }
+      if (item.source) {
+        metaCards.push('<div class="inspector-meta-item"><span class="inspector-meta-label">定義・参照箇所</span>' + formatBreakableCodeHtml(item.source) + "</div>");
       }
 
       panel.innerHTML =
@@ -214,6 +267,7 @@
           badgeHtml +
           '<h4 class="inspector-title">' + escHtml(item.title) + "</h4>" +
           statusHtml +
+          verifyHtml +
         "</div>" +
         '<p class="inspector-body">' + escHtml(item.summary) + "</p>" +
         (metaCards.length ? '<div class="inspector-meta">' + metaCards.join("") + "</div>" : "");
@@ -243,7 +297,7 @@
     return { select: render };
   }
 
-  /* 5. 双方向 data-ref スポットライト＆ジャンプ＋元位置復帰 */
+  /* 7. 双方向 data-ref スポットライト＆ジャンプ＋元位置復帰 */
   function initBidirectionalRefs() {
     const allRefs = Array.from(document.querySelectorAll("[data-ref]"));
     if (allRefs.length === 0) return;
@@ -308,14 +362,18 @@
   document.addEventListener("DOMContentLoaded", function () {
     initNav();
     initToc();
+    initCodeChipWrapping();
+    initFootnoteTooltips();
     initCopyButtons();
     initBidirectionalRefs();
   });
 
   window.CarbDocs = {
     escHtml: escHtml,
+    formatBreakableCodeHtml: formatBreakableCodeHtml,
     copyText: copyText,
     initInspector: initInspector,
-    initCopyButtons: initCopyButtons
+    initCopyButtons: initCopyButtons,
+    initCodeChipWrapping: initCodeChipWrapping
   };
 })();

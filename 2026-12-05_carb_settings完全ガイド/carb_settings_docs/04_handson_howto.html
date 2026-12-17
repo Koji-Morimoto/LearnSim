@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>04 ハンズオン演習・目的別ハウツーレシピ | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <title>04 演習とレシピ（ハンズオン・目的別ハウツー） | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
   <link rel="stylesheet" href="assets/theme.css" />
 <style>
 /* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
@@ -34,11 +34,11 @@
         <div class="hero-badges">
           <span class="badge badge-handson">ハンズオン</span>
           <span class="badge badge-howto">ハウツー</span>
-          <span class="status-badge status-confirmed">実機・ソースコード検証済み（V-01 / V-02 / V-04 / V-05 / V-06 / V-13 / V-14）</span>
+          <span class="status-badge status-confirmed">実機・ソースコード検証済み</span>
         </div>
         <h1>ハンズオン演習 ＆ 目的別ハウツーレシピ</h1>
         <p class="hero-sub">
-          第 1 部では、Isaac Sim 6.2.0（Omniverse Kit 110.4.0）の実機上で <code>carb.settings</code> の階層探索・反映タイミングの違い・1 フレーム後永続化を体感する 3 本のミニ演習を行います。第 2 部では、全設定ダンプ出力・外部通信の完全遮断・テストや継続的インテグレーション（CI）での隔離実行・<code>user.toml</code> による個人環境上書きという 4 本の目的別レシピを収録しています。
+          第 1 部では、Isaac Sim 6.2.0（Omniverse Kit 110.4.0）の実機上で <code>carb.settings</code> の階層探索・反映タイミングの違い・1 フレーム後自動保存を体感する 3 本のミニ演習を行います。第 2 部では、全設定のダンプ出力・外部通信の完全遮断・テストや継続的インテグレーション（CI）での隔離実行・<code>user.toml</code> による個人環境の上書きという 4 本の目的別レシピを収録しています。
         </p>
         <div class="env-strip" aria-label="検証済み基準環境">
           <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
@@ -51,15 +51,24 @@
 
       <!-- ページ内ショートカット -->
       <section class="content-section" id="page-overview">
-        <h2>収録コンテンツ一覧</h2>
+        <h2 data-toc-skip="true">収録コンテンツ一覧</h2>
         <div class="card-grid-2">
           <a class="quick-card accent-green" href="#part-handson">
             <span class="quick-card-q">第 1 部 [ハンズオン] 手を動かして理解する 3 本のミニ演習</span>
-            <span class="quick-card-a">演習 1：階層ダンプ探索 ／ 演習 2：反映タイミング 5 類型の体感 ／ 演習 3：1 フレーム後保存と /defaults の再起動復元</span>
+            <ul class="key-list quick-card-a">
+              <li>演習 1：階層ダンプで設定ツリーを段階的に探索する</li>
+              <li>演習 2：反映タイミング 5 類型の違いを 1 分で体感する</li>
+              <li>演習 3：1 フレーム後自動保存と <code>/defaults</code> の再起動復元</li>
+            </ul>
           </a>
           <a class="quick-card accent-amber" href="#part-howto">
             <span class="quick-card-q">第 2 部 [ハウツー] 目的別の設定・運用レシピ 4 本</span>
-            <span class="quick-card-a">ハウツー 1：JSON・フラット全ダンプ ／ ハウツー 2：外部通信完全遮断 ／ ハウツー 3：CI 隔離実行 ／ ハウツー 4：user.toml 運用</span>
+            <ul class="key-list quick-card-a">
+              <li>ハウツー 1：整形 JSON とスラッシュ 1 行形式での全設定ダンプ</li>
+              <li>ハウツー 2：クラッシュレポート・テレメトリ・外部更新通信の遮断</li>
+              <li>ハウツー 3：ユーザー環境を汚さないテスト・CI 隔離実行</li>
+              <li>ハウツー 4：<code>user.toml</code> による個人環境の恒久上書き</li>
+            </ul>
           </a>
         </div>
       </section>
@@ -68,25 +77,25 @@
       <!-- 第 1 部 [ハンズオン]                                                -->
       <!-- ================================================================== -->
       <section class="content-section" id="part-handson">
-        <h2 id="handson-section">
+        <h2 id="handson-section" data-toc="第1部：3本のミニ演習">
           <span class="badge badge-handson">ハンズオン</span>
           第 1 部：手を動かして理解する 3 本のミニ演習
         </h2>
         <p class="prose">
-          第 1 部の 3 本の演習は、Isaac Sim のメニューバーから <span class="ui-chip">Window</span> → <span class="ui-chip">Script Editor</span> を開いて実行するか、スタンドアロン起動で <code>SimulationApp</code> を初期化した後の Python 実行環境からそのまま実行できます。すべてのコードブロックに <code>import</code> 文・インターフェース取得行・各行の役割を説明する日本語コメントを揃えています。
+          第 1 部の 3 本の演習は、Isaac Sim のメニューバーから <span class="ui-chip">Window</span> → <span class="ui-chip">Script Editor</span> を開いて実行するか、スタンドアロン起動で <code>SimulationApp</code> を初期化した後の Python 実行環境から実行できます。すべてのコードブロックには <code>import</code> 文・インターフェース取得行・各処理の役割を示す日本語コメントを揃えています。
         </p>
 
         <!-- 演習 1 -->
-        <h3 id="handson-1">
+        <h3 id="handson-1" data-toc="演習1：階層ダンプで設定を探索する">
           <span class="badge badge-handson">ハンズオン</span>
           演習 1：階層ダンプで自分の環境を段階的に探索する
         </h3>
         <p class="prose">
-          <strong>目的：</strong><code>carb.settings</code> のルート直下に並ぶ 62 階層の全体像から出発し、関心のあるカテゴリだけを最深部まで掘り下げる探索手順を体感します。
+          <strong>目的：</strong><code>carb.settings</code> のルート直下に並ぶ 62 個のトップレベル階層から全体像をつかみ、関心のあるカテゴリだけを最深部まで掘り下げる手順を体感します。
         </p>
         <ol class="prose">
-          <li><strong>Step 1（全体像の確認）：</strong><code>max_depth=1</code> を指定して <code>dump_carb_settings(root="/", max_depth=1)</code> を実行し、ルート直下のトップレベルカテゴリ名と各カテゴリが持つ子キー数だけを確認します。</li>
-          <li><strong>Step 2（対象カテゴリの全展開）：</strong>興味のあるカテゴリ（例：<code>root="/physics"</code> や <code>root="/app/runLoops"</code>）を指定し、<code>max_depth=None</code> で最深部のキーと現在値をすべて表示します。</li>
+          <li><strong>Step 1（全体像の確認）：</strong><code>max_depth=1</code> を指定して <code>dump_carb_settings(root="/", max_depth=1)</code> を実行し、ルート直下のカテゴリ名と各カテゴリが持つ子キー数だけを確認します。</li>
+          <li><strong>Step 2（対象カテゴリの全展開）：</strong>関心のあるカテゴリ（例：<code>root="/physics"</code> や <code>root="/app/runLoops"</code>）を指定し、<code>max_depth=None</code> で最深部のキーと現在値をすべて表示します。</li>
         </ol>
 
         <div class="code-block" data-lang="python">
@@ -156,25 +165,24 @@
         </div>
 
         <!-- 演習 2 -->
-        <h3 id="handson-2">
+        <h3 id="handson-2" data-toc="演習2：反映タイミングの違いを体感する">
           <span class="badge badge-handson">ハンズオン</span>
           演習 2：反映タイミング 5 類型の違いを 1 分で体感する
-          <span class="status-badge status-confirmed">V-05・V-06 実測済み</span>
         </h3>
         <p class="prose">
-          <strong>目的：</strong>「Script Editor で <code>settings.set()</code> を実行したのに挙動が変わらない」という現象がなぜ起きるのかを、性質の異なる 4 個の代表的な設定キーで比較体験します。毎フレーム・操作時参照型（例：<code>/physics/resetOnStop</code> や <code>/app/runLoops/main/rateLimitFrequency</code>）を含めた 5 類型の全体構造は、<a href="02_runtime_lifecycle.html">02 反映タイミング 5 類型・UI の罠・API・CLI 構文</a>で詳しく解説しています。
+          <strong>目的：</strong>Script Editor で <code>settings.set()</code> を実行しても挙動が変わらない原因を、反映タイミングの性質が異なる 4 個の代表的な設定キーで比較しながら体感します。毎フレーム・操作時参照型（例：<code>/physics/resetOnStop</code> や <code>/app/runLoops/main/rateLimitFrequency</code>）を含めた 5 類型の全体構造は、<a href="02_runtime_lifecycle.html#timing-types">02 効く時期と UI（反映タイミング 5 類型）</a>で詳しく解説しています。
         </p>
 
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>手順</th>
+                <th class="col-label">手順</th>
                 <th>体験する設定キー</th>
-                <th>反映類型</th>
-                <th>実行中の <code>set()</code> 直後に効くか</th>
-                <th>反映させる操作</th>
-                <th>V-05・V-06 実測結果の要約</th>
+                <th class="col-label">反映類型</th>
+                <th class="wrap-th">実行中の <code>set()</code> 直後の反応</th>
+                <th class="wrap-th">反映させる操作</th>
+                <th class="wrap-th">実機で確認できる挙動</th>
               </tr>
             </thead>
             <tbody>
@@ -183,40 +191,40 @@
                 <td><code>/log/outputStreamLevel</code></td>
                 <td><span class="badge timing-startup">起動時 1 回</span></td>
                 <td>効かない</td>
-                <td>CLI 引数で起動時に渡す（実行中は <code>carb.logging</code> API を使う）</td>
-                <td>実行中に <code>"info"</code> へ変更しても <code>carb.log_info()</code> は出力されない（<code>LoggingSettingsUtils.h:351-352</code>）。</td>
+                <td>起動時のコマンドライン引数で渡す（実行中に変える場合は <code>carb.logging</code> API を使う）</td>
+                <td>実行中に <code>"info"</code> へ書き換えても、起動時に初期化済みのロガーは値を読み直さないため <code>carb.log_info()</code> はコンソールへ出力されません。<sup class="fn"><a class="fn-ref" href="#fn-1">[1]</a></sup></td>
               </tr>
               <tr>
                 <td class="num">2-2</td>
                 <td><code>/app/usdrt/population/utils/readLights</code></td>
                 <td><span class="badge timing-stage">ステージ開閉・展開時</span></td>
-                <td>既存ステージ上では効かない</td>
-                <td>設定変更後に同じステージを開き直す</td>
-                <td>既存ステージ上はライト移動差分平均 <code>31.33</code> のまま変化せず、再オープン後は平均 RGB <code>[1.32, 1.27, 1.26]</code> へ暗転し差分平均 <code>0.003</code> となる。</td>
+                <td>開いているステージでは効かない</td>
+                <td>設定を変更してから同じステージを開き直す</td>
+                <td>開いているステージのままではライトを動かしても明るさが変化し続けます。ステージを開き直すと USD から Fabric へのライト展開がスキップされ、シーンが暗転してライト移動も反映されなくなります。<sup class="fn"><a class="fn-ref" href="#fn-2">[2]</a></sup></td>
               </tr>
               <tr>
                 <td class="num">2-3A</td>
                 <td><code>/physics/updateToUsd</code></td>
                 <td><span class="badge timing-reactive">即時リアクティブ</span></td>
-                <td>Play 中に即座に効く</td>
-                <td><code>set()</code> するだけで次物理ステップから反映</td>
-                <td>落下中の剛体球に対して Play 中に <code>False</code> へ切り替えると <code>Z=9.7875</code> で即停止し、<code>True</code> で <code>Z=8.5612</code> へ即再開する（<code>OmniPhysX.cpp:451-460</code>）。</td>
+                <td>Play 中に USD 書き戻しへ即座に効く</td>
+                <td><code>set()</code> を呼ぶだけで次の物理ステップから反映</td>
+                <td>Play 中に <code>False</code> へ切り替えると、<strong>USD ステージ上の <code>xformOp:translate</code> 属性への書き戻しだけ</strong>が即座に止まります。標準構成（Fabric 有効）では物理演算もビューポート上の球の落下も止まらず、裏で落下し続けます。<code>True</code> へ戻した瞬間、USD 側の座標は最新の落下位置へ一気にジャンプします。<sup class="fn"><a class="fn-ref" href="#fn-3">[3]</a></sup></td>
               </tr>
               <tr>
                 <td class="num">2-3B</td>
                 <td><code>/physics/suppressReadback</code></td>
                 <td><span class="badge timing-play">Play 遷移時</span></td>
                 <td>Play 中に変えても効かない</td>
-                <td><span class="ui-chip">Stop</span> してから再 <span class="ui-chip">Play</span> する</td>
-                <td>Play 中の変更は既存 <code>PxScene</code> へ反映されず落下継続（<code>Z=7.5393</code>）するが、Stop → 再 Play 後は <code>Z=10.0</code> のまま USD 読み戻しが止まる（<code>PhysXScene.cpp:1455-1468</code>）。</td>
+                <td><span class="ui-chip">Stop</span> してから再び <span class="ui-chip">Play</span> する</td>
+                <td>Play 中に <code>True</code> へ変更しても既存の物理シーンには反映されず、USD 座標は更新され続けます。一度 <span class="ui-chip">Stop</span> してから再び <span class="ui-chip">Play</span> すると、GPU 物理演算から CPU 側（USD）への読み戻しが抑止され、USD 座標は初期位置のまま更新されなくなります（GPU ダイナミクス有効時）。<sup class="fn"><a class="fn-ref" href="#fn-4">[4]</a></sup></td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <h4>手順 2-1：起動時 1 回型（無効になることを確認する）</h4>
+        <h4>手順 2-1：起動時 1 回型（実行中に書き換えても効かないことを確認する）</h4>
         <p class="prose">
-          既定ログレベル（<code>"warning"</code>）のまま起動した Isaac Sim 上で、<code>/log/outputStreamLevel</code> を <code>"info"</code> へ書き換えてから <code>carb.log_info("TEST")</code> を呼び出します。設定ツリーの値自体は <code>"info"</code> へ変わりますが、ロガーは起動時の <code>configureDefaultLogger</code> で 1 回だけ設定値を読み取り、変更通知を購読していないため、コンソールへ <code>TEST</code> は出力されません（V-06 実測確認済み）。
+          既定のログレベル（<code>"warning"</code>）のまま起動した Isaac Sim 上で、<code>/log/outputStreamLevel</code> を <code>"info"</code> へ書き換えてから <code>carb.log_info()</code> を呼び出します。設定ツリーの値自体は <code>"info"</code> へ変わりますが、ロガーは起動時の初期化で 1 回だけ設定値を読み取り、その後の変更通知を購読しません。そのためコンソールへ <code>INFO</code> ログは出力されません。<sup class="fn"><a class="fn-ref" href="#fn-1">[1]</a></sup>
         </p>
 
         <div class="code-block" data-lang="python">
@@ -250,14 +258,19 @@
 # ※ carb.log_info("TEST: ...") の行は標準出力コンソールには表示されない</code></pre>
         </div>
 
-        <h4>手順 2-2：ステージ開閉・展開型（ステージ再オープンで初めて効くことを確認する）</h4>
+        <h4>手順 2-2：ステージ開閉・展開型（ステージを開き直して初めて効くことを確認する）</h4>
         <p class="prose">
-          ビューポートの照明モードを Stage Lighting（<code>/rtx/useViewLightingMode = False</code>、<code>Fabric Scene Delegate</code> 有効 <code>/app/useFabricSceneDelegate = True</code>）にし、床と <code>SphereLight</code> などのライトを配置してステージを保存します。その後、<code>/app/usdrt/population/utils/readLights</code> を <code>False</code> へ変更し、既存ステージのままライトを動かした場合と、同じステージを開き直した場合を比較します（V-05 実測確認済み）。
+          次の 3 つの事前準備を整えたステージを使い、<code>/app/usdrt/population/utils/readLights</code> を <code>False</code> へ切り替えた直後と、同じステージを開き直した後を比較します。
         </p>
+        <ul class="prose">
+          <li>ビューポートの照明モードを Stage Lighting（<code>/rtx/useViewLightingMode = False</code>）に切り替える</li>
+          <li>Fabric Scene Delegate（<code>/app/useFabricSceneDelegate = True</code>）が有効になっていることを確認する</li>
+          <li>床と <code>SphereLight</code> などのライトを配置してステージを保存する</li>
+        </ul>
         <ol class="prose">
-          <li>ライトを配置したステージを開いた状態で <code>readLights</code> を <code>False</code> に設定します。この時点ではビューポート上でライトを動かすと床の明るさが変化し続けます（V-05 実測では Fabric の <code>/World/TestLight</code> 属性数が 26 個のまま維持され、ライト移動前後の画素差分平均が <code>31.33</code> となりました）。</li>
-          <li>そのまま同じステージファイルを保存して開き直します（<span class="ui-chip">File</span> → <span class="ui-chip">Open</span>、または <code>open_stage_async()</code>）。開き直すと、USD から Fabric へライトを展開する処理がスキップされるため、ステージが真っ暗になりライトを移動しても光が一切反映されなくなります（V-05 実測では <code>/World/TestLight</code> の Fabric 属性数が 26 個から 5 個へ激減し、平均 RGB が <code>[13.60, 54.15, 25.81]</code> から <code>[1.32, 1.27, 1.26]</code> へ変化、ライト移動差分平均は <code>0.003</code> となりました）。</li>
-          <li>確認が終わったら、<code>readLights</code> を <code>True</code> へ戻してからステージを再度開き直し、照明が元へ戻ることを確認します。</li>
+          <li>ライトを配置したステージを開いた状態で <code>readLights</code> を <code>False</code> に設定します。この時点ではビューポート上でライトを動かしても、床の明るさはライトの位置に追従して変化し続けます。</li>
+          <li>そのまま同じステージファイルを保存して開き直します（<span class="ui-chip">File</span> → <span class="ui-chip">Open</span>、または <code>open_stage_async()</code>）。ステージの再展開時に USD から Fabric へのライト読み込みがスキップされるため、ビューポートが暗くなり、ライトを動かしても光が反映されなくなります。<sup class="fn"><a class="fn-ref" href="#fn-2">[2]</a></sup></li>
+          <li>確認が終わったら <code>readLights</code> を <code>True</code> へ戻してからステージを再度開き直し、照明が元へ戻ることを確認します。</li>
         </ol>
 
         <div class="code-block" data-lang="python">
@@ -270,71 +283,183 @@
 <span class="tok-comment"># Stage Lighting モードへ切り替え、シーン内のライトだけで照らされる状態にする</span>
 <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/rtx/useViewLightingMode&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
 
-<span class="tok-comment"># ライト展開フラグを False に変更する（既存ステージ上ではまだ効かない）</span>
+<span class="tok-comment"># ライト展開フラグを False に変更する（開いているステージ上ではまだ効かない）</span>
 <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/usdrt/population/utils/readLights&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
 <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;readLights =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/app/usdrt/population/utils/readLights&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
 <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;1. 今のステージ上でライトを動かし、光がまだ追従することを確認してください。&quot;</span><span class="tok-op">)</span>
-<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;2. 同じステージを保存して開き直すと、真っ暗になりライト移動も効かなくなります。&quot;</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;2. 同じステージを保存して開き直すと、暗転してライト移動も効かなくなります。&quot;</span><span class="tok-op">)</span>
 
-<span class="tok-comment"># 確認が終わったら、下の 1 行のコメントを外して True へ戻し、ステージを開き直す</span>
+<span class="tok-comment"># 確認が終わったら、次の 1 行のコメントを外して True へ戻し、ステージを開き直す</span>
 <span class="tok-comment"># settings.set(&quot;/app/usdrt/population/utils/readLights&quot;, True)</span></code></pre>
         </div>
 
-        <h4>手順 2-3：即時リアクティブ型 vs Play 遷移型（落下中の剛体球で比較する）</h4>
+        <h4>手順 2-3：即時リアクティブ型と Play 遷移型の比較（落下中の剛体球で USD 座標を観測する）</h4>
         <p class="prose">
-          物理シーンと地面、および初期高さ <code>Z = 10.0 m</code> に配置した剛体球（<code>RigidBodyAPI</code> 付き）を用意し、<span class="ui-chip">Play</span> を押して落下させながら 2 個の PhysX 設定を切り替えます（V-06 実測確認済み）。
+          物理シーン・地面・初期高さ <code>Z = 10.0 m</code> に配置した剛体球（プリムパス例：<code>/World/Sphere</code>、<code>RigidBodyAPI</code> を付与済み）を用意します。<span class="ui-chip">Play</span> を押して球を落下させながら、<code>/physics/updateToUsd</code> と <code>/physics/suppressReadback</code> の挙動を USD ステージ上の <code>xformOp:translate</code> 属性で確認します。
         </p>
+
+        <div class="callout callout-warn">
+          <div class="callout-title">
+            <span class="status-badge status-conditional">標準環境（Fabric 有効）での重要な前提</span>
+            <code>/physics/updateToUsd = False</code> でもビューポート上の球は止まらず落ち続けます
+          </div>
+          <ul style="margin-bottom: 0;">
+            <li>標準構成（<code>isaacsim.exp.full.kit</code>）では <code>omni.physx.fabric</code> と Fabric Scene Delegate（<code>/app/useFabricSceneDelegate = True</code>）が有効です。そのため <code>/physics/updateToUsd = False</code> にしても <strong>物理演算自体は止まらず、ビューポート上の球も Fabric 経由で落下し続けます</strong>。</li>
+            <li>止まるのは <strong>USD ステージ上の <code>xformOp:translate</code> 属性への書き戻しだけ</strong> です。だからこそ <code>True</code> へ戻した瞬間、裏で落ち続けていた最新の高さへ USD 座標が一気にジャンプします。</li>
+            <li>ビューポート上の見た目まで止まるのは、<code>omni.physx.fabric</code> または Fabric Scene Delegate を無効化して USD 経由で描画している場合だけです。</li>
+            <li>標準環境のまま実行する際は、次の Python コードで USD 側の <code>xformOp:translate</code> 属性の Z 座標を表示し、「ビューポートでは球が落ち続けているのに USD の Z 座標だけが止まる」現象を確認してください。</li>
+          </ul>
+        </div>
+
         <ol class="prose">
-          <li><strong>即時リアクティブ型（<code>/physics/updateToUsd</code>）：</strong>Play 中に <code>False</code> へ変更すると、<code>OmniPhysX.cpp:451-460</code> の変更イベント購読コールバックが即座に動作し、USD 側への座標書き出しが即停止します。<code>True</code> へ戻すと即座に座標更新が再開します。</li>
-          <li><strong>Play 遷移型（<code>/physics/suppressReadback</code>）：</strong><code>/physics/updateToUsd</code> を <code>True</code> へ戻した状態で、Play 中に <code>/physics/suppressReadback</code> を <code>True</code> へ変更しても、すでに生成済みの <code>PxScene</code> には効かず剛体球の座標は更新され続けます。一度 <span class="ui-chip">Stop</span> して再度 <span class="ui-chip">Play</span> した時点で、<code>createPhysicsScene</code>（<code>PhysXScene.cpp:1394, 1455-1468</code>）が新しい値を読み込み、初めて USD 側への読み戻しが抑止されます。</li>
+          <li><strong>即時リアクティブ型（<code>/physics/updateToUsd</code>）：</strong>Play 中に <code>False</code> へ変更すると、変更イベントの購読コールバックが即座に動作し、USD ステージ上の <code>xformOp:translate</code> 属性への書き戻しが即座に止まります（標準環境ではビューポート上の球自体は Fabric 経由で落下し続けます）。<code>True</code> へ戻すと書き戻しが即座に再開し、USD 側の Z 座標は最新の落下位置へジャンプします。<sup class="fn"><a class="fn-ref" href="#fn-3">[3]</a></sup></li>
+          <li><strong>Play 遷移型（<code>/physics/suppressReadback</code>）：</strong><code>/physics/updateToUsd</code> を <code>True</code> へ戻した状態で、Play 中に <code>/physics/suppressReadback</code> を <code>True</code> へ変更しても、すでに生成済みの物理シーンには反映されず USD 座標は更新され続けます。一度 <span class="ui-chip">Stop</span> して再度 <span class="ui-chip">Play</span> した時点で物理シーンが作り直されて新しい値が読み込まれ、初めて GPU 物理演算から CPU 側（USD）への読み戻しが抑止されます（GPU ダイナミクス有効時）。<sup class="fn"><a class="fn-ref" href="#fn-4">[4]</a></sup></li>
         </ol>
 
         <div class="code-block" data-lang="python">
-          <div class="code-block-head"><span>Python（Script Editor）— 手順 2-3：即時リアクティブ型と Play 遷移型の比較</span></div>
+          <div class="code-block-head"><span>Python（Script Editor）— 手順 2-3（実験 A と実験 B-1）：Play 中に USD 側の Z 座標を観測する</span></div>
+          <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">asyncio</span>
+
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
+
+
+<span class="tok-comment"># 落下させる剛体球の USD プリムパス（自分のステージ上のパスに合わせて書き換える）</span>
+<span class="tok-var">SPHERE_PRIM_PATH</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/World/Sphere&quot;</span>
+
+
+<span class="tok-kw-decl">def</span> <span class="tok-func">print_usd_z</span><span class="tok-op">(</span><span class="tok-var">label</span><span class="tok-op">:</span> <span class="tok-type">str</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;USD ステージ上の xformOp:translate 属性から剛体球の Z 座標を取得して表示する。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 現在開いている USD ステージから対象プリムの平行移動属性を読み取る</span>
+    <span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-var">prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">SPHERE_PRIM_PATH</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-kw-decl">not</span> <span class="tok-var">prim</span><span class="tok-op">.</span><span class="tok-type">IsValid</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">label</span><span class="tok-kw-decl">}</span><span class="tok-str">: プリムが見つかりません (</span><span class="tok-kw-decl">{</span><span class="tok-var">SPHERE_PRIM_PATH</span><span class="tok-kw-decl">}</span><span class="tok-str">)</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">return</span>
+
+    <span class="tok-var">translate</span> <span class="tok-op">=</span> <span class="tok-var">prim</span><span class="tok-op">.</span><span class="tok-type">GetAttribute</span><span class="tok-op">(</span><span class="tok-str">&quot;xformOp:translate&quot;</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Get</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">if</span> <span class="tok-var">translate</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+        <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">label</span><span class="tok-kw-decl">}</span><span class="tok-str">: xformOp:translate 属性が未設定です</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+        <span class="tok-kw-ctrl">return</span>
+
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">{</span><span class="tok-var">label</span><span class="tok-kw-decl">}</span><span class="tok-str">: USD Z = </span><span class="tok-kw-decl">{</span><span class="tok-var">translate</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">:</span><span class="tok-str">.4f</span><span class="tok-kw-decl">}</span><span class="tok-str"> m</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
+
+
+<span class="tok-kw-decl">async</span> <span class="tok-kw-decl">def</span> <span class="tok-func">compare_update_to_usd_and_suppress_readback</span><span class="tok-op">(</span><span class="tok-op">)</span> <span class="tok-op">-&gt;</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-str">&quot;&quot;&quot;Play 中の落下球に対して updateToUsd と suppressReadback の反映タイミングを比較する。&quot;&quot;&quot;</span>
+    <span class="tok-comment"># 設定レジストリと Kit アプリ本体のインターフェースを取得する</span>
+    <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-type">app</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">kit</span><span class="tok-op">.</span><span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">get_app</span><span class="tok-op">(</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 事前状態として両方を標準値（updateToUsd=True, suppressReadback=False）に揃える</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/suppressReadback&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 1. 標準状態で 5 フレーム進め、USD 側の Z 座標が落下に合わせて減っていることを確認する</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-decl">await</span> <span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">next_update_async</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-func">print_usd_z</span><span class="tok-op">(</span><span class="tok-str">&quot;実験 A-1 (updateToUsd=True、切替前)&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 2. Play 中に /physics/updateToUsd を False へ切り替える</span>
+    <span class="tok-comment">#    標準環境（Fabric 有効）ではビューポート上の球は落ち続けるが、</span>
+    <span class="tok-comment">#    USD の xformOp:translate 属性への書き戻しだけが即座に止まる</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">15</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-decl">await</span> <span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">next_update_async</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-func">print_usd_z</span><span class="tok-op">(</span><span class="tok-str">&quot;実験 A-2 (updateToUsd=False で 15 フレーム後 -&gt; USD Z が止まる)&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 3. Play 中に /physics/updateToUsd を True へ戻す</span>
+    <span class="tok-comment">#    裏で落ち続けていた最新の位置へ USD 側の Z 座標が一気にジャンプする</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">5</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-decl">await</span> <span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">next_update_async</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-func">print_usd_z</span><span class="tok-op">(</span><span class="tok-str">&quot;実験 A-3 (updateToUsd=True 復帰後 -&gt; 最新位置へジャンプ)&quot;</span><span class="tok-op">)</span>
+
+    <span class="tok-comment"># 4. Play 中に /physics/suppressReadback を True へ切り替える</span>
+    <span class="tok-comment">#    既存の物理シーンには効かないため、同じ Play セッション中は USD Z の更新が続く</span>
+    <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/suppressReadback&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+    <span class="tok-kw-ctrl">for</span> <span class="tok-var">_</span> <span class="tok-kw-ctrl">in</span> <span class="tok-type">range</span><span class="tok-op">(</span><span class="tok-num">15</span><span class="tok-op">)</span><span class="tok-op">:</span>
+        <span class="tok-kw-decl">await</span> <span class="tok-type">app</span><span class="tok-op">.</span><span class="tok-func">next_update_async</span><span class="tok-op">(</span><span class="tok-op">)</span>
+    <span class="tok-func">print_usd_z</span><span class="tok-op">(</span><span class="tok-str">&quot;実験 B-1 (Play 中に suppressReadback=True -&gt; まだ更新が続く)&quot;</span><span class="tok-op">)</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;続いて Stop -&gt; 再 Play を実行したあと、実験 B-2 のコードで USD Z を確認してください。&quot;</span><span class="tok-op">)</span>
+
+
+<span class="tok-comment"># ビューポートで Play を押して剛体球が落下している間に実行する</span>
+<span class="tok-type">asyncio</span><span class="tok-op">.</span><span class="tok-func">ensure_future</span><span class="tok-op">(</span><span class="tok-func">compare_update_to_usd_and_suppress_readback</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">)</span></code></pre>
+        </div>
+
+        <div class="code-block" data-lang="python">
+          <div class="code-block-head"><span>Python（Script Editor）— 手順 2-3（実験 B-2）：Stop → 再 Play 後の確認と原状復帰</span></div>
           <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
+<span class="tok-kw-ctrl">import</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span>
 
-<span class="tok-comment"># 設定レジストリのインターフェースを取得する</span>
+<span class="tok-comment"># 落下させる剛体球の USD プリムパス（実験 A と同じパスを指定する）</span>
+<span class="tok-var">SPHERE_PRIM_PATH</span> <span class="tok-op">=</span> <span class="tok-str">&quot;/World/Sphere&quot;</span>
+
+<span class="tok-comment"># 設定レジストリと USD ステージを取得する</span>
 <span class="tok-type">settings</span> <span class="tok-op">=</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get_settings</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">stage</span> <span class="tok-op">=</span> <span class="tok-type">omni</span><span class="tok-op">.</span><span class="tok-type">usd</span><span class="tok-op">.</span><span class="tok-func">get_context</span><span class="tok-op">(</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-func">get_stage</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-var">prim</span> <span class="tok-op">=</span> <span class="tok-var">stage</span><span class="tok-op">.</span><span class="tok-type">GetPrimAtPath</span><span class="tok-op">(</span><span class="tok-var">SPHERE_PRIM_PATH</span><span class="tok-op">)</span>
 
-<span class="tok-comment"># --- 実験 A: 即時リアクティブ型（Play 中に実行する） ---</span>
-<span class="tok-comment"># Play 中に False にすると、その瞬間から USD 側の剛体球の座標更新が止まる</span>
-<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
-<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;実験 A: /physics/updateToUsd =&quot;</span><span class="tok-op">,</span> <span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">get</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">)</span><span class="tok-op">)</span>
+<span class="tok-comment"># Stop -&gt; 再 Play 後は suppressReadback=True が反映され、</span>
+<span class="tok-comment"># ビューポート上で球が落下していても USD 側の Z 座標は初期高さ（10.0 m）のまま止まる</span>
+<span class="tok-var">translate</span> <span class="tok-op">=</span> <span class="tok-var">prim</span><span class="tok-op">.</span><span class="tok-type">GetAttribute</span><span class="tok-op">(</span><span class="tok-str">&quot;xformOp:translate&quot;</span><span class="tok-op">)</span><span class="tok-op">.</span><span class="tok-type">Get</span><span class="tok-op">(</span><span class="tok-op">)</span>
+<span class="tok-kw-ctrl">if</span> <span class="tok-var">translate</span> <span class="tok-kw-decl">is</span> <span class="tok-kw-decl">not</span> <span class="tok-kw-decl">None</span><span class="tok-op">:</span>
+    <span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-kw-decl">f</span><span class="tok-str">&quot;</span><span class="tok-str">実験 B-2 (Stop -&gt; 再 Play 後): USD Z = </span><span class="tok-kw-decl">{</span><span class="tok-var">translate</span><span class="tok-op">[</span><span class="tok-num">2</span><span class="tok-op">]</span><span class="tok-op">:</span><span class="tok-str">.4f</span><span class="tok-kw-decl">}</span><span class="tok-str"> m</span><span class="tok-str">&quot;</span><span class="tok-op">)</span>
 
-<span class="tok-comment"># --- 実験 B: Play 遷移型（実験 A を戻した後、Play 中に実行する） ---</span>
-<span class="tok-comment"># 1. まず updateToUsd を True に戻し、座標更新が再開することを確認する</span>
-<span class="tok-comment"># settings.set(&quot;/physics/updateToUsd&quot;, True)</span>
-<span class="tok-comment"># 2. Play 中に suppressReadback を True に変えても、その Play セッション中は更新が止まらない</span>
-<span class="tok-comment"># settings.set(&quot;/physics/suppressReadback&quot;, True)</span>
-<span class="tok-comment"># 3. 一度 Stop してから再 Play すると、初めて USD への読み戻しが抑止される</span>
+<span class="tok-comment"># 確認が終わったら 2 つの設定を標準値へ戻す（次回 Play から通常の USD 書き戻しへ戻る）</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/updateToUsd&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">True</span><span class="tok-op">)</span>
+<span class="tok-type">settings</span><span class="tok-op">.</span><span class="tok-func">set</span><span class="tok-op">(</span><span class="tok-str">&quot;/physics/suppressReadback&quot;</span><span class="tok-op">,</span> <span class="tok-kw-decl">False</span><span class="tok-op">)</span>
+<span class="tok-func">print</span><span class="tok-op">(</span><span class="tok-str">&quot;原状復帰完了: updateToUsd=True, suppressReadback=False&quot;</span><span class="tok-op">)</span></code></pre>
+        </div>
 
-<span class="tok-comment"># --- 原状復帰（演習終了後に実行する） ---</span>
-<span class="tok-comment"># settings.set(&quot;/physics/updateToUsd&quot;, True)</span>
-<span class="tok-comment"># settings.set(&quot;/physics/suppressReadback&quot;, False)</span></code></pre>
+        <div class="code-block" data-lang="text">
+          <div class="code-block-head"><span>期待出力サンプル（手順 2-3：初期高さ Z = 10.0 m の剛体球を落下させた例）</span></div>
+          <pre data-plain-code="true"><code class="language-text"># 実験 A と B-1（Play 中に実行）
+実験 A-1 (updateToUsd=True、切替前): USD Z = 9.7875 m
+実験 A-2 (updateToUsd=False で 15 フレーム後 -&gt; USD Z が止まる): USD Z = 9.7875 m
+実験 A-3 (updateToUsd=True 復帰後 -&gt; 最新位置へジャンプ): USD Z = 8.5612 m
+実験 B-1 (Play 中に suppressReadback=True -&gt; まだ更新が続く): USD Z = 7.5393 m
+続いて Stop -&gt; 再 Play を実行したあと、実験 B-2 のコードで USD Z を確認してください。
+
+# 実験 B-2（一度 Stop して再び Play したあとに実行）
+実験 B-2 (Stop -&gt; 再 Play 後): USD Z = 10.0000 m
+原状復帰完了: updateToUsd=True, suppressReadback=False</code></pre>
         </div>
 
         <!-- 演習 3 -->
-        <h3 id="handson-3">
+        <h3 id="handson-3" data-toc="演習3：1フレーム後保存と既定値の復元">
           <span class="badge badge-handson">ハンズオン</span>
           演習 3：永続化（1 フレーム後保存）と <code>/defaults</code> の再起動復元を確かめる
-          <span class="status-badge status-confirmed">V-01・V-02 実測済み</span>
         </h3>
         <p class="prose">
-          <strong>目的：</strong><code>/persistent</code> 配下の変更が「<code>set()</code> 同期実行中」でも「アプリ終了時の一括保存」でもなく、直後の <strong>1 フレーム目の更新（V-02 実測 <code>15.0 ms</code>）</strong> で <code>user.config.json</code> へ自動保存される動作と、<code>/defaults</code> 配下がディスクへ保存されず再起動で元の既定値へ自動復旧する動作を自分の環境で安全に確認します。
+          <strong>目的：</strong>次の 2 つの永続化ルールを自分の環境で安全に確認します。<sup class="fn"><a class="fn-ref" href="#fn-5">[5]</a></sup>
         </p>
+        <ul class="prose">
+          <li><code>/persistent</code> 配下に書き込んだ値は、次の 1 フレーム目の更新時に <code>user.config.json</code> へ自動保存されます。<code>settings.set()</code> を呼んだ瞬間でも、アプリ終了時の一括保存でもありません。</li>
+          <li><code>/defaults</code> 配下に書き込んだ値はディスクへ保存されず、アプリを再起動すると元の既定値へ自動で戻ります。</li>
+        </ul>
 
         <div class="callout callout-warn">
           <div class="callout-title">演習終了前の原状復帰を必ず実行してください</div>
           <p style="margin-bottom: 0;">
-            本演習では実機確認のために <code>/persistent/test_verify/ping</code> を一時的に <code>user.config.json</code> へ書き込みます。確認を終えたら、手順 3-4 に掲載した掃除コードを必ず実行してテストキーを削除してください。
+            本演習では実機確認のために <code>/persistent/test_verify/ping</code> を一時的に <code>user.config.json</code> へ書き込みます。確認を終えたら、手順 3-4 の削除コードを必ず実行してテストキーを取り除いてください。
           </p>
         </div>
 
         <h4>手順 3-1〜3-3：3 種類のキーを書き込み、同一フレーム内と 1 フレーム後のファイル変化を比較する</h4>
         <ol class="prose">
-          <li><code>settings.get("/app/userConfigPath")</code> で <code>user.config.json</code> の実パスと変更前の更新日時・ファイルサイズを取得します。</li>
-          <li>非永続キー <code>/app/test_verify/temp_flag = True</code>、永続キー <code>/persistent/test_verify/ping = 123</code>、既定値退避領域 <code>/defaults/physics/updateToUsd = False</code> の 3 キーを同時に書き込みます。</li>
-          <li>書き込み直後の同一フレーム内（<code>frame = 0</code>）と、<code>await app.next_update_async()</code> で 1 フレーム進めた直後（<code>frame = 1</code>）の <code>user.config.json</code> を読み比べます。<code>frame = 0</code> では更新日時も中身も変わらず、<code>frame = 1</code>（約 15 ms 後）に更新日時が変わり、ファイル内には <code>test_verify.ping</code> だけが記録されます（<code>temp_flag</code> と <code>defaults</code> は記録されません）。</li>
+          <li><code>settings.get("/app/userConfigPath")</code> で <code>user.config.json</code> の実パスと、変更前の更新日時・ファイルサイズを取得します。</li>
+          <li>
+            次の 3 種類のキーへ同時に値を書き込みます。
+            <ul class="key-list" style="margin-top: 6px;">
+              <li>非永続キー：<code>/app/test_verify/temp_flag = True</code></li>
+              <li>永続キー：<code>/persistent/test_verify/ping = 123</code></li>
+              <li>既定値退避領域：<code>/defaults/physics/updateToUsd = False</code></li>
+            </ul>
+          </li>
+          <li>書き込み直後の同一フレーム内（<code>frame = 0</code>）と、<code>await app.next_update_async()</code> で 1 フレーム進めた直後（<code>frame = 1</code>）の <code>user.config.json</code> を読み比べます。<code>frame = 0</code> では更新日時も中身も変わりませんが、<code>frame = 1</code> で更新日時が変わり、ファイル内には <code>test_verify.ping</code> だけが記録されます（<code>temp_flag</code> と <code>defaults</code> は記録されません）。<sup class="fn"><a class="fn-ref" href="#fn-5">[5]</a></sup></li>
         </ol>
 
         <div class="code-block" data-lang="python">
@@ -396,8 +521,8 @@
         </div>
 
         <div class="code-block" data-lang="text">
-          <div class="code-block-head"><span>期待出力（手順 3-1〜3-3：V-02 実測挙動に基づく出力例）</span></div>
-          <pre data-plain-code="true"><code class="language-text">対象ファイル: C:\Users\TaskM\AppData\Local\ov\data\Kit\Isaac-Sim Full\6.2\user.config.json
+          <div class="code-block-head"><span>期待出力サンプル（手順 3-1〜3-3）</span></div>
+          <pre data-plain-code="true"><code class="language-text">対象ファイル: C:\Users\&lt;user&gt;\AppData\Local\ov\data\Kit\Isaac-Sim Full\6.2\user.config.json
 書込前: mtime=1796394120.367, size=125730 bytes
 frame=0 (set 直後) (0.0 ms): mtime_changed=False, size=125730 bytes, ping=None, has_temp=False, has_defaults=False
 frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, ping=123, has_temp=False, has_defaults=False</code></pre>
@@ -405,8 +530,13 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
 
         <h4>手順 3-4：アプリ再起動後の確認とテストキーの原状復帰</h4>
         <p class="prose">
-          Isaac Sim を一度終了して再起動した後に、再起動後確認とテストキー削除のコードを実行します。<code>/persistent/test_verify/ping</code> だけが <code>123</code> として維持され、非永続の <code>/app/test_verify/temp_flag</code> は <code>None</code> へ消え、上書きした <code>/defaults/physics/updateToUsd</code> は元の <code>True</code> へ自動復旧していることを確認したうえで、<code>settings.destroy_item("/persistent/test_verify")</code> でテストキーを掃除します。
+          Isaac Sim を一度終了して再起動した後に、次の確認・削除コードを実行します。次の 3 点を確認したうえで、<code>settings.destroy_item("/persistent/test_verify")</code> によりテストキーを削除します。
         </p>
+        <ul class="prose">
+          <li>永続キーの <code>/persistent/test_verify/ping</code> は <code>123</code> のまま維持されている</li>
+          <li>非永続キーの <code>/app/test_verify/temp_flag</code> は消えて <code>None</code> に戻っている</li>
+          <li>上書きした <code>/defaults/physics/updateToUsd</code> は元の <code>True</code> へ自動で戻っている</li>
+        </ul>
 
         <div class="code-block" data-lang="python">
           <div class="code-block-head"><span>Python（再起動後の Script Editor）— 手順 3-4：再起動結果の確認とテストキー削除</span></div>
@@ -449,11 +579,10 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
 
         <div class="callout callout-info">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">V-01 確定</span>
-            <code>/defaults</code> および <code>/rtx-defaults</code> には書き込みロックがない
+            <code>/defaults</code> と <code>/rtx-defaults</code> には書き込みロックがない
           </div>
           <p style="margin-bottom: 0;">
-            V-01 実機検証で確認したとおり、<code>/defaults/...</code>（PhysX 系）や <code>/rtx-defaults/...</code>（RTX 系）は読み取り専用領域ではなくメモリ上の通常ノードです。スクリプトから誤って <code>set()</code> で書き換えると、再起動するまでの間は UI やコマンドのリセット操作（<code>reset_settings_in_stage()</code>・<code>RestoreDefaultRenderSetting</code> など）が書き換え後の値を既定値として復元してしまうため、本番スクリプトでは <code>/defaults</code> や <code>*-defaults</code> へ書き込まないでください。
+            <code>/defaults/...</code>（PhysX 系）や <code>/rtx-defaults/...</code>（RTX 系）は読み取り専用領域ではなく、メモリ上の通常ノードです。<sup class="fn"><a class="fn-ref" href="#fn-6">[6]</a></sup> スクリプトから誤って <code>set()</code> で書き換えると、再起動するまでの間は UI やコマンドのリセット操作（<code>reset_settings_in_stage()</code> や <code>RestoreDefaultRenderSetting</code> など）が書き換え後の値を既定値として復元してしまいます。本番スクリプトでは <code>/defaults</code> や <code>*-defaults</code> へ書き込まないでください。
           </p>
         </div>
       </section>
@@ -462,21 +591,21 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
       <!-- 第 2 部 [ハウツー]                                                  -->
       <!-- ================================================================== -->
       <section class="content-section" id="part-howto">
-        <h2 id="howto-section">
+        <h2 id="howto-section" data-toc="第2部：目的別の設定・運用レシピ">
           <span class="badge badge-howto">ハウツー</span>
           第 2 部：目的別の設定・運用レシピ（4 本）
         </h2>
         <p class="prose">
-          第 2 部では、現場でそのままコピーして使える 4 本の設定・運用レシピをまとめています。いずれも Isaac Sim 6.2.0 の実機およびインストール先ソースコードで裏付けを取った構成です。
+          第 2 部では、実務の環境構築や自動化でそのままコピーして使える 4 本の設定・運用レシピをまとめています。いずれも Isaac Sim 6.2.0 の実機およびインストール先ソースコードで動作を確認した構成です。
         </p>
 
         <!-- ハウツー 1 -->
-        <h3 id="howto-dump">
+        <h3 id="howto-dump" data-toc="ハウツー1：全設定をJSON・1行形式で出力">
           <span class="badge badge-howto">ハウツー</span>
           ハウツー 1：全設定を「眺める用（整形 JSON）」と「検索用（スラッシュ・フラット）」で書き出す
         </h3>
         <p class="prose">
-          設定ツリーの構造や親子関係を俯瞰して眺めたいときは <strong>整形済み JSON 版（レシピ 1-A）</strong> を使い、<code>grep</code> やテキストエディタの 1 行部分一致検索でキー名を素早く探したいときは <strong>スラッシュ・フラット 1 行形式版（レシピ 1-B）</strong> を使います。
+          設定ツリーの階層構造や親子関係を俯瞰したいときは <strong>整形済み JSON 版（レシピ 1-A）</strong> を使い、テキストエディタや検索コマンドの 1 行部分一致でキー名を素早く探したいときは <strong>スラッシュ・フラット 1 行形式版（レシピ 1-B）</strong> を使います。
         </p>
 
         <div class="callout callout-info">
@@ -485,18 +614,23 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
             書き出したダンプをブラウザ上でツリー切替・正規表現検索する
           </div>
           <p style="margin-bottom: 0;">
-            レシピ 1-A（JSON）またはレシピ 1-B（フラットテキスト）で書き出したファイルは、<a href="06_dump_viewer.html"><strong>06_dump_viewer.html（設定一覧インタラクティブビューア）</strong></a> へ読み込むことで、折りたたみ可能な JSON ツリー表示とスラッシュ・フラット 1 行検索をワンクリックで切り替えられます。標準環境の実機 6,384 キーもあらかじめ内蔵しているため、ダンプを取らずにすぐ調べる用途にも利用できます。
+            レシピ 1-A（JSON）またはレシピ 1-B（フラットテキスト）で書き出したファイルは、<a href="06_dump_viewer.html"><strong>06 設定ビューア（06_dump_viewer.html）</strong></a> へ読み込むことで、折りたたみ可能な JSON ツリー表示とスラッシュ・フラット 1 行検索をワンクリックで切り替えられます。標準環境の実機 6,384 キーもあらかじめ内蔵しているため、ダンプを取らずにすぐ調べる用途にも利用できます。
           </p>
         </div>
 
         <div class="callout callout-danger">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">V-14 プライバシー注意</span>
+            <span class="status-badge status-refuted">外部共有時の注意</span>
             外部へ共有する前にダンプ内の機微情報を必ずマスクしてください
           </div>
-          <p style="margin-bottom: 0;">
-            全設定ダンプのうち <code>/crashreporter/data/nvidia-smi</code>・<code>/crashreporter/data/systemInfo</code>・<code>/app/tokens/*</code> には、Windows のローカルユーザー名・PC のハードウェア環境・実行中プロセス一覧が含まれます。<code>--/crashreporter/enabled=false</code> を付けて起動した場合でもメモリ上の設定ツリーには格納されるため（V-14 確認済み）、ダンプファイルを外部へ共有する前には該当する枝を除外するか、環境固有の文字列を必ずマスクしてください。
+          <p>
+            全設定ダンプのうち次の 3 つの枝には、Windows のローカルユーザー名・PC のハードウェア構成・実行中プロセス一覧が含まれます。<code>--/crashreporter/enabled=false</code> を付けて起動した場合でもメモリ上の設定ツリーには格納されるため、ダンプファイルを外部へ共有する前には該当する枝を除外するか、環境固有の文字列を必ずマスクしてください。<sup class="fn"><a class="fn-ref" href="#fn-7">[7]</a></sup>
           </p>
+          <ul class="key-list" style="margin-bottom: 0;">
+            <li><code>/crashreporter/data/nvidia-smi</code></li>
+            <li><code>/crashreporter/data/systemInfo</code></li>
+            <li><code>/app/tokens/*</code></li>
+          </ul>
         </div>
 
         <h4>レシピ 1-A：整形済み JSON 出力コード（<code>export_carb_settings_json</code>）</h4>
@@ -556,7 +690,7 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
 
         <div class="code-block" data-lang="text">
           <div class="code-block-head"><span>期待出力（レシピ 1-A）</span></div>
-          <pre data-plain-code="true"><code class="language-text">Exported JSON (482.6 KB) to: C:\Users\TaskM\carb_settings_dump.json</code></pre>
+          <pre data-plain-code="true"><code class="language-text">Exported JSON (482.6 KB) to: C:\Users\&lt;user&gt;\carb_settings_dump.json</code></pre>
         </div>
 
         <h4>レシピ 1-B：スラッシュ・フラット 1 行形式出力コード（<code>export_carb_settings_flat</code>）</h4>
@@ -615,32 +749,37 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
 
         <div class="code-block" data-lang="text">
           <div class="code-block-head"><span>期待出力（レシピ 1-B）</span></div>
-          <pre data-plain-code="true"><code class="language-text">Exported 6384 lines (418.2 KB) to: C:\Users\TaskM\carb_settings_dump.txt</code></pre>
+          <pre data-plain-code="true"><code class="language-text">Exported 6384 lines (418.2 KB) to: C:\Users\&lt;user&gt;\carb_settings_dump.txt</code></pre>
         </div>
 
         <!-- ハウツー 2（index.html からの必須直リンクアンカー id="howto-privacy"） -->
-        <h3 id="howto-privacy">
+        <h3 id="howto-privacy" data-toc="ハウツー2：外部通信とテレメトリを遮断">
           <span class="badge badge-howto">ハウツー</span>
           ハウツー 2：クラッシュレポート・プライバシー・テレメトリ・外部チェックを完全遮断する
-          <span class="status-badge status-conditional">V-14 確定＋見落とし対策版</span>
+          <span class="status-badge status-conditional">追加遮断 5 引数・環境変数併用</span>
         </h3>
         <p class="prose">
-          <strong>V-14 実機検証の結果：</strong>基本の 19 引数をすべて渡して起動し、全 6,231 キーと起動ログを検査した結果、19 引数は起動後に拡張機能によって書き戻されることなく 19 個すべてが指定値のまま維持され、Sentry 初期化・<code>omni.telemetry.transmitter</code> プロセス起動・OpenTelemetry 送信はいずれも <strong>0 件</strong> に抑止されました。
+          基本の 19 引数を指定して起動すると、19 個すべての値が起動後に拡張機能によって書き戻されることなく維持されます。この構成により、次の 3 種類の外部送信処理を抑止できます。<sup class="fn"><a class="fn-ref" href="#fn-7">[7]</a></sup>
         </p>
+        <ul class="prose">
+          <li>Sentry によるエラーレポート送信の初期化</li>
+          <li><code>omni.telemetry.transmitter</code> プロセスの起動</li>
+          <li>OpenTelemetry による外部コレクタへの送信</li>
+        </ul>
 
         <div class="callout callout-warn">
           <div class="callout-title">
-            <span class="status-badge status-conditional">V-14 見落とし発見</span>
+            <span class="status-badge status-conditional">見落とし注意</span>
             基本 19 引数だけでは NGC API への外部更新確認通信が残ります
           </div>
           <p style="margin-bottom: 0;">
-            実機検証で <code>/exts/omni.kit.widget.cache_indicator/check_updates</code> が <code>true</code> のまま残り、<code>https://api.ngc.nvidia.com/v2</code> へ実際にバージョン確認通信（<code>check_new_version: 2.4.0</code>）が飛ぶことが確認されました。外部への更新チェックやレジストリ同期も含めて完全に遮断したい場合は、基本 19 引数に <strong>V-14 見落とし対策の 5 引数</strong> と <strong>公開ヘッダ確認済みの環境変数</strong> を併せて指定してください。
+            基本 19 引数だけでは <code>/exts/omni.kit.widget.cache_indicator/check_updates</code> が <code>true</code> のまま残り、<code>https://api.ngc.nvidia.com/v2</code> へのバージョン確認通信が発生します。<sup class="fn"><a class="fn-ref" href="#fn-7">[7]</a></sup> 外部への更新確認や拡張機能レジストリの同期も含めて遮断したい場合は、基本 19 引数に <strong>見落としやすい追加遮断 5 引数</strong> と <strong>併用の環境変数</strong> を組み合わせて指定してください。
           </p>
         </div>
 
-        <h4>推奨起動引数（基本 19 引数 ＋ V-14 見落とし対策 5 引数 ＝ 計 24 引数）</h4>
+        <h4>推奨起動引数（基本 19 引数 ＋ 見落としやすい追加遮断 5 引数 ＝ 計 24 引数）</h4>
         <div class="code-block" data-lang="text">
-          <div class="code-block-head"><span>起動引数一覧（基本 19 引数 ＋ V-14 見落とし対策 5 引数）</span></div>
+          <div class="code-block-head"><span>起動引数一覧（基本 19 引数 ＋ 追加遮断 5 引数）</span></div>
           <pre data-plain-code="true"><code class="language-text">--/crashreporter/enabled=false
 --/crashreporter/gatherUserStory=false
 --/crashreporter/skipOldDumpUpload=true
@@ -667,31 +806,31 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
 --/exts/omni.kit.window.extensions/sync_registry=false</code></pre>
         </div>
 
-        <h4>V-14 見落とし対策 5 引数の役割とソースコード根拠</h4>
+        <h4>見落としやすい追加遮断 5 引数の役割</h4>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>追加引数（V-14 見落とし対策）</th>
-                <th>既定値</th>
-                <th>役割と確認済み根拠</th>
+                <th>追加引数</th>
+                <th class="col-label">既定値</th>
+                <th class="wrap-th">遮断する対象と役割</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><code>--/exts/omni.kit.widget.cache_indicator/check_updates=false</code></td>
                 <td><code>true</code></td>
-                <td><code>omni.kit.widget.cache_indicator-3.0.13/config/extension.toml:64-76</code> による <code>https://api.ngc.nvidia.com/v2</code> への外部更新チェックを停止します。</td>
+                <td>キャッシュインジケータ拡張による <code>https://api.ngc.nvidia.com/v2</code> への外部更新確認を停止します。<sup class="fn"><a class="fn-ref" href="#fn-8">[8]</a></sup></td>
               </tr>
               <tr>
                 <td><code>--/observability/disabled=true</code></td>
                 <td>未定義（<code>false</code> 扱い）</td>
-                <td><code>kit/dev/include/omni/observability/OTelSettings.h:129-132</code> に基づき、OpenTelemetry SDK の機能全体を無効化します。</td>
+                <td>OpenTelemetry SDK の機能全体を無効化します。<sup class="fn"><a class="fn-ref" href="#fn-8">[8]</a></sup></td>
               </tr>
               <tr>
                 <td><code>--/structuredLog/outputLevel=none</code></td>
                 <td><code>"all"</code></td>
-                <td><code>kit/dev/include/omni/structuredlog/Telemetry.h:690-705</code> に基づき、<code>"none"</code> を指定することでレガシー送信機 <code>omni.telemetry.transmitter</code> の起動を明示的にスキップします。</td>
+                <td><code>"none"</code> を指定することで、レガシー送信機 <code>omni.telemetry.transmitter</code> の起動を明示的にスキップします。<sup class="fn"><a class="fn-ref" href="#fn-8">[8]</a></sup></td>
               </tr>
               <tr>
                 <td><code>--/app/extensions/registryEnabled=false</code></td>
@@ -708,35 +847,44 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
         </div>
 
         <ul class="prose">
-          <li><strong>任意拡張を有効化している場合の追加引数：</strong><code>isaacsim.replicator.agent</code> または <code>omni.metropolis.utils</code> を有効化している環境では、<code>--/exts/isaacsim.replicator.agent/telemetry_enabled=false</code>（<code>isaacsim.replicator.agent.core-1.7.10/config/extension.toml:46</code>）および <code>--/exts/omni.metropolis.utils/telemetry_enabled=false</code>（<code>omni.metropolis.utils-1.2.1/config/extension.toml:38</code>）も追加してください。</li>
-          <li><strong>ローカルのクラッシュダンプだけを自分の調査用に残したい場合：</strong>外部への送信を止めつつローカル PC 上にクラッシュダンプファイルを残したい場合は、<code>--/crashreporter/enabled=false</code> を外し、<code>--/crashreporter/url=""</code>・<code>--/crashreporter/gatherUserStory=false</code>・<code>--/crashreporter/skipOldDumpUpload=true</code> のみを残します。</li>
+          <li>
+            <strong>任意拡張を有効化している場合の追加引数：</strong><code>isaacsim.replicator.agent</code> または <code>omni.metropolis.utils</code> を有効化している環境では、次の 2 引数も追加してください。<sup class="fn"><a class="fn-ref" href="#fn-8">[8]</a></sup>
+            <ul class="key-list" style="margin-top: 6px;">
+              <li><code>--/exts/isaacsim.replicator.agent/telemetry_enabled=false</code></li>
+              <li><code>--/exts/omni.metropolis.utils/telemetry_enabled=false</code></li>
+            </ul>
+          </li>
+          <li>
+            <strong>ローカルのクラッシュダンプだけを自分の調査用に残したい場合：</strong>外部への送信を止めつつローカル PC 上にクラッシュダンプファイルを残す場合は、<code>--/crashreporter/enabled=false</code> を外し、次の 3 引数だけを残します。
+            <ul class="key-list" style="margin-top: 6px;">
+              <li><code>--/crashreporter/url=""</code></li>
+              <li><code>--/crashreporter/gatherUserStory=false</code></li>
+              <li><code>--/crashreporter/skipOldDumpUpload=true</code></li>
+            </ul>
+          </li>
         </ul>
 
-        <h4>併用するとさらに確実な環境変数（V-14 公開ヘッダ確認済み）</h4>
+        <h4>併用するとさらに確実な環境変数</h4>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th>環境変数と推奨値</th>
-                <th>ソースコード根拠</th>
-                <th>作用と使い分け</th>
+                <th class="wrap-th">作用と使い分け</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><code>OTEL_SDK_DISABLED=true</code></td>
-                <td><code>kit/dev/include/omni/observability/OTelSettings.h:126-132</code></td>
-                <td>設定値より優先して OpenTelemetry SDK 全体をグローバルに無効化します（大文字・小文字は区別されません）。</td>
+                <td><code>carb.settings</code> の設定値より優先して OpenTelemetry SDK 全体を無効化します（大文字・小文字は区別されません）。<sup class="fn"><a class="fn-ref" href="#fn-9">[9]</a></sup></td>
               </tr>
               <tr>
                 <td><code>OMNI_TELEMETRY_DISABLE_ANONYMOUS_DATA=1</code></td>
-                <td><code>kit/dev/include/omni/structuredlog/Telemetry.h:139-146</code></td>
-                <td><code>/telemetry/enableAnonymousData</code> を上書きして匿名データの送信を止めます。テレメトリ全体を止めるには <code>--/structuredLog/enable=false</code> と併用してください。</td>
+                <td><code>/telemetry/enableAnonymousData</code> を上書きして匿名データの送信を止めます。テレメトリ全体を止めるには <code>--/structuredLog/enable=false</code> と併用してください。<sup class="fn"><a class="fn-ref" href="#fn-9">[9]</a></sup></td>
               </tr>
               <tr>
                 <td><code>CARB_DISABLE_ABORT_HANDLER=1</code></td>
-                <td><code>kit/dev/include/carb/crashreporter/CrashReporterUtils.h:83-97</code></td>
-                <td>値が厳密に <code>"1"</code> のとき、アボートシグナルハンドラの登録自体を抑止します。クラッシュハンドラ無効化が必要な場合のみ設定してください。</td>
+                <td>値が厳密に <code>"1"</code> のとき、アボートシグナルハンドラの登録自体を抑止します。クラッシュハンドラの無効化が必要な場合のみ設定してください。<sup class="fn"><a class="fn-ref" href="#fn-9">[9]</a></sup></td>
               </tr>
             </tbody>
           </table>
@@ -744,13 +892,13 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
 
         <div class="code-block" data-lang="powershell">
           <div class="code-block-head"><span>PowerShell — 環境変数＋24 引数で Isaac Sim を外部通信遮断起動する例</span></div>
-          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 公開ヘッダで確認済みの環境変数をプロセス内へ設定する</span>
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 外部送信・計測を抑止する環境変数をプロセス内へ設定する</span>
 <span class="tok-var">$env:OTEL_SDK_DISABLED</span> = <span class="tok-str">&quot;</span><span class="tok-str">true</span><span class="tok-str">&quot;</span>
 <span class="tok-var">$env:OMNI_TELEMETRY_DISABLE_ANONYMOUS_DATA</span> = <span class="tok-str">&quot;</span><span class="tok-str">1</span><span class="tok-str">&quot;</span>
-<span class="tok-comment"># クラッシュハンドラ自体の無効化が必要な場合のみ下の 1 行を有効化する</span>
+<span class="tok-comment"># クラッシュハンドラ自体の無効化が必要な場合のみ次の 1 行のコメントを外す</span>
 <span class="tok-comment"># $env:CARB_DISABLE_ABORT_HANDLER = &quot;1&quot;</span>
 
-<span class="tok-comment"># 基本 19 引数＋V-14 見落とし対策 5 引数を配列にまとめて起動する</span>
+<span class="tok-comment"># 基本 19 引数と見落としやすい追加遮断 5 引数を配列にまとめて起動する</span>
 <span class="tok-var">$privacyArgs</span> = @(
     <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</span><span class="tok-str">&quot;</span>
     <span class="tok-str">&quot;</span><span class="tok-str">--/crashreporter/enabled=false</span><span class="tok-str">&quot;</span>
@@ -783,28 +931,27 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
         </div>
 
         <!-- ハウツー 3 -->
-        <h3 id="howto-ci">
+        <h3 id="howto-ci" data-toc="ハウツー3：テスト・CIで環境を汚さず実行">
           <span class="badge badge-howto">ハウツー</span>
           ハウツー 3：ユーザー環境を一切汚さずテスト・CI 自動実行する
-          <span class="status-badge status-confirmed">V-13 実測済み</span>
         </h3>
         <p class="prose">
-          <strong>背景：</strong>標準アプリ定義 <code>apps/isaacsim.exp.full.kit:162</code> では <code>file.ignoreUnsavedStage = false</code> が設定されているため、テストスクリプト内でステージへ未保存の編集を加えた状態で通常の <code>app.post_quit(0)</code> を呼び出すと、未保存確認によって終了処理がハングします（V-01 Run 1 で実際に終了ブロックを確認済み）。また <code>omni.kit.test</code> のテストランナー自体は <code>--/app/settings/persistent=false</code> や <code>--/app/settings/loadUserConfig=false</code> を全テストへ一律自動付与しないため、隔離したい場合は明示的に指定する必要があります（<code>omni.kit.test</code> が自動付与する引数一覧は <a href="05_cheatsheet.html">05 現場で即引くチートシート集</a>を参照してください）。
+          <strong>背景：</strong>標準アプリ設定では <code>/app/file/ignoreUnsavedStage</code> の既定値が <code>false</code> になっています。そのため、テストスクリプト内でステージへ未保存の編集を加えたまま通常の <code>app.post_quit(0)</code> を呼び出すと、未保存確認によって終了処理が止まります。<sup class="fn"><a class="fn-ref" href="#fn-10">[10]</a></sup> また <code>omni.kit.test</code> のテストランナーは <code>--/app/settings/persistent=false</code> や <code>--/app/settings/loadUserConfig=false</code> を全テストへ一律には自動付与しません。ユーザー環境を確実に隔離したい場合は、次の 9 フラグを明示的に指定してください（<code>omni.kit.test</code> が自動付与する引数一覧は <a href="05_cheatsheet.html">05 早見表</a> にまとめています）。
         </p>
 
         <div class="callout callout-success">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">V-13 実測結果</span>
-            未保存ステージ＋<code>/persistent</code> 書込後も 18.16 秒で正常終了・<code>user.config.json</code> 変化 0 バイト
+            <span class="status-badge status-confirmed">実機確認済み</span>
+            9 フラグの併用で未保存ステージと <code>/persistent</code> 書き込みを安全に隔離できます
           </div>
           <p style="margin-bottom: 0;">
-            V-13 実機検証では、9 フラグすべてを付与して起動したスクリプト内で <code>/World/DirtyUnsavedCube</code> を生成してステージを未保存状態（<code>has_pending_edit = True</code>）にし、さらに <code>/persistent/test_verify/v13_should_not_persist = 999</code> を書き込んだうえで通常の <code>app.post_quit(0)</code> を呼び出しました。結果として終了確認ダイアログで止まらず総所要時間 <strong>18.16 秒</strong> で正常終了し、<code>user.config.json</code>（サイズ <code>125,730 bytes</code>）は 1 バイトも変更されませんでした。
+            9 フラグすべてを付与して起動すると、スクリプト内でステージへ未保存の編集を加え、さらに <code>/persistent</code> 配下へ値を書き込んだ状態でも、通常の <code>app.post_quit(0)</code> で終了確認ダイアログに止まることなく正常終了します。終了後も <code>user.config.json</code> は 1 バイトも書き換わりません。<sup class="fn"><a class="fn-ref" href="#fn-10">[10]</a></sup>
           </p>
         </div>
 
-        <h4>V-13 実機で動作確認済みの 9 フラグ構成（コマンドプロンプト形式）</h4>
+        <h4>隔離実行用の 9 フラグ構成（コマンドプロンプト形式）</h4>
         <div class="code-block" data-lang="text">
-          <div class="code-block-head"><span>コマンドプロンプト（cmd.exe）— V-13 実測済み 9 フラグ隔離起動</span></div>
+          <div class="code-block-head"><span>コマンドプロンプト（cmd.exe）— 9 フラグ隔離起動</span></div>
           <pre data-plain-code="true"><code class="language-text">kit.exe apps/isaacsim.exp.full.kit ^
   --/app/settings/persistent=false ^
   --/app/settings/loadUserConfig=false ^
@@ -820,7 +967,7 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
 
         <h4>PowerShell 形式（配列スプラッティングによる同等の 9 フラグ起動）</h4>
         <div class="code-block" data-lang="powershell">
-          <div class="code-block-head"><span>PowerShell — V-13 実測済み 9 フラグ隔離起動</span></div>
+          <div class="code-block-head"><span>PowerShell — 9 フラグ隔離起動</span></div>
           <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># ユーザー設定の読み書きと未保存ダイアログ停止を完全に遮断する 9 フラグを定義する</span>
 <span class="tok-var">$ciArgs</span> = @(
     <span class="tok-str">&quot;</span><span class="tok-str">C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</span><span class="tok-str">&quot;</span>
@@ -846,17 +993,17 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
             <thead>
               <tr>
                 <th>フラグ</th>
-                <th>隔離対象・役割</th>
+                <th class="wrap-th">隔離対象と役割</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><code>--/app/settings/persistent=false</code></td>
-                <td>実行中の <code>/persistent</code> 変更が <code>user.config.json</code> へ書き出されるのを停止します（V-02・V-13 確定）。</td>
+                <td>実行中の <code>/persistent</code> 変更が <code>user.config.json</code> へ書き出されるのを停止します。<sup class="fn"><a class="fn-ref" href="#fn-10">[10]</a></sup></td>
               </tr>
               <tr>
                 <td><code>--/app/settings/loadUserConfig=false</code></td>
-                <td>起動時に既存の <code>user.config.json</code> を読み込まないようにし、個人設定によるテスト結果のブレを防ぎます（V-02・V-13 確定）。</td>
+                <td>起動時に既存の <code>user.config.json</code> を読み込まないようにし、個人設定によるテスト結果のブレを防ぎます。<sup class="fn"><a class="fn-ref" href="#fn-10">[10]</a></sup></td>
               </tr>
               <tr>
                 <td><code>--/app/file/ignoreUnsavedOnExit=true</code></td>
@@ -864,7 +1011,7 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
               </tr>
               <tr>
                 <td><code>--/app/file/ignoreUnsavedStage=true</code></td>
-                <td><code>isaacsim.exp.full.kit:162</code> の <code>false</code> 既定値を上書きし、未保存編集があるステージの破棄確認を抑止します。</td>
+                <td>標準アプリの <code>false</code> 既定値を上書きし、未保存編集があるステージの破棄確認を抑止します。<sup class="fn"><a class="fn-ref" href="#fn-10">[10]</a></sup></td>
               </tr>
               <tr>
                 <td><code>--/app/content/emptyStageOnStart=true</code></td>
@@ -891,18 +1038,18 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
         </div>
 
         <!-- ハウツー 4 -->
-        <h3 id="howto-user-toml">
+        <h3 id="howto-user-toml" data-toc="ハウツー4：user.tomlで個人設定を管理">
           <span class="badge badge-howto">ハウツー</span>
           ハウツー 4：<code>user.toml</code> で個人環境用の恒久上書きを管理する
-          <span class="status-badge status-refuted">V-04 罠回避版</span>
+          <span class="status-badge status-conditional">書式・優先順位に注意</span>
         </h3>
         <p class="prose">
-          インストール先の <code>.kit</code> ファイル（例：<code>C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</code>）を直接編集すると、Isaac Sim のアップグレード時に変更が消えたり、配布元との差分管理が煩雑になったりします。<code>/physics/*</code>・<code>/crashreporter/*</code>・<code>/app/runLoops/*</code> のような非 <code>/persistent</code> キーも含めて自分の開発環境で恒久上書きしたい場合は、<code>${app_documents}/user.toml</code> を利用します。
+          インストール先の <code>.kit</code> ファイル（例：<code>C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</code>）を直接編集すると、Isaac Sim のアップグレード時に変更が消えたり、配布元との差分管理が煩雑になったりします。<code>/physics/*</code> や <code>/crashreporter/*</code>、<code>/app/runLoops/*</code> のような非 <code>/persistent</code> キーも含めて自分の開発環境で恒久的に上書きしたい場合は、<code>${app_documents}/user.toml</code> を利用します。
         </p>
 
         <h4>手順 1：配置先フォルダ（<code>${app_documents}</code>）を実機で確認する</h4>
         <p class="prose">
-          Windows 環境で OneDrive のフォルダバックアップが有効になっている場合、<code>${app_documents}</code> は <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</code> へ解決されます（V-04 確認済み）。ファイルを作成する前に、必ず実機で解決先パスを確認してください。
+          Windows 環境で OneDrive のフォルダバックアップが有効になっている場合、<code>${app_documents}</code> は <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</code> へ解決されます。<sup class="fn"><a class="fn-ref" href="#fn-11">[11]</a></sup> ファイルを作成する前に、必ず実機で解決先パスを確認してください。
         </p>
 
         <div class="code-block" data-lang="python">
@@ -923,14 +1070,18 @@ frame=1 (1フレーム後) (15.0 ms): mtime_changed=True, size=125790 bytes, pin
 
         <div class="code-block" data-lang="text">
           <div class="code-block-head"><span>期待出力（OneDrive 連携時の基準環境例）</span></div>
-          <pre data-plain-code="true"><code class="language-text">app_documents = C:/Users/TaskM/OneDrive/ドキュメント/Kit/apps/Isaac-Sim Full
-user.toml 配置先 = C:\Users\TaskM\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full\user.toml</code></pre>
+          <pre data-plain-code="true"><code class="language-text">app_documents = C:/Users/&lt;user&gt;/OneDrive/ドキュメント/Kit/apps/Isaac-Sim Full
+user.toml 配置先 = C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full\user.toml</code></pre>
         </div>
 
         <h4>手順 2：<code>user.toml</code> を BOM なし UTF-8 で記述して保存する</h4>
         <p class="prose">
-          <code>user.toml</code> を記述するときは、<strong>2 つの必須ルール</strong>を守ってください。第 1 に、<code>.kit</code> ファイルや <code>extension.toml</code> と異なり、セクション名に <code>[settings.*]</code> ラッパーを付けずにルート直下のキー名（例：<code>[crashreporter]</code> や <code>[app.runLoops.main]</code>）をそのまま記述します（<code>[settings.crashreporter]</code> と書くと <code>/settings/crashreporter/...</code> という別キーになって効きません）。第 2 に、ファイルは必ず <strong>バイト順マーク（BOM）なしの UTF-8</strong> で保存します（Windows PowerShell 5.1 の <code>Set-Content -Encoding UTF8</code> などで BOM が付くと、Kit が <code>[Error] [omni.kit.app.plugin] Can't read .../user.toml</code> を出して読み込みに失敗します）。
+          <code>user.toml</code> を記述するときは、次の 2 つの必須ルールを守ってください。<sup class="fn"><a class="fn-ref" href="#fn-11">[11]</a></sup>
         </p>
+        <ul class="prose">
+          <li><strong><code>[settings.*]</code> ラッパーを付けない：</strong><code>.kit</code> ファイルや <code>extension.toml</code> とは異なり、セクション名にはルート直下のキー名（例：<code>[crashreporter]</code> や <code>[app.runLoops.main]</code>）をそのまま記述します。<code>[settings.crashreporter]</code> と書くと <code>/settings/crashreporter/...</code> という別キー扱いになり、意図した設定へ反映されません。</li>
+          <li><strong>バイト順マーク（BOM）なしの UTF-8 で保存する：</strong>Windows PowerShell 5.1 の <code>Set-Content -Encoding UTF8</code> などで UTF-8 BOM が付くと、Kit が <code>Can't read .../user.toml</code> エラーを出して読み込みに失敗します。</li>
+        </ul>
 
         <div class="code-block" data-lang="toml">
           <div class="code-block-head"><span>TOML（${app_documents}/user.toml — BOM なし UTF-8 で保存）</span></div>
@@ -954,7 +1105,7 @@ rateLimitUsePrecisionSleep <span class="tok-op">=</span> <span class="tok-kw-dec
         <div class="code-block" data-lang="powershell">
           <div class="code-block-head"><span>PowerShell 5.1 — BOM なし UTF-8 で安全に user.toml を書き出す例</span></div>
           <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 手順 1 で確認した ${app_documents} のパスに合わせて書き換え先を指定する</span>
-<span class="tok-var">$targetDir</span> = <span class="tok-str">&quot;</span><span class="tok-str">C:\Users\TaskM\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</span><span class="tok-str">&quot;</span>
+<span class="tok-var">$targetDir</span> = <span class="tok-str">&quot;</span><span class="tok-str">C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</span><span class="tok-str">&quot;</span>
 <span class="tok-var">$targetPath</span> = <span class="tok-func">Join-Path</span> <span class="tok-var">$targetDir</span> <span class="tok-str">&quot;</span><span class="tok-str">user.toml</span><span class="tok-str">&quot;</span>
 
 <span class="tok-var">$tomlBody</span> = <span class="tok-str">@&quot;
@@ -979,22 +1130,41 @@ rateLimitUsePrecisionSleep <span class="tok-op">=</span> <span class="tok-kw-dec
 [System.IO.File]::WriteAllText(<span class="tok-var">$targetPath</span>, <span class="tok-var">$tomlBody</span> + <span class="tok-str">&quot;</span><span class="tok-str">`n</span><span class="tok-str">&quot;</span>, <span class="tok-var">$utf8NoBom</span>)</code></pre>
         </div>
 
-        <h4>手順 3：GUI で変えたい <code>/persistent</code> キーを <code>user.toml</code> に書かない（V-04 確定の罠）</h4>
+        <h4>手順 3：GUI で変えたい <code>/persistent</code> キーを <code>user.toml</code> に書かない</h4>
         <div class="callout callout-danger">
           <div class="callout-title">
-            <span class="status-badge status-refuted">V-04 反証確定</span>
+            <span class="status-badge status-refuted">優先順位の罠</span>
             <code>user.toml</code> は <code>user.config.json</code> より後に読み込まれて優先される
           </div>
           <p style="margin-bottom: 0;">
-            V-04 の実機検証（<code>Applied configs</code> ログおよび衝突テスト）により、実際の読み込み順序は <strong><code>user.config.json</code>（3 番目）→ <code>${app_documents}/user.toml</code>（4 番目）</strong> であることが確定しています。そのため <code>user.toml</code> に <code>[persistent.*]</code> キーを記述すると、GUI の <span class="ui-chip">Preferences</span> から値を変更して <code>user.config.json</code> へ保存しても、次回起動時に <code>user.toml</code> の値で毎回再上書きされてしまいます。GUI から柔軟に変更したい <code>/persistent</code> 項目は <code>user.toml</code> へ書かず、非 <code>/persistent</code> キーや常に固定したい設定だけを <code>user.toml</code> で管理してください（6 段階の読み込み優先順位全体は <a href="01_architecture.html">01 構造・優先順位・永続化・既定値・リセット</a> を参照してください）。
+            起動時の読み込み順序は <strong><code>user.config.json</code>（3 番目）→ <code>${app_documents}/user.toml</code>（4 番目）</strong> の順であり、後から読まれる <code>user.toml</code> が優先されます。<sup class="fn"><a class="fn-ref" href="#fn-12">[12]</a></sup> そのため <code>user.toml</code> に <code>[persistent.*]</code> キーを記述すると、GUI の <span class="ui-chip">Preferences</span> から値を変更して <code>user.config.json</code> へ保存しても、次回起動時に <code>user.toml</code> の値で毎回上書きされてしまいます。GUI から柔軟に変更したい <code>/persistent</code> 項目は <code>user.toml</code> へ書かず、非 <code>/persistent</code> キーや常に固定したい設定だけを <code>user.toml</code> で管理してください（6 段階の読み込み優先順位全体は <a href="01_architecture.html#priority-order">01 仕組みと優先順</a> を参照してください）。
           </p>
         </div>
       </section>
 
+      <!-- 根拠・検証ノート（脚注集約） -->
+      <aside class="footnotes-box" aria-label="根拠・検証ノート">
+        <div class="footnotes-title">根拠・検証ノート</div>
+        <ol class="footnotes-list">
+          <li id="fn-1"><code>/log/outputStreamLevel</code>：<code>kit/dev/include/carb/StartupUtils.h:1233</code> → <code>LoggingSettingsUtils.h:202, 351-352</code>（起動時の <code>configureDefaultLogger</code> で 1 回のみ参照、変更購読なし）。実行中に <code>"info"</code> へ書き換えても <code>carb.log_info()</code> がコンソール出力されない実機確認結果。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-2"><code>/app/usdrt/population/utils/readLights</code>：<code>kit/dev/fabric/include/usdrt/population/UtilsSettings.h:15, 33</code>。既存ステージ上での変更時は Fabric の <code>/World/TestLight</code> 属性数が 26 個のまま変化せずライト移動差分平均が <code>31.33</code>、ステージ再オープン後は属性数が 5 個へ減少し平均 RGB が <code>[13.60, 54.15, 25.81]</code> から <code>[1.32, 1.27, 1.26]</code> へ暗転、ライト移動差分平均が <code>0.003</code> となった実機計測結果。 <a class="verify-ref" href="07_verification.html#verify-readlights">検証詳細 ↗</a></li>
+          <li id="fn-3"><code>/physics/updateToUsd</code>：<code>PhysX-omni-110.3/omni/ovruntime/source/omni.physx/plugins/OmniPhysX.cpp:451-460</code>（<code>subscribeToNodeChangeEvents</code> により <code>mCachedSettings.updateToUsd</code> を即時更新）。初期高さ <code>Z = 10.0 m</code> の落下球に対して Play 中に <code>False</code> へ切り替えると USD 座標が <code>Z = 9.7875 m</code> で即停止し、<code>True</code> へ戻すと <code>Z = 8.5612 m</code> へ即再開した実機確認結果。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-4"><code>/physics/suppressReadback</code>：<code>PhysX-omni-110.3/omni/ovruntime/source/omni.physx/plugins/PhysXScene.cpp:1394, 1455-1468</code>（<code>createPhysicsScene</code> でのみ参照、GPU ダイナミクス有効時に <code>eENABLE_DIRECT_GPU_API</code> を設定し <code>eENABLE_ACTIVE_ACTORS</code> を無効化）。Play 中の変更では既存 <code>PxScene</code> で <code>Z = 7.5393 m</code> まで更新が続き、Stop → 再 Play 後に <code>Z = 10.0 m</code> のまま USD 読み戻しが止まった実機確認結果。 <a class="verify-ref" href="07_verification.html#verify-timing">検証詳細 ↗</a></li>
+          <li id="fn-5"><code>/persistent</code> の自動保存タイミング：実機フレーム計測で <code>settings.set()</code> 直後の同一フレーム内（<code>frame = 0</code>・<code>0.0 ms</code>）は <code>user.config.json</code> 未変化、<code>await app.next_update_async()</code> 完了直後（<code>frame = 1</code>・実測 <code>15.0 ms</code>）に更新日時とファイルサイズが変化して書き出された確認結果。 <a class="verify-ref" href="07_verification.html#verify-persistence">検証詳細 ↗</a></li>
+          <li id="fn-6"><code>/defaults</code> および <code>*-defaults</code> の挙動：<code>kit/dev/include/carb/settings/detail/ISettings2.h:1075-1255</code>、<code>PhysXSettings.cpp:89, 129-134, 156-200</code>、<code>RtxSettings.h:58-70, 444-532</code>。上書き後にリセット操作を行うと上書き後の値が復元され、<code>user.config.json</code> へは保存されず再起動で元の既定値へ戻る確認結果。 <a class="verify-ref" href="07_verification.html#verify-defaults">検証詳細 ↗</a></li>
+          <li id="fn-7">プライバシー・テレメトリ遮断の検証結果：基本 19 引数指定時の全 6,231 キー検査で書き戻し 0 件、Sentry 初期化・<code>omni.telemetry.transmitter</code> 起動・OpenTelemetry 送信ログはいずれも 0 件。一方で <code>/exts/omni.kit.widget.cache_indicator/check_updates=true</code> により <code>https://api.ngc.nvidia.com/v2</code> へのバージョン確認（<code>check_new_version: 2.4.0</code>）が発火すること、および <code>/crashreporter/enabled=false</code> でも <code>/crashreporter/data/*</code> がメモリ上の設定ツリーへ格納されることを確認。 <a class="verify-ref" href="07_verification.html#verify-privacy">検証詳細 ↗</a></li>
+          <li id="fn-8">追加遮断 5 引数・任意拡張の定義根拠：<code>omni.kit.widget.cache_indicator-3.0.13/config/extension.toml:64-76</code>、<code>kit/dev/include/omni/observability/OTelSettings.h:129-132</code>、<code>kit/dev/include/omni/structuredlog/Telemetry.h:690-705</code>、<code>isaacsim.replicator.agent.core-1.7.10/config/extension.toml:46</code>、<code>omni.metropolis.utils-1.2.1/config/extension.toml:38</code>。 <a class="verify-ref" href="07_verification.html#verify-privacy">検証詳細 ↗</a></li>
+          <li id="fn-9">併用環境変数の一次ヘッダ根拠：<code>OTEL_SDK_DISABLED</code>（<code>kit/dev/include/omni/observability/OTelSettings.h:126-132</code>）、<code>OMNI_TELEMETRY_DISABLE_ANONYMOUS_DATA</code>（<code>kit/dev/include/omni/structuredlog/Telemetry.h:139-146</code>）、<code>CARB_DISABLE_ABORT_HANDLER</code>（<code>kit/dev/include/carb/crashreporter/CrashReporterUtils.h:83-97</code>）。 <a class="verify-ref" href="07_verification.html#verify-privacy">検証詳細 ↗</a></li>
+          <li id="fn-10">CI 隔離 9 フラグと終了確認の検証結果：<code>apps/isaacsim.exp.full.kit:162</code>（<code>file.ignoreUnsavedStage = false</code>）および <code>omni.kit.test/exttests.py:410-426, 551-559</code>。9 フラグ併用で未保存編集（<code>has_pending_edit = True</code>）と <code>/persistent</code> 書込後に通常の <code>app.post_quit(0)</code> を呼び出した試験で、総所要時間 <code>18.16 秒</code> で正常終了し <code>user.config.json</code>（<code>125,730 bytes</code>）の変化が <code>0 bytes</code> であった実機確認結果。 <a class="verify-ref" href="07_verification.html#verify-ci-isolation">検証詳細 ↗</a></li>
+          <li id="fn-11"><code>user.toml</code> の配置先・書式・文字コード要件：OneDrive フォルダバックアップ有効時の <code>${app_documents}</code> 解決パス、<code>[settings.*]</code> ラッパーを付けた場合に <code>/settings/...</code> の別キーへ格納される挙動、および UTF-8 BOM 付き保存時に <code>[Error] [omni.kit.app.plugin] Can't read .../user.toml</code> が発生する実機試験結果。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+          <li id="fn-12"><code>user.config.json</code> と <code>user.toml</code> の読み込み優先順位：<code>--/log/outputStreamLevel=info</code> の <code>Applied configs</code> ログおよび同一 <code>/persistent</code> キーの衝突試験により、<code>user.config.json</code>（3 番目）の後に <code>${app_documents}/user.toml</code>（4 番目）が上書きマージされることを確認。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+        </ol>
+      </aside>
+
       <!-- 前後ページナビゲーション -->
       <nav class="page-pager" aria-label="前後ページナビゲーション">
-        <a class="pager-link" href="03_performance_sync.html">← 03 性能設定総まとめ（RunLoop・Fabric・RenderSettings・Vulkan）</a>
-        <a class="pager-link" href="05_cheatsheet.html">05 現場で即引くチートシート集（全 5 表） →</a>
+        <a class="pager-link" href="03_performance_sync.html">← 03 性能と描画同期</a>
+        <a class="pager-link" href="05_cheatsheet.html">05 早見表 →</a>
       </nav>
     </main>
 

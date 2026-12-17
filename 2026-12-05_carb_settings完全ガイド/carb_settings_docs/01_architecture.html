@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>01 構造・優先順位・永続化・既定値・リセット | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
+  <title>01 構造・書き方・優先順位・永続化・既定値・リセット | Isaac Sim 6.2.0 carb.settings 完全ガイド</title>
   <link rel="stylesheet" href="assets/theme.css" />
   <style>
     /* 図解内のエッジ選択・ホバー強調とモード説明バー（常時アニメーションなし） */
@@ -52,6 +52,11 @@
       font-size: 10.5px;
       font-weight: 700;
     }
+    /* スキーマ表の ○△× 記号列を中央寄せにする */
+    .data-table td.mark-cell {
+      text-align: center;
+      white-space: nowrap;
+    }
   
 /* === VSCODE_DARK_MODERN_HIGHLIGHT_START === */
 .pg-code {
@@ -80,14 +85,12 @@
       <section class="page-hero">
         <div class="hero-badges">
           <span class="badge badge-exp">解説</span>
-          <span class="status-badge status-confirmed">V-01〜V-04 検証済み</span>
-          <span class="status-badge status-refuted">V-04 優先順位反証修正済み</span>
         </div>
-        <h1>01 <code>carb.settings</code> の構造・優先順位・永続化・既定値・リセット</h1>
+        <h1>01 <code>carb.settings</code> の構造・書き方・優先順位・永続化・既定値・リセット</h1>
         <p class="hero-sub">
-          Omniverse Kit 110.4.0 における 4 層アプリケーション構成と <code>carb.settings</code> のデータ構造を整理したうえで、実機検証（V-01〜V-04）で確定した 6 段階の読み込み優先順位、<code>/persistent</code> の自動保存タイミング、既定値退避領域の正体、および 3 系統のリセット操作が書き換える対象を解説します。
+          Omniverse Kit 110.4.0 のアプリが 4 つの層でできていること、<code>.kit</code> ファイルと <code>extension.toml</code> に書ける内容、設定が 6 段階の順に上書きされること、<code>/persistent</code> の値が自動保存される時点、既定値が退避される場所、3 種類のリセット操作が書き換える対象を説明します。
         </p>
-        <div class="env-strip" aria-label="検証済み基準環境">
+        <div class="env-strip" aria-label="基準環境">
           <span class="env-chip">Isaac Sim 6.2.0-rc.14</span>
           <span class="env-chip">Omniverse Kit 110.4.0</span>
           <span class="env-chip">Python 3.12</span>
@@ -99,16 +102,32 @@
 
       <!-- セクション 1：Omniverse Kit の 4 層構成 -->
       <section class="content-section" data-ref-group="kit-4layers">
-        <h2 id="kit-4-layers"><span class="badge badge-exp">解説</span>1. Omniverse Kit の 4 層構成（「アプリ＝拡張機能の集合」）</h2>
+        <h2 id="kit-4-layers" data-toc="設定を定義する4つの層"><span class="badge badge-exp">解説</span>アプリは「拡張機能の集まり」であり、4 つの層でできている</h2>
         <div class="prose">
           <p>
-            Omniverse Kit の実行ファイル本体である <code>kit.exe</code> は、Carbonite 基盤・設定辞書・拡張機能マネージャー・Python ランタイムなどの最小限の核（カーネル）だけを提供します。単体では Isaac Sim の GUI や物理シミュレーション機能を持ちません。
+            Omniverse Kit の実行ファイルである <code>kit.exe</code> が持つのは、最小限の核（カーネル）だけです。核が提供する機能は次の 4 つです。
+          </p>
+          <ul>
+            <li>Carbonite 基盤</li>
+            <li>設定辞書（<code>carb.dictionary</code> と <code>carb.settings</code>）</li>
+            <li>Extension Manager（拡張機能を探して有効化する仕組み）</li>
+            <li>Python ランタイム</li>
+          </ul>
+          <p>
+            <code>kit.exe</code> だけを起動しても、Isaac Sim の GUI や物理シミュレーションは動きません。
           </p>
           <p>
-            この <code>kit.exe</code> に対し、アプリの設計図である <code>.kit</code> ファイルを渡すことで、はじめて 1 つのアプリケーション（Isaac Sim Full、Python ヘッドレス版、USD Composer など）が組み上がります。<code>.kit</code> ファイルの実体は単一ファイル形式の拡張機能定義であり、中身は各拡張機能の <code>extension.toml</code> と同じ TOML 形式です。<code>.kit</code> ファイルの中で「どの拡張機能を有効化するか（<code>[dependencies]</code>）」と「各設定項目の初期値を何で上書きするか（<code>[settings]</code>）」を宣言します。
+            アプリの設計図である <code>.kit</code> ファイルを <code>kit.exe</code> に渡すと、はじめて 1 つのアプリケーション（Isaac Sim Full、Python ヘッドレス版、USD Composer など）が組み上がります。<code>.kit</code> ファイルの実体は、単一ファイルで書く拡張機能の定義です。中身は各拡張機能の <code>extension.toml</code> と同じ TOML 形式です。
           </p>
           <p>
-            結果として、各部品となる拡張機能の <code>extension.toml</code> が基本の初期値を持ち、それをアプリの設計図である <code>.kit</code> ファイルが上書きし、さらに Windows 環境では <code>.bat</code> ファイルが環境変数と起動引数を渡して <code>kit.exe</code> を呼び出す 4 層構成になります。
+            <code>.kit</code> ファイルには、次の 2 つを宣言します。
+          </p>
+          <ul>
+            <li><code>[dependencies]</code>：どの拡張機能を有効化するか</li>
+            <li><code>[settings]</code>：各設定項目の初期値を何で上書きするか</li>
+          </ul>
+          <p>
+            まとめると、各部品の <code>extension.toml</code> が基本の初期値を持ち、アプリの <code>.kit</code> ファイルがその初期値を上書きし、Windows では <code>.bat</code> ファイルが環境変数と起動引数を整えて <code>kit.exe</code> を呼び出します。この 4 つの層が重なって 1 つのアプリになります。
           </p>
         </div>
 
@@ -116,36 +135,60 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>層</th>
-                <th>ファイル種別</th>
+                <th class="col-label">層</th>
+                <th class="col-label">ファイル種別</th>
                 <th>役割</th>
                 <th>具体例（Isaac Sim 6.2.0）</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><span class="ref-badge" data-ref="kit-layer-1" data-color="1">❶</span> 第 1 層（核）</td>
-                <td><code>kit.exe</code></td>
-                <td>Carbonite 基盤・設定辞書（<code>carb.dictionary</code> / <code>carb.settings</code>）・拡張機能マネージャー・Python ランタイムを提供する実行本体です。</td>
-                <td><code>C:\isaacsim-6.2.0\kit\kit.exe</code>（および <code>kit\kernel\config\kit-core.json</code>）</td>
+                <td class="col-label"><span class="ref-badge" data-ref="kit-layer-1" data-color="1">❶</span> 第 1 層（核）</td>
+                <td class="col-label"><span class="code-chip">kit.exe</span></td>
+                <td>Carbonite 基盤、設定辞書、Extension Manager、Python ランタイムを提供する実行本体です。</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>C:\isaacsim-6.2.0\kit\kit.exe</code></li>
+                    <li><code>C:\isaacsim-6.2.0\kit\kernel\config\kit-core.json</code></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td><span class="ref-badge" data-ref="kit-layer-2" data-color="2">❷</span> 第 2 層（部品）</td>
-                <td><code>extension.toml</code></td>
-                <td>拡張機能ごとの依存関係（<code>[dependencies]</code>）と、部品単位の <code>carb.settings</code> 基本既定値（<code>[settings]</code>）を宣言します。</td>
-                <td><code>exts\omni.kit.loop-isaac\config\extension.toml</code></td>
+                <td class="col-label"><span class="ref-badge" data-ref="kit-layer-2" data-color="2">❷</span> 第 2 層（部品）</td>
+                <td class="col-label"><span class="code-chip">extension.toml</span></td>
+                <td>拡張機能ごとに、依存関係（<code>[dependencies]</code>）と <code>carb.settings</code> の基本既定値（<code>[settings]</code>）を宣言します。</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>exts\omni.kit.loop-isaac\config\extension.toml</code></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td><span class="ref-badge" data-ref="kit-layer-3" data-color="4">❸</span> 第 3 層（設計図）</td>
-                <td><code>.kit</code> ファイル</td>
-                <td>有効化する拡張機能群とアプリ用途別の初期設定上書き値を束ねる設計図です。依存元の <code>.kit</code> ファイルを派生先の <code>.kit</code> ファイルが継承して上書きします。</td>
-                <td><code>apps\isaacsim.exp.base.kit</code> → <code>apps\isaacsim.exp.full.kit</code></td>
+                <td class="col-label"><span class="ref-badge" data-ref="kit-layer-3" data-color="4">❸</span> 第 3 層（設計図）</td>
+                <td class="col-label"><span class="code-chip">.kit</span> ファイル</td>
+                <td>有効化する拡張機能群と、アプリの用途に合わせた初期設定の上書き値をまとめます。派生先の <code>.kit</code> ファイルが、依存元の <code>.kit</code> ファイルを継承して上書きします。</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>apps\isaacsim.exp.base.kit</code></li>
+                    <li><code>apps\isaacsim.exp.full.kit</code></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
-                <td><span class="ref-badge" data-ref="kit-layer-4" data-color="3">❹</span> 第 4 層（起動窓口）</td>
-                <td><code>.bat</code> ファイル・CLI 引数</td>
-                <td>実行環境の準備と <code>.kit</code> ファイルの指定、および <code>--/path/key=value</code> による起動時上書き引数を渡して <code>kit.exe</code> を起動します。</td>
-                <td><code>isaac-sim.bat</code>、<code>python.bat</code></td>
+                <td class="col-label"><span class="ref-badge" data-ref="kit-layer-4" data-color="3">❹</span> 第 4 層（起動窓口）</td>
+                <td class="col-label">
+                  <ul class="key-list">
+                    <li><span class="code-chip">.bat</span> ファイル</li>
+                    <li>CLI 引数</li>
+                  </ul>
+                </td>
+                <td>実行環境を整え、<code>.kit</code> ファイルを指定し、<code>--/path/key=value</code> の起動時上書き引数を渡して <code>kit.exe</code> を起動します。</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>isaac-sim.bat</code></li>
+                    <li><code>python.bat</code></li>
+                  </ul>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -154,8 +197,8 @@
         <!-- 図 1：Omniverse Kit の 4 層構成図 -->
         <div class="diagram-card" id="fig-1-card">
           <div class="diagram-header">
-            <h3 class="diagram-title" id="fig-1">図 1：Omniverse Kit の 4 層構成図（クリックで詳細インスペクタを表示）</h3>
-            <span class="diagram-hint">各層ボックスをクリックすると詳細インスペクタへ実ファイルパスと役割が表示されます</span>
+            <h3 class="diagram-title" id="fig-1" data-toc="図 1：4 層構成図">図 1：Omniverse Kit の 4 層構成図（クリックで詳細インスペクタを表示）</h3>
+            <span class="diagram-hint">各層のボックスをクリックすると、詳細インスペクタに実ファイルパスと役割が表示されます</span>
           </div>
           <div class="diagram-stage">
             <svg id="fig1-svg" viewBox="0 0 1120 340" role="img" aria-label="Omniverse Kit の 4 層構成図">
@@ -280,22 +323,22 @@
 
       <!-- セクション 2：carb.settings 自体の性質 -->
       <section class="content-section">
-        <h2 id="settings-nature"><span class="badge badge-exp">解説</span>2. <code>carb.settings</code> 自体の性質</h2>
+        <h2 id="settings-nature" data-toc="carb.settings の性質"><span class="badge badge-exp">解説</span><code>carb.settings</code> は階層構造の辞書である</h2>
 
-        <h3 id="data-structure">2-1. データ構造とパスの自由度</h3>
+        <h3 id="data-structure" data-toc="データ構造とパス">2-1. データ構造とパスの付け方</h3>
         <div class="prose">
           <p>
-            Carbonite の設定基盤である <code>carb.dictionary</code> は、INI ファイルのような平坦なテキスト一覧ではなく、JSON や TOML と同じ「ネストされた階層型の辞書（木構造）」としてメモリ上に保持されます。<code>/app/runLoops/main/rateLimitFrequency</code> のようなスラッシュ区切りの文字列は、その木構造のノードへ到達するためのパス表記です。
+            Carbonite の設定基盤である <code>carb.dictionary</code> は、INI ファイルのような平らな一覧ではなく、JSON や TOML と同じ「入れ子の辞書（木構造）」としてメモリ上に値を持ちます。<code>/app/runLoops/main/rateLimitFrequency</code> のようなスラッシュ区切りの文字列は、木構造の目的のノードにたどり着くためのパス表記です。
           </p>
           <p>
-            Omniverse の公式ガイドラインでは、拡張機能同士のキー衝突を防いで発見性を高めるため、拡張機能固有の設定は <code>/exts/&lt;拡張機能名&gt;/...</code> の配下に配置し、<code>extension.toml</code> の <code>[settings]</code> セクションへ列挙することが推奨されています。ただし、Carbonite の設定基盤側には書き込み先パスを制限する強制機構が存在しないため、技術的にはどの拡張機能もルート直下の任意のパスへ自由に読み書きできます。
+            Omniverse の公式ガイドラインは、拡張機能どうしのキー衝突を防いで設定名を見つけやすくするために、拡張機能固有の設定を <code>/exts/&lt;拡張機能名&gt;/...</code> の下に置き、<code>extension.toml</code> の <code>[settings]</code> セクションへ並べることを推奨しています。ただし、Carbonite の設定基盤には書き込み先のパスを制限する仕組みがありません。そのため、どの拡張機能も、ルート直下の任意のパスを読み書きできます。
           </p>
         </div>
 
-        <h3 id="exposure-patterns">2-2. 設定が露出する 3 パターン</h3>
+        <h3 id="exposure-patterns" data-toc="設定が現れる3つの場合">2-2. 設定が <code>carb.settings</code> に現れる 3 つの場合</h3>
         <div class="prose">
           <p>
-            Isaac Sim 内で動作する各種パラメーターは、<code>carb.settings</code> へ露出しているかどうかに応じて次の 3 パターンに分かれます。
+            Isaac Sim の各パラメーターは、<code>carb.settings</code> に現れるかどうかで、次の表の 3 つの場合に分かれます。
           </p>
         </div>
 
@@ -303,54 +346,68 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>パターン</th>
+                <th>場合</th>
                 <th>仕組みと特徴</th>
-                <th>評価と実務上の注意点</th>
+                <th>実務上の注意点</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>1. <code>extension.toml</code> で宣言している設定</strong></td>
-                <td><code>extension.toml</code> の <code>[settings]</code> セクションへキー名と初期値を書いておき、起動時に <code>carb.settings</code> へ自動登録する公式推奨方式です。</td>
-                <td>外部から設定名を発見しやすく、<code>.kit</code> ファイルや CLI 引数で安全に上書きできます。</td>
+                <td><code>extension.toml</code> の <code>[settings]</code> セクションにキー名と初期値を書いておくと、起動時に <code>carb.settings</code> へ自動登録されます。公式が推奨する方式です。</td>
+                <td>外部から設定名を見つけやすく、<code>.kit</code> ファイルや CLI 引数で上書きしても副作用が起きにくい設定です。</td>
               </tr>
               <tr>
-                <td><strong>2. コード内からのみ <code>carb.settings</code> を参照する設定</strong></td>
-                <td><code>extension.toml</code> へ記載せず、C++ や Python コード内で直接 <code>settings.get("/...")</code> や <code>settings.set_default(...)</code> を呼ぶ項目です。</td>
-                <td>外部利用者に変更を想定する設定であれば発見性が低く、保守性の悪い実装です。実態は「意図的な隠しデバッグフラグ（例：<code>/rtx-transient/hashed/0ef719bc...</code>）」か「記載漏れおよび歴史的経緯」の 2 通りに分かれます。</td>
+                <td><strong>2. コード内からだけ <code>carb.settings</code> を参照する設定</strong></td>
+                <td><code>extension.toml</code> には書かず、C++ や Python のコードが直接 <code>settings.get("/...")</code> や <code>settings.set_default(...)</code> を呼ぶ項目です。</td>
+                <td>利用者に変更してほしい設定であれば、見つけにくく保守しにくい実装です。実際には、意図的に隠したデバッグ用フラグ（例：<code>/rtx-transient/hashed/0ef719bc...</code>）か、書き忘れや歴史的経緯で残った項目のどちらかです。</td>
               </tr>
               <tr>
-                <td><strong>3. <code>carb.settings</code> へ露出していない設定</strong></td>
-                <td>ソースコード内の定数や、Python クラスのコンストラクタ引数・設定オブジェクトの中だけに閉じている項目です。</td>
-                <td><code>carb.settings</code> の全ダンプには一切現れないため、API 側の引数または設定クラスで制御する必要があります。</td>
+                <td><strong>3. <code>carb.settings</code> に現れない設定</strong></td>
+                <td>ソースコード内の定数や、Python クラスのコンストラクタ引数・設定オブジェクトの中だけで使う項目です。</td>
+                <td><code>carb.settings</code> を全件ダンプしても現れません。API の引数や設定クラスで制御します。</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <h3 id="why-none">2-3. Value が <code>None</code> になっている項目が多い理由</h3>
+        <h3 id="why-none" data-toc="値が None になる理由">2-3. 値が <code>None</code> の項目が多い理由</h3>
         <div class="prose">
           <p>
-            実機から <code>carb.settings</code> ツリー全体をダンプすると、値が <code>None</code> になっている項目が多数見つかります。その大半は「キー枠だけ用意してスカラー値を未設定のままにしている項目」であり、次の 3 パターンに分類されます。
+            実機から <code>carb.settings</code> ツリー全体をダンプすると、値が <code>None</code> の項目が多数見つかります。その大半は、キーの枠だけを用意してスカラー値を設定していない項目です。次の 3 つの種類があります。
           </p>
           <ol>
-            <li><strong>「未指定＝自動判定または無効」を表す任意オプション</strong>：コード側で <code>settings.get()</code> の戻り値が <code>None</code> なら自動計算やフォールバックを実行し、値が入っている場合だけ明示的な上書きとして採用する設計です（例：任意のパス指定項目や <code>/persistent/renderer/multiGpu/enabled</code>）。</li>
-            <li><strong>変更購読や枠確保のために先に作られた空ノード</strong>：拡張機能が起動時に特定パスの変更イベントを購読したり、階層ノードだけを作成したりすると、スカラー値が未設定のままキーがツリー上に出現します。</li>
-            <li><strong>JSON の <code>null</code> または未初期化エントリ</strong>：<code>user.config.json</code> に <code>null</code> が書かれている項目や、<code>carb.dictionary</code> 内部で値が未設定のノードは、Python から <code>.get_dict()</code> 経由で読み出すと <code>None</code> になります。</li>
+            <li><strong>「未指定＝自動判定または無効」を表す任意オプション</strong>：コードが <code>settings.get()</code> の戻り値を調べ、<code>None</code> なら自動計算やフォールバックを実行し、値が入っているときだけ明示的な上書きとして採用します（例：任意のパス指定項目、<code>/persistent/renderer/multiGpu/enabled</code>）。</li>
+            <li><strong>変更の購読や枠の確保のために先に作られた空ノード</strong>：拡張機能が起動時に特定パスの変更イベントを購読したり、階層ノードだけを作ったりすると、スカラー値が未設定のままキーがツリーに現れます。</li>
+            <li><strong>JSON の <code>null</code> または未初期化のエントリ</strong>：<code>user.config.json</code> に <code>null</code> が書かれている項目や、<code>carb.dictionary</code> の内部で値が未設定のノードは、Python から <code>.get_dict()</code> で読むと <code>None</code> になります。</li>
           </ol>
         </div>
 
-        <h3 id="special-namespaces">2-4. 特殊な組み込み名前空間（<code>/app/tokens</code> と <code>/filter:platform</code>）</h3>
+        <h3 id="special-namespaces" data-toc="特殊な名前空間2つ">2-4. 環境ごとに値が変わる 2 つの名前空間（<code>/app/tokens</code> と <code>/filter:platform</code>）</h3>
         <div class="prose">
           <p>
-            <code>carb.settings</code> のツリーには、通常のパラメーターに加えて環境依存の解決を担う 2 つの特殊な名前空間が存在します。
+            <code>carb.settings</code> のツリーには、通常のパラメーターのほかに、実行環境に応じて値を決める 2 つの名前空間があります。
           </p>
           <ul>
             <li>
-              <strong><code>/app/tokens/*</code>（パストークン）</strong>：<code>${kit}</code>・<code>${app_documents}</code>・<code>${data}</code>・<code>${logs}</code> のように、設定値の文字列内で展開される環境依存パス変数群です。Windows 環境で OneDrive のフォルダバックアップが有効な場合、<code>${app_documents}</code> は <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</code> へ展開されます（V-04 実測で確認済み）。
+              <strong><code>/app/tokens/*</code>（パストークン）</strong>：設定値の文字列の中で展開される、環境依存のパス変数です。たとえば次の変数があります。
+              <ul>
+                <li><code>${kit}</code></li>
+                <li><code>${app}</code></li>
+                <li><code>${app_documents}</code></li>
+                <li><code>${data}</code></li>
+                <li><code>${logs}</code></li>
+              </ul>
+              Windows で OneDrive のフォルダバックアップが有効なとき、<code>${app_documents}</code> は <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</code> に展開されます。<sup class="fn"><a class="fn-ref" href="#fn-1">[1]</a></sup>
             </li>
             <li>
-              <strong><code>/filter:platform/*</code>（OS プラットフォーム条件分岐）</strong>：実行環境のプラットフォーム（<code>windows-x86_64</code>・<code>linux-x86_64</code>・<code>linux-aarch64</code>）に応じて設定値を切り替える名前空間です。たとえば <code>apps\isaacsim.exp.full.kit</code>（L172-177）では、Windows 向けに <code>/isaac/startup/ros_bridge_extension = ""</code>、Linux 向けに <code>"isaacsim.ros2.bridge"</code> を切り替えています。
+              <strong><code>/filter:platform/*</code>（OS による条件分岐）</strong>：実行環境のプラットフォームに応じて設定値を切り替える名前空間です。プラットフォーム名は次の 3 つです。
+              <ul>
+                <li><code>windows-x86_64</code></li>
+                <li><code>linux-x86_64</code></li>
+                <li><code>linux-aarch64</code></li>
+              </ul>
+              たとえば <code>apps\isaacsim.exp.full.kit</code> は、<code>/isaac/startup/ros_bridge_extension</code> を Windows では空文字列、Linux では <code>"isaacsim.ros2.bridge"</code> に切り替えています。<sup class="fn"><a class="fn-ref" href="#fn-2">[2]</a></sup>
             </li>
           </ul>
         </div>
@@ -376,27 +433,315 @@
         </div>
       </section>
 
-      <!-- セクション 3：設定の読み込み優先順位 -->
+      <!-- セクション 3：.kit と extension.toml の書き方（新規） -->
       <section class="content-section">
-        <h2 id="priority-order">
-          <span class="badge badge-exp">解説</span>
-          3. 設定の読み込み優先順位（6 段階）
-          <span class="status-badge status-refuted">V-04 反証修正済み</span>
-        </h2>
-
-        <div class="callout callout-danger">
-          <div class="callout-title">
-            <span class="status-badge status-refuted">V-04 重要反証ポイント</span>
-            <code>user.config.json</code> より <code>${app_documents}/user.toml</code> の方が後からマージされ優先される
-          </div>
-          <p style="margin-bottom: 0;">
-            一般的な推測では「ユーザー TOML（<code>user.toml</code>）の後に <code>user.config.json</code> が読み込まれる」と考えられがちですが、Isaac Sim 6.2.0（Kit 110.4.0）の実機起動ログ（<code>Applied configs</code>）および同一キー衝突テスト（V-04）により、<strong>実際の順序は逆である</strong>ことが確定しました。<code>user.config.json</code> が 3 番目に読み込まれた<strong>後</strong>、4 番目に <code>${app_documents}/user.toml</code> が <code>UpdateAction::eOverwrite</code> でマージされるため、同じ <code>/persistent/...</code> キーが両方に存在すると <strong><code>user.toml</code> が <code>user.config.json</code> に勝ちます</strong>。
+        <h2 id="kit-toml-schema" data-toc=".kit と extension.toml の書き方"><span class="badge badge-exp">解説</span><code>.kit</code> と <code>extension.toml</code> の書き方</h2>
+        <div class="prose">
+          <p>
+            第 2 層の <code>extension.toml</code> と第 3 層の <code>.kit</code> ファイルは、どちらも同じ TOML 形式で書きます。この節では、<code>.kit</code> ファイルが別の <code>.kit</code> ファイルを継承する仕組み、自作できる 2 つのサンプル、両方のファイルに書けるセクションとキーの一覧を順に説明します。
           </p>
         </div>
 
+        <h3 id="kit-inheritance" data-toc=".kit が別の .kit を引き継ぐ仕組み">3-1. <code>.kit</code> が別の <code>.kit</code> を継承する仕組み</h3>
         <div class="prose">
           <p>
-            Kit の設定ローダー（<code>kit\dev\include\carb\extras\AppConfig.h:139-199, 252-272, 331-406</code> の <code>ConfigLoadHelper</code>）は、各設定ソースを順番に読み込み、既存のキーへ上書きマージ（<code>UpdateAction::eOverwrite</code>）します。したがって、1 番目から 6 番目へ進むほど後から適用されるため優先順位が強くなります。
+            Extension Manager は、<code>.kit</code> ファイルそのものを「単一ファイルで書かれた拡張機能」として扱います。そのため、<code>.kit</code> を継承するための専用の書き方はありません。通常の拡張機能を有効化するときとまったく同じ <code>[dependencies]</code> セクションに、親にしたい <code>.kit</code> のファイル名（拡張子 <code>.kit</code> を除いた部分）を <code>"isaacsim.exp.base" = {}</code> のように書くだけで継承になります。<sup class="fn"><a class="fn-ref" href="#fn-3">[3]</a></sup>
+          </p>
+          <p>
+            Isaac Sim 6.2.0 の <code>apps</code> フォルダでは、<code>.kit</code> ファイルが次の順に継承されています。
+          </p>
+          <ul>
+            <li><code>isaacsim.exp.full.kit</code> は、<code>[dependencies]</code> の <code>"isaacsim.exp.base" = {}</code> によって <code>isaacsim.exp.base.kit</code> を継承します。</li>
+            <li><code>isaacsim.exp.base.python.kit</code> も、同じ書き方で <code>isaacsim.exp.base.kit</code> を継承します。</li>
+            <li><code>isaacsim.exp.full.newton.kit</code> は <code>isaacsim.exp.full.kit</code> を継承し、さらに <code>isaacsim.exp.full.newton.streaming.kit</code> が <code>isaacsim.exp.full.newton.kit</code> を継承します。つまり継承は 4 段まで連なります。</li>
+            <li><code>isaacsim.exp.base.kit</code> は、他の <code>.kit</code> ファイルを継承しません。継承の根にあたります。</li>
+          </ul>
+          <p>
+            継承した結果は、次のように働きます。
+          </p>
+          <ul>
+            <li>Extension Manager が、親の <code>.kit</code> を依存先の拡張機能として先に解決し、有効化します。</li>
+            <li>親の <code>[settings]</code> に書かれた値は、子の <code>.kit</code> からそのまま使えます。</li>
+            <li>子の <code>[settings]</code> に同じキーを書くと、子の値が親の値を上書きします。たとえば <code>runLoops.main.rateLimitEnabled</code> は、<code>isaacsim.exp.base.kit</code> が <code>false</code>、<code>isaacsim.exp.full.kit</code> が <code>true</code> であり、Isaac Sim Full では <code>true</code> が使われます。</li>
+            <li>親の <code>.kit</code> ファイルを見つけるには、拡張機能の検索フォルダに親の置き場所が入っている必要があります。<code>isaacsim.exp.full.kit</code> は <code>[settings.app.exts.folders]</code> の <code>'++'</code> に <code>"${app}"</code>（<code>.kit</code> ファイルがあるフォルダ）を追記して、この条件を満たしています。<sup class="fn"><a class="fn-ref" href="#fn-4">[4]</a></sup></li>
+          </ul>
+        </div>
+
+        <h3 id="kit-sample-basic" data-toc=".kit の基本形サンプル">3-2. <code>.kit</code> の基本形サンプル</h3>
+        <div class="prose">
+          <p>
+            次のサンプルは、最小限の 3 つのセクションだけで書いた基本形です。
+          </p>
+          <ul>
+            <li><code>[package]</code>（アプリ名やバージョン）</li>
+            <li><code>[dependencies]</code>（有効化する拡張機能）</li>
+            <li><code>[settings]</code>（設定の初期値）</li>
+          </ul>
+          <p>
+            ファイル名を <code>my_first_app.kit</code> にすると、拡張機能 ID は <code>my_first_app</code> になります。このファイルは、拡張機能の検索フォルダ（<code>--ext-folder</code> や <code>[settings.app.exts.folders]</code> の <code>'++'</code>）に <code>omni.usd</code> などを含めて起動したときに動きます。
+          </p>
+        </div>
+        <div class="code-block" data-lang="TOML（.kit の基本形：my_first_app.kit）">
+          <pre class="pg-code" data-lang="toml"><code class="language-toml"><span class="tok-comment"># my_first_app.kit ── 最小構成のアプリ設計図</span>
+<span class="tok-comment"># ファイル名の「my_first_app」が、この .kit の拡張機能 ID になる。</span>
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">package</span><span class="tok-kw-decl">]</span>
+title <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">My First App</span><span class="tok-str">&quot;</span>            <span class="tok-comment"># Extension Manager に表示する名前</span>
+version <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">0.1.0</span><span class="tok-str">&quot;</span>                 <span class="tok-comment"># セマンティックバージョニング（メジャー.マイナー.パッチ）</span>
+description <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">最小構成のアプリ</span><span class="tok-str">&quot;</span>
+keywords <span class="tok-op">=</span> [<span class="tok-str">&quot;</span><span class="tok-str">experience</span><span class="tok-str">&quot;</span>, <span class="tok-str">&quot;</span><span class="tok-str">app</span><span class="tok-str">&quot;</span>]  <span class="tok-comment"># &quot;experience&quot; を付けると、Extension Manager の experience フィルタに出る</span>
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">dependencies</span><span class="tok-kw-decl">]</span>
+<span class="tok-comment"># 有効化したい拡張機能を「&quot;拡張機能 ID&quot; = {}」の形で 1 行ずつ並べる。</span>
+<span class="tok-comment"># 他の .kit を継承するときも、まったく同じ書き方をする。</span>
+<span class="tok-str">&quot;</span><span class="tok-str">omni.usd</span><span class="tok-str">&quot;</span> <span class="tok-op">=</span> {}
+<span class="tok-str">&quot;</span><span class="tok-str">omni.kit.window.title</span><span class="tok-str">&quot;</span> <span class="tok-op">=</span> {}
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">settings</span><span class="tok-kw-decl">]</span>
+<span class="tok-comment"># 設定値の初期値を書く。ドットはパスの区切りで、app.window.title は /app/window/title に対応する。</span>
+app.window.title <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">My First App</span><span class="tok-str">&quot;</span>
+app.runLoops.main.rateLimitEnabled <span class="tok-op">=</span> <span class="tok-kw-decl">true</span>   <span class="tok-comment"># メインループの最後で休み、更新回数に上限をかける</span>
+app.runLoops.main.rateLimitFrequency <span class="tok-op">=</span> <span class="tok-num">60</span>   <span class="tok-comment"># 上限は 1 秒あたり 60 回</span></code></pre>
+        </div>
+
+        <h3 id="kit-sample-advanced" data-toc=".kit の応用形サンプル">3-3. <code>.kit</code> の応用形サンプル（実機の <code>isaacsim.exp.full.kit</code> に準拠）</h3>
+        <div class="prose">
+          <p>
+            次のサンプルは、実機の <code>isaacsim.exp.full.kit</code> と <code>isaacsim.exp.base.kit</code> の書き方に合わせた派生アプリです。サンプルには、次の機能を含めています。
+          </p>
+          <ul>
+            <li>親 <code>.kit</code> の継承と、<code>order = 1000</code> による起動順の指定</li>
+            <li><code>[settings.app.exts.folders.'++']</code> による、配列の末尾への追記</li>
+            <li><code>[settings."filter:platform"."windows-x86_64"]</code> による、OS ごとの設定の切り替え</li>
+            <li><code>${app}</code> など、<code>carb.tokens</code> のパストークンの展開</li>
+            <li><code>[settings.persistent]</code> による、永続設定の初期値</li>
+          </ul>
+        </div>
+        <div class="code-block" data-lang="TOML（.kit の応用形：my_isaac_app.kit）">
+          <pre class="pg-code" data-lang="toml"><code class="language-toml"><span class="tok-comment"># my_isaac_app.kit ── Isaac Sim Full を土台にした派生アプリ</span>
+<span class="tok-comment"># isaacsim.exp.full.kit / isaacsim.exp.base.kit の書き方に合わせている。</span>
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">package</span><span class="tok-kw-decl">]</span>
+title <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">My Isaac App</span><span class="tok-str">&quot;</span>
+description <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">Isaac Sim Full に自作拡張機能を足したアプリ</span><span class="tok-str">&quot;</span>
+version <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">0.1.0</span><span class="tok-str">&quot;</span>
+execFile <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">isaac-sim</span><span class="tok-str">&quot;</span>                                  <span class="tok-comment"># アプリの実行ファイル名（isaacsim.exp.full.kit と同じ値）</span>
+keywords <span class="tok-op">=</span> [<span class="tok-str">&quot;</span><span class="tok-str">experience</span><span class="tok-str">&quot;</span>, <span class="tok-str">&quot;</span><span class="tok-str">app</span><span class="tok-str">&quot;</span>, <span class="tok-str">&quot;</span><span class="tok-str">usd</span><span class="tok-str">&quot;</span>, <span class="tok-str">&quot;</span><span class="tok-str">isaacsim</span><span class="tok-str">&quot;</span>]
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">dependencies</span><span class="tok-kw-decl">]</span>
+<span class="tok-comment"># 1. 親 .kit の継承：通常の拡張機能と同じ書き方で、.kit のファイル名（拡張子なし）を書く。</span>
+<span class="tok-str">&quot;</span><span class="tok-str">isaacsim.exp.full</span><span class="tok-str">&quot;</span> <span class="tok-op">=</span> {}
+
+<span class="tok-comment"># 2. order：小さい値ほど先に起動し、大きい値ほど後に起動する（isaacsim.exp.full.kit は</span>
+<span class="tok-comment">#    &quot;isaacsim.app.setup&quot; = { order = 1000 } を使い、他の拡張機能より後に起動させている）。</span>
+<span class="tok-str">&quot;</span><span class="tok-str">myext.my_tool</span><span class="tok-str">&quot;</span> <span class="tok-op">=</span> { order = <span class="tok-num">1000</span> }
+
+<span class="tok-comment"># 3. バージョン制約と optional：存在しなくても、起動全体は失敗させない。</span>
+<span class="tok-str">&quot;</span><span class="tok-str">omni.kit.converter.cad</span><span class="tok-str">&quot;</span> <span class="tok-op">=</span> { version = <span class="tok-str">&quot;</span><span class="tok-str">~209.7</span><span class="tok-str">&quot;</span>, optional = <span class="tok-kw-decl">true</span> }
+
+<span class="tok-comment"># 4. OS ごとに依存関係を切り替える（Linux x86_64 のときだけ有効化する）。</span>
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">dependencies</span><span class="tok-kw-decl">.</span><span class="tok-str">&quot;</span><span class="tok-str">filter:platform</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">.</span><span class="tok-str">&quot;</span><span class="tok-str">linux-x86_64</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">]</span>
+<span class="tok-str">&quot;</span><span class="tok-str">isaacsim.robot_motion.pink.examples</span><span class="tok-str">&quot;</span> <span class="tok-op">=</span> {}
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">settings</span><span class="tok-kw-decl">]</span>
+<span class="tok-comment"># 5. 拡張機能固有の設定は exts.&quot;&lt;拡張機能 ID&gt;&quot; の下に書く。</span>
+exts.<span class="tok-str">&quot;</span><span class="tok-str">omni.kit.test</span><span class="tok-str">&quot;</span>.includeTests <span class="tok-op">=</span> [<span class="tok-str">&quot;</span><span class="tok-str">*isaac*</span><span class="tok-str">&quot;</span>]
+exts.<span class="tok-str">&quot;</span><span class="tok-str">isaacsim.core.throttling</span><span class="tok-str">&quot;</span>.enable_async <span class="tok-op">=</span> <span class="tok-kw-decl">true</span>
+
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">settings</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">app</span><span class="tok-kw-decl">]</span>
+name <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">My-Isaac-App</span><span class="tok-str">&quot;</span>
+window.title <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">My Isaac App</span><span class="tok-str">&quot;</span>
+runLoops.main.rateLimitEnabled <span class="tok-op">=</span> <span class="tok-kw-decl">true</span>    <span class="tok-comment"># 親 isaacsim.exp.base.kit の false を true に上書きする</span>
+player.useFixedTimeStepping <span class="tok-op">=</span> <span class="tok-kw-decl">true</span>
+
+<span class="tok-comment"># 6. 拡張機能の検索フォルダ：&#x27;++&#x27; は、既にある配列の末尾へ要素を追記する記法。</span>
+<span class="tok-comment">#    ${app} などの ${...} は、起動時に carb.tokens が実パスへ展開する。</span>
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">settings</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">app</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">exts</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">folders</span><span class="tok-kw-decl">]</span>
+<span class="tok-str">&#x27;</span><span class="tok-str">++&#x27;</span> <span class="tok-op">=</span> [
+    <span class="tok-str">&quot;</span><span class="tok-str">${app}</span><span class="tok-str">&quot;</span>,              <span class="tok-comment"># この .kit ファイルがあるフォルダ（/app/tokens/app）</span>
+    <span class="tok-str">&quot;</span><span class="tok-str">${app}/../exts</span><span class="tok-str">&quot;</span>,
+    <span class="tok-str">&quot;</span><span class="tok-str">${app}/../extscache</span><span class="tok-str">&quot;</span>,
+    <span class="tok-str">&quot;</span><span class="tok-str">${app}/../extsUser</span><span class="tok-str">&quot;</span>,
+]
+
+<span class="tok-comment"># 7. OS ごとに設定値を切り替える。</span>
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">settings</span><span class="tok-kw-decl">.</span><span class="tok-str">&quot;</span><span class="tok-str">filter:platform</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">.</span><span class="tok-str">&quot;</span><span class="tok-str">windows-x86_64</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">]</span>
+isaac.startup.ros_bridge_extension <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">&quot;</span>
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">settings</span><span class="tok-kw-decl">.</span><span class="tok-str">&quot;</span><span class="tok-str">filter:platform</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">.</span><span class="tok-str">&quot;</span><span class="tok-str">linux-x86_64</span><span class="tok-str">&quot;</span><span class="tok-kw-decl">]</span>
+isaac.startup.ros_bridge_extension <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">isaacsim.ros2.bridge</span><span class="tok-str">&quot;</span>
+
+<span class="tok-comment"># 8. 永続設定（/persistent）の初期値：user.config.json に保存済みの値があれば、そちらが後から上書きする。</span>
+<span class="tok-kw-decl">[</span><span class="tok-kw-decl">settings</span><span class="tok-kw-decl">.</span><span class="tok-kw-decl">persistent</span><span class="tok-kw-decl">]</span>
+app.stage.upAxis <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">Z</span><span class="tok-str">&quot;</span>
+app.primCreation.DefaultRotationOrder <span class="tok-op">=</span> <span class="tok-str">&quot;</span><span class="tok-str">ZYX</span><span class="tok-str">&quot;</span></code></pre>
+        </div>
+        <div class="callout callout-warn">
+          <div class="callout-title">
+            <code>'--'</code>（配列から要素を除外する記法）は、基準環境では動作を確認できていない
+          </div>
+          <p style="margin-bottom: 0;">
+            Kit の記法には、<code>'++'</code> のほかに、既にある配列から要素を取り除く <code>'--'</code> もあります。ただし Isaac Sim 6.2.0 の <code>apps</code> フォルダの <code>.kit</code> ファイルは、<code>'--'</code> を 1 か所も使っていません。基準環境で <code>[settings.app.exts.folders]</code> に <code>'--'</code> を書いて起動したところ、<code>/app/exts/folders</code> のツリーに <code>--</code> という名前のキーが残り、配列から要素が取り除かれる様子は観測できませんでした。<sup class="fn"><a class="fn-ref" href="#fn-4">[4]</a></sup> そのため、応用形サンプルでは <code>'--'</code> を使っていません。
+          </p>
+        </div>
+
+        <h3 id="kit-toml-schema-table" data-toc="書けるセクションとキーの一覧">3-4. <code>.kit</code> と <code>extension.toml</code> に書けるセクションとキーの一覧</h3>
+        <div class="prose">
+          <p>
+            次の表は、1 行が 1 つのセクションです。<code>.kit</code> 列と <code>extension.toml</code> 列の記号の意味は、○ が「通常使う」、△ が「書けるが、実機の例が少ない」、× が「意味を持たないので使わない」です。
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-label">セクション</th>
+                <th>主要キー</th>
+                <th class="col-label">.kit</th>
+                <th class="col-label">extension.toml</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-label"><span class="code-chip">[package]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>title</code>：Extension Manager に表示する名前</li>
+                    <li><code>version</code>：セマンティックバージョニングのバージョン</li>
+                    <li><code>description</code>：説明文</li>
+                    <li><code>keywords</code>：検索用キーワード（<code>"experience"</code> を付けると、アプリとして一覧に出る）</li>
+                    <li><code>execFile</code>：アプリの実行ファイル名（<code>isaacsim.exp.full.kit</code> では <code>"isaac-sim"</code>）</li>
+                    <li><code>category</code>：Extension Manager での分類</li>
+                    <li><code>changelog</code>：変更履歴の Markdown ファイルのパス</li>
+                    <li><code>icon</code>：一覧に出すアイコン画像のパス</li>
+                    <li><code>preview_image</code>：一覧に出すプレビュー画像のパス</li>
+                    <li><code>readme</code>：説明の Markdown ファイルのパス（または本文）</li>
+                    <li><code>repository</code>：ソースコードのリポジトリ URL</li>
+                    <li><code>toggleable</code>：<code>false</code> にすると、Extension Manager の UI から有効・無効を切り替えられない</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">○<br /><span class="svg-text-sub">title・version・description・keywords・execFile</span></td>
+                <td class="mark-cell">○<br /><span class="svg-text-sub">execFile は使わない</span></td>
+              </tr>
+              <tr>
+                <td class="col-label"><span class="code-chip">[dependencies]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>"拡張機能 ID" = {}</code>：依存する拡張機能を有効化する</li>
+                    <li><code>version = "~209.7"</code>：バージョン制約（<code>exact = true</code> を付けると、指定したバージョンだけを許す）</li>
+                    <li><code>optional = true</code>：見つからなくても起動を失敗させない</li>
+                    <li><code>order = 1000</code>：起動順（小さい値ほど先、既定は 0）</li>
+                    <li><code>"isaacsim.exp.base" = {}</code>：他の <code>.kit</code> ファイルの継承（拡張機能と同じ書き方）</li>
+                    <li><code>[dependencies."filter:platform"."linux-x86_64"]</code>：OS ごとの依存関係</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">○</td>
+                <td class="mark-cell">○</td>
+              </tr>
+              <tr>
+                <td class="col-label"><span class="code-chip">[settings]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>app.window.title = "..."</code>：通常の設定（<code>/app/window/title</code> に対応）</li>
+                    <li><code>[settings.persistent]</code>：<code>/persistent</code> 配下の初期値</li>
+                    <li><code>exts."&lt;拡張機能 ID&gt;".*</code>：拡張機能固有の設定</li>
+                    <li><code>'++'</code>：既にある配列の末尾へ追記する</li>
+                    <li><code>'--'</code>：既にある配列から要素を取り除く記法（基準環境では未確認）</li>
+                    <li><code>[settings."filter:platform"."windows-x86_64"]</code>：OS ごとの設定</li>
+                    <li><code>"filter:config"."release"</code> と <code>"filter:config"."debug"</code>：ビルド構成ごとの値（<code>extension.toml</code> のネイティブライブラリのパスで使われている）</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">○</td>
+                <td class="mark-cell">○</td>
+              </tr>
+              <tr>
+                <td class="col-label"><span class="code-chip">[[python.module]]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>name</code>：Python モジュール名（<code>import</code> で使う名前）</li>
+                    <li><code>path</code>：モジュールを探すフォルダのパス（例：<code>"pip_prebundle"</code>）</li>
+                    <li><code>public</code>：<code>false</code> にすると、他の拡張機能から公開しない</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">×</td>
+                <td class="mark-cell">○</td>
+              </tr>
+              <tr>
+                <td class="col-label"><span class="code-chip">[python.pipapi]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>requirements</code>：実行時に <code>pip</code> で入れるパッケージの一覧</li>
+                    <li><code>use_online_index</code>：オンラインの <code>pip</code> インデックスを使う</li>
+                    <li><code>ignore_import_check</code>：<code>import</code> できるかの確認を省略する</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">×</td>
+                <td class="mark-cell">△</td>
+              </tr>
+              <tr>
+                <td class="col-label"><span class="code-chip">[[native.plugin]]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>path</code>：Carbonite プラグインの探し方（例：<code>"bin/*.plugin"</code>）</li>
+                    <li><code>recursive</code>：<code>false</code> にすると、サブフォルダを探さない</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">×</td>
+                <td class="mark-cell">○</td>
+              </tr>
+              <tr>
+                <td class="col-label"><span class="code-chip">[core]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>order</code>：拡張機能を読み込む順（例：<code>-100</code> で他より先に読み込む）</li>
+                    <li><code>reloadable</code>：<code>false</code> にすると、ファイル変更による自動再読み込みをしない</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">×</td>
+                <td class="mark-cell">△</td>
+              </tr>
+              <tr>
+                <td class="col-label"><span class="code-chip">[documentation]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>pages</code>：Extension Manager に出すドキュメントの Markdown ファイルの一覧</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">×</td>
+                <td class="mark-cell">○</td>
+              </tr>
+              <tr>
+                <td class="col-label"><span class="code-chip">[[test]]</span></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>dependencies</code>：テスト実行時にだけ有効化する拡張機能</li>
+                    <li><code>args</code>：テスト実行時に追加する起動引数</li>
+                    <li><code>timeout</code>：テストの制限時間（秒）</li>
+                    <li><code>stdoutFailPatterns.exclude</code>：標準出力に出ても失敗扱いにしない文字列のパターン</li>
+                  </ul>
+                </td>
+                <td class="mark-cell">×</td>
+                <td class="mark-cell">○</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="prose">
+          <p>
+            <code>[python.pipapi]</code> は、実機の <code>isaacsim.code_editor.jupyter</code> の <code>extension.toml</code> で、配列のテーブル（<code>[[...]]</code>）ではなく通常のテーブル（<code>[...]</code>）として書かれています。この表もその書き方に合わせています。
+          </p>
+        </div>
+      </section>
+
+      <!-- セクション 4：設定の読み込み優先順位 -->
+      <section class="content-section">
+        <h2 id="priority-order" data-toc="設定が上書きされる順番"><span class="badge badge-exp">解説</span>設定値が上書きされる 6 段階の順番</h2>
+
+        <div class="prose">
+          <p>
+            Kit の設定ローダーは、設定の読み込み元を 1 番目から順に読み込みます。同じキーがあれば、後から読んだ値で既存の値を上書きマージ（<code>UpdateAction::eOverwrite</code>）します。<sup class="fn"><a class="fn-ref" href="#fn-5">[5]</a></sup> したがって、番号が大きい読み込み元ほど後から適用され、優先順位が強くなります。
+          </p>
+          <p>
+            たとえば <code>user.config.json</code>（3 番目）は <code>user.toml</code>（4 番目）より先に読まれます。同じ <code>/persistent/...</code> キーが両方のファイルにあるときは、後から読まれる <code>user.toml</code> の値が使われます。
           </p>
         </div>
 
@@ -404,68 +749,103 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>優先順（弱→強）</th>
+                <th class="col-label">優先順（弱→強）</th>
                 <th>読み込み元</th>
-                <th>実ファイルおよび対象範囲</th>
-                <th>一次実測根拠（V-04）</th>
+                <th>実ファイルと対象範囲</th>
+                <th>補足</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td class="num"><strong>1（最弱）</strong></td>
-                <td><code>kit-core.json</code> と各拡張機能の <code>extension.toml</code></td>
-                <td><code>kit\kernel\config\kit-core.json</code> および有効化された全拡張機能の <code>[settings]</code> セクション。</td>
-                <td><code>--/log/outputStreamLevel=info</code> の <code>Applied configs</code> 先頭が <code>kit-core.json</code> であることを確認。</td>
+                <td class="num col-label"><strong>1（最弱）</strong></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>kit-core.json</code></li>
+                    <li>各拡張機能の <code>extension.toml</code></li>
+                  </ul>
+                </td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>kit\kernel\config\kit-core.json</code></li>
+                    <li>有効化された全拡張機能の <code>[settings]</code> セクション</li>
+                  </ul>
+                </td>
+                <td>最初に読まれる基本値です。ここを直接書き換えず、上の番号の読み込み元で上書きします。</td>
               </tr>
               <tr>
-                <td class="num"><strong>2</strong></td>
+                <td class="num col-label"><strong>2</strong></td>
                 <td>アプリの <code>.kit</code> ファイル</td>
-                <td>依存元の <code>isaacsim.exp.base.kit</code> を土台に、派生先の <code>isaacsim.exp.full.kit</code> が初期設定を上書きする（例：<code>rateLimitEnabled</code> は <code>base.kit:209</code> で <code>false</code>、<code>full.kit:166</code> で <code>true</code>）。</td>
-                <td><code>Applied configs</code> の 2 番目に <code>C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit</code> が記録されることを確認。</td>
+                <td>依存元の <code>isaacsim.exp.base.kit</code> を土台にして、派生先の <code>isaacsim.exp.full.kit</code> が初期設定を上書きします。</td>
+                <td>例：<code>rateLimitEnabled</code> は、<code>isaacsim.exp.base.kit</code> が <code>false</code>、<code>isaacsim.exp.full.kit</code> が <code>true</code> です。<sup class="fn"><a class="fn-ref" href="#fn-6">[6]</a></sup></td>
               </tr>
               <tr>
-                <td class="num"><strong>3</strong></td>
-                <td><code>user.config.json</code>（<code>/persistent</code> 名前空間のみ）</td>
-                <td><code>${data}/user.config.json</code>（基準環境：<code>C:\Users\TaskM\AppData\Local\ov\data\Kit\Isaac-Sim Full\6.2\user.config.json</code>）。<code>/app/settings/loadUserConfig=True</code> のときのみ読み込む。</td>
-                <td><code>Applied configs</code> の 3 番目に記録されることを確認。</td>
+                <td class="num col-label"><strong>3</strong></td>
+                <td><code>user.config.json</code></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>${data}/user.config.json</code></li>
+                    <li><code>/persistent</code> 名前空間だけを保存したファイルです。</li>
+                  </ul>
+                </td>
+                <td><code>/app/settings/loadUserConfig</code> が <code>True</code> のときだけ読み込みます。</td>
               </tr>
               <tr>
-                <td class="num"><strong>4</strong></td>
-                <td>ユーザー・システム TOML オーバーライド</td>
-                <td><code>${app_documents}/user.toml</code>・<code>${shared_documents}/user.toml</code>・<code>C:\ProgramData\NVIDIA Corporation\kit\kit.config.toml</code>・同アプリ別 <code>kit.config.toml</code>（存在する場合のみ順次マージ）。</td>
-                <td><code>Applied configs</code> の 4 番目に <code>user.toml</code> が記録された。<code>/persistent/test_verify/prio_conflict_top</code> 衝突テストで <code>user.toml</code>（<code>"from_user_toml_top"</code>）が <code>user.config.json</code>（<code>"from_user_config_json"</code>）に勝利。</td>
+                <td class="num col-label"><strong>4</strong></td>
+                <td><code>user.toml</code></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>${app_documents}/user.toml</code></li>
+                    <li><code>${shared_documents}/user.toml</code></li>
+                  </ul>
+                </td>
+                <td>存在するファイルだけを順にマージします。<code>user.config.json</code> より後に読まれるため、同じキーでは <code>user.toml</code> の値が勝ちます。<sup class="fn"><a class="fn-ref" href="#fn-7">[7]</a></sup></td>
               </tr>
               <tr>
-                <td class="num"><strong>5</strong></td>
+                <td class="num col-label"><strong>5</strong></td>
+                <td>アプリ固有の設定ファイル <code>kit.config.toml</code></td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>C:\ProgramData\NVIDIA Corporation\kit\kit.config.toml</code></li>
+                    <li><code>C:\ProgramData\NVIDIA Corporation\kit\&lt;アプリ名&gt;\kit.config.toml</code></li>
+                  </ul>
+                </td>
+                <td>存在するファイルだけをマージします。基準環境にはどちらのファイルもありません。<sup class="fn"><a class="fn-ref" href="#fn-8">[8]</a></sup></td>
+              </tr>
+              <tr>
+                <td class="num col-label"><strong>6（最強）</strong></td>
                 <td>コマンドライン引数</td>
-                <td><code>--/path/to/key=value</code> および <code>--merge-config</code>（短縮形 <code>-m</code>）。<code>applyCmdLineOverrides</code> が適用する。</td>
-                <td><code>--/persistent/test_verify/prio_cli=from_cli</code> が <code>user.toml</code> と <code>user.config.json</code> の両方に勝利。</td>
-              </tr>
-              <tr>
-                <td class="num"><strong>6（最強・例外）</strong></td>
-                <td>起動後コードの <code>settings.set()</code> および一部環境変数</td>
-                <td>拡張機能の初期化コードが <code>set_default()</code> ではなく <code>set()</code> を無条件に呼ぶ場合や、環境変数（<code>ISAACSIM_ASSET_ROOT</code> 等）を優先採用する場合。</td>
-                <td><code>/app/test_verify/cli_vs_user_toml</code> が起動時の <code>"from_cli"</code> から実行中 <code>settings.set()</code> で <code>"from_runtime_set"</code> へ上書きされることを確認。</td>
+                <td>
+                  <ul class="key-list">
+                    <li><code>--/path/to/key=value</code></li>
+                    <li><code>--merge-config</code>（短縮形は <code>-m</code>）</li>
+                  </ul>
+                </td>
+                <td>読み込み段階の最後に、<code>applyCmdLineOverrides</code> が適用します。<code>user.toml</code> と <code>user.config.json</code> の両方に勝ちます。</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <h3 id="user-toml-pitfalls">3-1. <code>user.toml</code> を書くときの 3 つの実測罠（V-04 確定）</h3>
+        <div class="prose">
+          <p>
+            6 段階の読み込みが終わった後も、値は変わります。起動後のコードが <code>settings.set()</code> を呼ぶと、どの読み込み元から来た値でも上書きされます。拡張機能の初期化コードが <code>set_default()</code> ではなく <code>set()</code> を無条件に呼ぶと、利用者が CLI 引数や <code>user.toml</code> で指定した値が握りつぶされます。<code>ISAACSIM_ASSET_ROOT</code> のような環境変数を優先して使う拡張機能もあります。
+          </p>
+        </div>
+
+        <h3 id="user-toml-pitfalls" data-toc="user.toml を書くときの落とし穴">4-1. <code>user.toml</code> を書くときの 3 つの落とし穴</h3>
         <div class="callout callout-warn">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">V-04 確定</span>
-            実機テストで踏み抜きやすい <code>user.toml</code> 作成時の 3 要点
+            実機で踏みやすい <code>user.toml</code> 作成時の 3 つの要点
           </div>
           <ol style="margin-bottom: 0;">
             <li>
-              <strong><code>[settings.*]</code> ラッパーを付けてはならない</strong>：<code>.kit</code> ファイルや <code>extension.toml</code> と異なり、<code>user.toml</code> ではルート直下の名前空間（例：<code>[persistent.foo]</code> や <code>[app.foo]</code>）を直接記述します。誤って <code>[settings.persistent.foo]</code> と書くと、<code>/persistent/foo</code> ではなく <code>/settings/persistent/foo</code> という別のキーとして登録されてしまいます。
+              <strong><code>[settings.*]</code> のラッパーを付けない</strong>：<code>.kit</code> ファイルや <code>extension.toml</code> と違い、<code>user.toml</code> にはルート直下の名前空間（例：<code>[persistent.foo]</code> や <code>[app.foo]</code>）を直接書きます。誤って <code>[settings.persistent.foo]</code> と書くと、<code>/persistent/foo</code> ではなく <code>/settings/persistent/foo</code> という別のキーとして登録されます。
             </li>
             <li>
-              <strong>UTF-8 BOM を付けてはならない</strong>：Windows PowerShell 5.1 の <code>Set-Content -Encoding UTF8</code> 等で先頭に BOM（Byte Order Mark）が付くと、Kit が <code>[Error] [omni.kit.app.plugin] Can't read .../user.toml</code> を出力してファイル全体の読み込みに失敗します。必ず <strong>BOM なし UTF-8</strong> で保存してください。
+              <strong>UTF-8 BOM を付けない</strong>：Windows PowerShell 5.1 の <code>Set-Content -Encoding UTF8</code> などで先頭に BOM（Byte Order Mark）が付くと、Kit は <code>[Error] [omni.kit.app.plugin] Can't read .../user.toml</code> を出力し、ファイル全体を読み込めません。<sup class="fn"><a class="fn-ref" href="#fn-9">[9]</a></sup> 必ず BOM なしの UTF-8 で保存してください。
             </li>
             <li>
-              <strong>OneDrive 連携時は <code>${app_documents}</code> の実展開先を確認する</strong>：OneDrive のドキュメントバックアップが有効な Windows 環境では、配置先は <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full\user.toml</code> へ解決されます。必ず <code>/app/tokens/app_documents</code> の値を確認してから配置してください。
+              <strong>OneDrive 連携時は <code>${app_documents}</code> の展開先を確認する</strong>：OneDrive のドキュメントバックアップが有効な Windows では、配置先が <code>C:\Users\&lt;user&gt;\Documents\...</code> ではなく <code>C:\Users\&lt;user&gt;\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full\user.toml</code> になります。<sup class="fn"><a class="fn-ref" href="#fn-1">[1]</a></sup> ファイルを置く前に、<code>/app/tokens/app_documents</code> の値を確認してください。
             </li>
           </ol>
         </div>
@@ -482,78 +862,91 @@ rateLimitFrequency <span class="tok-op">=</span> <span class="tok-num">60</span>
         </div>
       </section>
 
-      <!-- セクション 4：永続化と既定値退避領域 -->
+      <!-- セクション 5：永続化と既定値退避領域 -->
       <section class="content-section">
-        <h2 id="persistence">
-          <span class="badge badge-exp">解説</span>
-          4. 永続化（<code>/persistent</code>）と既定値退避領域（<code>/defaults</code>・<code>*-defaults</code>・<code>*-flags</code>）
-          <span class="status-badge status-confirmed">V-01・V-02 確定</span>
-        </h2>
+        <h2 id="persistence" data-toc="保存される値と既定値"><span class="badge badge-exp">解説</span>保存される値（<code>/persistent</code>）と、退避された既定値</h2>
 
-        <h3 id="persistent-timing">4-1. <code>/persistent</code> と <code>user.config.json</code> の書き出しタイミング（V-02 確定）</h3>
+        <h3 id="persistent-timing" data-toc="/persistent が保存される時点">5-1. <code>/persistent</code> の値が <code>user.config.json</code> へ保存される時点</h3>
         <div class="prose">
           <p>
-            Kit がディスクへ自動保存する対象は <strong><code>/persistent</code> 名前空間の配下のみ</strong> です（公開ヘッダ <code>kit\dev\include\omni\kit\SettingsUtils.h:18</code> に <code>#define PERSISTENT_SETTINGS_PREFIX "/persistent"</code> と定義されています）。保存先ファイルパスは <code>/app/userConfigPath</code>（<code>kit-core.json:121</code> での既定値は <code>${data}/user.config.json</code>）で決まり、自動保存の有効化は <code>/app/settings/persistent</code>、起動時の読み込みは <code>/app/settings/loadUserConfig</code> で制御します。
+            Kit がディスクへ自動保存する対象は、<code>/persistent</code> 名前空間の配下だけです。<sup class="fn"><a class="fn-ref" href="#fn-10">[10]</a></sup> 保存先のファイルは <code>/app/userConfigPath</code> で決まり、既定値は <code>${data}/user.config.json</code> です。自動保存を有効にするかどうかは <code>/app/settings/persistent</code>、起動時に <code>user.config.json</code> を読み込むかどうかは <code>/app/settings/loadUserConfig</code> で決まります。
           </p>
           <p>
-            標準 GUI アプリの土台である <code>apps\isaacsim.exp.base.kit:206</code> では <code>settings.persistent = true</code> が設定されており、<code>isaacsim.exp.full.kit</code> もこれを継承します。一方で Python サンプル向けの <code>apps\isaacsim.exp.base.python.kit:18</code> では <code>settings.persistent = false</code> が設定されており、実行ごとの設定がディスクへ残りません。
+            <code>/app/settings/persistent</code> の値は、アプリごとに異なります。
           </p>
+          <ul>
+            <li><code>isaacsim.exp.base.kit</code>（<code>isaacsim.exp.full.kit</code> が継承する標準 GUI アプリの土台）：<code>settings.persistent = true</code> です。</li>
+            <li><code>isaacsim.exp.base.python.kit</code>（Python サンプル向けのアプリ）：<code>settings.persistent = false</code> です。実行中に変えた設定は、ディスクに残りません。</li>
+          </ul>
         </div>
 
         <div class="callout callout-purple">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">V-02 実測確定</span>
-            書き出しは「同期書き込み」でも「終了時一括保存」でもなく「次フレーム更新時（実測 15.0 ms）」
+            <code>/persistent</code> の値は「次の 1 フレーム目の更新時」に保存される
           </div>
           <p>
-            書き出しを実行する <code>omni.kit.app.plugin.dll</code> は非公開バイナリのため、実機で <code>settings.set()</code> 直後からフレーム単位のファイル更新日時・サイズ・JSON 内容変化を計測しました（基準環境：<code>isaacsim.exp.full.kit --no-window</code>）。
+            <code>/persistent</code> 配下に書き込んだ値は、次の 1 フレーム目の更新時に <code>user.config.json</code> へ自動保存されます。<code>set()</code> を呼んだ瞬間でも、アプリ終了時の一括保存でもありません。<sup class="fn"><a class="fn-ref" href="#fn-11">[11]</a></sup>
           </p>
           <ul>
-            <li><strong>粗粒度計測（<code>/persistent/test_verify/ping = 123</code>）</strong>：<code>set()</code> 前は <code>125,730 bytes</code>、<code>set()</code> 直後の同一フレーム内（<code>0 秒</code>）も <code>125,730 bytes</code>（未反映）。<code>next_update_async()</code> でフレームを進めた <code>1 秒後</code> には <code>125,790 bytes</code>（+60 bytes）へ更新され、再起動後に <code>123</code> が復元されました。</li>
-            <li><strong>細粒度フレーム計測（<code>/persistent/test_verify/fine_ping = 789</code>）</strong>：<code>frame = 0</code>（<code>0.0 ms</code>、<code>set()</code> 同期直後）では <code>mtime_changed = False</code>・<code>has_key = False</code> のままであり、<strong>直後の 1 回目の <code>next_update_async()</code> 完了時点（<code>frame = 1</code>、実測 <code>15.0 ms</code>）</strong> で <code>mtime_changed = True</code>・<code>has_key = True</code> となりました。</li>
-            <li><strong>実務上の意味</strong>：アプリが途中でクラッシュや強制終了を起こした場合でも、直前フレーム以前に行った <code>/persistent</code> 配下の変更はすでに <code>user.config.json</code> へ保存されています。</li>
+            <li><code>set()</code> を呼んだ直後の同じフレームでは、<code>user.config.json</code> のファイルサイズも更新日時も変わらず、書き込んだキーもファイルにありません。</li>
+            <li><code>next_update_async()</code> でフレームを 1 回進めると、ファイルが更新され、書き込んだキーがファイルに入ります。</li>
+            <li>アプリを再起動すると、書き込んだ値が復元されます。</li>
+            <li>アプリがクラッシュや強制終了をしても、直前のフレームより前に行った <code>/persistent</code> 配下の変更は、すでに <code>user.config.json</code> に保存されています。</li>
           </ul>
           <p style="margin-bottom: 0;">
-            <strong>既存 <code>user.config.json</code> の完全隔離条件（V-02 Run 3 実測）</strong>：既存のユーザー設定を読み込ませず、かつ実行中の変更も 1 バイトも書き出させないためには、<code>--/app/settings/persistent=false</code> と <code>--/app/settings/loadUserConfig=false</code> の <strong>両方</strong> を同時に指定する必要があります。両方指定した起動テストでは、既存の <code>/persistent/test_verify/ping</code> が <code>None</code>、<code>/persistent/app/exts/enabled</code> が空辞書 <code>{}</code> となり、実行中に <code>/persistent/test_verify/ping2 = 456</code> を書いて 10 フレーム更新しても <code>user.config.json</code>（<code>125,820 bytes</code>）は更新日時・サイズともに変化しませんでした。
+            既存の <code>user.config.json</code> を読み込まず、実行中の変更も書き出さないようにするには、<code>--/app/settings/persistent=false</code> と <code>--/app/settings/loadUserConfig=false</code> の<strong>両方</strong>を同時に指定します。<code>persistent=false</code> だけでは、既存ファイルの読み込みは止まりません。両方を指定すると、既存の <code>/persistent</code> の値が空になり、実行中に書いた値もファイルに反映されません。<sup class="fn"><a class="fn-ref" href="#fn-12">[12]</a></sup>
           </p>
         </div>
 
-        <div class="code-block" data-lang="PowerShell（user.config.json を完全に読み書き遮断して起動する例）">
+        <div class="code-block" data-lang="PowerShell（user.config.json を読み書きしない状態で起動する例）">
           <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># persistent=false だけでは既存 user.config.json の読み込みは止まらない。</span>
-<span class="tok-comment"># 読み込みと書き出しの両方を完全に遮断するには、loadUserConfig=false を必ず併用する。</span>
+<span class="tok-comment"># 読み込みと書き出しの両方を止めるには、loadUserConfig=false を必ず併用する。</span>
 C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
   --/app/settings/persistent=false `
   --/app/settings/loadUserConfig=false</code></pre>
         </div>
 
-        <h3 id="defaults-area">4-2. <code>/defaults</code>・<code>*-defaults</code>・<code>*-flags</code> の正体と「真の最後の砦」（V-01 確定）</h3>
+        <h3 id="defaults-area" data-toc="既定値の退避領域">5-2. 既定値を退避する領域（<code>/defaults</code>・<code>*-defaults</code>・<code>*-flags</code>）と「最後の拠り所」</h3>
         <div class="prose">
           <p>
-            ツリー内に <code>/defaults/persistent/...</code> や <code>/rtx-defaults/...</code> が存在する理由は、ユーザーの変更で本体キー（<code>/persistent/...</code> や <code>/rtx/...</code>）が上書きされた後も、UI のリセットボタンが「元の初期値」を参照できるように退避コピーを保持するためです。
+            <code>carb.settings</code> のツリーに <code>/defaults/persistent/...</code> や <code>/rtx-defaults/...</code> がある理由は、本体のキー（<code>/persistent/...</code> や <code>/rtx/...</code>）がユーザーの変更で上書きされた後も、UI のリセットボタンが「元の初期値」を参照できるように、退避したコピーを持つためです。
           </p>
           <p>
-            退避領域の命名規則が拡張機能チームごとに異なる理由は、Carbonite の設定インターフェースである <code>carb::settings::ISettings</code> 自体に既定値を取得する <code>getDefault()</code> 機能が存在しないためです。<code>kit\dev\include\carb\settings\detail\ISettings2.h:1075-1255</code> の <code>setDefault*</code> 関数群は「キーが未存在（<code>getItemType(path) == dictionary::ItemType::eCount</code>）のときだけ値を書き込む」処理しか持たず、<code>PhysXSettings.cpp:89</code> にも <code>// Same as in KitSDK, there's no getDefault for settings</code> と明記されています。そのため、各拡張機能が独自規約でメモリ上に既定値のコピーを作っています。
+            退避領域の命名規則が拡張機能のチームごとに違う理由は、Carbonite の設定インターフェース <code>carb::settings::ISettings</code> に、既定値を取得する <code>getDefault()</code> がないからです。<code>setDefault*</code> 関数群は、キーがまだ存在しないときにだけ値を書き込みます。<sup class="fn"><a class="fn-ref" href="#fn-13">[13]</a></sup> そのため、各拡張機能が独自の規約で、メモリ上に既定値のコピーを作っています。
           </p>
           <ul>
-            <li><strong>PhysX 系（<code>PhysXSettings.cpp:89, 129-134, 156-200</code>）</strong>：元のパスの先頭に <code>/defaults</code> を付けた領域（例：<code>/defaults/physics/updateToUsd</code>、<code>/defaults/persistent/physics/...</code>）へ既定値を退避します。</li>
-            <li><strong>RTX・UJITSO・SyntheticData 系（<code>kit\dev\include\omni\extras\RtxSettings.h:58-70, 153-173, 287-315, 444-532</code>、<code>kit-core.json:225-250</code>）</strong>：先頭セグメントの末尾に <code>-defaults</code> と <code>-flags</code> を付けた領域（例：<code>/rtx-defaults/...</code>、<code>/rtx-flags/...</code>）へ既定値とメタフラグを退避します。</li>
+            <li><strong>PhysX 系</strong>：元のパスの先頭に <code>/defaults</code> を付けた領域（例：<code>/defaults/physics/updateToUsd</code>、<code>/defaults/persistent/physics/...</code>）へ既定値を退避します。</li>
+            <li><strong>RTX・UJITSO・SyntheticData 系</strong>：先頭のセグメントの末尾に <code>-defaults</code> と <code>-flags</code> を付けた領域（例：<code>/rtx-defaults/...</code>、<code>/rtx-flags/...</code>）へ、既定値とメタフラグを退避します。<sup class="fn"><a class="fn-ref" href="#fn-14">[14]</a></sup></li>
           </ul>
         </div>
 
         <div class="callout callout-warn">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">V-01 実測確定</span>
-            <code>/defaults</code> と <code>*-defaults</code> には書き込みロックがないが、再起動でディスク原本から完全復旧する
+            <code>/defaults</code> と <code>*-defaults</code> は書き換えられるが、再起動でディスクの原本から復旧する
           </div>
           <p>
-            メモリ上の <code>/defaults/...</code> と <code>/rtx-defaults/...</code> は読み取り専用領域ではなく、通常の辞書ノードです。V-01 実機検証（Run 1）で初期値 <code>True</code> であった <code>/defaults/physics/updateToUsd</code> と <code>/rtx-defaults/ecoMode/enabled</code> に対して <code>settings.set(..., False)</code> を実行したところ、例外は一切出ずに <code>False</code> へ書き換わりました。その状態で <code>reset_settings_in_stage()</code>・<code>reset_settings_in_preferences()</code>・<code>RestoreDefaultRenderSetting</code> を呼ぶと、元の <code>True</code> ではなく <strong>上書き後の <code>False</code> が「既定値」として本体キーへ復元されました</strong>。
+            メモリ上の <code>/defaults/...</code> と <code>/rtx-defaults/...</code> は、読み取り専用の領域ではなく、通常の辞書ノードです。<code>settings.set(..., False)</code> で書き換えても、例外は出ません。その後に次の 3 つのリセット処理を実行すると、元の初期値ではなく、書き換えた後の値が本体のキーに復元されます。<sup class="fn"><a class="fn-ref" href="#fn-15">[15]</a></sup>
           </p>
+          <ul>
+            <li><code>reset_settings_in_stage()</code></li>
+            <li><code>reset_settings_in_preferences()</code></li>
+            <li><code>RestoreDefaultRenderSetting</code></li>
+          </ul>
+          <p>
+            本当の「最後の拠り所」は、メモリ上の退避コピーではなく、ディスク上の原本です。ディスク上の原本には、次の 4 つがあります。
+          </p>
+          <ul>
+            <li><code>kit-core.json</code></li>
+            <li><code>extension.toml</code></li>
+            <li><code>.kit</code> ファイル</li>
+            <li>ソースコード内のフォールバック値</li>
+          </ul>
           <p style="margin-bottom: 0;">
-            ただし、<strong>真の「最後の砦」はメモリ上の退避コピーではなく、ディスク上の原本（<code>kit-core.json</code>・<code>extension.toml</code>・<code>.kit</code> ファイル・ソースコード内のフォールバック値）</strong>です。さらに、<code>/defaults</code> 配下および <code>*-defaults</code> 配下は <code>/persistent</code> の外にあるため、<strong><code>user.config.json</code> には一切保存されません</strong>（V-01 実測で <code>has_defaults_top = False</code>・<code>has_rtx_defaults_top = False</code> を確認）。そのため、実行中に誤ってメモリ上の退避コピーを書き換えてしまっても、<strong>アプリを再起動すればディスク原本から完全に初期値へ復旧します</strong>（V-01 Run 2 で 3 キーすべて <code>True</code> へ復元を確認）。
+            <code>/defaults</code> 配下と <code>*-defaults</code> 配下は <code>/persistent</code> の外にあるため、<code>user.config.json</code> には保存されません。実行中に誤って退避コピーを書き換えても、アプリを再起動すれば、ディスク上の原本から初期値に戻ります。
           </p>
         </div>
 
-        <div class="code-block" data-lang="Python（本体キーと既定値退避コピーを安全に読み比べる例）">
+        <div class="code-block" data-lang="Python（本体キーと既定値の退避コピーを読み比べる例）">
           <pre class="pg-code" data-lang="python"><code class="language-python"><span class="tok-kw-ctrl">import</span> <span class="tok-type">carb</span><span class="tok-op">.</span><span class="tok-type">settings</span>
 
 <span class="tok-comment"># 1. carb.settings インターフェースを取得する</span>
@@ -573,17 +966,21 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
         </div>
       </section>
 
-      <!-- セクション 5：リセット 3 操作と図 2 -->
+      <!-- セクション 6：リセット 3 操作と図 2 -->
       <section class="content-section">
-        <h2 id="reset-ops">
-          <span class="badge badge-exp">解説</span>
-          5. 「carb 設定のリセット」3 操作の正確な作用先
-          <span class="status-badge status-confirmed">V-03 確定</span>
-        </h2>
+        <h2 id="reset-ops" data-toc="3種類のリセット操作"><span class="badge badge-exp">解説</span>「carb 設定のリセット」の 3 種類の操作が書き換える対象</h2>
 
         <div class="prose">
           <p>
-            Isaac Sim で「設定をリセットする」と呼ぶ操作には、読み取り元も書き込み先も異なる <strong>3 系統の操作（操作 A：UI 個別リセット、操作 B：ユーザー設定全体リセット <code>--reset-user</code>、操作 C：アプリの通常再起動）</strong> が混在しています。なお、Preferences ウィンドウの一般ページ（<code>omni.kit.window.preferences-1.8.5\omni\kit\window\preferences\scripts\preference_builder.py:56-130</code>）は個別設定行ごとのリセットボタンを生成しないため、個別リセットは Render Settings ウィンドウおよび Physics UI 側の独自実装に分かれています。
+            Isaac Sim で「設定をリセットする」と呼ぶ操作には、読み取り元も書き込み先も異なる 3 種類があります。
+          </p>
+          <ul>
+            <li><strong>操作 A（UI 個別リセット）</strong>：Render Settings や Physics の画面にあるリセットボタンです。</li>
+            <li><strong>操作 B（ユーザー設定全体のリセット）</strong>：<code>--reset-user</code> を付けて再起動します。</li>
+            <li><strong>操作 C（アプリの通常再起動）</strong>：アプリを終了して、そのまま起動し直します。</li>
+          </ul>
+          <p>
+            Preferences ウィンドウの一般ページは、設定行ごとのリセットボタンを作りません。<sup class="fn"><a class="fn-ref" href="#fn-16">[16]</a></sup> そのため、個別リセットは、Render Settings ウィンドウと Physics UI がそれぞれ独自に実装しています。
           </p>
         </div>
 
@@ -592,40 +989,72 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
             <thead>
               <tr>
                 <th>リセット操作</th>
-                <th>トリガ（UI または CLI）</th>
+                <th>きっかけ（UI または CLI）</th>
                 <th>読み取り元</th>
                 <th>書き込み先（何が変わるか）</th>
-                <th>破壊範囲と注意点（V-03 実測）</th>
+                <th>影響する範囲と注意点</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>操作 A-1：Render Settings UI リセット</strong></td>
-                <td>Render Settings ウィンドウの青い四角（個別リセット：<code>RestoreDefaultRenderSetting</code>）または全体・セクションリセット（<code>RestoreDefaultRenderSettingSection(path="/rtx")</code>）。</td>
-                <td>メモリ上の <code>/&lt;root&gt;-defaults/...</code>（例：<code>/rtx-defaults/...</code>。<code>rendersettingsdefaults.py:52-74</code>）。</td>
+                <td><strong>操作 A-1：Render Settings UI のリセット</strong></td>
+                <td>
+                  <ul class="key-list">
+                    <li>Render Settings ウィンドウの青い四角（個別リセット <code>RestoreDefaultRenderSetting</code>）</li>
+                    <li>全体・セクションのリセット <code>RestoreDefaultRenderSettingSection(path="/rtx")</code></li>
+                  </ul>
+                </td>
+                <td>メモリ上の <code>/&lt;root&gt;-defaults/...</code>（例：<code>/rtx-defaults/...</code>）</td>
                 <td>メモリ上の本体キー（例：<code>/rtx/...</code>）へ上書きします。</td>
-                <td>メモリ上の <code>/rtx-defaults/...</code> がスクリプト等で書き換えられていた場合、元の初期値ではなく書き換え後の値が復元されます（V-01 実測）。</td>
+                <td>メモリ上の <code>/rtx-defaults/...</code> がスクリプトなどで書き換えられていた場合、元の初期値ではなく、書き換え後の値が復元されます。</td>
               </tr>
               <tr>
-                <td><strong>操作 A-2：Physics UI リセット</strong></td>
-                <td>Preferences の Physics ページ内 <span class="ui-chip">Reset Physics Preferences</span> ボタン（<code>reset_settings_in_preferences()</code>）、および Physics Stage Settings ウィンドウの個別リセットボタン（<code>reset_settings_in_stage()</code>）。</td>
-                <td>メモリ上の <code>/defaults/&lt;path&gt;</code>（Preferences リセットは <code>PhysXSettings.cpp:213-236, 267-293</code> の固定 14 パス）。</td>
-                <td>本体キー（<code>/physics/...</code>・<code>/persistent/physics/...</code>）へ上書きします。Stage Settings リセットでは、USD ルートレイヤの <code>customLayerData["physicsSettings"]</code> から該当キーも削除します（<code>omni\physxui\scripts\settings.py:161-283</code>）。</td>
-                <td><code>/persistent/physics/...</code> へ書き戻された値は、次フレームの自動保存で <code>user.config.json</code> へも反映されます。</td>
+                <td><strong>操作 A-2：Physics UI のリセット</strong></td>
+                <td>
+                  <ul class="key-list">
+                    <li>Preferences の Physics ページにある <span class="ui-chip">Reset Physics Preferences</span> ボタン（<code>reset_settings_in_preferences()</code>）</li>
+                    <li>Physics Stage Settings ウィンドウの個別リセットボタン（<code>reset_settings_in_stage()</code>）</li>
+                  </ul>
+                </td>
+                <td>メモリ上の <code>/defaults/&lt;path&gt;</code>（Preferences のリセットは、固定の 14 パスだけが対象です）</td>
+                <td>
+                  <ul class="key-list">
+                    <li>本体キー（<code>/physics/...</code>、<code>/persistent/physics/...</code>）へ上書きします。</li>
+                    <li>Stage Settings のリセットは、USD ルートレイヤの <code>customLayerData["physicsSettings"]</code> から該当キーも削除します。</li>
+                  </ul>
+                </td>
+                <td><code>/persistent/physics/...</code> へ書き戻された値は、次のフレームの自動保存で <code>user.config.json</code> にも反映されます。</td>
               </tr>
               <tr>
-                <td><strong>操作 B：ユーザー設定全体リセット（<code>--reset-user</code>）</strong></td>
-                <td>Preferences ウィンドウの <span class="ui-chip">Reset to Default</span> ボタン（確認後に <code>restart_kit(sys.argv + ["--reset-user"])</code> と <code>post_quit()</code> を実行、<code>globals.py:13-66</code>）、または CLI 引数 <code>--reset-user</code>。</td>
-                <td>既存の <code>user.config.json</code> を読み込まず、ディスク上の原本から初期設定を構築します。</td>
-                <td><code>/app/settings/persistent</code> が <code>True</code> のまま起動するため、起動完了時点で <strong>既存の <code>user.config.json</code> を既定の <code>/persistent</code> ツリーで上書き</strong> します（空ファイル化ではありません。実測：<code>125,820 bytes</code> → <code>121,261 bytes</code>）。</td>
-                <td><strong>自動バックアップは一切作られません</strong>。Extension Manager で有効化した拡張機能一覧（<code>/persistent/app/exts/enabled</code>、V-03 実測 23 件）とカスタム拡張フォルダ設定（<code>/persistent/app/exts/userFolders</code>）もすべて消失します。一方、<code>exts\</code>・<code>myext.*</code>・<code>nodegraphs\</code>・<code>pip3-envs\</code>・<code>usd_convert_asset_cache\</code>・<code>crash_*.txt</code> は削除されません。</td>
+                <td><strong>操作 B：ユーザー設定全体のリセット（<code>--reset-user</code>）</strong></td>
+                <td>
+                  <ul class="key-list">
+                    <li>Preferences ウィンドウの <span class="ui-chip">Reset to Default</span> ボタン（確認後に <code>restart_kit(sys.argv + ["--reset-user"])</code> と <code>post_quit()</code> を実行）</li>
+                    <li>CLI 引数 <code>--reset-user</code></li>
+                  </ul>
+                </td>
+                <td>既存の <code>user.config.json</code> は読み込みません。ディスク上の原本から初期設定を作ります。</td>
+                <td><code>/app/settings/persistent</code> が <code>True</code> のまま起動するため、起動が完了した時点で、既存の <code>user.config.json</code> を既定の <code>/persistent</code> ツリーで上書きします。空のファイルにはなりません。<sup class="fn"><a class="fn-ref" href="#fn-17">[17]</a></sup></td>
+                <td>
+                  <ul class="key-list">
+                    <li><strong>自動バックアップは作られません。</strong></li>
+                    <li>Extension Manager で有効化した拡張機能の一覧（<code>/persistent/app/exts/enabled</code>）が消えます。</li>
+                    <li>カスタム拡張機能フォルダの設定（<code>/persistent/app/exts/userFolders</code>）が消えます。</li>
+                    <li>次のフォルダやファイルは削除されません：<code>exts\</code>、<code>myext.*</code>、<code>nodegraphs\</code>、<code>pip3-envs\</code>、<code>usd_convert_asset_cache\</code>、<code>crash_*.txt</code></li>
+                  </ul>
+                </td>
               </tr>
               <tr>
                 <td><strong>操作 C：アプリの通常再起動</strong></td>
-                <td>アプリを終了して通常どおり再起動します。</td>
-                <td>ディスク上の原本（<code>kit-core.json</code>・<code>extension.toml</code>・<code>.kit</code>・TOML）と、<code>user.config.json</code>（<code>/persistent</code> のみ）。</td>
-                <td>メモリ上の <code>carb.settings</code> ツリー全体を再構築します。</td>
-                <td>非 <code>/persistent</code> キーの変更と、メモリ上の <code>/defaults</code>・<code>*-defaults</code> の破損は完全に消去されて元へ戻ります。<code>/persistent</code> 配下の変更だけは <code>user.config.json</code> から引き継がれます。</td>
+                <td>アプリを終了して、そのまま起動し直します。</td>
+                <td>
+                  <ul class="key-list">
+                    <li>ディスク上の原本（<code>kit-core.json</code>・<code>extension.toml</code>・<code>.kit</code>・TOML）</li>
+                    <li><code>user.config.json</code>（<code>/persistent</code> だけ）</li>
+                  </ul>
+                </td>
+                <td>メモリ上の <code>carb.settings</code> ツリー全体を作り直します。</td>
+                <td><code>/persistent</code> ではないキーの変更と、メモリ上の <code>/defaults</code>・<code>*-defaults</code> の書き換えは、すべて消えて元に戻ります。<code>/persistent</code> 配下の変更だけは、<code>user.config.json</code> から引き継がれます。</td>
               </tr>
             </tbody>
           </table>
@@ -633,20 +1062,19 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
 
         <div class="callout callout-danger">
           <div class="callout-title">
-            <span class="status-badge status-confirmed">V-03 安全運用ルール</span>
-            <code>--reset-user</code> や <span class="ui-chip">Reset to Default</span> を実行する前に必ず <code>user.config.json</code> を手動バックアップする
+            <code>--reset-user</code> や <span class="ui-chip">Reset to Default</span> を実行する前に、<code>user.config.json</code> を手動でバックアップする
           </div>
           <p style="margin-bottom: 0;">
-            Preferences の <span class="ui-chip">Reset to Default</span> を押すと、事前バックアップなしで <code>user.config.json</code> が上書きされ、有効化済みのカスタム拡張機能リスト（<code>/persistent/app/exts/enabled</code>）や拡張検索フォルダ（<code>/persistent/app/exts/userFolders</code>）も失われます。初期化を行う前に次の PowerShell コマンドで退避コピーを作成してください。
+            Preferences の <span class="ui-chip">Reset to Default</span> を押すと、事前のバックアップなしで <code>user.config.json</code> が上書きされ、有効化済みのカスタム拡張機能の一覧（<code>/persistent/app/exts/enabled</code>）と拡張機能の検索フォルダ（<code>/persistent/app/exts/userFolders</code>）も失われます。初期化の前に、次の PowerShell コマンドでコピーを作ってください。
           </p>
         </div>
 
         <div class="code-block" data-lang="PowerShell（--reset-user 実行前の user.config.json 手動バックアップ）">
-          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 1. 基準環境における Isaac Sim 6.2.0 のユーザー永続設定ファイルパスを指定する</span>
+          <pre class="pg-code" data-lang="powershell"><code class="language-powershell"><span class="tok-comment"># 1. 基準環境における Isaac Sim 6.2.0 のユーザー永続設定ファイルのパスを指定する</span>
 <span class="tok-var">$src</span> = <span class="tok-str">&quot;</span><span class="tok-str">$</span><span class="tok-str">env:LOCALAPPDATA\ov\data\Kit\Isaac-Sim Full\6.2\user.config.json</span><span class="tok-str">&quot;</span>
 <span class="tok-var">$dst</span> = <span class="tok-str">&quot;</span><span class="tok-str">$</span><span class="tok-str">env:LOCALAPPDATA\ov\data\Kit\Isaac-Sim Full\6.2\user.config.backup.json</span><span class="tok-str">&quot;</span>
 
-<span class="tok-comment"># 2. ファイルが存在する場合にのみバックアップを作成する</span>
+<span class="tok-comment"># 2. ファイルが存在する場合にだけバックアップを作成する</span>
 <span class="tok-kw-decl">if</span> (<span class="tok-func">Test-Path</span> <span class="tok-var">$src</span>) {
     <span class="tok-func">Copy-Item</span> -Path <span class="tok-var">$src</span> -Destination <span class="tok-var">$dst</span> -Force
     <span class="tok-func">Write-Host</span> <span class="tok-str">&quot;</span><span class="tok-str">バックアップ完了: </span><span class="tok-str">$</span><span class="tok-str">dst</span><span class="tok-str">&quot;</span>
@@ -656,8 +1084,8 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
         <!-- 図 2：設定の読み込み優先順位・永続化・リセット 3 操作の作用図 -->
         <div class="diagram-card" id="fig-2-card">
           <div class="diagram-header">
-            <h3 class="diagram-title" id="fig-2">図 2：設定の読み込み優先順位・永続化・リセット 3 操作の作用図（モード切替＆クリック連動）</h3>
-            <span class="diagram-hint">4 つのモード切替ボタンで注目経路を切り替え、全 11 ノードと主要矢印をクリックして詳細を確認できます</span>
+            <h3 class="diagram-title" id="fig-2" data-toc="図 2：読み込み・保存・リセット">図 2：設定の読み込み順・永続化・リセット 3 操作の作用図（モード切替とクリック連動）</h3>
+            <span class="diagram-hint">4 つのモード切替ボタンで注目する経路を切り替え、全 11 ノードと主要な矢印をクリックして詳細を確認できます</span>
           </div>
 
           <div class="diagram-controls" role="tablist" aria-label="図 2 の表示モード切替">
@@ -666,12 +1094,10 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
             <button type="button" class="mode-btn" data-fig2-mode="ui-reset" role="tab" aria-selected="false">UI 個別リセット</button>
             <button type="button" class="mode-btn" data-fig2-mode="reset-user" role="tab" aria-selected="false">--reset-user 起動</button>
           </div>
-          <div id="fig2-mode-summary" class="mode-summary-bar" aria-live="polite">
-            <strong>通常起動・読み込み順（および操作 C：通常再起動）：</strong>ディスク層の ①→②→③→④→⑤ の順で上書きマージしてメモリ層を構築します（V-04 実測で ④ <code>user.toml</code> は ③ <code>user.config.json</code> より後にマージ）。通常再起動時は非永続キーと <code>/defaults</code> の破損がすべて消去され、原本から再構築されます。
-          </div>
+          <div id="fig2-mode-summary" class="mode-summary-bar" aria-live="polite"></div>
 
           <div class="diagram-stage">
-            <svg id="fig2-svg" viewBox="0 0 1240 560" role="img" aria-label="設定の読み込み優先順位・永続化・リセット 3 操作の作用図">
+            <svg id="fig2-svg" viewBox="0 0 1240 560" role="img" aria-label="設定の読み込み順・永続化・リセット 3 操作の作用図">
               <defs>
                 <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
                   <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7" />
@@ -692,7 +1118,7 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
 
               <!-- 3 カラム背景枠（ディスク層 / メモリ層 / 実行時アクター層） -->
               <rect x="14" y="12" width="340" height="536" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
-              <text x="184" y="35" text-anchor="middle" class="svg-text-title" fill="#334155">ディスク層（不揮発・真の最後の砦）</text>
+              <text x="184" y="35" text-anchor="middle" class="svg-text-title" fill="#334155">ディスク層（不揮発・真の最後の拠り所）</text>
 
               <rect x="438" y="12" width="364" height="536" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2" />
               <text x="620" y="35" text-anchor="middle" class="svg-text-title" fill="#0f172a">メモリ層（carb.settings ツリー）</text>
@@ -707,7 +1133,7 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
                 <text x="42" y="72" class="svg-text-title">① kit-core.json / extension.toml</text>
                 <text x="42" y="91" class="svg-text-sub">全拡張機能の [settings] 基本既定値</text>
                 <rect x="42" y="100" width="166" height="20" rx="10" fill="#d1fae5" stroke="#6ee7b7" />
-                <text x="125" y="114" text-anchor="middle" class="svg-text-pill" fill="#059669">優先順 1（最弱）・真の最後の砦</text>
+                <text x="125" y="114" text-anchor="middle" class="svg-text-pill" fill="#059669">優先順 1（最弱）・最後の拠り所</text>
               </g>
 
               <g class="svg-node" data-node="disk-kit">
@@ -715,7 +1141,7 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
                 <text x="42" y="166" class="svg-text-title">② .kit ファイル（base → full）</text>
                 <text x="42" y="185" class="svg-text-sub">アプリ用途別の初期設定上書き定義</text>
                 <rect x="42" y="194" width="144" height="20" rx="10" fill="#d1fae5" stroke="#6ee7b7" />
-                <text x="114" y="208" text-anchor="middle" class="svg-text-pill" fill="#059669">優先順 2・真の最後の砦</text>
+                <text x="114" y="208" text-anchor="middle" class="svg-text-pill" fill="#059669">優先順 2・最後の拠り所</text>
               </g>
 
               <g class="svg-node" data-node="disk-userjson">
@@ -728,18 +1154,18 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
 
               <g class="svg-node" data-node="disk-usertoml">
                 <rect class="node-box" x="28" y="338" width="312" height="90" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="2" />
-                <text x="42" y="360" class="svg-text-title">④ user.toml / kit.config.toml</text>
-                <text x="42" y="379" class="svg-text-mono">${app_documents}/user.toml 等</text>
-                <rect x="42" y="393" width="234" height="22" rx="11" fill="#ffe4e6" stroke="#fda4af" />
-                <text x="159" y="408" text-anchor="middle" class="svg-text-pill" fill="#e11d48">優先順 4・user.config.json より後（V-04）</text>
+                <text x="42" y="360" class="svg-text-title">④⑤ user.toml / kit.config.toml</text>
+                <text x="42" y="379" class="svg-text-mono">user.toml → kit.config.toml の順</text>
+                <rect x="42" y="393" width="262" height="22" rx="11" fill="#ffe4e6" stroke="#fda4af" />
+                <text x="173" y="408" text-anchor="middle" class="svg-text-pill" fill="#e11d48">優先順 4・5・user.config.json より後</text>
               </g>
 
               <g class="svg-node" data-node="disk-cli">
                 <rect class="node-box" x="28" y="442" width="312" height="88" rx="9" fill="#fff1f2" stroke="#e11d48" stroke-width="2" />
-                <text x="42" y="464" class="svg-text-title">⑤ CLI 引数（--/path/key=val）</text>
+                <text x="42" y="464" class="svg-text-title">⑥ CLI 引数（--/path/key=val）</text>
                 <text x="42" y="483" class="svg-text-sub">--merge-config / -m / --reset-user</text>
                 <rect x="42" y="496" width="144" height="20" rx="10" fill="#ffe4e6" stroke="#fda4af" />
-                <text x="114" y="510" text-anchor="middle" class="svg-text-pill" fill="#e11d48">優先順 5・起動時最優先</text>
+                <text x="114" y="510" text-anchor="middle" class="svg-text-pill" fill="#e11d48">優先順 6・起動時最優先</text>
               </g>
 
               <!-- メモリ層 3 ノード -->
@@ -747,7 +1173,7 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
                 <rect class="node-box" x="456" y="56" width="328" height="122" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="2" />
                 <text x="472" y="80" class="svg-text-title">通常キー領域</text>
                 <text x="472" y="100" class="svg-text-mono">/app   /physics   /rtx   /exts 等</text>
-                <text x="472" y="121" class="svg-text-sub">セッション中のみメモリ上に保持</text>
+                <text x="472" y="121" class="svg-text-sub">セッション中だけメモリ上に保持</text>
                 <rect x="472" y="138" width="176" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
                 <text x="560" y="153" text-anchor="middle" class="svg-text-pill" fill="#0284c7">非永続・通常再起動で初期化</text>
               </g>
@@ -756,25 +1182,25 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
                 <rect class="node-box" x="456" y="210" width="328" height="124" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
                 <text x="472" y="234" class="svg-text-title">永続名前空間（/persistent/...）</text>
                 <text x="472" y="254" class="svg-text-mono">/persistent/app/exts/enabled 等</text>
-                <text x="472" y="275" class="svg-text-sub">次フレーム更新（実測 15.0 ms）で自動書出</text>
+                <text x="472" y="275" class="svg-text-sub">次の 1 フレーム目の更新で自動書き出し</text>
                 <rect x="472" y="293" width="174" height="22" rx="11" fill="#ede9fe" stroke="#c4b5fd" />
-                <text x="559" y="308" text-anchor="middle" class="svg-text-pill" fill="#7c3aed">V-02 自動保存の唯一の対象</text>
+                <text x="559" y="308" text-anchor="middle" class="svg-text-pill" fill="#7c3aed">自動保存の唯一の対象</text>
               </g>
 
               <g class="svg-node" data-node="mem-defaults">
                 <rect class="node-box" x="456" y="368" width="328" height="140" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="6 4" />
-                <text x="472" y="392" class="svg-text-title">既定値退避コピー（作業用）</text>
+                <text x="472" y="392" class="svg-text-title">既定値の退避コピー（作業用）</text>
                 <text x="472" y="412" class="svg-text-mono">/defaults/... ・ /rtx-defaults/...</text>
                 <text x="472" y="433" class="svg-text-sub">UI 個別リセットが参照するメモリ上の控え</text>
                 <rect x="472" y="449" width="142" height="22" rx="11" fill="#ffe4e6" stroke="#fda4af" />
-                <text x="543" y="464" text-anchor="middle" class="svg-text-pill" fill="#e11d48">書込ロックなし（V-01）</text>
+                <text x="543" y="464" text-anchor="middle" class="svg-text-pill" fill="#e11d48">書き込みロックなし</text>
                 <rect x="620" y="449" width="150" height="22" rx="11" fill="#d1fae5" stroke="#6ee7b7" />
                 <text x="695" y="464" text-anchor="middle" class="svg-text-pill" fill="#059669">JSON 非保存・再起動復旧</text>
                 <text x="472" y="492" class="svg-text-sub" font-size="10.5">※ 誤って set() で上書きしても再起動で原本から復旧</text>
               </g>
 
               <!-- メモリ層フッタ注記 -->
-              <text x="620" y="532" text-anchor="middle" class="svg-text-pill" fill="#475569">操作 C（通常再起動）：メモリ層全体を再構築し、/defaults 破損を復旧</text>
+              <text x="620" y="532" text-anchor="middle" class="svg-text-pill" fill="#475569">操作 C（通常再起動）：メモリ層全体を作り直し、/defaults の書き換えを元に戻す</text>
 
               <!-- 実行時アクター層 3 ノード -->
               <g class="svg-node" data-node="actor-ui">
@@ -783,16 +1209,16 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
                 <text x="916" y="109" class="svg-text-sub">Preferences / Render Settings</text>
                 <text x="916" y="128" class="svg-text-sub">Physics Preferences / Stage Settings</text>
                 <rect x="916" y="146" width="186" height="22" rx="11" fill="#e0f2fe" stroke="#7dd3fc" />
-                <text x="1009" y="161" text-anchor="middle" class="svg-text-pill" fill="#0284c7">操作 A・操作 B のトリガ起点</text>
+                <text x="1009" y="161" text-anchor="middle" class="svg-text-pill" fill="#0284c7">操作 A・操作 B のきっかけ</text>
               </g>
 
               <g class="svg-node" data-node="actor-code">
                 <rect class="node-box" x="900" y="216" width="312" height="122" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2" />
-                <text x="916" y="240" class="svg-text-title">⑥ Python / C++ 拡張機能</text>
+                <text x="916" y="240" class="svg-text-title">起動後の Python / C++ 拡張機能</text>
                 <text x="916" y="261" class="svg-text-mono">settings.set() / set_default()</text>
                 <text x="916" y="281" class="svg-text-sub">一部環境変数（ISAACSIM_ASSET_ROOT 等）</text>
                 <rect x="916" y="298" width="166" height="22" rx="11" fill="#ffe4e6" stroke="#fda4af" />
-                <text x="999" y="313" text-anchor="middle" class="svg-text-pill" fill="#e11d48">優先順 6（実行時最強）</text>
+                <text x="999" y="313" text-anchor="middle" class="svg-text-pill" fill="#e11d48">読み込み後も上書き可</text>
               </g>
 
               <g class="svg-node" data-node="actor-usd">
@@ -806,43 +1232,43 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
 
               <!-- ==================== 主要 6 矢印（クリック可能） ==================== -->
 
-              <!-- 矢印 1: 読み込み優先順位 1→5 マージ -->
+              <!-- 矢印 1: 読み込み順 1→6 マージ -->
               <g class="svg-node svg-edge" data-node="edge-load-order">
                 <!-- クリック用透明ヒット領域 -->
                 <path d="M 340 90 L 394 90 L 394 494 L 340 494 M 394 114 L 454 114 M 394 244 L 454 244 M 394 402 L 454 402" fill="none" stroke="transparent" stroke-width="14" />
-                <!-- 実線：①②③④⑤ から背骨 x=394 へ合流 -->
+                <!-- 実線：①②③④⑤⑥ から背骨 x=394 へ合流 -->
                 <path class="edge-line" d="M 340 90 L 394 90 M 340 184 L 394 184 M 340 264 L 394 264 M 340 382 L 394 382 M 340 494 L 394 494 M 394 90 L 394 494" fill="none" stroke="#0284c7" stroke-width="2.2" />
                 <!-- 背骨からメモリ 3 領域へ出力 -->
                 <path class="edge-line" d="M 394 114 L 452 114" fill="none" stroke="#0284c7" stroke-width="2.4" marker-end="url(#m-blue)" />
                 <path class="edge-line" d="M 394 244 L 452 244" fill="none" stroke="#0284c7" stroke-width="2.4" marker-end="url(#m-blue)" />
                 <path class="edge-line" d="M 394 402 L 452 402" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="4 3" marker-end="url(#m-blue)" />
-                <!-- 番号ドット -->
+                <!-- 番号ドット（4 番目のドットは 4 と 5 の 2 つの読み込み元をまとめる） -->
                 <circle cx="366" cy="90" r="9" fill="#0284c7" /><text x="366" y="94" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">1</text>
                 <circle cx="366" cy="184" r="9" fill="#0284c7" /><text x="366" y="188" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">2</text>
                 <circle cx="366" cy="264" r="9" fill="#7c3aed" /><text x="366" y="268" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">3</text>
-                <circle cx="366" cy="382" r="9" fill="#d97706" /><text x="366" y="386" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">4</text>
-                <circle cx="366" cy="494" r="9" fill="#e11d48" /><text x="366" y="498" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">5</text>
+                <circle cx="366" cy="382" r="12" fill="#d97706" /><text x="366" y="386" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">4・5</text>
+                <circle cx="366" cy="494" r="9" fill="#e11d48" /><text x="366" y="498" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">6</text>
                 <!-- ピルラベル -->
                 <rect class="edge-pill" x="356" y="132" width="76" height="22" rx="11" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2" />
-                <text x="394" y="147" text-anchor="middle" class="svg-text-pill" fill="#0284c7">1→5 マージ</text>
+                <text x="394" y="147" text-anchor="middle" class="svg-text-pill" fill="#0284c7">1→6 マージ</text>
               </g>
 
-              <!-- 矢印 2: ⑥ 実行時 settings.set() 上書き -->
+              <!-- 矢印 2: 起動後の settings.set() 上書き -->
               <g class="svg-node svg-edge" data-node="edge-runtime-set">
                 <path d="M 900 274 L 788 274 M 846 274 L 846 146 L 788 146 M 846 274 L 846 398 L 788 398" fill="none" stroke="transparent" stroke-width="14" />
                 <path class="edge-line" d="M 900 274 L 788 274" fill="none" stroke="#e11d48" stroke-width="2.4" marker-end="url(#m-rose)" />
                 <path class="edge-line" d="M 846 274 L 846 146 L 788 146" fill="none" stroke="#e11d48" stroke-width="2.2" marker-end="url(#m-rose)" />
                 <path class="edge-line" d="M 846 274 L 846 398 L 788 398" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#m-rose)" />
                 <rect class="edge-pill" x="802" y="242" width="88" height="22" rx="11" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.2" />
-                <text x="846" y="257" text-anchor="middle" class="svg-text-pill" fill="#e11d48">⑥ 実行時 set()</text>
+                <text x="846" y="257" text-anchor="middle" class="svg-text-pill" fill="#e11d48">起動後 set()</text>
               </g>
 
-              <!-- 矢印 3: /persistent 次フレーム自動書出 -->
+              <!-- 矢印 3: /persistent 次フレーム自動書き出し -->
               <g class="svg-node svg-edge" data-node="edge-persist-save">
                 <path d="M 456 286 L 344 286" fill="none" stroke="transparent" stroke-width="14" />
                 <path class="edge-line" d="M 456 286 L 344 286" fill="none" stroke="#7c3aed" stroke-width="2.8" marker-end="url(#m-purple)" />
                 <rect class="edge-pill" x="348" y="294" width="104" height="22" rx="11" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.3" />
-                <text x="400" y="309" text-anchor="middle" class="svg-text-pill" fill="#7c3aed">次フレーム 15ms</text>
+                <text x="400" y="309" text-anchor="middle" class="svg-text-pill" fill="#7c3aed">次フレームで保存</text>
               </g>
 
               <!-- 矢印 4: /defaults 非保存遮断 (✕) -->
@@ -872,17 +1298,17 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
                 <text x="843" y="341" text-anchor="middle" class="svg-text-pill" fill="#059669">USD キー削除</text>
               </g>
 
-              <!-- 矢印 6: 操作 B（--reset-user 読込遮断 & バックアップなし上書き） -->
+              <!-- 矢印 6: 操作 B（--reset-user 読み込み遮断 & バックアップなし上書き） -->
               <g class="svg-node svg-edge" data-node="edge-reset-user">
                 <path d="M 456 324 L 344 324 M 366 264 L 394 264" fill="none" stroke="transparent" stroke-width="14" />
-                <!-- ③ 読込遮断 ✕ -->
+                <!-- ③ 読み込み遮断 ✕ -->
                 <circle cx="378" cy="264" r="11" fill="#ffe4e6" stroke="#e11d48" stroke-width="2" />
                 <text x="378" y="268" text-anchor="middle" fill="#e11d48" font-size="12" font-weight="700">✕</text>
                 <!-- バックアップなし上書き矢印 -->
                 <path class="edge-line" d="M 456 324 L 344 324" fill="none" stroke="#e11d48" stroke-width="2.8" marker-end="url(#m-rose)" />
                 <rect class="edge-pill" x="344" y="330" width="112" height="32" rx="8" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.3" />
                 <text x="400" y="344" text-anchor="middle" class="svg-text-pill" fill="#e11d48">バックアップなし上書き</text>
-                <text x="400" y="357" text-anchor="middle" class="svg-text-pill" fill="#e11d48">拡張 23 件消失</text>
+                <text x="400" y="357" text-anchor="middle" class="svg-text-pill" fill="#e11d48">拡張一覧も消失</text>
               </g>
             </svg>
           </div>
@@ -890,6 +1316,30 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
           <div id="fig2-inspector" class="inspector-panel" aria-live="polite"></div>
         </div>
       </section>
+
+      <!-- 根拠・検証ノート -->
+      <aside class="footnotes-box" aria-label="根拠・検証ノート">
+        <div class="footnotes-title">根拠・検証ノート</div>
+        <ol class="footnotes-list">
+          <li id="fn-1">OneDrive のフォルダバックアップが有効な基準環境で、起動後に <code>/app/tokens/app_documents</code> を読み出し、<code>C:\Users\TaskM\OneDrive\ドキュメント\Kit\apps\Isaac-Sim Full</code> に展開されることを確認しました。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+          <li id="fn-2"><code>apps\isaacsim.exp.full.kit</code> の <code>[settings."filter:platform"."windows-x86_64"]</code>（<code>isaac.startup.ros_bridge_extension = ""</code>）と、<code>linux-x86_64</code>・<code>linux-aarch64</code> の <code>"isaacsim.ros2.bridge"</code> の記述（172〜177 行付近）を、実ファイルで読んで確認しました。 <a class="verify-ref" href="07_verification.html#verify-env">検証詳細 ↗</a></li>
+          <li id="fn-3"><code>apps\isaacsim.exp.full.kit:10</code> と <code>apps\isaacsim.exp.base.python.kit:10</code> の <code>"isaacsim.exp.base" = {}</code>、<code>apps</code> フォルダ内の他の <code>.kit</code> ファイルの <code>[dependencies]</code> を読み、継承の連鎖を確認しました。さらに、最小構成の親子 2 つの <code>.kit</code> ファイルを作成して <code>kit.exe</code> で起動し、親の <code>.kit</code> が拡張機能として有効化されること、親だけが持つ設定値を子から参照できること、子が同じキーを書くと子の値になることを <code>--exec</code> のスクリプトで読み出して確認しました。 <a class="verify-ref" href="07_verification.html#verify-env">検証詳細 ↗</a></li>
+          <li id="fn-4">同じ検証で、<code>/app/tokens/app</code> が起動した <code>.kit</code> ファイルのあるフォルダになること、最上位の <code>.kit</code> に書いた <code>'++'</code> の要素が <code>/app/exts/folders</code> の配列の末尾に追記されることを確認しました。親の <code>.kit</code> に書いた <code>'++'</code> の要素は <code>/app/exts/folders</code> に現れませんでした。<code>isaacsim.exp.full.kit</code> が <code>isaacsim.exp.base.kit</code> と同じ <code>'++'</code> のリストを書き直しているのは、この挙動と整合します。<code>'--'</code> を <code>[settings.app.exts.folders]</code> に書いた場合は、<code>--</code> というキーがツリーに残り、要素の除外は観測できませんでした。 <a class="verify-ref" href="07_verification.html#verify-env">検証詳細 ↗</a></li>
+          <li id="fn-5"><code>kit\dev\include\carb\extras\AppConfig.h</code> の <code>ConfigLoadHelper</code> が、設定辞書を <code>UpdateAction::eOverwrite</code> で順に上書きマージします（139〜199 行・252〜272 行・331〜406 行付近）。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+          <li id="fn-6"><code>rateLimitEnabled</code> は <code>apps\isaacsim.exp.base.kit:209</code> が <code>false</code>、<code>apps\isaacsim.exp.full.kit:166</code> が <code>true</code> です。起動ログの <code>Applied configs</code> では、<code>kit-core.json</code> の次に <code>isaacsim.exp.full.kit</code> が 2 番目に記録されます。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+          <li id="fn-7">起動ログの <code>Applied configs</code> には、<code>user.config.json</code> の次に <code>user.toml</code> が記録されました。同じキー <code>/persistent/test_verify/prio_conflict_top</code> を両方のファイルに書く衝突試験では、<code>user.toml</code> の値が使われました。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+          <li id="fn-8">基準環境の起動ログでは、両方の <code>kit.config.toml</code> が <code>Non-existent configs</code> に記録されました。そのため、<code>user.toml</code> とのマージ順は実測できていません。この表の 5 番目は、読み込み元の並びに従った位置づけです。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+          <li id="fn-9">先頭に BOM を付けた <code>user.toml</code> を置いて起動すると、<code>Can't read .../user.toml</code> のエラーが出て、ファイル全体が読み込まれないことを確認しました。 <a class="verify-ref" href="07_verification.html#verify-priority-cli">検証詳細 ↗</a></li>
+          <li id="fn-10"><code>kit\dev\include\omni\kit\SettingsUtils.h:18</code> に <code>#define PERSISTENT_SETTINGS_PREFIX "/persistent"</code> があります。<code>/app/userConfigPath</code> の既定値は <code>kit\kernel\config\kit-core.json:121</code>、<code>settings.persistent</code> は <code>apps\isaacsim.exp.base.kit:206</code> と <code>apps\isaacsim.exp.base.python.kit:18</code> で設定されています。 <a class="verify-ref" href="07_verification.html#verify-persistence">検証詳細 ↗</a></li>
+          <li id="fn-11">書き出しを実行する <code>omni.kit.app.plugin.dll</code> は非公開バイナリのため、実機で計測しました（<code>isaacsim.exp.full.kit --no-window</code>）。<code>/persistent/test_verify/ping = 123</code> は、<code>set()</code> の前後で <code>user.config.json</code> が 125,730 bytes のまま変わらず、1 秒後の <code>next_update_async()</code> 後に 125,790 bytes へ増えました。フレーム単位の計測（<code>/persistent/test_verify/fine_ping = 789</code>）では、<code>frame = 0</code> が <code>mtime_changed = False</code>・<code>has_key = False</code>、<code>frame = 1</code>（15.0 ms）が <code>mtime_changed = True</code>・<code>has_key = True</code> でした。 <a class="verify-ref" href="07_verification.html#verify-persistence">検証詳細 ↗</a></li>
+          <li id="fn-12">両方の引数を付けた起動では、既存の <code>/persistent/test_verify/ping</code> が <code>None</code>、<code>/persistent/app/exts/enabled</code> が空の辞書 <code>{}</code> になりました。実行中に <code>/persistent/test_verify/ping2 = 456</code> を書いて 10 フレーム更新しても、<code>user.config.json</code>（125,820 bytes）の更新日時とサイズは変わりませんでした。 <a class="verify-ref" href="07_verification.html#verify-persistence">検証詳細 ↗</a></li>
+          <li id="fn-13"><code>kit\dev\include\carb\settings\detail\ISettings2.h:1075-1255</code> の <code>setDefault*</code> は、<code>getItemType(path) == dictionary::ItemType::eCount</code>（キーが未存在）のときだけ値を書きます。<code>PhysXSettings.cpp:89</code> には <code>// Same as in KitSDK, there's no getDefault for settings</code> というコメントがあります。 <a class="verify-ref" href="07_verification.html#verify-defaults">検証詳細 ↗</a></li>
+          <li id="fn-14">PhysX 系は <code>PhysXSettings.cpp:89, 129-134, 156-200</code>、RTX 系は <code>kit\dev\include\omni\extras\RtxSettings.h:58-70, 153-173, 287-315, 444-532</code> と <code>kit-core.json:225-250</code> に実装があります。 <a class="verify-ref" href="07_verification.html#verify-defaults">検証詳細 ↗</a></li>
+          <li id="fn-15">初期値が <code>True</code> だった <code>/defaults/physics/updateToUsd</code> と <code>/rtx-defaults/ecoMode/enabled</code> に <code>settings.set(..., False)</code> を実行すると、例外なく <code>False</code> になりました。その後に 3 つのリセット処理を呼ぶと、<code>False</code> が本体のキーに復元されました。<code>user.config.json</code> には <code>/defaults</code> も <code>/rtx-defaults</code> も保存されず（<code>has_defaults_top = False</code>・<code>has_rtx_defaults_top = False</code>）、再起動後に 3 つのキーすべてが <code>True</code> に戻りました。 <a class="verify-ref" href="07_verification.html#verify-defaults">検証詳細 ↗</a></li>
+          <li id="fn-16"><code>omni.kit.window.preferences-1.8.5\omni\kit\window\preferences\scripts\preference_builder.py:56-130</code> は、個別の設定行ごとのリセットボタンを作りません。Render Settings 側は <code>rendersettingsdefaults.py:52-74</code>、Physics 側は <code>PhysXSettings.cpp:213-236, 267-293</code> と <code>omni\physxui\scripts\settings.py:161-283</code>、Preferences の <span class="ui-chip">Reset to Default</span> は <code>globals.py:13-66</code> に実装があります。 <a class="verify-ref" href="07_verification.html#verify-reset">検証詳細 ↗</a></li>
+          <li id="fn-17"><code>--reset-user</code> の起動後、<code>user.config.json</code> は 125,820 bytes から 121,261 bytes に変わり、<code>/persistent/app/exts/enabled</code> の 23 件の拡張機能が消えました。自動バックアップは作られませんでした。 <a class="verify-ref" href="07_verification.html#verify-reset">検証詳細 ↗</a></li>
+        </ol>
+      </aside>
 
       <!-- 前後ページャ -->
       <nav class="page-pager" aria-label="前後ページ移動">
@@ -912,53 +1362,49 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
           accent: "blue",
           badge: "第 1 層（核）",
           badgeClass: "badge-exp",
-          status: "確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-priority-cli",
           title: "❶ kit.exe（Omniverse Kit カーネル核）",
-          summary: "Carbonite 基盤・階層型辞書（carb.dictionary）・設定インターフェース（carb.settings）・拡張機能マネージャー・Python 3.12 ランタイムを提供する実行本体です。単体では GUI や物理機能を持たず、外部から渡される .kit ファイルに従って拡張機能を組み立てます。",
+          summary: "Carbonite 基盤・階層型辞書（carb.dictionary）・設定インターフェース（carb.settings）・Extension Manager・Python 3.12 ランタイムを提供する実行本体です。単体では GUI や物理機能を持たず、外部から渡される .kit ファイルに従って拡張機能を組み立てます。",
           keys: ["/app/tokens/kit", "/app/userConfigPath", "/app/settings/persistent"],
           source: "C:\\isaacsim-6.2.0\\kit\\kit.exe、C:\\isaacsim-6.2.0\\kit\\kernel\\config\\kit-core.json",
-          measurement: "Applied configs ログの先頭（1 番目）として kit-core.json が最初に読み込まれることを確認（V-04）。",
-          pitfall: "kit-core.json は配布物側の基礎定義であるため直接編集せず、上書きは .kit ファイル・user.toml・CLI 引数で行います。"
+          measurement: "起動ログの Applied configs の先頭（1 番目）に、kit-core.json が最初に読み込まれたと記録されます。",
+          pitfall: "kit-core.json は配布物側の基礎定義であるため、直接編集せず、.kit ファイル・user.toml・CLI 引数で上書きします。"
         },
         "layer-ext": {
           accent: "green",
           badge: "第 2 層（部品）",
           badgeClass: "badge-handson",
-          status: "確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-env",
           title: "❷ extension.toml（各拡張機能の部品定義）",
-          summary: "機能単位の部品（omni.physx、omni.hydra.rtx、omni.kit.loop-isaac、自作の myext.* など）が持つマニフェストです。[dependencies] で依存拡張機能を、[settings] で部品固有の carb.settings 基本既定値を宣言します。",
+          summary: "機能単位の部品（omni.physx、omni.hydra.rtx、omni.kit.loop-isaac、自作の myext.* など）が持つマニフェストです。[dependencies] で依存する拡張機能を、[settings] で部品固有の carb.settings 基本既定値を宣言します。",
           keys: ["/exts/<拡張機能名>/...", "/app/runLoops/main/rateLimitFrequency"],
-          source: "C:\\isaacsim-6.2.0\\exts\\omni.kit.loop-isaac\\config\\extension.toml:30-34 など各拡張の config/extension.toml",
-          measurement: "omni.kit.loop-isaac の extension.toml では rateLimitEnabled=true・rateLimitFrequency=120 が基本既定値として定義されています。",
-          pitfall: "extension.toml の [settings] に書かずコード内から直接 settings.get() を呼ぶ設定も存在するため、全設定を把握するには実機ダンプ（06 ダンプビューア）の確認が有効です。"
+          source: "C:\\isaacsim-6.2.0\\exts\\omni.kit.loop-isaac\\config\\extension.toml など、各拡張機能の config\\extension.toml",
+          measurement: "omni.kit.loop-isaac の extension.toml は、rateLimitEnabled=true と rateLimitFrequency=120 を基本既定値として定義しています。",
+          pitfall: "extension.toml の [settings] に書かず、コードの中から直接 settings.get() を呼ぶ設定もあります。設定を漏れなく把握するには、実機のダンプ（06 ダンプビューア）の確認が有効です。"
         },
         "layer-kit": {
           accent: "purple",
           badge: "第 3 層（設計図）",
           badgeClass: "badge-cheat",
-          status: "確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-env",
           title: "❸ .kit ファイル（アプリケーション設計図）",
-          summary: "有効化する拡張機能群とアプリ用途別の初期設定上書き値を束ねる単一ファイル形式の設計図です。isaacsim.exp.full.kit は [dependencies] で isaacsim.exp.base.kit を継承し、レート制限やウィンドウタイトル等をアプリ用途に合わせて上書きします。",
+          summary: "有効化する拡張機能群と、アプリの用途に合わせた初期設定の上書き値をまとめる、単一ファイル形式の設計図です。isaacsim.exp.full.kit は [dependencies] で isaacsim.exp.base.kit を継承し、レート制限やウィンドウタイトルなどをアプリの用途に合わせて上書きします。",
           keys: ["/app/settings/persistent", "/app/runLoops/main/rateLimitEnabled", "/isaac/startup/ros_bridge_extension"],
-          source: "C:\\isaacsim-6.2.0\\apps\\isaacsim.exp.base.kit:206-210、isaacsim.exp.full.kit:10, 159-177、isaacsim.exp.base.python.kit:18",
-          measurement: "isaacsim.exp.base.kit は settings.persistent=true（full.kit が継承）、isaacsim.exp.base.python.kit は settings.persistent=false と設計が分かれています（V-02）。",
-          pitfall: ".kit ファイル内では [settings.app] のように [settings.*] の下に設定を記述します。user.toml と構文が異なる点に注意してください。"
+          source: "C:\\isaacsim-6.2.0\\apps\\isaacsim.exp.base.kit、isaacsim.exp.full.kit、isaacsim.exp.base.python.kit",
+          measurement: "isaacsim.exp.base.kit は settings.persistent=true（isaacsim.exp.full.kit が継承）、isaacsim.exp.base.python.kit は settings.persistent=false と、アプリごとに設計が分かれています。",
+          pitfall: ".kit ファイルでは、[settings.app] のように [settings.*] の下に設定を書きます。user.toml とは構文が異なるため、書き写すときに注意してください。"
         },
         "layer-cli": {
           accent: "amber",
           badge: "第 4 層（起動窓口）",
           badgeClass: "badge-howto",
-          status: "確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-priority-cli",
           title: "❹ .bat ラッパー / CLI 引数（起動窓口）",
-          summary: "Windows 環境でパスや環境変数を整えたうえで kit.exe と対象の .kit ファイルを呼び出す起動窓口です。--/path/key=value、--merge-config（-m）、--reset-user などのコマンドライン引数を渡して起動時の設定を最優先で上書きします。",
+          summary: "Windows でパスや環境変数を整えたうえで、kit.exe と対象の .kit ファイルを呼び出す起動窓口です。--/path/key=value、--merge-config（-m）、--reset-user などのコマンドライン引数を渡して、起動時の設定を最優先で上書きします。",
           keys: ["--/path/to/key=value", "--merge-config", "--reset-user"],
-          source: "C:\\isaacsim-6.2.0\\isaac-sim.bat、python.bat、kit\\dev\\include\\carb\\extras\\AppConfig.h:331-406",
-          measurement: "CLI 引数は user.config.json および user.toml の両方より後から適用され、起動時設定の中で最強であることを V-04 で確認済みです。",
-          pitfall: "CLI で --/k=null や --/k=None を渡してもキー削除や None 化にはならず文字列 'null'・'None' になります（V-04 実測）。"
+          source: "C:\\isaacsim-6.2.0\\isaac-sim.bat、python.bat、kit\\dev\\include\\carb\\extras\\AppConfig.h",
+          measurement: "CLI 引数は user.config.json と user.toml の両方より後から適用され、起動時の設定の中で最も強く働きます。",
+          pitfall: "CLI で --/k=null や --/k=None を渡しても、キーの削除や None 化にはならず、文字列の 'null'・'None' になります。"
         }
       };
 
@@ -968,222 +1414,205 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
           accent: "green",
           badge: "ディスク層・優先順 1（最弱）",
           badgeClass: "badge-handson",
-          status: "V-01・V-04 確定",
-          statusClass: "status-confirmed",
-          title: "① kit-core.json / extension.toml（真の最後の砦）",
-          summary: "カーネル基本設定（kit-core.json）と有効化済み各拡張機能の extension.toml [settings] が最初に読み込まれます。メモリ上の /defaults が破損しても、ディスク上のこれら原本が残っているため再起動で初期状態へ戻せます。",
+          verifyHref: "07_verification.html#verify-defaults",
+          title: "① kit-core.json / extension.toml（最後の拠り所）",
+          summary: "カーネルの基本設定（kit-core.json）と、有効化された各拡張機能の extension.toml の [settings] が、最初に読み込まれます。メモリ上の /defaults が壊れても、ディスク上のこれら原本が残っているため、再起動で初期状態へ戻せます。",
           keys: ["/app/userConfigPath", "/exts/<拡張機能名>/..."],
-          source: "C:\\isaacsim-6.2.0\\kit\\kernel\\config\\kit-core.json:121, 225-250、各拡張の config/extension.toml",
-          measurement: "Applied configs ログの先頭（1 番目）に kit-core.json が記録されることを確認（V-04）。",
-          pitfall: "配布パッケージ内の原本を直接書き換えると再起動時の復旧基準自体が変わってしまうため、個別変更は上位層で行います。"
+          source: "C:\\isaacsim-6.2.0\\kit\\kernel\\config\\kit-core.json、各拡張機能の config/extension.toml",
+          measurement: "起動ログの Applied configs の先頭（1 番目）に、kit-core.json が記録されます。",
+          pitfall: "配布パッケージ内の原本を直接書き換えると、再起動時に復旧する基準そのものが変わってしまいます。個別の変更は、上位の読み込み元で行います。"
         },
         "disk-kit": {
           accent: "green",
           badge: "ディスク層・優先順 2",
           badgeClass: "badge-handson",
-          status: "V-02・V-04 確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-persistence",
           title: "② .kit ファイル（isaacsim.exp.base.kit → full.kit）",
-          summary: "アプリの設計図として、拡張機能の既定値をアプリ用途別に上書きします。isaacsim.exp.full.kit は isaacsim.exp.base.kit を依存元として継承し、rateLimitEnabled や固定タイムステップ等を上書きします。",
+          summary: "アプリの設計図として、拡張機能の既定値をアプリの用途別に上書きします。isaacsim.exp.full.kit は isaacsim.exp.base.kit を依存元として継承し、rateLimitEnabled や固定タイムステップなどを上書きします。",
           keys: ["/app/settings/persistent", "/app/runLoops/main/rateLimitEnabled", "/app/useFabricSceneDelegate"],
-          source: "C:\\isaacsim-6.2.0\\apps\\isaacsim.exp.base.kit:206-210、apps\\isaacsim.exp.full.kit:10, 159-177",
-          measurement: "Applied configs の 2 番目として isaacsim.exp.full.kit が適用されることを確認（V-04）。",
-          pitfall: "Python 用アプリの isaacsim.exp.base.python.kit:18 では settings.persistent = false になっており、GUI 版と永続化挙動が異なります。"
+          source: "C:\\isaacsim-6.2.0\\apps\\isaacsim.exp.base.kit、apps\\isaacsim.exp.full.kit",
+          measurement: "起動ログの Applied configs で、2 番目に isaacsim.exp.full.kit が適用されたと記録されます。",
+          pitfall: "Python 用アプリの isaacsim.exp.base.python.kit は settings.persistent = false であり、GUI 版とは永続化の挙動が異なります。"
         },
         "disk-userjson": {
           accent: "purple",
           badge: "ディスク層・優先順 3",
           badgeClass: "badge-cheat",
-          status: "V-02・V-03・V-04 確定",
-          statusClass: "status-confirmed",
-          title: "③ user.config.json（/persistent 永続ファイル）",
-          summary: "前回セッションの /persistent 配下のみを JSON 形式で保存しているユーザー永続設定ファイルです。/app/settings/loadUserConfig=True のときに 3 番目として読み込まれます。",
+          verifyHref: "07_verification.html#verify-persistence",
+          title: "③ user.config.json（/persistent の永続ファイル）",
+          summary: "前回のセッションで保存された /persistent 配下だけを、JSON 形式で持つユーザー永続設定ファイルです。/app/settings/loadUserConfig が True のとき、3 番目に読み込まれます。",
           keys: ["/app/userConfigPath", "/app/settings/loadUserConfig", "/app/settings/persistent"],
-          source: "kit-core.json:121（${data}/user.config.json）、基準環境実パス C:\\Users\\TaskM\\AppData\\Local\\ov\\data\\Kit\\Isaac-Sim Full\\6.2\\user.config.json",
-          measurement: "V-04 の Applied configs で 3 番目に読まれ、4 番目の user.toml より優先順位が低いことが確定。V-03 では --reset-user によりバックアップなしで 125,820 bytes → 121,261 bytes へ上書きされました。",
-          pitfall: "/persistent 配下には Extension Manager で有効化した拡張機能一覧（/persistent/app/exts/enabled）も含まれるため、不用意に上書きすると環境構築が消えます。"
+          source: "kit-core.json の /app/userConfigPath（${data}/user.config.json）、基準環境の実パス C:\\Users\\TaskM\\AppData\\Local\\ov\\data\\Kit\\Isaac-Sim Full\\6.2\\user.config.json",
+          measurement: "4 番目の user.toml より先に読み込まれるため、同じキーでは user.toml が勝ちます。--reset-user で起動すると、バックアップなしで既定の /persistent ツリーに上書きされます。",
+          pitfall: "/persistent 配下には、Extension Manager で有効化した拡張機能の一覧（/persistent/app/exts/enabled）も入っています。不用意に上書きすると、環境構築の内容が消えます。"
         },
         "disk-usertoml": {
           accent: "amber",
-          badge: "ディスク層・優先順 4",
+          badge: "ディスク層・優先順 4・5",
           badgeClass: "badge-howto",
-          status: "V-04 反証修正",
-          statusClass: "status-refuted",
-          title: "④ user.toml / kit.config.toml（ユーザー・システム TOML）",
-          summary: "${app_documents}/user.toml・${shared_documents}/user.toml・C:\\ProgramData\\NVIDIA Corporation\\kit\\kit.config.toml 等が存在する場合に順次マージされます。実機検証により user.config.json より後に読み込まれ優先されることが確定しました。",
+          verifyHref: "07_verification.html#verify-priority-cli",
+          title: "④⑤ user.toml / kit.config.toml（ユーザー・アプリ固有の TOML）",
+          summary: "${app_documents}/user.toml と ${shared_documents}/user.toml（4 番目）、C:\\ProgramData\\NVIDIA Corporation\\kit 配下の kit.config.toml（5 番目）が、存在する場合に順にマージされます。user.config.json より後に読み込まれるため、同じキーでは TOML 側の値が使われます。",
           keys: ["/app/tokens/app_documents", "/app/tokens/shared_documents"],
-          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h:139-199、V-04 実測ログ run5_v04.log:35-36",
-          measurement: "衝突テストで /persistent/test_verify/prio_conflict_top が user.config.json ではなく user.toml 側の値 \"from_user_toml_top\" になりました。",
-          pitfall: "① [settings.*] ラッパーを付けない、② BOM なし UTF-8 で保存する、③ OneDrive 連携時は OneDrive\\ドキュメント配下へ解決される点に注意が必要です。"
+          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h、${app_documents}/user.toml",
+          measurement: "同じ /persistent/test_verify/prio_conflict_top を user.config.json と user.toml に書くと、user.toml 側の値 \"from_user_toml_top\" が使われます。",
+          pitfall: "① [settings.*] のラッパーを付けない、② BOM なしの UTF-8 で保存する、③ OneDrive 連携時は OneDrive\\ドキュメント配下に展開される点に注意してください。"
         },
         "disk-cli": {
           accent: "rose",
-          badge: "ディスク層・優先順 5（起動時最強）",
+          badge: "ディスク層・優先順 6（起動時最強）",
           badgeClass: "badge-howto",
-          status: "V-04 確定",
-          statusClass: "status-confirmed",
-          title: "⑤ CLI 引数（--/path/key=value・--merge-config・--reset-user）",
-          summary: "起動コマンドで渡す上書き指定です。kit-core.json・.kit・user.config.json・user.toml のすべてに勝利します。--merge-config（-m）で外部設定ファイルを追加マージすることもできます。",
+          verifyHref: "07_verification.html#verify-priority-cli",
+          title: "⑥ CLI 引数（--/path/key=value・--merge-config・--reset-user）",
+          summary: "起動コマンドで渡す上書き指定です。kit-core.json・.kit・user.config.json・user.toml のすべてに勝ちます。--merge-config（-m）で外部の設定ファイルを追加でマージすることもできます。",
           keys: ["--/path/to/key=value", "--/app/settings/persistent=false", "--/app/settings/loadUserConfig=false", "--reset-user"],
-          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h:331-406（applyCmdLineOverrides）",
-          measurement: "prio_cli=from_cli が user.toml と user.config.json の両方に勝利。--/k=1 は bool ではなく int 型、--/k=null は文字列 'null' になることを確認（V-04）。",
-          pitfall: "CLI 構文だけで既存キーを削除または None 化する方法は存在しません。PowerShell から JSON オブジェクトを渡す場合はクォート剥がれにも注意が必要です。"
+          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h の applyCmdLineOverrides",
+          measurement: "--/persistent/test_verify/prio_cli=from_cli は、user.toml と user.config.json の両方に勝ちます。--/k=1 は bool ではなく int 型になり、--/k=null は文字列 'null' になります。",
+          pitfall: "CLI の構文だけで既存のキーを削除したり None にしたりする方法はありません。PowerShell から JSON オブジェクトを渡すときは、クォートが外れる点にも注意してください。"
         },
         "mem-normal": {
           accent: "blue",
           badge: "メモリ層・非永続",
           badgeClass: "badge-exp",
-          status: "V-01・V-02 確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-reset",
           title: "通常キー領域（/app・/physics・/rtx・/exts 等）",
-          summary: "/persistent 以外の全設定キーを保持するメモリ上の辞書領域です。実行中の変更は即座にメモリへ反映されますが、user.config.json へは保存されず、通常再起動でディスク原本の値へ戻ります。",
+          summary: "/persistent 以外の全設定キーを持つ、メモリ上の辞書領域です。実行中の変更はすぐメモリに反映されますが、user.config.json には保存されず、通常再起動でディスク原本の値に戻ります。",
           keys: ["/app/runLoops/main/rateLimitFrequency", "/physics/updateToUsd", "/rtx/ecoMode/enabled"],
-          source: "SettingsUtils.h:18（自動保存対象は /persistent のみに限定）",
-          measurement: "再起動（V-01 Run 2・V-02）により、非 /persistent キーの変更は完全に消去されて初期状態へ戻ることを確認。",
-          pitfall: "メモリ上の値を書き換えても、設定側の参照タイミング（起動時 1 回固定・ステージ開閉時等）によっては実行中の挙動が即座に変わらない場合があります（詳細は 02 ページ）。"
+          source: "kit\\dev\\include\\omni\\kit\\SettingsUtils.h（自動保存の対象は /persistent だけ）",
+          measurement: "アプリを再起動すると、/persistent 以外のキーの変更はすべて消えて、初期状態に戻ります。",
+          pitfall: "メモリ上の値を書き換えても、設定を参照する時点（起動時の 1 回だけ、ステージを開閉するときなど）によっては、実行中の挙動がすぐには変わらない場合があります（詳細は 02 ページ）。"
         },
         "mem-persistent": {
           accent: "purple",
-          badge: "メモリ層・自動保存対象",
+          badge: "メモリ層・自動保存の対象",
           badgeClass: "badge-cheat",
-          status: "V-02 確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-persistence",
           title: "永続名前空間（/persistent/...）",
-          summary: "Kit が自動的に user.config.json へ保存する唯一の名前空間です。UI の設定変更や有効化済み拡張機能リスト、カスタム拡張フォルダ設定などが格納されます。",
+          summary: "Kit が user.config.json へ自動保存する、唯一の名前空間です。UI で変更した設定、有効化した拡張機能の一覧、カスタム拡張機能フォルダの設定などが入ります。",
           keys: ["/persistent/app/exts/enabled", "/persistent/app/exts/userFolders", "/persistent/physics/resetOnStop"],
-          source: "kit\\dev\\include\\omni\\kit\\SettingsUtils.h:18（#define PERSISTENT_SETTINGS_PREFIX \"/persistent\"）",
-          measurement: "settings.set() 直後（frame=0, 0.0 ms）はまだ未書き出しで、1 回目の next_update_async() 完了時（frame=1, 15.0 ms）に user.config.json へ書き出されます（V-02）。",
-          pitfall: "テストやバッチ実行で /persistent を触る場合は、--/app/settings/persistent=false と --/app/settings/loadUserConfig=false の両方を付けて環境汚染を防ぎます。"
+          source: "kit\\dev\\include\\omni\\kit\\SettingsUtils.h（#define PERSISTENT_SETTINGS_PREFIX \"/persistent\"）",
+          measurement: "settings.set() を呼んだ直後の同じフレームでは、まだ user.config.json に書き出されません。次に next_update_async() でフレームを 1 回進めると、書き出されます。",
+          pitfall: "テストやバッチ実行で /persistent を触るときは、--/app/settings/persistent=false と --/app/settings/loadUserConfig=false の両方を付けて、環境が汚れるのを防ぎます。"
         },
         "mem-defaults": {
           accent: "amber",
           badge: "メモリ層・退避コピー",
           badgeClass: "badge-howto",
-          status: "V-01 確定",
-          statusClass: "status-confirmed",
-          title: "既定値退避コピー（/defaults/...・/rtx-defaults/...）",
-          summary: "ISettings に getDefault() が存在しないため、各拡張機能が UI リセット用にメモリ上へ確保している作業用コピーです。PhysX 系は先頭に /defaults、RTX 系は先頭セグメント末尾に -defaults を付けます。",
+          verifyHref: "07_verification.html#verify-defaults",
+          title: "既定値の退避コピー（/defaults/...・/rtx-defaults/...）",
+          summary: "ISettings に getDefault() がないため、各拡張機能が UI のリセット用に、メモリ上へ確保している作業用コピーです。PhysX 系は先頭に /defaults を、RTX 系は先頭セグメントの末尾に -defaults を付けます。",
           keys: ["/defaults/physics/updateToUsd", "/defaults/persistent/physics/...", "/rtx-defaults/ecoMode/enabled", "/rtx-flags/..."],
-          source: "ISettings2.h:1075-1255、PhysXSettings.cpp:89, 129-134, 156-200、RtxSettings.h:58-70",
-          measurement: "書き込みロックはなく settings.set() で False へ上書きでき、直後の UI リセットは上書き後の False を復元しました。ただし user.config.json には非保存（has_defaults_top=False, has_rtx_defaults_top=False）であり、再起動で True へ完全復旧しました（V-01）。",
-          pitfall: "デバッグスクリプトで誤って /defaults や /rtx-defaults へ set() すると、そのセッション中のリセット基準が狂います。"
+          source: "kit\\dev\\include\\carb\\settings\\detail\\ISettings2.h、PhysXSettings.cpp、kit\\dev\\include\\omni\\extras\\RtxSettings.h",
+          measurement: "書き込みロックがないため、settings.set() で False に上書きでき、直後の UI リセットでは上書き後の False が復元されます。ただし user.config.json には保存されず、再起動すると True に戻ります。",
+          pitfall: "デバッグ用のスクリプトで /defaults や /rtx-defaults に誤って set() すると、そのセッションの間はリセットの基準が狂います。"
         },
         "actor-ui": {
           accent: "blue",
           badge: "実行時アクター",
           badgeClass: "badge-exp",
-          status: "V-03 確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-reset",
           title: "UI（Preferences / Render Settings / Physics UI）",
-          summary: "利用者が設定を変更・リセットする画面群です。Preferences の一般ページには個別行リセットボタンがなく、Preferences ウィンドウの「Reset to Default」ボタンは --reset-user 付き再起動を実行します。個別リセットは Render Settings と Physics UI が個別に実装しています。",
+          summary: "利用者が設定を変更したりリセットしたりする画面群です。Preferences の一般ページには、設定行ごとのリセットボタンがありません。Preferences ウィンドウの「Reset to Default」ボタンは、--reset-user 付きで再起動します。個別リセットは、Render Settings と Physics UI がそれぞれ実装しています。",
           keys: ["RestoreDefaultRenderSetting", "RestoreDefaultRenderSettingSection", "Reset to Default", "Reset Physics Preferences"],
-          source: "preferences/scripts/pages/globals.py:13-66、settings_widget_builder.py:80-103、physxui/scripts/settings.py:103-106, 161-283",
-          measurement: "Preferences の Reset to Default は確認ダイアログ後に restart_kit(sys.argv + [\"--reset-user\"]) と post_quit() を呼び出します（V-03）。",
-          pitfall: "UI 画面によって「個別メモリ書き戻し」か「user.config.json 全体の初期化」かがまったく異なるため、押下前に作用先を意識する必要があります。"
+          source: "preferences/scripts/pages/globals.py、settings_widget_builder.py、physxui/scripts/settings.py",
+          measurement: "Preferences の Reset to Default は、確認ダイアログの後に restart_kit(sys.argv + [\"--reset-user\"]) と post_quit() を呼び出します。",
+          pitfall: "UI の画面によって、「個別のキーをメモリ上で書き戻す」のか「user.config.json 全体を初期化する」のかがまったく異なります。ボタンを押す前に、作用先を確認してください。"
         },
         "actor-code": {
           accent: "rose",
-          badge: "実行時アクター・優先順 6（最強）",
+          badge: "実行時アクター・読み込み後の上書き",
           badgeClass: "badge-howto",
-          status: "V-01・V-04 確定",
-          statusClass: "status-confirmed",
-          title: "⑥ Python / C++ 拡張機能（settings.set()）",
-          summary: "アプリ起動後に動作する拡張機能やスクリプトが settings.set() を呼ぶと、CLI 引数で指定した値を含めてメモリ上の任意のキーを上書きできます。一部拡張機能は環境変数（ISAACSIM_ASSET_ROOT 等）を優先採用します。",
+          verifyHref: "07_verification.html#verify-priority-cli",
+          title: "起動後の Python / C++ 拡張機能（settings.set()）",
+          summary: "アプリの起動後に動く拡張機能やスクリプトが settings.set() を呼ぶと、CLI 引数で指定した値を含めて、メモリ上の任意のキーを上書きできます。一部の拡張機能は、環境変数（ISAACSIM_ASSET_ROOT など）を優先して使います。",
           keys: ["carb.settings.get_settings().set()", "carb.settings.get_settings().set_default()"],
-          source: "ISettings2.h:1075-1255（set_default はキー未存在時のみ書込、set は無条件上書き）",
-          measurement: "起動時に CLI から \"from_cli\" を設定したキーが、実行中の settings.set() で \"from_runtime_set\" へ上書きされることを確認（V-04）。",
-          pitfall: "初期化コードが set_default() ではなく set() を無条件に呼ぶと、利用者が CLI や user.toml で指定した設定を握りつぶす原因になります。"
+          source: "kit\\dev\\include\\carb\\settings\\detail\\ISettings2.h（set_default はキーが存在しないときだけ書き込み、set は無条件に上書きする）",
+          measurement: "起動時に CLI から \"from_cli\" を設定したキーは、実行中の settings.set() で \"from_runtime_set\" に上書きされます。",
+          pitfall: "初期化コードが set_default() ではなく set() を無条件に呼ぶと、利用者が CLI 引数や user.toml で指定した設定を握りつぶす原因になります。"
         },
         "actor-usd": {
           accent: "green",
           badge: "実行時アクター・ステージ層",
           badgeClass: "badge-handson",
-          status: "V-03 確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-reset",
           title: "USD Stage（customLayerData[\"physicsSettings\"]）",
-          summary: "Physics Stage Settings の値は USD ルートレイヤの customLayerData[\"physicsSettings\"] にも保存されます。Physics Stage Settings ウィンドウの個別リセットを押すと、該当キーがここから削除されます。",
+          summary: "Physics Stage Settings の値は、USD ルートレイヤの customLayerData[\"physicsSettings\"] にも保存されます。Physics Stage Settings ウィンドウの個別リセットを押すと、該当するキーがここから削除されます。",
           keys: ["/physics/updateToUsd", "/physics/resetOnStop"],
-          source: "C:\\isaacsim-6.2.0\\extscache\\omni.physx.ui-110.4.4+110.4.0.wx64.r.cp312.u7f4\\omni\\physxui\\scripts\\settings.py:161-283",
-          measurement: "Physics Stage Settings の個別リセットは、USD 側の該当キー削除と reset_settings_in_stage() による /defaults からの書き戻しを両方実行します（V-03）。",
-          pitfall: "Render Settings の個別リセットや --reset-user では開いている USD ファイル内の customLayerData は削除されません。"
+          source: "C:\\isaacsim-6.2.0\\extscache\\omni.physx.ui-110.4.4+110.4.0.wx64.r.cp312.u7f4\\omni\\physxui\\scripts\\settings.py",
+          measurement: "Physics Stage Settings の個別リセットは、USD 側の該当キーの削除と、reset_settings_in_stage() による /defaults からの書き戻しの両方を実行します。",
+          pitfall: "Render Settings の個別リセットや --reset-user は、開いている USD ファイルの customLayerData を削除しません。"
         },
         "edge-load-order": {
           accent: "blue",
-          badge: "矢印・読み込み順（1 → 5）",
+          badge: "矢印・読み込み順（1 → 6）",
           badgeClass: "badge-exp",
-          status: "V-04 反証修正",
-          statusClass: "status-refuted",
-          title: "起動時マージ順序：1 → 2 → 3 → 4 → 5（後勝ち上書き）",
-          summary: "ConfigLoadHelper が ① kit-core.json / extension.toml → ② .kit → ③ user.config.json → ④ user.toml / kit.config.toml → ⑤ CLI 引数の順に UpdateAction::eOverwrite で上書きマージし、メモリ層を構築します。通常再起動（操作 C）でもこの経路でメモリ全体を再構築します。",
+          verifyHref: "07_verification.html#verify-priority-cli",
+          title: "起動時のマージ順：1 → 2 → 3 → 4 → 5 → 6（後勝ちで上書き）",
+          summary: "ConfigLoadHelper が、① kit-core.json / extension.toml → ② .kit → ③ user.config.json → ④ user.toml → ⑤ kit.config.toml → ⑥ CLI 引数の順に UpdateAction::eOverwrite で上書きマージし、メモリ層を作ります。通常再起動（操作 C）でも、この経路でメモリ全体を作り直します。",
           keys: ["/app/settings/loadUserConfig", "--merge-config"],
-          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h:139-199, 252-272, 331-406、run5_v04.log:35-36",
-          measurement: "実機 Applied configs ログにより ③ user.config.json の後に ④ user.toml がマージされることが確定しました（V-04）。",
-          pitfall: "user.toml に /persistent キーを書くと、GUI 上で変更して user.config.json に保存した値が次回起動時に user.toml で再び上書きされます。"
+          source: "kit\\dev\\include\\carb\\extras\\AppConfig.h の ConfigLoadHelper",
+          measurement: "③ user.config.json の後に ④ user.toml がマージされるため、同じキーでは user.toml が勝ちます。",
+          pitfall: "user.toml に /persistent のキーを書くと、GUI で変更して user.config.json に保存した値が、次回の起動で user.toml の値に再び上書きされます。"
         },
         "edge-runtime-set": {
           accent: "rose",
-          badge: "矢印・実行時上書き（優先順 6）",
+          badge: "矢印・起動後の上書き",
           badgeClass: "badge-howto",
-          status: "V-01・V-04 確定",
-          statusClass: "status-confirmed",
-          title: "⑥ 実行時 settings.set() によるメモリ層への直接書き込み",
-          summary: "Python スクリプトや C++ 拡張機能の settings.set() は、通常キー領域・/persistent 領域だけでなく、書き込みロックがない /defaults・/rtx-defaults 領域にも直接書き込めます。",
+          verifyHref: "07_verification.html#verify-defaults",
+          title: "起動後の settings.set() によるメモリ層への直接書き込み",
+          summary: "Python スクリプトや C++ 拡張機能の settings.set() は、通常キー領域と /persistent 領域だけでなく、書き込みロックがない /defaults と /rtx-defaults の領域にも直接書き込めます。",
           keys: ["settings.set(path, value)"],
-          source: "ISettings2.h:1075-1255",
-          measurement: "V-01 で /defaults/physics/updateToUsd と /rtx-defaults/ecoMode/enabled への上書きが例外なく通ること、V-04 で CLI 指定値への上書きが通ることを確認。",
-          pitfall: "/defaults や /rtx-defaults を誤って上書きしないよう、コード側でパス接頭辞を確認してください。"
+          source: "kit\\dev\\include\\carb\\settings\\detail\\ISettings2.h",
+          measurement: "/defaults/physics/updateToUsd と /rtx-defaults/ecoMode/enabled への上書きは、例外なく通ります。CLI で指定した値への上書きも通ります。",
+          pitfall: "/defaults や /rtx-defaults を誤って上書きしないように、コード側でパスの接頭辞を確認してください。"
         },
         "edge-persist-save": {
           accent: "purple",
           badge: "矢印・自動永続化",
           badgeClass: "badge-cheat",
-          status: "V-02 確定",
-          statusClass: "status-confirmed",
-          title: "/persistent → user.config.json 次フレーム自動書出（15.0 ms）",
-          summary: "/app/settings/persistent=True の環境では、メモリ上の /persistent 配下を変更すると、同一フレーム内（0.0 ms）では書き出されず、直後の 1 フレーム目のメインループ更新完了時（実測 15.0 ms）に user.config.json へ自動保存されます。",
+          verifyHref: "07_verification.html#verify-persistence",
+          title: "/persistent → user.config.json（次の 1 フレーム目に自動書き出し）",
+          summary: "/app/settings/persistent が True の環境では、メモリ上の /persistent 配下を変更しても、同じフレームの中では書き出されません。直後の 1 フレーム目のメインループ更新が終わった時点で、user.config.json へ自動保存されます。",
           keys: ["/app/settings/persistent", "/app/userConfigPath"],
-          source: "SettingsUtils.h:18、kit-core.json:121、isaacsim.exp.base.kit:206（書き出し実行本体は非公開バイナリ omni.kit.app.plugin.dll のため実機計測で確定）",
-          measurement: "frame=0 (0.0 ms): mtime_changed=False, has_key=False → frame=1 (15.0 ms): mtime_changed=True, has_key=True（V-02）。",
-          pitfall: "終了時一括保存ではないため、クラッシュしても直前フレーム以前の変更はディスクへ残ります。"
+          source: "SettingsUtils.h、kit-core.json、isaacsim.exp.base.kit（書き出しの実行本体は非公開バイナリの omni.kit.app.plugin.dll のため、実機で計測して確かめました）",
+          measurement: "set() の直後の同じフレームではファイルが変わらず、next_update_async() で 1 フレーム進めた後にファイルが更新されます。",
+          pitfall: "終了時の一括保存ではないため、アプリがクラッシュしても、直前のフレームより前の変更はディスクに残ります。"
         },
         "edge-defaults-block": {
           accent: "amber",
-          badge: "遮断・非保存保護",
+          badge: "遮断・非保存の保護",
           badgeClass: "badge-handson",
-          status: "V-01 確定",
-          statusClass: "status-confirmed",
-          title: "/defaults・*-defaults は user.config.json へ一切保存されない",
-          summary: "自動保存の対象は /persistent 名前空間のみであるため、/defaults/... や /rtx-defaults/... を実行中に誤って書き換えても user.config.json へは一切書き出されません。その結果、アプリを再起動すればディスク原本から確実に復旧します。",
+          verifyHref: "07_verification.html#verify-defaults",
+          title: "/defaults と *-defaults は user.config.json へ一切保存されない",
+          summary: "自動保存の対象は /persistent 名前空間だけです。そのため、実行中に /defaults/... や /rtx-defaults/... を誤って書き換えても、user.config.json には書き出されません。その結果、アプリを再起動すれば、ディスク原本から確実に復旧します。",
           keys: ["/defaults/...", "/rtx-defaults/..."],
-          source: "SettingsUtils.h:18、V-01 実測ログ",
-          measurement: "V-01 Run 1 で /defaults と /rtx-defaults を上書きした後の user.config.json を検査した結果、has_defaults_top=False・has_rtx_defaults_top=False を確認。",
-          pitfall: "同じセッションが継続している間だけは書き換え後の値が UI リセットで使われるため、破損に気づいたらアプリを再起動してください。"
+          source: "SettingsUtils.h",
+          measurement: "/defaults と /rtx-defaults を上書きした後の user.config.json を調べると、/defaults も /rtx-defaults もトップレベルに存在しません。",
+          pitfall: "同じセッションが続いている間は、書き換え後の値が UI のリセットに使われます。壊れたことに気づいたら、アプリを再起動してください。"
         },
         "edge-ui-reset": {
           accent: "green",
           badge: "矢印・操作 A（UI 個別リセット）",
           badgeClass: "badge-handson",
-          status: "V-01・V-03 確定",
-          statusClass: "status-confirmed",
+          verifyHref: "07_verification.html#verify-reset",
           title: "操作 A：退避コピーからの書き戻し（Render / Physics）",
-          summary: "Render Settings の個別・セクションリセットは /rtx-defaults/... から /rtx/... へ、Physics のリセットは /defaults/<path> から本体キーへ値を書き戻します。さらに Physics Stage Settings では USD ルートレイヤの customLayerData[\"physicsSettings\"] から該当キーも削除します。",
+          summary: "Render Settings の個別・セクションリセットは /rtx-defaults/... から /rtx/... へ、Physics のリセットは /defaults/<path> から本体のキーへ、値を書き戻します。さらに Physics Stage Settings は、USD ルートレイヤの customLayerData[\"physicsSettings\"] から該当キーも削除します。",
           keys: ["RestoreDefaultRenderSetting", "RestoreDefaultRenderSettingSection", "reset_settings_in_preferences", "reset_settings_in_stage"],
-          source: "rendersettingsdefaults.py:52-74、rtx_settings_widget.py:304-305、PhysXSettings.cpp:213-293、physxui/scripts/settings.py:103-106, 161-283",
-          measurement: "V-01 で書き戻し元がメモリ上の /defaults・/rtx-defaults であることを実証。/persistent/physics/... への書き戻しは次フレームで user.config.json にも反映されます。",
-          pitfall: "ディスク原本から直接読み直すのではなくメモリ上の退避コピーからコピーするため、退避コピー自体が書き換えられていると正しい初期値には戻りません。"
+          source: "rendersettingsdefaults.py、rtx_settings_widget.py、PhysXSettings.cpp、physxui/scripts/settings.py",
+          measurement: "書き戻しの読み取り元は、メモリ上の /defaults と /rtx-defaults です。/persistent/physics/... へ書き戻された値は、次のフレームで user.config.json にも反映されます。",
+          pitfall: "ディスク原本から読み直すのではなく、メモリ上の退避コピーからコピーするため、退避コピー自体が書き換えられていると、正しい初期値には戻りません。"
         },
         "edge-reset-user": {
           accent: "rose",
           badge: "矢印・操作 B（--reset-user）",
           badgeClass: "badge-howto",
-          status: "V-03 確定",
-          statusClass: "status-confirmed",
-          title: "操作 B：既存 user.config.json の読込遮断とバックアップなし上書き",
-          summary: "Preferences の「Reset to Default」または CLI の --reset-user で起動すると、既存の user.config.json を読み込まずにディスク原本から起動し、起動完了時点で既存の user.config.json を既定の /persistent ツリーで上書きします。",
+          verifyHref: "07_verification.html#verify-reset",
+          title: "操作 B：既存の user.config.json を読まず、バックアップなしで上書き",
+          summary: "Preferences の「Reset to Default」または CLI の --reset-user で起動すると、既存の user.config.json を読み込まずにディスク原本から起動します。起動が完了した時点で、既存の user.config.json を既定の /persistent ツリーで上書きします。",
           keys: ["--reset-user", "/persistent/app/exts/enabled", "/persistent/app/exts/userFolders"],
-          source: "omni/kit/window/preferences/scripts/pages/globals.py:13-66（L24 restart_kit(sys.argv + [\"--reset-user\"])）",
-          measurement: "V-03 実測で自動バックアップが作られないこと、125,820 bytes → 121,261 bytes へ上書きされ有効化済み拡張 23 件と userFolders が消失することを確認。exts/ や pip3-envs/ は残存。",
-          pitfall: "取り消し手段がないため、実行前に必ず user.config.json を手動コピーして退避してください。"
+          source: "omni/kit/window/preferences/scripts/pages/globals.py（restart_kit(sys.argv + [\"--reset-user\"])）",
+          measurement: "自動バックアップは作られません。有効化済みの拡張機能の一覧と userFolders が消えます。exts/ や pip3-envs/ は残ります。",
+          pitfall: "取り消す手段がないため、実行する前に、必ず user.config.json を手動でコピーして退避してください。"
         }
       };
 
@@ -1193,25 +1622,25 @@ C:\isaacsim-6.2.0\kit\kit.exe C:\isaacsim-6.2.0\apps\isaacsim.exp.full.kit `
           nodes: ["disk-core", "disk-kit", "disk-userjson", "disk-usertoml", "disk-cli", "mem-normal", "mem-persistent", "mem-defaults", "actor-code"],
           edges: ["edge-load-order", "edge-runtime-set"],
           focusId: "edge-load-order",
-          summaryHtml: "<strong>通常起動・読み込み順（および操作 C：通常再起動）：</strong>ディスク層の ①→②→③→④→⑤ の順で上書きマージしてメモリ層を構築します（V-04 実測で ④ <code>user.toml</code> は ③ <code>user.config.json</code> より後にマージ）。通常再起動時は非永続キーと <code>/defaults</code> の破損がすべて消去され、原本から再構築されます。"
+          summaryHtml: "<strong>通常起動・読み込み順（操作 C：通常再起動も同じ経路）：</strong>ディスク層の 1 番目から 6 番目までを順に上書きマージして、メモリ層を作ります。4 番目の <code>user.toml</code> は 3 番目の <code>user.config.json</code> より後にマージされるため、同じキーでは <code>user.toml</code> が勝ちます。通常再起動では、<code>/persistent</code> ではないキーの変更と <code>/defaults</code> の書き換えがすべて消え、原本から作り直されます。"
         },
         "persist": {
           nodes: ["disk-userjson", "mem-persistent", "mem-defaults", "actor-code"],
           edges: ["edge-persist-save", "edge-defaults-block"],
           focusId: "edge-persist-save",
-          summaryHtml: "<strong><code>/persistent</code> 永続化（V-01・V-02 確定）：</strong>自動保存の対象は <code>/persistent</code> 配下のみで、変更後の次フレーム更新完了時（実測 <code>15.0 ms</code>）に <code>user.config.json</code> へ書き出されます。一方、<code>/defaults</code>・<code>/rtx-defaults</code> は非保存で保護されています。"
+          summaryHtml: "<strong><code>/persistent</code> の永続化：</strong>自動保存の対象は <code>/persistent</code> 配下だけです。値を変更すると、次の 1 フレーム目の更新時に <code>user.config.json</code> へ書き出されます。<code>/defaults</code> と <code>/rtx-defaults</code> は保存されません。"
         },
         "ui-reset": {
           nodes: ["mem-normal", "mem-persistent", "mem-defaults", "actor-ui", "actor-usd"],
           edges: ["edge-ui-reset"],
           focusId: "edge-ui-reset",
-          summaryHtml: "<strong>操作 A：UI 個別リセット（Render / Physics）：</strong>メモリ上の <code>/defaults</code>・<code>/rtx-defaults</code> から本体キーへ値を書き戻します。Physics Stage Settings の個別リセットでは、あわせて USD ルートレイヤの <code>customLayerData[\"physicsSettings\"]</code> から該当キーも削除します。"
+          summaryHtml: "<strong>操作 A：UI 個別リセット（Render / Physics）：</strong>メモリ上の <code>/defaults</code> と <code>/rtx-defaults</code> から本体のキーへ値を書き戻します。Physics Stage Settings の個別リセットは、あわせて USD ルートレイヤの <code>customLayerData[\"physicsSettings\"]</code> から該当キーも削除します。"
         },
         "reset-user": {
           nodes: ["disk-core", "disk-kit", "disk-userjson", "disk-cli", "mem-persistent", "actor-ui"],
           edges: ["edge-reset-user"],
           focusId: "edge-reset-user",
-          summaryHtml: "<strong>操作 B：<code>--reset-user</code> 起動（Preferences の Reset to Default）：</strong>既存の <code>user.config.json</code> の読み込みを遮断してディスク原本から起動し、起動完了時に <strong>バックアップなしで既定の <code>/persistent</code> ツリーを上書き</strong> します（有効化済み拡張 23 件も消失）。"
+          summaryHtml: "<strong>操作 B：<code>--reset-user</code> での起動（Preferences の Reset to Default）：</strong>既存の <code>user.config.json</code> を読み込まずにディスク原本から起動し、起動が完了した時点で<strong>バックアップなしで既定の <code>/persistent</code> ツリーを上書き</strong>します（有効化済みの拡張機能の一覧も消えます）。"
         }
       };
 
