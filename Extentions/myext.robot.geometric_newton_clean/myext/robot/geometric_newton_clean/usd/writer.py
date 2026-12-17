@@ -5,14 +5,14 @@
       スケール抜きのワールド姿勢 `(K, 4, 4)` から、各リンク prim の親 prim に対するローカル姿勢を求める。
       USD 階層上の prim の親子関係が、ロボットの運動学上のリンク親子関係と一致していなくても正しく動作する。
     - `GeometricUsdWriter`:
-      `GeometricLayer` の無名 Sublayer 上の `xformOp:transform` 属性へ `Sdf.ChangeBlock` で一括書き込みする。
-      PhysX バックエンド (`collision_backend="physx"`) が参照する USD 姿勢を最新化するために必要。
+      `GeometricLayer` の無名 Sublayer 上の `xformOp:transform:geometric` 属性へ `Sdf.ChangeBlock` で一括書き込みする。
+      `"usd_only"` パイプラインや明示的な `flush_to_usd()` で USD 側の姿勢を最新化するときに使われる。
     - `GeometricFabricWriter`:
-      Fabric (`IFabricHierarchy` / `XformPrim`) のローカル行列へ書き込む。描画へ高速反映されるが USD には残らない。
-      Newton バックエンド (`collision_backend="newton"`) と組めば USD への flush なしで 0 フレーム遅延の干渉チェックが可能。
+      Fabric (`IFabricHierarchy` / `XformPrim`) のローカル行列へ書き込む (`"cpu_fabric"` パイプライン用)。
+      描画キャッシュのみを更新して USD を書き換えないため高速であり、Newton コリジョン空間と組んで 0 フレーム遅延で動作する。
     - `GeometricGpuFabricWriter`:
       Newton の `state.body_q` (Warp GPU 配列) を CPU へ戻さず、Warp カーネル 1 回で直接 Fabric の
-      `omni:fabric:worldMatrix` へ書き込む GPU 高速パス。
+      `omni:fabric:localMatrix` へ書き込み、`IFabricHierarchy` でワールド姿勢を伝播する GPU 高速パス (`"gpu_fabric"` 用)。
 
 座標・行列・四元数の規約 (本モジュール全体で統一):
     - `GeometricRobot` / `LocalPoseSolver` 内部の 4x4 行列:

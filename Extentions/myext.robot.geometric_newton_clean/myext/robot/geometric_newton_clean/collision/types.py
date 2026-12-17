@@ -1,24 +1,19 @@
-"""干渉チェックの共通データ型および PhysX バックエンド実装。
+"""Newton 0 フレーム干渉判定の共通データ型 (`GeometricCollisionPair` / `GeometricLinkSet`) とコライダー探索。
 
 「自分自身との干渉」に固定の意味を持たせず、呼び出し側が必ず
 「どのリンク集合の内側か (`check_within`) / どの集合とどの集合の間か (`check_between`) / 環境との間か (`check_environment`)」
-を明示する設計になっている。結合後にコンポーネント単位で同じ意味のまま干渉判定を継続するためである。
+を明示する設計になっている。複数のロボットや部位を結合した後も、構成要素単位で同じ意味のまま干渉判定を継続するためである。
 
-    checker.check_within(robot.link_set)                         # ロボットの全リンク同士
-    checker.check_within(robot.get_component("left").link_set)   # 左アームのリンク同士 (結合後も意味は同じ)
-    checker.check_between(a.link_set, b.link_set)                # 2 つのリンク集合の間
-    checker.check_environment(robot.link_set)                    # ロボット以外の環境コライダーとの間
+    scene.check_within(robot.link_set)                         # ロボットの全リンク同士
+    scene.check_within(robot.get_component("left").link_set)   # 左アームのリンク同士 (結合後も意味は同じ)
+    scene.check_between(a.link_set, b.link_set)                # 2 つのリンク集合の間
+    scene.check_environment(robot.link_set)                    # ロボット以外の環境コライダーとの間
 
-バックエンド間の設計差と使い分け:
-    - Newton バックエンド (`collision_backend="newton"`, 実装は `newton_backend.GeometricScene`):
-      `GeometricRobot` の関節値から自前の Warp メモリ上で `newton.eval_fk` + `newton.CollisionPipeline` を直接実行する。
-      そのため `write_target="fabric"` のまま `flush_to_usd()` を呼ばずに Stop / Play=ON ともに 0 フレーム遅延で判定でき、
-      `GeometricCollisionPair` の `separation` (符号付き距離)・`point_a`・`point_b`・`normal` も埋まる。
-    - PhysX バックエンド (`collision_backend="physx"`, 実装は `GeometricCollisionChecker`):
-      PhysX の `overlap_shape` を使うため、チェック前に必ず `robot.flush_to_usd()` で姿勢を USD に書き出す必要がある。
-      - `collision_mode="static"` (既定): Stop でも Play=ON でも `flush_to_usd()` 直後から結果に反映される。
-      - `collision_mode="kinematic"`: Play=ON 中のみ使用可能。書き込んだ姿勢が PhysX に反映されるのは次の `update` 以降のため、
-        結果は 1 `update` 遅れる。Play=ON 中に接触開始・終了イベントを受け取る場合は `GeometricContactMonitor` を使う。
+Newton 自前コリジョン空間 (`GeometricScene` / `BatchedNewtonScene`) の特徴:
+    `GeometricRobot` の関節値から自前の Warp メモリ上で `newton.eval_fk` + `newton.CollisionPipeline` を直接実行する。
+    そのため Fabric のみの書き込み (`pipeline="cpu_fabric"` / `"gpu_fabric"`) のまま `flush_to_usd()` を呼ばずに
+    `Stop` / `Play=ON` ともに 0 フレーム遅延で判定でき、`GeometricCollisionPair` の `separation` (符号付き距離)・
+    `point_a`・`point_b`・`normal` が常に算出される。
 """
 
 from __future__ import annotations
